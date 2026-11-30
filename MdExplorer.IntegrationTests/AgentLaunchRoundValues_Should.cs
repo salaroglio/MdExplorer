@@ -119,5 +119,39 @@ namespace MdExplorer.IntegrationTests
             CollectionAssert.AreEquivalent(new[] { "iniziativa", "documenti" }, started.Values.Keys.ToArray());
             Assert.AreEqual("Acme", round.Variables["iniziativa"]);
         }
+
+        /// <summary>«Annulla il giro» (30/11/2026): lo annulla chi l'ha lanciato; l'incarico in attesa esce dalla posta, il giro si archivia.</summary>
+        [TestMethod]
+        public async Task Cancel_a_round_only_by_who_launched_it_and_clear_what_is_waiting()
+        {
+            using var ctx = new AgentCityContext();
+            var path = Setup(ctx, "giro-annullato");
+            var (status, body) = await ctx.PostJson("/api/AgentPrompts/launch",
+                Launch(path, "{\"iniziativa\":\"Acme\",\"documenti\":\"docs/requisiti.md\"}"));
+            Assert.AreEqual(HttpStatusCode.OK, status, body);
+            var held = (await ctx.WaitForMessages(m => m.Any(x => x.ToAgent == "tecnico" && x.WorkflowRound != null))).Single(x => x.ToAgent == "tecnico");
+            var cancel = "/api/A2A/mailbox/rounds/" + held.WorkflowRound + "/cancel?projectPath=" + Uri.EscapeDataString(path);
+
+            ctx.SetGitEmail(path, "altro@test.local");
+            (status, body) = await ctx.PostJson(cancel, "{\"note\":\"non tocca a me\"}");
+            Assert.AreEqual(HttpStatusCode.Forbidden, status, body);
+            StringAssert.Contains(body, "io@test.local", "dice chi lo può annullare");
+
+            ctx.SetGitEmail(path, "io@test.local");
+            (status, body) = await ctx.PostJson(cancel, "{\"note\":\"lanciato per sbaglio\"}");
+            Assert.AreEqual(HttpStatusCode.OK, status, body);
+
+            var after = ctx.Messages().Single(x => x.Id == held.Id);
+            Assert.AreEqual(AgentMessage.StateEnum.Failed, after.State, "l'incarico da avviare esce dalla posta");
+            StringAssert.Contains(after.Error, "lanciato per sbaglio");
+
+            var workflow = ctx.Factory.Services.GetRequiredService<IAgentWorkflowExecutor>();
+            var summary = workflow.Rounds(path).Single(r => r.Id == held.WorkflowRound);
+            Assert.IsTrue(summary.Cancelled);
+            Assert.IsFalse(summary.CanCancel, "già annullato");
+            Assert.AreEqual("io@test.local", summary.CancelledBy);
+            Assert.IsTrue(workflow.IsCancelled(path, held.WorkflowRound));
+            Assert.ThrowsExactly<InvalidOperationException>(() => workflow.OnOwnerStarted(after), "un passo di un giro annullato non si avvia");
+        }
     }
 }

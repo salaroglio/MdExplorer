@@ -261,7 +261,7 @@ export class AgentMailComponent implements OnInit, OnDestroy {
       const msgs = inRound.get(r.id) || [];
       const item: MailItem = {
         kind: 'round', id: r.id, when: r.lastActivityAt, from: [r.title, ...r.values].join(' · '),
-        preview: this.translate.instant(r.finished ? 'AGENT_MAIL.ROUND_FINISHED' : r.stopped ? 'AGENT_MAIL.ROUND_STOPPED' : 'AGENT_MAIL.ROUND_PROGRESS', { done: r.stepsDone, total: r.stepsTotal }),
+        preview: this.translate.instant(this.roundStateKey(r), { done: r.stepsDone, total: r.stepsTotal, who: r.cancelledBy || '?' }),
         unread: msgs.some(m => m.unread), round: r, roundMessages: msgs,
       };
       const rows: MailItem[] = [item];
@@ -419,6 +419,7 @@ export class AgentMailComponent implements OnInit, OnDestroy {
   select(item: MailItem): void {
     this.selected = item;
     this.declining = false;
+    this.cancellingRound = false;
     this.passing = false;
     this.choosing = null;
     this.consolidating = null;
@@ -591,6 +592,32 @@ export class AgentMailComponent implements OnInit, OnDestroy {
     this.mailbox.archiveMany(this.readToArchive).subscribe({
       next: () => this.reload(),
       error: (err) => this.showError(err),
+    });
+  }
+
+  /** «Annulla il giro» aperto, con il motivo scritto (facoltativo). */
+  cancellingRound = false;
+  cancelRoundNote = '';
+
+  /** La chiave del testo dello stato di un giro: annullato, concluso, fermo, in corso. */
+  roundStateKey(r: { cancelled?: boolean; finished: boolean; stopped?: boolean }): string {
+    return r.cancelled ? 'AGENT_MAIL.ROUND_CANCELLED' : r.finished ? 'AGENT_MAIL.ROUND_FINISHED' : r.stopped ? 'AGENT_MAIL.ROUND_STOPPED' : 'AGENT_MAIL.ROUND_PROGRESS';
+  }
+
+  /** «Annulla il giro»: niente del giro riparte, gli incarichi escono dalla posta, i turni si fermano, e il giro va nell'archivio. */
+  cancelRound(item: MailItem): void {
+    if (!item?.round || this.deciding) return;
+    this.deciding = true;
+    this.mailbox.cancelRound(this.data?.projectPath || '', item.round.id, this.cancelRoundNote).subscribe({
+      next: () => {
+        this.deciding = false;
+        this.cancellingRound = false;
+        this.cancelRoundNote = '';
+        this.snackBar.open(this.translate.instant('AGENT_MAIL.ROUND_CANCELLED_DONE', { name: item.from }), 'OK', { duration: 4000 });
+        this.selected = null;
+        this.reload();
+      },
+      error: (err) => { this.deciding = false; this.showError(err); },
     });
   }
 

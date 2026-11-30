@@ -16,6 +16,7 @@ namespace MdExplorer.Features.Agents.Workflow.Scheduler
     /// .mde/giri/&lt;giro&gt;/giro.json      chi ha lanciato: id, workflow, quando, chi
     /// .mde/giri/&lt;giro&gt;/&lt;passo&gt;.json   gli eventi di quel passo
     /// .mde/giri/&lt;giro&gt;/&lt;passo&gt;.approvazione   le decisioni di chi approva per ruolo (approval.by)
+    /// .mde/giri/&lt;giro&gt;/annullato.giro      chi l'ha annullato, quando e perché (se è annullato)
     /// </code>
     /// Un file per passo perché ogni file abbia <b>un solo scrittore</b>, il computer del responsabile del passo: due
     /// computer non scrivono mai lo stesso file, e git unisce i loro commit senza conflitti. Gli eventi si aggiungono
@@ -43,6 +44,12 @@ namespace MdExplorer.Features.Agents.Workflow.Scheduler
         /// i <c>*.json</c> della cartella. Alla lettura le decisioni entrano negli eventi del passo.
         /// </summary>
         public const string DecisionsExtension = ".approvazione";
+
+        /// <summary>
+        /// L'annullamento del giro (30/11/2026). Non è <c>.json</c> per la stessa ragione delle copie: i passi sono i
+        /// <c>*.json</c> della cartella, e un MdExplorer di prima lo ignora invece di prenderlo per un passo.
+        /// </summary>
+        public const string CancellationFile = "annullato.giro";
 
         private static readonly Regex RoundId = new(@"^[a-z0-9]+(-[a-z0-9]+)*$", RegexOptions.Compiled);
 
@@ -166,6 +173,22 @@ namespace MdExplorer.Features.Agents.Workflow.Scheduler
             return record;
         }
 
+        /// <summary>
+        /// Annulla il giro: scrive <c>annullato.giro</c>. Una volta sola: se è già annullato resta l'annullamento di prima,
+        /// che viene restituito.
+        /// </summary>
+        public static RoundCancellation Cancel(string projectRoot, string roundId, RoundCancellation cancellation)
+        {
+            if (cancellation == null) throw new ArgumentNullException(nameof(cancellation));
+            var folder = RoundFolder(projectRoot, roundId);
+            if (!File.Exists(Path.Combine(folder, HeaderFile)))
+                throw new InvalidOperationException(UiText.Say($"Il giro '{roundId}' non esiste: non c'è niente da annullare.", $"The round '{roundId}' does not exist: there is nothing to cancel."));
+            var file = Path.Combine(folder, CancellationFile);
+            if (File.Exists(file)) return Read<RoundCancellation>(file);
+            WriteAtomically(file, JsonSerializer.Serialize(cancellation, Strict));
+            return cancellation;
+        }
+
         /// <summary>Legge un giro intero. Un file che non si capisce solleva, con il suo nome.</summary>
         public static RoundState Load(string projectRoot, string roundId)
         {
@@ -175,6 +198,8 @@ namespace MdExplorer.Features.Agents.Workflow.Scheduler
                 throw new InvalidOperationException(UiText.Say($"Il giro '{roundId}' non esiste ({Relative(projectRoot, headerFile)}).", $"The round '{roundId}' does not exist ({Relative(projectRoot, headerFile)})."));
 
             var state = new RoundState { Header = Read<RoundHeader>(headerFile) };
+            var cancelFile = Path.Combine(folder, CancellationFile);
+            if (File.Exists(cancelFile)) state.Cancelled = Read<RoundCancellation>(cancelFile);
             if (state.Header.Id != roundId)
                 throw new InvalidDataException(UiText.Say($"{Relative(projectRoot, headerFile)}: l'id dentro ('{state.Header.Id}') non è quello della cartella ('{roundId}').", $"{Relative(projectRoot, headerFile)}: the id inside ('{state.Header.Id}') is not the folder's ('{roundId}')."));
             foreach (var file in Directory.EnumerateFiles(folder, "*.json").Where(f => Path.GetFileName(f) != HeaderFile).OrderBy(f => f, StringComparer.Ordinal))

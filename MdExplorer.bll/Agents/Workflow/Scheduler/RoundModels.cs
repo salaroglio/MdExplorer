@@ -110,10 +110,26 @@ namespace MdExplorer.Features.Agents.Workflow.Scheduler
         [JsonPropertyName("started_by")] public string StartedBy { get; set; }
     }
 
+    /// <summary>
+    /// L'annullamento di un giro (30/11/2026): scritto una volta, da chi l'ha lanciato. Da lì nessun computer fa partire più
+    /// niente in quel giro: gli incarichi in coda escono dalla posta, i turni in corso si fermano, il giro si archivia.
+    /// </summary>
+    public class RoundCancellation
+    {
+        [JsonPropertyName("mde_round_cancel")] public int Format { get; set; } = 1;
+        [JsonPropertyName("at")] public DateTime At { get; set; }
+        /// <summary>L'email git di chi l'ha annullato.</summary>
+        [JsonPropertyName("by")] public string By { get; set; }
+        /// <summary>Perché, se chi annulla l'ha scritto.</summary>
+        [JsonPropertyName("note")] public string Note { get; set; }
+    }
+
     /// <summary>Un giro: l'apertura e i passi che hanno già un evento.</summary>
     public class RoundState
     {
         public RoundHeader Header { get; set; }
+        /// <summary>Null finché il giro non è annullato.</summary>
+        public RoundCancellation Cancelled { get; set; }
         public Dictionary<string, StepRecord> Steps { get; } = new();
 
         public StepRecord Record(string stepId) => Steps.TryGetValue(stepId, out var r) ? r : null;

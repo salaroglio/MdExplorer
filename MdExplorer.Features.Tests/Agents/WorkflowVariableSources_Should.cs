@@ -91,6 +91,66 @@ namespace MdExplorer.Features.Tests.Agents
         }
 
         [TestMethod]
+        public void Call_stopped_a_round_opened_without_the_launch_values_so_it_can_be_archived()
+        {
+            var wf = GaraV3.Bound(LaunchOnly, Cards());
+            RoundState Round(Dictionary<string, string> values)
+            {
+                var round = new RoundState { Header = new RoundHeader { Id = "g" } };
+                round.Steps["perimetro"] = new StepRecord { Step = "perimetro", Events =
+                {
+                    new RoundEvent { Type = RoundEventType.Started, At = new DateTime(2026, 11, 30, 9, 0, 0), Values = values },
+                    new RoundEvent { Type = RoundEventType.Done, At = new DateTime(2026, 11, 30, 9, 5, 0) },
+                } };
+                return round;
+            }
+
+            // Il giro aperto prima del 30/11: «rischi» aspetta per sempre {iniziativa} e {metodo}. Prima risultava «in corso».
+            var without = Round(null);
+            Assert.IsTrue(WorkflowScheduler.LacksLaunchValues(wf, without, wf.Step("rischi")));
+            Assert.IsTrue(WorkflowScheduler.IsStopped(wf, without, WorkflowScheduler.Views(wf, without)));
+
+            var with = Round(new() { ["iniziativa"] = "Acme", ["documenti"] = "a.md", ["metodo"] = "FMEA" });
+            Assert.IsFalse(WorkflowScheduler.IsStopped(wf, with, WorkflowScheduler.Views(wf, with)), "con i valori «rischi» può ancora partire");
+        }
+
+        [TestMethod]
+        public void Start_nothing_in_a_cancelled_round()
+        {
+            var wf = GaraV3.Bound(LaunchOnly, Cards());
+            var round = new RoundState { Header = new RoundHeader { Id = "g" } };
+            round.Steps["perimetro"] = new StepRecord { Step = "perimetro", Events =
+            {
+                new RoundEvent { Type = RoundEventType.Started, At = new DateTime(2026, 11, 30, 9, 0, 0), Values = new() { ["iniziativa"] = "Acme", ["documenti"] = "a.md", ["metodo"] = "FMEA" } },
+                new RoundEvent { Type = RoundEventType.Done, At = new DateTime(2026, 11, 30, 9, 5, 0) },
+            } };
+            Assert.AreEqual(1, WorkflowScheduler.Decide(wf, round, (WorkflowStep _) => true).Count, "senza annullamento «rischi» parte");
+
+            round.Cancelled = new RoundCancellation { At = new DateTime(2026, 11, 30, 10, 0, 0), By = "mario.rossi@example.com" };
+            Assert.AreEqual(0, WorkflowScheduler.Decide(wf, round, (WorkflowStep _) => true).Count);
+        }
+
+        [TestMethod]
+        public void Write_the_cancellation_once_in_the_ledger_and_read_it_back()
+        {
+            var root = System.IO.Path.Combine(System.IO.Path.GetTempPath(), "mde-annullo-" + Guid.NewGuid().ToString("N"));
+            try
+            {
+                RoundLedger.Open(root, new RoundHeader { Id = "g-1", Workflow = "w.workflow.json", StartedAt = DateTime.UtcNow, StartedBy = "mario.rossi@example.com" });
+                Assert.IsNull(RoundLedger.Load(root, "g-1").Cancelled);
+
+                RoundLedger.Cancel(root, "g-1", new RoundCancellation { At = DateTime.UtcNow, By = "mario.rossi@example.com", Note = "partito per sbaglio" });
+                var again = RoundLedger.Cancel(root, "g-1", new RoundCancellation { At = DateTime.UtcNow, By = "altro@example.com" });
+
+                Assert.AreEqual("mario.rossi@example.com", again.By, "il primo annullamento resta");
+                var loaded = RoundLedger.Load(root, "g-1");
+                Assert.AreEqual("partito per sbaglio", loaded.Cancelled.Note);
+                Assert.AreEqual(0, loaded.Steps.Count, "non è un passo");
+            }
+            finally { if (System.IO.Directory.Exists(root)) System.IO.Directory.Delete(root, true); }
+        }
+
+        [TestMethod]
         public void Tell_who_finds_a_stopped_round_how_to_give_the_values()
         {
             var wf = GaraV3.Bound(LaunchOnly, Cards());

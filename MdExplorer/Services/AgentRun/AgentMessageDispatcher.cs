@@ -1098,6 +1098,20 @@ namespace MdExplorer.Services.AgentRun
 
         private void RetryOrFail(Guid messageId, string error)
         {
+            // L'incarico di un giro annullato (30/11/2026) non si ritenta: il turno è stato fermato apposta.
+            var cancelled = CancelledRoundOf(messageId);
+            if (cancelled != null)
+            {
+                var why = MdExplorer.Features.Services.UiText.Say($"Il giro {cancelled} è stato annullato.", $"Round {cancelled} was cancelled.");
+                UpdateMessage(messageId, m =>
+                {
+                    m.State = AgentMessage.StateEnum.Failed;
+                    m.ProcessedAt = DateTime.UtcNow;
+                    m.NextAttemptAt = null;
+                    m.Error = why;
+                });
+                return;
+            }
             UpdateMessage(messageId, m =>
             {
                 m.Attempts += 1;
@@ -1120,7 +1134,26 @@ namespace MdExplorer.Services.AgentRun
             TellRoundIfFailed(messageId);
         }
 
-        private void UpdateMessage(Guid messageId, Action<AgentMessage> mutate)
+        /// <summary>Il giro del messaggio, se è annullato; null altrimenti.</summary>
+        private string CancelledRoundOf(Guid messageId)
+        {
+            try
+            {
+                using var scope = _scopeFactory.CreateScope();
+                var db = scope.ServiceProvider.GetRequiredService<IUserSettingsDB>();
+                db.BeginTransaction();
+                var m = db.GetDal<AgentMessage>().GetList().FirstOrDefault(x => x.Id == messageId);
+                db.Commit();
+                return m?.WorkflowRound != null && _workflow.IsCancelled(m.ProjectPath, m.WorkflowRound) ? m.WorkflowRound : null;
+            }
+            catch (Exception ex)
+            {
+                _logger.LogWarning(ex, "[Dispatcher] non si sa se il giro del messaggio {Id} è annullato", messageId);
+                return null;
+            }
+        }
+
+                private void UpdateMessage(Guid messageId, Action<AgentMessage> mutate)
         {
             try
             {

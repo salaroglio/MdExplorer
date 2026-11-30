@@ -194,6 +194,8 @@ namespace MdExplorer.Features.Agents.Workflow.Scheduler
             if (wf == null) throw new ArgumentNullException(nameof(wf));
             if (round == null) throw new ArgumentNullException(nameof(round));
             isMine ??= _ => false;
+            // Un giro annullato non fa partire più niente, su nessun computer (30/11/2026).
+            if (round.Cancelled != null) return Array.Empty<SchedulerAction>();
 
             var views = Views(wf, round);
             var variables = round.Variables;
@@ -291,6 +293,9 @@ namespace MdExplorer.Features.Agents.Workflow.Scheduler
                 default:   // Rejected, Declined, Failed: fermo finché qualcuno non lo fa ripartire
                     return false;
             }
+            // Usa un valore che si dà solo al lancio e il giro non l'ha: non partirà mai (30/11/2026: prima il giro restava
+            // «in corso» per sempre, e non si poteva archiviare).
+            if (LacksLaunchValues(wf, round, step)) return false;
             if (!visiting.Add(step.Id)) return false;   // un anello di attese non si sblocca da solo
             try
             {
@@ -313,6 +318,18 @@ namespace MdExplorer.Features.Agents.Workflow.Scheduler
                 }
             }
             finally { visiting.Remove(step.Id); }
+        }
+
+        /// <summary>
+        /// Il passo usa una variabile che si chiede solo al lancio (<see cref="WorkflowVariableSources.AskedAtLaunch"/>) e che
+        /// nel giro non c'è: il giro è già aperto, quel valore non arriverà più.
+        /// </summary>
+        public static bool LacksLaunchValues(WorkflowDescriptor wf, RoundState round, WorkflowStep step)
+        {
+            var atLaunch = WorkflowVariableSources.AskedAtLaunch(wf).Select(v => v.Name).ToHashSet(StringComparer.Ordinal);
+            if (atLaunch.Count == 0) return false;
+            var variables = round.Variables;
+            return WorkflowVariableSources.Used(step).Any(n => atLaunch.Contains(n) && !variables.ContainsKey(n));
         }
 
         /// <summary>Quello che fa partire il passo è successo?</summary>

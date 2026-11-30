@@ -135,6 +135,17 @@ namespace MdExplorer.Services.AgentRun
 
         /// <summary>I giri del progetto, dal più recente: per la posta, dove ogni giro è una voce con i suoi passi e i suoi messaggi.</summary>
         IReadOnlyList<RoundSummary> Rounds(string projectPath);
+
+        /// <summary>
+        /// «Annulla il giro» (30/11/2026): lo annulla chi l'ha lanciato. Il registro lo scrive e lo pubblica; su questo computer
+        /// gli incarichi del giro escono dalla posta, i turni in corso si fermano, le consegne da approvare si chiudono. Gli
+        /// altri computer fanno lo stesso quando lo leggono. Throws <see cref="InvalidOperationException"/> (giro concluso o
+        /// inesistente) e <see cref="UnauthorizedAccessException"/> (non l'hai lanciato tu), con il perché.
+        /// </summary>
+        RoundCancellation Cancel(string projectPath, string roundId, string note);
+
+        /// <summary>Il giro è annullato: niente di suo riparte (per la posta, che non ritenta i suoi incarichi).</summary>
+        bool IsCancelled(string projectPath, string roundId);
     }
 
     /// <summary>Un giro, visto dalla posta.</summary>
@@ -156,6 +167,12 @@ namespace MdExplorer.Services.AgentRun
         /// non avviato o fallito (<see cref="WorkflowScheduler.IsStopped"/>). Si può archiviare come un giro concluso.
         /// </summary>
         public bool Stopped { get; init; }
+        /// <summary>Annullato da chi l'ha lanciato (30/11/2026): si archivia come un giro concluso.</summary>
+        public bool Cancelled { get; init; }
+        public string CancelledBy { get; init; }
+        public string CancelNote { get; init; }
+        /// <summary>Chi guarda può annullarlo: l'ha lanciato lui, e il giro non è concluso né già annullato.</summary>
+        public bool CanCancel { get; init; }
         public int StepsDone { get; init; }
         public int StepsTotal { get; init; }
         public IReadOnlyList<RoundProgress> Steps { get; init; } = Array.Empty<RoundProgress>();
@@ -221,6 +238,8 @@ namespace MdExplorer.Services.AgentRun
         /// <summary>La lingua dell'interfaccia: incarichi e avvisi in posta la seguono (16/10/2026).</summary>
         private readonly MdExplorer.Features.Services.IUiLanguage _language;
         private readonly IOverdueWorkWatcher _overdue;
+        /// <summary>I turni in corso: per fermare quelli di un giro annullato.</summary>
+        private readonly MdExplorer.Features.Agents.IAgentActivityBoard _board;
 
         public AgentWorkflowExecutor(
             IServiceScopeFactory scopeFactory,
@@ -234,8 +253,10 @@ namespace MdExplorer.Services.AgentRun
             Microsoft.AspNetCore.SignalR.IHubContext<MdExplorer.Hubs.MonitorMDHub> hub,
             ILogger<AgentWorkflowExecutor> logger,
             MdExplorer.Features.Services.IUiLanguage language,
-            IOverdueWorkWatcher overdue)
+            IOverdueWorkWatcher overdue,
+            MdExplorer.Features.Agents.IAgentActivityBoard board)
         {
+            _board = board;
             _language = language;
             _overdue = overdue;
             _bell = bell;
@@ -308,6 +329,14 @@ namespace MdExplorer.Services.AgentRun
             var step = wf?.Step(link.Step);
             if (step == null) return;
 
+            if (CancellationOf(projectPath, link.RoundId) is { } cancelled)
+            {
+                // Il turno è finito (o è stato fermato) dopo l'annullamento: il registro non lo scrive, la consegna si chiude.
+                _logger.LogInformation("[Workflow] giro {Round} annullato: la fine di «{Step}» non si registra", link.RoundId, step.Label);
+                if (delivered != null) CloseRequests(projectPath, new[] { delivered.Id }, null, WhyCancelled(cancelled));
+                return;
+            }
+
             RoundEvent evt;
             if (delivered != null)
                 evt = new RoundEvent
@@ -364,6 +393,8 @@ namespace MdExplorer.Services.AgentRun
             var link = LinkOfRun(request.ProjectPath, request.RunId);
             if (link == null) return false;
             var round = RoundLedger.Load(_store.Root(request.ProjectPath), link.RoundId);
+            // Il giro è annullato: il lavoro rifiutato non è più da far ripartire.
+            if (round.Cancelled != null) return true;
             return round.EventsOf(link.Step).Any(e => e.Round == link.Round && e.Attempt > link.Attempt);
         }
 
@@ -376,6 +407,7 @@ namespace MdExplorer.Services.AgentRun
             if (step == null) return false;
 
             var round = RoundLedger.Load(_store.Root(request.ProjectPath), link.RoundId);
+            if (round.Cancelled != null) throw new InvalidOperationException(WhyCancelled(round.Cancelled));
             var owner = OwnerOf(request.ProjectPath, wf, round, step);
             if (step.ApprovalBy != null && !Same(owner.Email, Me(request.ProjectPath)))
                 throw new InvalidOperationException(MdExplorer.Features.Services.UiText.Say(
@@ -646,7 +678,8 @@ namespace MdExplorer.Services.AgentRun
             var wf = WorkflowFor(message.ProjectPath, message.WorkflowRound);
             var step = wf?.Step(message.WorkflowStep);
             if (step == null) return true;
-            return WorkflowScheduler.View(wf, RoundLedger.Load(_store.Root(message.ProjectPath), message.WorkflowRound), step).Status != StepStatus.Asked;
+            var round = RoundLedger.Load(_store.Root(message.ProjectPath), message.WorkflowRound);
+            return round.Cancelled != null || WorkflowScheduler.View(wf, round, step).Status != StepStatus.Asked;
         }
 
         public void OnOwnerStarted(AgentMessage message)
@@ -654,6 +687,8 @@ namespace MdExplorer.Services.AgentRun
             if (message?.WorkflowRound == null) return;
             var step = WorkflowFor(message.ProjectPath, message.WorkflowRound)?.Step(message.WorkflowStep);
             if (step == null) return;
+            if (CancellationOf(message.ProjectPath, message.WorkflowRound) is { } cancelled)
+                throw new InvalidOperationException(WhyCancelled(cancelled));
             Locked(message.ProjectPath, () => Write(message.ProjectPath, message.WorkflowRound, step, new RoundEvent
             {
                 Type = RoundEventType.Started, At = DateTime.UtcNow, By = Me(message.ProjectPath),
@@ -688,6 +723,12 @@ namespace MdExplorer.Services.AgentRun
                 {
                     var rwf = WorkflowFor(projectPath, id);
                     if (rwf == null) continue;
+                    // Annullato altrove: qui si chiude quello che resta del giro, una volta, e non si valuta più.
+                    if (CancellationOf(projectPath, id) is { } cancelled)
+                    {
+                        if (_told.TryAdd($"{projectPath}|{id}|cancelled", 0)) Locked(projectPath, () => CloseHere(projectPath, id, cancelled));
+                        continue;
+                    }
                     Locked(projectPath, () =>
                     {
                         var round = RoundLedger.Load(_store.Root(projectPath), id);
@@ -841,6 +882,128 @@ namespace MdExplorer.Services.AgentRun
             return result;
         }
 
+        public RoundCancellation Cancel(string projectPath, string roundId, string note)
+        {
+            if (!_store.IsAvailable(projectPath))
+                throw new InvalidOperationException(MdExplorer.Features.Services.UiText.Say("Il progetto non è un repository git: qui non ci sono giri.", "The project is not a git repository: there are no rounds here."));
+            var summary = Rounds(projectPath).FirstOrDefault(r => r.Id == roundId)
+                ?? throw new InvalidOperationException(MdExplorer.Features.Services.UiText.Say($"Il giro '{roundId}' non c'è nel registro di questo progetto.", $"Round '{roundId}' is not in this project's ledger."));
+            if (summary.Cancelled) return CancellationOf(projectPath, roundId);
+            if (summary.Finished)
+                throw new InvalidOperationException(MdExplorer.Features.Services.UiText.Say("Il giro è già concluso: non c'è niente da annullare, si archivia.", "The round is already finished: there is nothing to cancel, archive it."));
+            var me = Me(projectPath);
+            if (!string.IsNullOrWhiteSpace(summary.StartedBy) && !Same(summary.StartedBy, me))
+                throw new UnauthorizedAccessException(MdExplorer.Features.Services.UiText.Say(
+                    $"Il giro lo annulla chi l'ha lanciato ({summary.StartedBy}).", $"The round is cancelled by whoever launched it ({summary.StartedBy})."));
+
+            return Locked(projectPath, () =>
+            {
+                var written = RoundLedger.Cancel(_store.Root(projectPath), roundId, new RoundCancellation
+                {
+                    At = DateTime.UtcNow, By = me, Note = string.IsNullOrWhiteSpace(note) ? null : note.Trim(),
+                });
+                CommitAndPublish(projectPath, roundId, $"giro {roundId}: annullato");
+                _told.TryAdd($"{projectPath}|{roundId}|cancelled", 0);
+                CloseHere(projectPath, roundId, written);
+                _logger.LogInformation("[Workflow] giro {Round} annullato da {Me}", roundId, me);
+                return written;
+            });
+        }
+
+        public bool IsCancelled(string projectPath, string roundId) => CancellationOf(projectPath, roundId) != null;
+
+        /// <summary>L'annullamento del giro, o null (anche se il giro non si legge: lì decide chi lo legge).</summary>
+        private RoundCancellation CancellationOf(string projectPath, string roundId)
+        {
+            if (string.IsNullOrWhiteSpace(roundId) || !_store.IsAvailable(projectPath)) return null;
+            try { return RoundLedger.Load(_store.Root(projectPath), roundId).Cancelled; }
+            catch (Exception ex) { _logger.LogWarning(ex, "[Workflow] giro {Round}: non si legge se è annullato", roundId); return null; }
+        }
+
+        private static string WhyCancelled(RoundCancellation c)
+            => MdExplorer.Features.Services.UiText.Say(
+                $"Il giro è stato annullato da {c.By ?? "chi l'ha lanciato"}{(string.IsNullOrWhiteSpace(c.Note) ? "" : ": " + c.Note)}.",
+                $"The round was cancelled by {c.By ?? "whoever launched it"}{(string.IsNullOrWhiteSpace(c.Note) ? "" : ": " + c.Note)}.");
+
+        /// <summary>
+        /// Su questo computer, quello che resta di un giro annullato: gli incarichi in coda o al lavoro diventano falliti con il
+        /// perché, il «tocca a te» delle persone esce dalla posta, le consegne da approvare si chiudono, i turni si fermano.
+        /// Sotto il lock.
+        /// </summary>
+        private void CloseHere(string projectPath, string roundId, RoundCancellation cancelled)
+        {
+            var why = WhyCancelled(cancelled);   // prima della transazione: la lingua non si legge dentro
+            var round = RoundLedger.Load(_store.Root(projectPath), roundId);
+            var runs = round.Steps.Values.SelectMany(r => r.Events).Where(e => !string.IsNullOrEmpty(e.Run))
+                .Select(e => e.Run.Replace("-", "").ToLowerInvariant()).ToHashSet();
+
+            var working = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            var closedMessages = 0;
+            using (var scope = _scopeFactory.CreateScope())
+            {
+                var db = scope.ServiceProvider.GetRequiredService<IUserSettingsDB>();
+                db.BeginTransaction();
+                var dal = db.GetDal<AgentMessage>();
+                var ofRound = dal.GetList().ToList().Where(m => m.WorkflowRound == roundId && AgentPathComparer.Equals(m.ProjectPath, projectPath)).ToList();
+                foreach (var m in ofRound)
+                {
+                    if (m.ToAgent == ConversationHopGuard.UserRecipient)
+                    {
+                        if (m.TriggerSource == MdExplorer.Features.Agents.AgentTexts.PersonStepSource && m.ArchivedAt == null)
+                        {
+                            m.ArchivedAt = DateTime.UtcNow;
+                            m.ReadAt ??= DateTime.UtcNow;
+                            dal.Save(m);
+                            closedMessages++;
+                        }
+                        continue;
+                    }
+                    if (m.State != AgentMessage.StateEnum.Pending && m.State != AgentMessage.StateEnum.Delivered) continue;
+                    if (m.State == AgentMessage.StateEnum.Delivered) working.Add(m.ToAgent);
+                    m.State = AgentMessage.StateEnum.Failed;
+                    m.Error = why;
+                    m.ProcessedAt = DateTime.UtcNow;
+                    m.DeferredReason = null;
+                    m.NextAttemptAt = null;
+                    dal.Save(m);
+                    closedMessages++;
+                }
+                db.Commit();
+            }
+            var closedRequests = CloseRequests(projectPath, null, runs, why);
+
+            // I turni del giro ancora in corso qui: quelli con il turno nel registro (il lancio), e quelli degli incarichi al lavoro.
+            var stopped = 0;
+            foreach (var a in _board.Running(projectPath))
+                if (a.RunId != null && runs.Contains(a.RunId.Replace("-", "").ToLowerInvariant()) || working.Contains(a.AgentName ?? ""))
+                    if (_board.Stop(a.Id)) stopped++;
+
+            _logger.LogInformation("[Workflow] giro {Round} annullato: qui chiusi {Messages} incarichi, {Requests} consegne, fermati {Turns} turni",
+                roundId, closedMessages, closedRequests, stopped);
+        }
+
+        /// <summary>Chiude come rifiutate le consegne da approvare indicate (per id o per turno), con il perché. Quante.</summary>
+        private int CloseRequests(string projectPath, IEnumerable<Guid> ids, HashSet<string> runs, string why)
+        {
+            var wanted = ids?.ToHashSet();
+            using var scope = _scopeFactory.CreateScope();
+            var db = scope.ServiceProvider.GetRequiredService<IUserSettingsDB>();
+            db.BeginTransaction();
+            var dal = db.GetDal<AgentMergeRequest>();
+            var pending = dal.GetList().ToList().Where(r => r.Status == AgentMergeRequest.StatusEnum.Pending && AgentPathComparer.Equals(r.ProjectPath, projectPath)
+                                                          && (wanted != null && wanted.Contains(r.Id)
+                                                              || runs != null && r.RunId != null && runs.Contains(r.RunId.Replace("-", "").ToLowerInvariant()))).ToList();
+            foreach (var r in pending)
+            {
+                r.Status = AgentMergeRequest.StatusEnum.Rejected;
+                r.DecidedAt = DateTime.UtcNow;
+                r.Note = why;
+                dal.Save(r);
+            }
+            db.Commit();
+            return pending.Count;
+        }
+
         private IEnumerable<RoundState> AllRounds(string projectPath)
         {
             foreach (var id in RoundLedger.RoundIds(_store.Root(projectPath)))
@@ -860,6 +1023,7 @@ namespace MdExplorer.Services.AgentRun
             if (Workflows(projectPath) is not { Count: > 0 } || !_store.IsAvailable(projectPath)) return Array.Empty<RoundSummary>();
             var result = new List<RoundSummary>();
             var wrote = RunsThatWrote(projectPath);
+            var me = Me(projectPath);
             foreach (var id in RoundLedger.RoundIds(_store.Root(projectPath)))
             {
                 RoundState round;
@@ -881,7 +1045,12 @@ namespace MdExplorer.Services.AgentRun
                     StepsTotal = steps.Count,
                     StepsDone = steps.Count(s => s.State is "approved" or "done"),
                     Finished = steps.All(s => closed.Contains(s.State)),
-                    Stopped = !steps.All(s => closed.Contains(s.State)) && WorkflowScheduler.IsStopped(rwf, round, views),
+                    Stopped = !steps.All(s => closed.Contains(s.State)) && round.Cancelled == null && WorkflowScheduler.IsStopped(rwf, round, views),
+                    Cancelled = round.Cancelled != null,
+                    CancelledBy = round.Cancelled?.By,
+                    CancelNote = round.Cancelled?.Note,
+                    CanCancel = round.Cancelled == null && !steps.All(s => closed.Contains(s.State))
+                                && (string.IsNullOrWhiteSpace(round.Header.StartedBy) || Same(round.Header.StartedBy, me)),
                     Runs = events.Where(e => !string.IsNullOrEmpty(e.Run)).Select(e => e.Run.Replace("-", "")).Distinct().ToList(),
                 });
             }
@@ -1104,6 +1273,7 @@ namespace MdExplorer.Services.AgentRun
                 Locked(projectPath, () =>
                 {
                     var round = RoundLedger.Load(_store.Root(projectPath), roundId);
+                    if (round.Cancelled != null) return 0;
                     var me = Me(projectPath);
                     var owners = wf.Steps.ToDictionary(s => s.Id, s => OwnerOf(projectPath, wf, round, s));
                     var actions = WorkflowScheduler.Decide(wf, round, (WorkflowStep s) => Same(owners[s.Id].Email, me));

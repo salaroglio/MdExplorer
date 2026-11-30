@@ -241,8 +241,29 @@ namespace MdExplorer.Controllers.A2A
             if (string.IsNullOrWhiteSpace(projectPath)) return BadRequest(new { error = UiText.Say("projectPath è obbligatorio.", "projectPath is required.") });
             var round = _workflow.Rounds(projectPath).FirstOrDefault(r => r.Id == roundId);
             if (round == null) return NotFound(new { error = UiText.Say($"Il giro '{roundId}' non c'è nel registro di questo progetto.", $"Round '{roundId}' is not in this project's ledger.") });
-            if (!round.Finished && !round.Stopped) return Conflict(new { error = UiText.Say($"Il giro è ancora in corso ({round.StepsDone} su {round.StepsTotal} passi): si archivia quando è concluso o fermo.", $"The round is still in progress ({round.StepsDone} of {round.StepsTotal} steps): it can be archived once it is finished or stopped.") });
+            if (!round.Finished && !round.Stopped && !round.Cancelled) return Conflict(new { error = UiText.Say($"Il giro è ancora in corso ({round.StepsDone} su {round.StepsTotal} passi): si archivia quando è concluso o fermo.", $"The round is still in progress ({round.StepsDone} of {round.StepsTotal} steps): it can be archived once it is finished or stopped.") });
             return SetRoundArchived(projectPath, round, true);
+        }
+
+        /// <summary>
+        /// «Annulla il giro» (30/11/2026): lo annulla chi l'ha lanciato, con un perché facoltativo. Niente del giro riparte, su
+        /// nessun computer; qui gli incarichi escono dalla posta, i turni in corso si fermano, e il giro va nell'archivio.
+        /// </summary>
+        [HttpPost("rounds/{roundId}/cancel")]
+        public IActionResult CancelRound(string roundId, [FromQuery] string? projectPath, [FromBody] CancelRoundRequest? body)
+        {
+            if (string.IsNullOrWhiteSpace(projectPath)) return BadRequest(new { error = UiText.Say("projectPath è obbligatorio.", "projectPath is required.") });
+            try { _workflow.Cancel(projectPath, roundId, body?.Note); }
+            catch (UnauthorizedAccessException ex) { return StatusCode(403, new { error = ex.Message }); }
+            catch (InvalidOperationException ex) { return Conflict(new { error = ex.Message }); }
+            var round = _workflow.Rounds(projectPath).FirstOrDefault(r => r.Id == roundId);
+            if (round == null) return NotFound(new { error = UiText.Say($"Il giro '{roundId}' non c'è nel registro di questo progetto.", $"Round '{roundId}' is not in this project's ledger.") });
+            return SetRoundArchived(projectPath, round, true);
+        }
+
+        public class CancelRoundRequest
+        {
+            public string? Note { get; set; }
         }
 
         /// <summary>Riporta in posta un giro archiviato, con i suoi messaggi.</summary>
@@ -307,8 +328,8 @@ namespace MdExplorer.Controllers.A2A
             {
                 var rounds = _workflow.Rounds(projectPath);
                 var alreadyArchived = ArchivedRoundIds(projectPath);
-                var closedRounds = rounds.Where(r => (r.Finished || r.Stopped) && !alreadyArchived.Contains(r.Id)).ToList();
-                var openRounds = rounds.Where(r => !r.Finished && !r.Stopped).ToList();
+                var closedRounds = rounds.Where(r => (r.Finished || r.Stopped || r.Cancelled) && !alreadyArchived.Contains(r.Id)).ToList();
+                var openRounds = rounds.Where(r => !r.Finished && !r.Stopped && !r.Cancelled).ToList();
                 string Run(string run) => run.Replace("-", "").ToLowerInvariant();
                 var openRuns = openRounds.SelectMany(r => r.Runs).Select(Run).ToHashSet();
 

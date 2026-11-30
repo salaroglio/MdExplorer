@@ -105,6 +105,12 @@ export interface MailRound {
   finished: boolean;
   /** Non concluso ma fermo: nessun passo va più avanti senza far ripartire uno rifiutato. Si archivia come un concluso. */
   stopped?: boolean;
+  /** Annullato da chi l'ha lanciato: niente del giro riparte, si archivia (30/11/2026). */
+  cancelled?: boolean;
+  cancelledBy?: string | null;
+  cancelNote?: string | null;
+  /** Puoi annullarlo tu: l'hai lanciato, e non è concluso. */
+  canCancel?: boolean;
   /** Archiviato nella tua posta (il registro del giro non cambia). */
   archived?: boolean;
   stepsDone: number;
@@ -249,6 +255,13 @@ export class MailboxService {
     const params = new HttpParams().set('projectPath', projectPath);
     return this.http.post<{ taken: boolean }>(
       `/api/A2A/workflow/rounds/${encodeURIComponent(roundId)}/steps/${encodeURIComponent(stepId)}/take`, null, { params });
+  }
+
+  /** «Annulla il giro»: lo annulla chi l'ha lanciato; niente del giro riparte, e va nell'archivio. */
+  cancelRound(projectPath: string, roundId: string, note: string): Observable<{ archived: boolean; messages: number }> {
+    const params = new HttpParams().set('projectPath', projectPath);
+    return this.http.post<{ archived: boolean; messages: number }>(
+      `/api/A2A/mailbox/rounds/${encodeURIComponent(roundId)}/cancel`, { note: note?.trim() || null }, { params });
   }
 
   archiveRound(projectPath: string, roundId: string, archive: boolean): Observable<{ archived: boolean; messages: number }> {
