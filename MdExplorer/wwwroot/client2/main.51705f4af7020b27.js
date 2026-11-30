@@ -16505,27 +16505,34 @@ class MdFileService {
     }, 50);
     return completed;
   }
-  // This function adds a new directory.
-  // Assuming that all directories/folders are already present,
-  // and there is just one to add consequently to
-  // what already exists in the store.
+  /**
+   * Mette nell'albero una cartella appena creata. `data` è il percorso dalla radice del progetto alla cartella nuova,
+   * che è l'ULTIMO elemento (così lo danno CreateNewDirectory e i chiamanti di questo servizio).
+   *
+   * Si passa da addFileToParent, che conosce le righe compattate («docs / progetti»): la compattazione riscrive il
+   * dataStore (il nodo `docs` prende i figli di `progetti`, che non esiste più come nodo), quindi cercare il percorso
+   * per fullPath, come si faceva prima del 30/11/2026, non trovava `progetti`, ci metteva un doppione e la cartella
+   * nuova non compariva mai. addFileToParent spezza la catena se serve ed è idempotente.
+   */
   addNewDirectory(data) {
-    //alert(JSON.stringify(data, null, 2));
-    // Initialize the current item and mark it as expandable
-    const currentItem = data[0];
-    currentItem.expandable = true;
-    // Search for the directory in the current datastore
-    const currentFolder = this.dataStore.mdFiles.find(item => item.fullPath == currentItem.fullPath);
-    if (currentFolder) {
-      // If found, perform a recursive search to insert the directory
-      this.recursiveSearchFolder(data, 0, currentFolder);
-    } else {
-      // If the directory is in the root, handle the dummy item and reinsert
-      const dummyItem = this.dataStore.mdFiles.pop(); // Remove the last item (dummy)
-      this.dataStore.mdFiles.push(currentItem, dummyItem); // Add the current item and then the dummy back
-      // Notify subscribers of the update
-      this._mdFiles.next([...this.dataStore.mdFiles]);
+    if (!data?.length) return;
+    const newFolder = data[data.length - 1];
+    newFolder.type = 'folder';
+    newFolder.expandable = true;
+    newFolder.childrens = newFolder.childrens ?? [];
+    const parentFullPath = data.length > 1 ? data[data.length - 2].fullPath : this.projectRootPath();
+    if (!this.addFileToParent(newFolder, parentFullPath)) {
+      // Non succede finché il server manda percorsi del progetto aperto: se succede, si vede nel log invece di sparire.
+      console.error(`[addNewDirectory] cartella '${newFolder.fullPath}' non inserita: '${parentFullPath}' non è nell'albero`);
     }
+  }
+  /** La cartella del progetto aperto, senza separatore finale; null se nessun progetto è aperto. */
+  projectRootPath() {
+    const {
+      ProjectsService
+    } = __webpack_require__(/*! ./projects.service */ 9753);
+    const path = this.injector.get(ProjectsService).currentProjects$.getValue()?.path;
+    return path ? path.replace(/[\/\\]$/, '') : null;
   }
   recursiveSearchFolder(data, i, parentFolder) {
     const currentItem = data[i + 1];
@@ -24082,8 +24089,8 @@ __webpack_require__.r(__webpack_exports__);
 // Questo file è generato automaticamente dallo script update-version.js
 // Non modificarlo manualmente.
 const versionInfo = {
-  version: '2026.11.28.3',
-  buildTime: '2026.11.28 11:54:21'
+  version: '2026.11.30.1',
+  buildTime: '2026.11.30 11:19:24'
 };
 
 /***/ }),
@@ -24117,4 +24124,4 @@ _angular_platform_browser__WEBPACK_IMPORTED_MODULE_3__.platformBrowser().bootstr
 /******/ var __webpack_exports__ = __webpack_require__.O();
 /******/ }
 ]);
-//# sourceMappingURL=main.b3eb63af8dfeb55d.js.map
+//# sourceMappingURL=main.51705f4af7020b27.js.map
