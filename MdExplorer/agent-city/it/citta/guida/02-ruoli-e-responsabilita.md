@@ -6,7 +6,7 @@ title: Ruoli e responsabilità
 
 ## TL;DR
 
-Il documento delle responsabilità (`responsabilita.md`) dice chi risponde di quale ruolo e di quali agenti. I workflow
+Il documento delle responsabilità (`citta/responsabilita.md`) dice chi risponde di quale ruolo e di quali agenti. I workflow
 parlano di ruoli, mai di persone: è questo documento a collegare il ruolo alla persona vera, riconosciuta dalla sua email
 git.
 

@@ -54,7 +54,7 @@ Regola utile: se un passo ha due approvatori, sono due passi.
 | Decidi | Responsabile qualità | esito «Correzione» o «Azione correttiva» | è la decisione |
 | Rispondi | agente del servizio clienti | `qualita/reclami/risposta-*.md` | Responsabile qualità |
 
-I ruoli devono esistere in `responsabilita.md`, con una persona dietro.
+I ruoli devono esistere in `citta/responsabilita.md`, con una persona dietro.
 
 ## 4. Gli output sono file
 

@@ -30,14 +30,14 @@ namespace MdExplorer.IntegrationTests
             ["prompt/mde-mark-folder-synthesis"] = (2, "1bc0f5b264683526"),
             ["prompt/mde-mark-summarize"] = (2, "39bb16f575d46cbe"),
             ["skill/mde-abox"] = (5, "edc8d8d16eff9edc"),
-            ["skill/mde-agent"] = (11, "50b5a9226f0aeb89"),
+            ["skill/mde-agent"] = (12, "27278df5bc6c2c50"),
             ["skill/mde-code"] = (45, "0d11bfca963e5b47"),
             ["skill/mde-code-check"] = (8, "296e450c3dd75967"),
             ["skill/mde-doc"] = (9, "e9b11ecab1facc82"),
             ["skill/mde-e2e"] = (9, "54dd8a6ffd27fe9b"),
             ["skill/mde-e2e-signals"] = (1, "f5c70a65468fa8f0"),
             ["skill/mde-features"] = (5, "bb0bcbf5f4e3e9dd"),
-            ["skill/mde-ownership"] = (3, "1c6f881d8651d723"),
+            ["skill/mde-ownership"] = (4, "e3f9428fe61ec2fb"),
             ["skill/mde-plantuml"] = (6, "b5cbae63bbbad8cc"),
             ["skill/mde-prompt-for-agents"] = (2, "a30d10eaa3f6c0d1"),
             ["skill/mde-readme"] = (8, "b95569ec12c3e57f"),
@@ -45,7 +45,7 @@ namespace MdExplorer.IntegrationTests
             ["skill/mde-slide"] = (18, "0a61c39e60b99d58"),
             ["skill/mde-tbox"] = (5, "c440fdf168323680"),
             ["skill/mde-template"] = (7, "7d947b0d4c90862b"),
-            ["skill/mde-workflow"] = (10, "2bbac0ec67a3d9b9"),
+            ["skill/mde-workflow"] = (11, "48c8347429dba4df"),
         };
 
         private static Dictionary<string, (int Version, string Hash)> Current()

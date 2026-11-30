@@ -28,7 +28,7 @@ written in git. This guide explains how.
 2. [Roles and responsibilities](02-roles-and-responsibilities.md): the document that says who answers for which role
    and which agents.
 3. [The first round](03-the-first-round.md): step by step with the «Hello world» workflow you find in
-   `agent-city/hello.md`.
+   `agent-city/workflows/hello.md`.
 4. [Writing a workflow](04-writing-a-workflow.md): how to design work that changes hands, and how to write it with the
    MarkAgent.
 5. [Setting up ISO 9001 with workflows](iso-9001/README.md): a quality system seen as a set of well-made workflows.

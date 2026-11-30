@@ -7,8 +7,8 @@ title: The first round
 ## TL;DR
 
 The quickest way to understand the city is to run it once. The city brought the «Hello world» workflow into the project
-(`agent-city/hello.md`): a single step, where the agent `city-hello` writes «hello world» in
-`agent-city/hello/hello-world.md` and you approve the delivery.
+(`agent-city/workflows/hello.md`): a single step, where the agent `city-hello` writes «hello world» in
+`agent-city/workflows/hello/hello-world.md` and you approve the delivery.
 
 - First take the role «City owner» and trust the agent.
 - Then launch the agent: the delivery reaches your mail, to approve.
@@ -18,11 +18,11 @@ The quickest way to understand the city is to run it once. The city brought the 
 
 | File | What it is |
 |---|---|
-| `agent-city/hello.md` | the workflow document, with the drawing of the round |
-| `agent-city/hello.workflow.json` | the workflow itself, which MdExplorer runs |
+| `agent-city/workflows/hello.md` | the workflow document, with the drawing of the round |
+| `agent-city/workflows/hello.workflow.json` | the workflow itself, which MdExplorer runs |
 | `agent-city/agents/city-hello.agent.md` | the card of the example agent |
-| `agent-city/hello/` | the folder where the agent delivers |
-| `responsibilities.md` | the responsibilities document, with the open role «City owner» |
+| `agent-city/workflows/hello/` | the folder where the agent delivers |
+| `agent-city/responsibilities.md` | the responsibilities document, with the open role «City owner» |
 
 ## Step 1: take the role
 
@@ -43,7 +43,7 @@ copy of the project, so it does not touch the files you are working on.
 
 ## Step 4: approve the delivery
 
-When the agent is done, the «Agents' mail» shows work «To approve»: the file `agent-city/hello/hello-world.md`, with
+When the agent is done, the «Agents' mail» shows work «To approve»: the file `agent-city/workflows/hello/hello-world.md`, with
 «hello world», the date and the round. Open it, look at it and press «Approve». The work enters the project.
 
 If instead you press «Reject», write the reason: the work stops, and starts again only when you press «Restart». The
@@ -68,6 +68,6 @@ list: you find it in the «Archive».
 ## And then
 
 Once the round works, the «Hello world» workflow has done its job: you can remove it from the project settings («Remove
-this workflow») and delete its files (`agent-city/hello.md`, `agent-city/hello.workflow.json`, the card
-`agent-city/agents/city-hello.agent.md` and the folder `agent-city/hello/`), leaving this guide where it is. Then write
+this workflow») and delete its files (`agent-city/workflows/hello.md`, `agent-city/workflows/hello.workflow.json`, the card
+`agent-city/agents/city-hello.agent.md` and the folder `agent-city/workflows/hello/`), leaving this guide where it is. Then write
 your own: [Writing a workflow](04-writing-a-workflow.md).

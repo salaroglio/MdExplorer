@@ -3,7 +3,7 @@ name: mde-ownership
 description: "Author or reorganize the project OWNERSHIP document (responsabilita.md) for the agent city. Use when a project enables the agent city and needs a machine-readable map of \"who has which role, with which agents\" — the roles that workflow steps of people (`person`) and approvals (`approval.by`) name. Produces a single markdown doc with `mde_type: ownership` and a well-formed table."
 mde:
   origin: mdexplorer
-  version: 3
+  version: 4
   updatePolicy: replace
 ---
 
@@ -27,8 +27,9 @@ guardrail. One project has **at most one** ownership doc.
 ## When to use
 
 Only when the project has the **agent city enabled** (Project Settings → Agent City, which
-writes `agentCity.enabled: true` in `.development.yml`). The doc's relative path goes in the
-`ownershipDoc` field of that section. Prefer **reorganizing existing information** (team
+writes `agentCity.enabled: true` in `.development.yml`). The doc lives in the city's folder
+(`<city>/responsabilita.md`, `<city>/responsibilities.md` in English; `<city>` is `agentCity.folder`), and its relative
+path goes in the `ownershipDoc` field of that section. A project that already has one elsewhere keeps it there. Prefer **reorganizing existing information** (team
 docs, README responsibilities, a participants list) into this format rather than inventing
 owners.
 

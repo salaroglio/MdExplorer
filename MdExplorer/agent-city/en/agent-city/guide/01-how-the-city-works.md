@@ -14,6 +14,18 @@ hands follows a workflow, and every round stays written in git.
 - An agent nobody answers for does not start; an agent that is not trusted does not work.
 - MdExplorer directs the play: it starts the steps, delivers the assignments, records the rounds.
 
+## The city's folders
+
+When you turn the city on, MdExplorer creates its folder, `agent-city/`, with everything it needs:
+
+| Where | What |
+|---|---|
+| `agent-city/agents/` | the agents' cards (`*.agent.md`) |
+| `agent-city/workflows/` | the workflows: the document (`*.md`), the file MdExplorer runs (`*.workflow.json`) and, next to them, the folders where their agents deliver |
+| `agent-city/responsibilities.md` | the responsibilities document: who answers for which role and which agents |
+
+The method is always the same: the workflow first, then the agents (see [Writing a workflow](04-writing-a-workflow.md)).
+
 ## Agents and people
 
 An **agent** is a `*.agent.md` file in the project: a card that says who it is, which jobs it can do, what it reads and

@@ -6,7 +6,7 @@ title: Roles and responsibilities
 
 ## TL;DR
 
-The responsibilities document (`responsibilities.md`) says who answers for which role and which agents. Workflows speak
+The responsibilities document (`agent-city/responsibilities.md`) says who answers for which role and which agents. Workflows speak
 of roles, never of people: this document links the role to the real person, recognised by their git email.
 
 - One row per person and role: Role, Owner, Git Email, Agents.

@@ -3,7 +3,7 @@ name: mde-workflow
 description: Plan and change an agents' workflow for MdExplorer's agent city - the `*.workflow.json` that MdExplorer executes as a scheduler (which steps there are, which agent job or which person does each one, what starts it, what it receives, which values the round carries and where each comes from, who approves it, which steps repeat), together with the interfaces of the agent cards it connects (inputs, reads, outputs, computed values, buttons) and the markdown document that draws it. It follows MdExplorer's method - the workflow first, then the agents - and guides the user through it. Use when the user asks to design, describe, review, change or fix how the people and the agents of a project work together, to create the agents of a process, to add, remove or rewire an input, an output or a value of an agent, or when CheckWorkflow reports problems.
 mde:
   origin: mdexplorer
-  version: 10
+  version: 11
   updatePolicy: replace
 ---
 
@@ -33,6 +33,20 @@ with the procedure below.
 | `<name>.workflow.json` | **the process and the links**: the round's variables and where each comes from, which job or which person does each step, what starts it, where each input comes from, who approves | MdExplorer, you |
 | `workflow.md` (any name) | `mde_type: workflow`, a short text and the diagram MdExplorer draws from the two | people |
 | `responsabilita.md` | `mde_type: ownership`: the **roles** (column `Ruolo`), their people and agents | MdExplorer, people |
+
+### Where things go: the city's folder
+
+`agentCity.folder` in `.development.yml` names the city's folder (`citta` in Italian projects, `agent-city` in English
+ones). Everything of the city lives there:
+
+| Where | What |
+|---|---|
+| `<city>/agenti/` (`agents/` in English) | the agent cards, `*.agent.md` |
+| `<city>/workflows/` | each workflow's document (`<name>.md`) and file (`<name>.workflow.json`), and **next to them** the folders where its agents deliver (`<city>/workflows/<name>/…`) |
+| `<city>/responsabilita.md` (`responsibilities.md`) | the responsibilities document; `agentCity.ownershipDoc` says where it is |
+
+A project whose city was turned on before has no `agentCity.folder`: keep its files where they are, and follow the paths
+`.development.yml` gives (`ownershipDoc`, `workflowDocs`).
 
 The rule of the split:
 
@@ -358,7 +372,8 @@ One or two sentences on how to read it.
   person icon = a person's step); in **lilac** the documents a step delivers, with
   their note and verb; **hexagons** for buttons, outcomes and waits; an arrow from a file when a step receives that output;
   the red dashed arrow is "until approved", the thick blue one "for N rounds"; a dashed file is not written yet.
-- Put the document next to `responsabilita.md`, and link the two.
+- Put the document and its `*.workflow.json` in `<city>/workflows/`, the output folders of its agents next to them, and
+  link the document to the responsibilities document.
 
 ## Check before handing it over
 

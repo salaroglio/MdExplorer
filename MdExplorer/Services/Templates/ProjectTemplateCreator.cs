@@ -457,7 +457,7 @@ namespace MdExplorer.Services.Templates
             if (roles.Count > 0)
             {
                 config.AgentCity ??= new AgentCityConfig();
-                var ownership = string.IsNullOrWhiteSpace(config.AgentCity.OwnershipDoc) ? OwnershipFileFor(row.Language) : config.AgentCity.OwnershipDoc.Trim().Replace('\\', '/').TrimStart('/');
+                var ownership = string.IsNullOrWhiteSpace(config.AgentCity.OwnershipDoc) ? OwnershipFileFor(row.Language, cityOn) : config.AgentCity.OwnershipDoc.Trim().Replace('\\', '/').TrimStart('/');
                 var ownershipFull = System.IO.Path.Combine(path, ownership.Replace('/', System.IO.Path.DirectorySeparatorChar));
                 var before = File.Exists(ownershipFull) ? await File.ReadAllTextAsync(ownershipFull, ct) : null;
                 var text = MdExplorer.Features.Agents.OwnershipDocWriter.AddOpenRoles(before, roles, out var added, row.Language);
@@ -795,7 +795,14 @@ namespace MdExplorer.Services.Templates
         public const string OwnershipFileEnglish = "responsibilities.md";
 
         /// <summary>Il nome del documento delle responsabilità nella lingua del progetto (M6): un progetto inglese non ha un file italiano.</summary>
-        public static string OwnershipFileFor(string language) => language == "it" ? OwnershipFile : OwnershipFileEnglish;
+        /// <summary>
+        /// Il documento delle responsabilità che MDE crea, dalla radice del progetto: con la città accesa dentro la sua cartella
+        /// (<c>citta/responsabilita.md</c>, <c>agent-city/responsibilities.md</c>, 30/11/2026); a città spenta (i ruoli di un
+        /// template del formato 1) nella radice, come prima, senza creare la cartella di una città che non c'è. Chi l'ha già lo
+        /// tiene dov'è, perché <c>agentCity.ownershipDoc</c> dice dove.
+        /// </summary>
+        public static string OwnershipFileFor(string language, bool cityOn = true) =>
+            (cityOn ? AgentCityStarterFor(language).Folder : "") + (language == "it" ? OwnershipFile : OwnershipFileEnglish);
 
         /// <summary>Il progetto torna al commit di prima: l'unione annullata, i file nuovi tolti, il remoto del metodo tolto.</summary>
         private async Task UndoAsync(string path, string head, CancellationToken ct)

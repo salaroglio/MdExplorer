@@ -33,7 +33,7 @@ Some things are not delegated, because they are decisions:
 
 | What | Why it is yours |
 |---|---|
-| who answers for which role, in `responsibilities.md` | 5.3 asks that responsibilities be assigned by whoever has the authority |
+| who answers for which role, in `agent-city/responsibilities.md` | 5.3 asks that responsibilities be assigned by whoever has the authority |
 | how many times a rejected step is redone | it is a choice of the group, not of the standard |
 | the quality policy and the objectives | they belong to management (5.2, 6.2) |
 | whether a clause does not apply, and why | applicability must be justified by whoever knows the company |

@@ -10,7 +10,7 @@ The map between the clauses of ISO 9001:2015 that touch everyday work and the th
 roles, documents, workflows, git history. The clauses are described in our own words with their numbers: for the exact
 text, read the standard.
 
-- Roles and responsibilities (5.3) live in `responsibilities.md`; evidence (7.5) in documents, git and the round log.
+- Roles and responsibilities (5.3) live in `agent-city/responsibilities.md`; evidence (7.5) in documents, git and the round log.
 - Requirements (8.2), changes (8.5.6), nonconformities (8.7, 10.2) and audit (9.2) become workflows with outcomes.
 - Context, leadership and management review remain people's work, but they too leave documents in the project.
 
@@ -24,8 +24,8 @@ important: it is just less tied to the way the group passes work along.
 | Clause | What it asks | Where it lives |
 |---|---|---|
 | 4.4 processes of the system | know the processes, their inputs and outputs, who answers for them, how they are controlled | `quality/processes.md`, one row per process; a workflow for each process that changes hands |
-| 5.3 roles and responsibilities | assign and communicate who has which responsibility | `responsibilities.md`: role, person, email, agents |
-| 7.2 competence | competent people for the role, with evidence | `responsibilities.md` says who; the evidence of competence is kept separately |
+| 5.3 roles and responsibilities | assign and communicate who has which responsibility | `agent-city/responsibilities.md`: role, person, email, agents |
+| 7.2 competence | competent people for the role, with evidence | `agent-city/responsibilities.md` says who; the evidence of competence is kept separately |
 
 The **role** is the name the workflows use; the person is who answers for it today. When someone changes job, one row
 changes, and the git history says since when.

@@ -35,16 +35,22 @@ namespace MdExplorer.IntegrationTests
                 Path = path, TemplateUrl = Strato(ctx), AgentCity = true, Language = "it", MdeVersion = Mde, Harness = "claude",
             });
 
-            foreach (var file in new[] { "citta/ciao.md", "citta/ciao.workflow.json", "citta/agenti/citta-ciao.agent.md" })
+            foreach (var file in new[] { "citta/workflows/ciao.md", "citta/workflows/ciao.workflow.json", "citta/agenti/citta-ciao.agent.md" })
                 Assert.IsTrue(File.Exists(Path.Combine(path, file)), file);
             Assert.IsFalse(Directory.Exists(Path.Combine(path, "citta", "guida")), "la documentazione non è stata chiesta");
             foreach (var skill in new[] { "mde-agent", "mde-workflow", "mde-ownership", "mde-prompt-for-agents" })
                 Assert.IsTrue(File.Exists(Path.Combine(path, ".claude", "skills", skill, "SKILL.md")), $"con la città arriva la skill {skill}");
             var yml = Read(path, ".development.yml");
             StringAssert.Contains(yml, "agentCity:\n  enabled: true");
-            StringAssert.Contains(yml, "  - citta/ciao.md");
-            StringAssert.Contains(Read(path, "responsabilita.md"), "| Responsabile della città |  |  | citta-ciao |");
-            Assert.IsTrue(outcome.Notes.Any(n => n.Contains("Agent city turned on, with the example workflow citta/ciao.md")), string.Join("\n", outcome.Notes));
+            StringAssert.Contains(yml, "  - citta/workflows/ciao.md");
+            StringAssert.Contains(Read(path, "citta/responsabilita.md"), "| Responsabile della città |  |  | citta-ciao |");
+            // La struttura della città (30/11/2026): agenti, skill, workflow e responsabilità nella sua cartella.
+            StringAssert.Contains(yml, "  folder: citta\n");
+            StringAssert.Contains(yml, "  ownershipDoc: citta/responsabilita.md\n");
+            Assert.IsFalse(Directory.Exists(Path.Combine(path, "citta", "skills")), "le skill degli agenti stanno nella cartella del motore");
+            Assert.IsTrue(File.Exists(Path.Combine(path, "citta", "workflows", "ciao", "README.md")), "le uscite del workflow accanto a lui");
+            Assert.IsFalse(File.Exists(Path.Combine(path, "responsabilita.md")), "niente documento nella radice");
+            Assert.IsTrue(outcome.Notes.Any(n => n.Contains("Agent city turned on, with the example workflow citta/workflows/ciao.md")), string.Join("\n", outcome.Notes));
             Assert.AreEqual("", Git(path, "status --porcelain --untracked-files=all").Out, "la città ha il suo commit");
             Assert.AreEqual("Agent city, with the example workflow", Git(path, "log -1 --format=%s").Out);
         }
@@ -66,10 +72,11 @@ namespace MdExplorer.IntegrationTests
                 Path = path, TemplateUrl = Template(ctx, "documenti", english), AgentCity = true, Language = "en", MdeVersion = Mde, Harness = "claude",
             });
 
-            Assert.IsTrue(File.Exists(Path.Combine(path, "agent-city", "hello.md")));
+            Assert.IsTrue(File.Exists(Path.Combine(path, "agent-city", "workflows", "hello.md")));
+            Assert.IsTrue(Directory.Exists(Path.Combine(path, "agent-city", "agents")), "gli agenti nella cartella della città");
             Assert.IsTrue(File.Exists(Path.Combine(path, "agent-city", "agents", "city-hello.agent.md")));
-            StringAssert.Contains(Read(path, "responsibilities.md"), "| City owner |  |  | city-hello |");
-            StringAssert.Contains(Read(path, ".development.yml"), "  - agent-city/hello.md");
+            StringAssert.Contains(Read(path, "agent-city/responsibilities.md"), "| City owner |  |  | city-hello |");
+            StringAssert.Contains(Read(path, ".development.yml"), "  - agent-city/workflows/hello.md");
         }
 
         [TestMethod]
@@ -154,15 +161,16 @@ namespace MdExplorer.IntegrationTests
 
             var notes = await Enable(ctx, path);
 
+            // Il documento delle responsabilità c'era già (i ruoli del template, nella radice): resta dov'è.
             StringAssert.Contains(Read(path, "responsabilita.md"), "| Analista DDD |  |  | ddd-analista |");
             StringAssert.Contains(Read(path, "responsabilita.md"), "| Responsabile della città |  |  | citta-ciao |");
             var yml = Read(path, ".development.yml");
             StringAssert.Contains(yml, "agentCity:\n  enabled: true");
             StringAssert.Contains(yml, "  - .mde-template/ddd/workflows/ddd.md");
-            StringAssert.Contains(yml, "  - citta/ciao.md");
+            StringAssert.Contains(yml, "  - citta/workflows/ciao.md");
             Assert.IsTrue(File.Exists(Path.Combine(path, ".claude", "skills", "ddd-modella", "SKILL.md")), "la skill degli agenti del metodo");
             Assert.IsTrue(File.Exists(Path.Combine(path, ".claude", "skills", "mde-workflow", "SKILL.md")), "quelle di MDE per gli agenti");
-            Assert.IsTrue(File.Exists(Path.Combine(path, "citta", "ciao.md")));
+            Assert.IsTrue(File.Exists(Path.Combine(path, "citta", "workflows", "ciao.md")));
             Assert.IsFalse(Directory.Exists(Path.Combine(path, "citta", "guida")), "la documentazione non è stata chiesta");
             Assert.AreEqual(head, Git(path, "rev-parse HEAD~1").Out, "un commit solo");
             Assert.AreEqual("Agent city turned on", Git(path, "log -1 --format=%s").Out);

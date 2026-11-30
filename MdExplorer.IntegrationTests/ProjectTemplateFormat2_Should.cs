@@ -102,9 +102,9 @@ instructions: .mde-template/ddd/istruzioni.md
             Assert.AreEqual("un esempio\n", Read(path, ".claude/skills/ddd-modella/esempio.md"), "tutta la cartella della skill");
             var yml = Read(path, ".development.yml");
             StringAssert.Contains(yml, "  - .mde-template/ddd/workflows/ddd.md");
-            StringAssert.Contains(yml, "  - citta/ciao.md");
-            StringAssert.Contains(Read(path, "responsabilita.md"), "| Analista DDD |  |  | ddd-analista |");
-            StringAssert.Contains(Read(path, "responsabilita.md"), "| Responsabile della città |  |  | citta-ciao |");
+            StringAssert.Contains(yml, "  - citta/workflows/ciao.md");
+            StringAssert.Contains(Read(path, "citta/responsabilita.md"), "| Analista DDD |  |  | ddd-analista |");
+            StringAssert.Contains(Read(path, "citta/responsabilita.md"), "| Responsabile della città |  |  | citta-ciao |");
             Assert.IsFalse(outcome.Notes.Any(n => n.Contains("they arrive when you turn it on")), string.Join("\n", outcome.Notes));
             Assert.AreEqual("", Git(path, "status --porcelain --untracked-files=all").Out);
         }

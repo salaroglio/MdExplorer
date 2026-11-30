@@ -27,7 +27,7 @@ A workflow of the city answers the same questions, in a form that runs:
 | Question | In the workflow |
 |---|---|
 | What goes in and what comes out | the inputs and outputs of each step: project files, with their paths |
-| Who answers for it | the role of each person's step and of each approval, tied to real people in `responsibilities.md` |
+| Who answers for it | the role of each person's step and of each approval, tied to real people in `agent-city/responsibilities.md` |
 | How we show it | every approved delivery is a commit; every decision is an outcome recorded with who, when and on which commit |
 
 That is why one can say that **an ISO 9001 system is, largely, a set of well-made workflows**.

@@ -34,7 +34,7 @@ In ogni caso **l'indipendenza la garantisce chi approva il rapporto**, non chi l
 
 | L'auditor chiede | Dove si trova |
 |---|---|
-| chi ha fatto questa attività, con quale ruolo | il registro del giro e `responsabilita.md` alla data del giro |
+| chi ha fatto questa attività, con quale ruolo | il registro del giro e `citta/responsabilita.md` alla data del giro |
 | il documento su cui si è deciso | il commit approvato indicato nella decisione |
 | che la procedura seguita fosse quella in vigore | la versione del workflow salvata dal giro quando è nato |
 | che cosa è successo quando qualcosa non andava | i rifiuti con il loro motivo, e la versione rifatta |

@@ -7,7 +7,7 @@ title: Il primo giro
 ## TL;DR
 
 Il modo più veloce per capire la città è farla girare una volta. La città ha portato nel progetto il workflow «Ciao
-mondo» (`citta/ciao.md`): un solo passo, in cui l'agente `citta-ciao` scrive «hello world» in `citta/ciao/ciao-mondo.md`
+mondo» (`citta/workflows/ciao.md`): un solo passo, in cui l'agente `citta-ciao` scrive «hello world» in `citta/workflows/ciao/ciao-mondo.md`
 e tu approvi la consegna.
 
 - Prima prendi il ruolo «Responsabile della città» e concedi la fiducia all'agente.
@@ -18,11 +18,11 @@ e tu approvi la consegna.
 
 | File | Che cos'è |
 |---|---|
-| `citta/ciao.md` | il documento del workflow, con il disegno del giro |
-| `citta/ciao.workflow.json` | il workflow vero e proprio, che MdExplorer esegue |
+| `citta/workflows/ciao.md` | il documento del workflow, con il disegno del giro |
+| `citta/workflows/ciao.workflow.json` | il workflow vero e proprio, che MdExplorer esegue |
 | `citta/agenti/citta-ciao.agent.md` | la scheda dell'agente d'esempio |
-| `citta/ciao/` | la cartella in cui l'agente consegna |
-| `responsabilita.md` | il documento delle responsabilità, con il ruolo aperto «Responsabile della città» |
+| `citta/workflows/ciao/` | la cartella in cui l'agente consegna |
+| `citta/responsabilita.md` | il documento delle responsabilità, con il ruolo aperto «Responsabile della città» |
 
 ## Passo 1: prendi il ruolo
 
@@ -44,7 +44,7 @@ progetto, così non tocca i file su cui stai lavorando tu.
 ## Passo 4: approva la consegna
 
 Quando l'agente ha finito, nella «Posta degli agenti» compare un lavoro «Da approvare»: il file
-`citta/ciao/ciao-mondo.md`, con «hello world», la data e il giro. Aprilo, guardalo e premi «Autorizza». Il lavoro entra
+`citta/workflows/ciao/ciao-mondo.md`, con «hello world», la data e il giro. Aprilo, guardalo e premi «Autorizza». Il lavoro entra
 nel progetto.
 
 Se invece premi «Rifiuta», scrivi il motivo: il lavoro si ferma, e riparte solo quando premi «Fai ripartire». L'agente
@@ -69,5 +69,5 @@ lo ritrovi nell'«Archivio».
 ## E poi
 
 Quando il giro funziona, il workflow «Ciao mondo» ha fatto il suo lavoro: puoi toglierlo dalle impostazioni del progetto
-(«Togli questo workflow») e cancellare i suoi file (`citta/ciao.md`, `citta/ciao.workflow.json`, la scheda
-`citta/agenti/citta-ciao.agent.md` e la cartella `citta/ciao/`), lasciando questa guida dov'è. Poi scrivi i tuoi: [Scrivere un workflow](04-scrivere-un-workflow.md).
+(«Togli questo workflow») e cancellare i suoi file (`citta/workflows/ciao.md`, `citta/workflows/ciao.workflow.json`, la scheda
+`citta/agenti/citta-ciao.agent.md` e la cartella `citta/workflows/ciao/`), lasciando questa guida dov'è. Poi scrivi i tuoi: [Scrivere un workflow](04-scrivere-un-workflow.md).

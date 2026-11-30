@@ -32,9 +32,9 @@ namespace MdExplorer.Services.Templates
         private const string AgentCityResources = "MdExplorer.Service.agent-city/";
 
         public static AgentCityStarter AgentCityStarterFor(string language) => language == "it"
-            ? new AgentCityStarter("it", "citta/", "citta/ciao.md", "citta/guida/",
+            ? new AgentCityStarter("it", "citta/", "citta/workflows/ciao.md", "citta/guida/",
                 "Responsabile della città", "prova la città con il giro «Ciao mondo» e ne risponde", "citta-ciao")
-            : new AgentCityStarter("en", "agent-city/", "agent-city/hello.md", "agent-city/guide/",
+            : new AgentCityStarter("en", "agent-city/", "agent-city/workflows/hello.md", "agent-city/guide/",
                 "City owner", "tries the city with the «Hello world» round and answers for it", "city-hello");
 
         /// <summary>
@@ -82,6 +82,10 @@ namespace MdExplorer.Services.Templates
             var config = File.Exists(configFile) ? DevelopmentConfigFile.Config(configFile) : new DevelopmentConfig();
             config.AgentCity ??= new AgentCityConfig();
             config.AgentCity.Enabled = true;
+            // La cartella della città (schema 6, 30/11/2026): agenti/, workflows/ e, se nasce adesso, il documento delle
+            // responsabilità. Uno che c'era già (i ruoli di un template, nella radice) resta dov'è.
+            if (string.IsNullOrWhiteSpace(config.AgentCity.Folder))
+                config.AgentCity.Folder = starter.Folder.TrimEnd('/');
             var ownership = string.IsNullOrWhiteSpace(config.AgentCity.OwnershipDoc)
                 ? OwnershipFileFor(starter.Language)
                 : config.AgentCity.OwnershipDoc.Trim().Replace('\\', '/').TrimStart('/');

@@ -20,9 +20,12 @@ namespace MdExplorer.Features.Configuration
         /// Il numero di schema di questo MDE. Alzalo, e aggiungi l'istantanea, quando cambia il modello del file.
         /// 1 = il file scritto fino al 07/11 (voci vuote omesse); 2 = le stesse voci, tutte presenti nei gruppi scritti (D6, F3); 3 = il gruppo agentCards (R8, 08/11);
         /// 4 = il gruppo seeds, i semi del grafo del codice (F3b, 10/11); 5 = <c>codex</c> fra i valori di <c>harness.target</c>
-        /// (sprint 2026-11-28-Motore-Codex: un MDE vecchio spegne il gruppo harness di un progetto Codex invece di leggerlo male).
+        /// (sprint 2026-11-28-Motore-Codex: un MDE vecchio spegne il gruppo harness di un progetto Codex invece di leggerlo male);
+        /// 6 = <c>agentCity.folder</c>, la cartella della città, e le schede con i valori calcolati (<c>skills[].values</c>,
+        /// sprint 2026-11-30-Metodo-Workflow-E-Variabili): un formato condiviso della città è cambiato, e un MDE con lo
+        /// schema 5 spegne la città e chiede di aggiornare invece di bloccarsi su schede che non capisce.
         /// </summary>
-        public const int Current = 5;
+        public const int Current = 6;
 
         /// <summary>Le istantanee incorporate, dalla 1 a <see cref="Current"/>.</summary>
         public static IReadOnlyList<SchemaSnapshot> All => _all.Value;

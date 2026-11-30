@@ -3,7 +3,7 @@ name: mde-agent
 description: Author a `.agent.md` agent card for MdExplorer's agent city. Use when the user asks to create, review or fix an agent - name, role, summary, tools, its jobs with what each one receives, reads, computes and delivers, the buttons it offers, and the instructions it follows. The card is what the person reads before trusting the agent, so the summary and the tools must agree. How the work passes between agents and people is the `mde-workflow` skill's.
 mde:
   origin: mdexplorer
-  version: 11
+  version: 12
   updatePolicy: replace
 ---
 
@@ -34,8 +34,11 @@ file alone.
 An agent in MdExplorer is a markdown file: a YAML header (who it is, what it may do) and a body (what it does). A person
 reads the header **before trusting the agent**, so the header has to tell the truth in plain words.
 
-The file goes in the agents folder of the project's harness (`.github/agents/`, `.opencode/agents/` or `.claude/agents/`),
-named `<name>.agent.md`.
+The file is named `<name>.agent.md`. In a project with the agent city it goes in the city's agents folder:
+`<city>/agenti/` (`<city>/agents/` in English), where `<city>` is `agentCity.folder` in `.development.yml`, and the folders it writes in
+sit next to the workflow, in `<city>/workflows/`. The skills its jobs use stay in the engine's skills folder
+(`.claude/skills/`, `.github/skills/`, …): the engine finds them only there. A project whose city has no `agentCity.folder` keeps its agents where
+they are (usually the harness folder: `.github/agents/`, `.opencode/agents/` or `.claude/agents/`).
 
 ## Ask first (if the user has not said)
 

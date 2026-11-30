@@ -34,7 +34,7 @@ In any case **independence is guaranteed by whoever approves the report**, not b
 
 | The auditor asks | Where it is |
 |---|---|
-| who did this activity, with which role | the round's log and `responsibilities.md` at the date of the round |
+| who did this activity, with which role | the round's log and `agent-city/responsibilities.md` at the date of the round |
 | the document the decision was made on | the approved commit named in the decision |
 | that the procedure followed was the one in force | the version of the workflow saved by the round when it started |
 | what happened when something went wrong | the rejections with their reason, and the redone version |

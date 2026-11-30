@@ -88,6 +88,8 @@ namespace MdExplorer.IntegrationTests
             [2] = "d415107d2c0c4165",
             [3] = "d415107d2c0c4165",   // la città non è cambiata: lo schema 3 aggiunge solo agentCards
             [4] = "d415107d2c0c4165",   // la città non è cambiata nemmeno con lo schema 4
+            [5] = "d415107d2c0c4165",   // nemmeno con il 5 (codex): misurato il 30/11 sul codice di prima dello sprint del metodo
+            [6] = "f07be11e6d82ccfa",   // le schede con i valori calcolati (skills[].values, sprint 2026-11-30-Metodo-Workflow-E-Variabili)
         };
 
         private static readonly Type[] Shared =

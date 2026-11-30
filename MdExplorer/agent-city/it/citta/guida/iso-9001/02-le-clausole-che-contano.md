@@ -10,7 +10,7 @@ La mappa fra le clausole della ISO 9001:2015 che toccano il lavoro di tutti i gi
 coprono: ruoli, documenti, workflow, storia in git. Le clausole sono descritte con parole nostre e con il loro numero:
 per il testo esatto si legge la norma.
 
-- Ruoli e responsabilità (5.3) stanno in `responsabilita.md`; le prove (7.5) nei documenti, in git e nel registro dei giri.
+- Ruoli e responsabilità (5.3) stanno in `citta/responsabilita.md`; le prove (7.5) nei documenti, in git e nel registro dei giri.
 - Requisiti (8.2), modifiche (8.5.6), non conformità (8.7, 10.2) e audit (9.2) diventano workflow con esiti.
 - Contesto, leadership e riesame di direzione restano lavoro delle persone, ma lasciano anch'essi documenti nel progetto.
 
@@ -24,8 +24,8 @@ meno importante: è solo meno legata al modo in cui il gruppo passa il lavoro.
 | Clausola | Che cosa chiede | Dove sta |
 |---|---|---|
 | 4.4 processi del sistema | conoscere i processi, i loro input e output, chi ne risponde, come si controllano | `qualita/processi.md`, una riga per processo; un workflow per ogni processo che passa di mano |
-| 5.3 ruoli e responsabilità | assegnare e comunicare chi ha quale responsabilità | `responsabilita.md`: ruolo, persona, email, agenti |
-| 7.2 competenza | persone competenti per il ruolo, con prove | `responsabilita.md` dice chi; la prova della competenza va tenuta a parte |
+| 5.3 ruoli e responsabilità | assegnare e comunicare chi ha quale responsabilità | `citta/responsabilita.md`: ruolo, persona, email, agenti |
+| 7.2 competenza | persone competenti per il ruolo, con prove | `citta/responsabilita.md` dice chi; la prova della competenza va tenuta a parte |
 
 Il **ruolo** è il nome che i workflow usano; la persona è chi ne risponde oggi. Quando qualcuno cambia incarico si cambia
 una riga, e la storia in git dice da quando.

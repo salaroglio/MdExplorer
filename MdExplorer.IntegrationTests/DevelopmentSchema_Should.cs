@@ -221,6 +221,7 @@ namespace MdExplorer.IntegrationTests
             [3] = "9088b2ab284de70c79d14cb97d7ade77857934eedfe646eb23539309c987ddeb",   // il gruppo agentCards (R8, 08/11)
             [4] = "c556a0455337ae518c7781784379ffed8f1e785b8200153130f0a66898871431",   // il gruppo seeds, i semi del grafo del codice (F3b, 10/11)
             [5] = "d2c76ee96623d4bda27f6aeff7ddda86b30b5cd8c6ea0b120db095ee26c935e0",   // codex fra i valori di harness.target (sprint 2026-11-28-Motore-Codex)
+            [6] = "885e7e006911ae8baaa679eca3e1b757b27daa42b57432180fa3f2a0f5a3fbed",   // agentCity.folder e le schede con i valori calcolati (sprint 2026-11-30-Metodo-Workflow-E-Variabili)
         };
 
         private static string SnapshotText(int version)

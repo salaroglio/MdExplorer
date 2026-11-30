@@ -35,7 +35,7 @@ Nothing comes ready-made. The chapter suggests a simple convention, to create wi
 |---|---|---|
 | The list of processes | `quality/processes.md` | one process per row, with who answers for it and its workflow |
 | Internal audits | `quality/audit/` | the plan, the reports, the actions decided |
-| Roles | `responsibilities.md` | who answers for what, with name and email |
+| Roles | `agent-city/responsibilities.md` | who answers for what, with name and email |
 | Workflows | wherever the group prefers | a document with `mde_type: workflow` and its `.workflow.json` |
 
 Agents are written with the skill `mde-agent`, workflows with the skill `mde-workflow`; before adding a workflow to the

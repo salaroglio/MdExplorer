@@ -35,7 +35,7 @@ Niente arriva già fatto. Il capitolo propone una convenzione semplice, da crear
 |---|---|---|
 | L'elenco dei processi | `qualita/processi.md` | un processo per riga, con chi ne risponde e il suo workflow |
 | Gli audit interni | `qualita/audit/` | il piano, i rapporti, le azioni decise |
-| I ruoli | `responsabilita.md` | chi risponde di che cosa, con nome ed email |
+| I ruoli | `citta/responsabilita.md` | chi risponde di che cosa, con nome ed email |
 | I workflow | dove il gruppo preferisce | un documento con `mde_type: workflow` e il suo `.workflow.json` |
 
 Per scrivere gli agenti si usa la skill `mde-agent`, per i workflow la skill `mde-workflow`; prima di aggiungere un

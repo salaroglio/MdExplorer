@@ -27,7 +27,7 @@ Un workflow della città risponde alle stesse domande, in un formato che si eseg
 | Domanda | Nel workflow |
 |---|---|
 | Che cosa entra e che cosa esce | gli ingressi e le uscite di ogni passo: file del progetto, con il loro percorso |
-| Chi ne risponde | il ruolo di ogni passo di una persona e di ogni approvazione, legato a persone vere in `responsabilita.md` |
+| Chi ne risponde | il ruolo di ogni passo di una persona e di ogni approvazione, legato a persone vere in `citta/responsabilita.md` |
 | Come si dimostra | ogni consegna approvata è un commit; ogni decisione è un esito registrato con chi, quando e su quale commit |
 
 Per questo si può dire che **un sistema ISO 9001 è, in gran parte, un insieme di workflow fatti bene**.

@@ -9,7 +9,7 @@ workflow: ciao.workflow.json
 ## TL;DR
 
 Il giro più piccolo della città degli agenti, per vederla funzionare dall'inizio alla fine: chi risponde della città
-lancia l'agente d'esempio, l'agente scrive «hello world» in `citta/ciao/ciao-mondo.md`, e la persona approva la consegna.
+lancia l'agente d'esempio, l'agente scrive «hello world» in `citta/workflows/ciao/ciao-mondo.md`, e la persona approva la consegna.
 
 - Prima: prendi il ruolo «Responsabile della città» nel documento delle responsabilità e dichiara tuo l'agente («È mio»).
 - Poi lancia l'agente dalla città degli agenti: la consegna arriva come richiesta da approvare.
@@ -24,4 +24,4 @@ lancia l'agente d'esempio, l'agente scrive «hello world» in `citta/ciao/ciao-m
 
 | Passo | Chi lavora | Che cosa consegna | Chi approva |
 |---|---|---|---|
-| Scrivi «hello world» | agente `citta-ciao` | `citta/ciao/ciao-mondo.md` | il responsabile della città |
+| Scrivi «hello world» | agente `citta-ciao` | `citta/workflows/ciao/ciao-mondo.md` | il responsabile della città |

@@ -242,6 +242,13 @@ namespace MdExplorer.Service.Models
         public string OwnershipDoc { get; set; }
 
         /// <summary>
+        /// La cartella della città, dalla radice del progetto (<c>citta</c>, <c>agent-city</c>; schema 6, 30/11/2026): dentro
+        /// stanno <c>agenti/</c>, <c>workflows/</c> e il documento delle responsabilità (le skill degli agenti restano nella
+        /// cartella del motore, l'unica dove il motore le cerca). Vuota per una città accesa prima: le sue cose restano dove sono.
+        /// </summary>
+        public string Folder { get; set; }
+
+        /// <summary>
         /// I documenti dei workflow degli agenti (<c>mde_type: workflow</c>), dalla radice del progetto: ognuno nomina nel
         /// front matter il suo <c>*.workflow.json</c> (<c>workflow:</c>). Un progetto può averne più d'uno (PW, 18/10/2026:
         /// la gara e il DDD, due processi dello stesso gruppo); ogni giro sa di quale workflow è. Quando ce n'è almeno uno,

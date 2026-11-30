@@ -33,7 +33,7 @@ Alcune cose non si delegano, perché sono decisioni:
 
 | Che cosa | Perché è tua |
 |---|---|
-| chi risponde di quale ruolo, in `responsabilita.md` | la 5.3 chiede che le responsabilità siano assegnate da chi ne ha l'autorità |
+| chi risponde di quale ruolo, in `citta/responsabilita.md` | la 5.3 chiede che le responsabilità siano assegnate da chi ne ha l'autorità |
 | quante volte si rifà un passo rifiutato | è una scelta del gruppo, non della norma |
 | la politica per la qualità e gli obiettivi | sono della direzione (5.2, 6.2) |
 | se una clausola non si applica, e perché | l'applicabilità va motivata da chi conosce l'azienda |

@@ -54,7 +54,7 @@ A useful rule: if a step has two approvers, it is two steps.
 | Decide | Quality manager | outcome «Correction» or «Corrective action» | it is the decision |
 | Reply | customer service agent | `quality/complaints/reply-*.md` | Quality manager |
 
-The roles must exist in `responsibilities.md`, with a person behind them.
+The roles must exist in `agent-city/responsibilities.md`, with a person behind them.
 
 ## 4. The outputs are files
 
