@@ -2447,6 +2447,8 @@
   "AGENT_LAUNCH": {
     "ROUND_HEADER": "Valori del giro · {{workflow}}",
     "ROUND_HINT": "Questo lancio apre un giro del workflow: «{{step}}» e i passi dopo ricevono questi valori. Servono tutti.",
+    "ROUND_FROM_PARAM": "Usa il valore del parametro «{{name}}»: {{value}}",
+    "PARAM_FROM_ROUND": "Usa il valore del giro «{{name}}»: {{value}}",
     "TITLE": "Lancia agente",
     "QUEUE_TITLE": "Coda di lavoro ({{count}})",
     "QUEUE_DEFERRED_RESOURCES": "parcheggiato: risorse",

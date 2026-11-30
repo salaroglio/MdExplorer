@@ -10474,7 +10474,7 @@ function AgentLaunchDialogComponent_ng_container_7_span_16_Template(rf, ctx) {
 }
 function AgentLaunchDialogComponent_ng_container_7_section_17_div_12_span_7_Template(rf, ctx) {
   if (rf & 1) {
-    _angular_core__WEBPACK_IMPORTED_MODULE_11__["ɵɵelementStart"](0, "span", 70);
+    _angular_core__WEBPACK_IMPORTED_MODULE_11__["ɵɵelementStart"](0, "span", 71);
     _angular_core__WEBPACK_IMPORTED_MODULE_11__["ɵɵtext"](1);
     _angular_core__WEBPACK_IMPORTED_MODULE_11__["ɵɵelementEnd"]();
   }
@@ -10484,9 +10484,42 @@ function AgentLaunchDialogComponent_ng_container_7_section_17_div_12_span_7_Temp
     _angular_core__WEBPACK_IMPORTED_MODULE_11__["ɵɵtextInterpolate"](v_r31.description);
   }
 }
+const _c3 = function (a0, a1) {
+  return {
+    name: a0,
+    value: a1
+  };
+};
+function AgentLaunchDialogComponent_ng_container_7_section_17_div_12_button_10_Template(rf, ctx) {
+  if (rf & 1) {
+    const _r38 = _angular_core__WEBPACK_IMPORTED_MODULE_11__["ɵɵgetCurrentView"]();
+    _angular_core__WEBPACK_IMPORTED_MODULE_11__["ɵɵelementStart"](0, "button", 72);
+    _angular_core__WEBPACK_IMPORTED_MODULE_11__["ɵɵlistener"]("click", function AgentLaunchDialogComponent_ng_container_7_section_17_div_12_button_10_Template_button_click_0_listener() {
+      _angular_core__WEBPACK_IMPORTED_MODULE_11__["ɵɵrestoreView"](_r38);
+      const v_r31 = _angular_core__WEBPACK_IMPORTED_MODULE_11__["ɵɵnextContext"]().$implicit;
+      const ctx_r36 = _angular_core__WEBPACK_IMPORTED_MODULE_11__["ɵɵnextContext"](3);
+      return _angular_core__WEBPACK_IMPORTED_MODULE_11__["ɵɵresetView"](ctx_r36.useParamValue(v_r31.name));
+    });
+    _angular_core__WEBPACK_IMPORTED_MODULE_11__["ɵɵelementStart"](1, "mat-icon");
+    _angular_core__WEBPACK_IMPORTED_MODULE_11__["ɵɵtext"](2, "link");
+    _angular_core__WEBPACK_IMPORTED_MODULE_11__["ɵɵelementEnd"]();
+    _angular_core__WEBPACK_IMPORTED_MODULE_11__["ɵɵelementStart"](3, "span");
+    _angular_core__WEBPACK_IMPORTED_MODULE_11__["ɵɵtext"](4);
+    _angular_core__WEBPACK_IMPORTED_MODULE_11__["ɵɵpipe"](5, "translate");
+    _angular_core__WEBPACK_IMPORTED_MODULE_11__["ɵɵelementEnd"]()();
+  }
+  if (rf & 2) {
+    const value_r35 = ctx.ngIf;
+    const v_r31 = _angular_core__WEBPACK_IMPORTED_MODULE_11__["ɵɵnextContext"]().$implicit;
+    const ctx_r33 = _angular_core__WEBPACK_IMPORTED_MODULE_11__["ɵɵnextContext"](3);
+    _angular_core__WEBPACK_IMPORTED_MODULE_11__["ɵɵproperty"]("disabled", ctx_r33.isLaunching)("title", value_r35);
+    _angular_core__WEBPACK_IMPORTED_MODULE_11__["ɵɵadvance"](4);
+    _angular_core__WEBPACK_IMPORTED_MODULE_11__["ɵɵtextInterpolate"](_angular_core__WEBPACK_IMPORTED_MODULE_11__["ɵɵpipeBind2"](5, 3, "AGENT_LAUNCH.ROUND_FROM_PARAM", _angular_core__WEBPACK_IMPORTED_MODULE_11__["ɵɵpureFunction2"](6, _c3, v_r31.name, value_r35)));
+  }
+}
 function AgentLaunchDialogComponent_ng_container_7_section_17_div_12_Template(rf, ctx) {
   if (rf & 1) {
-    const _r35 = _angular_core__WEBPACK_IMPORTED_MODULE_11__["ɵɵgetCurrentView"]();
+    const _r41 = _angular_core__WEBPACK_IMPORTED_MODULE_11__["ɵɵgetCurrentView"]();
     _angular_core__WEBPACK_IMPORTED_MODULE_11__["ɵɵelementStart"](0, "div", 62)(1, "mat-icon", 63);
     _angular_core__WEBPACK_IMPORTED_MODULE_11__["ɵɵtext"](2, "text_fields");
     _angular_core__WEBPACK_IMPORTED_MODULE_11__["ɵɵelementEnd"]();
@@ -10497,12 +10530,14 @@ function AgentLaunchDialogComponent_ng_container_7_section_17_div_12_Template(rf
     _angular_core__WEBPACK_IMPORTED_MODULE_11__["ɵɵelementEnd"]();
     _angular_core__WEBPACK_IMPORTED_MODULE_11__["ɵɵelementStart"](8, "div", 68)(9, "textarea", 69);
     _angular_core__WEBPACK_IMPORTED_MODULE_11__["ɵɵlistener"]("ngModelChange", function AgentLaunchDialogComponent_ng_container_7_section_17_div_12_Template_textarea_ngModelChange_9_listener($event) {
-      const restoredCtx = _angular_core__WEBPACK_IMPORTED_MODULE_11__["ɵɵrestoreView"](_r35);
+      const restoredCtx = _angular_core__WEBPACK_IMPORTED_MODULE_11__["ɵɵrestoreView"](_r41);
       const v_r31 = restoredCtx.$implicit;
-      const ctx_r34 = _angular_core__WEBPACK_IMPORTED_MODULE_11__["ɵɵnextContext"](3);
-      return _angular_core__WEBPACK_IMPORTED_MODULE_11__["ɵɵresetView"](ctx_r34.roundValues[v_r31.name] = $event);
+      const ctx_r40 = _angular_core__WEBPACK_IMPORTED_MODULE_11__["ɵɵnextContext"](3);
+      return _angular_core__WEBPACK_IMPORTED_MODULE_11__["ɵɵresetView"](ctx_r40.roundValues[v_r31.name] = $event);
     });
-    _angular_core__WEBPACK_IMPORTED_MODULE_11__["ɵɵelementEnd"]()()()();
+    _angular_core__WEBPACK_IMPORTED_MODULE_11__["ɵɵelementEnd"]()();
+    _angular_core__WEBPACK_IMPORTED_MODULE_11__["ɵɵtemplate"](10, AgentLaunchDialogComponent_ng_container_7_section_17_div_12_button_10_Template, 6, 9, "button", 70);
+    _angular_core__WEBPACK_IMPORTED_MODULE_11__["ɵɵelementEnd"]()();
   }
   if (rf & 2) {
     const v_r31 = ctx.$implicit;
@@ -10515,14 +10550,16 @@ function AgentLaunchDialogComponent_ng_container_7_section_17_div_12_Template(rf
     _angular_core__WEBPACK_IMPORTED_MODULE_11__["ɵɵproperty"]("ngIf", v_r31.description);
     _angular_core__WEBPACK_IMPORTED_MODULE_11__["ɵɵadvance"](2);
     _angular_core__WEBPACK_IMPORTED_MODULE_11__["ɵɵproperty"]("id", "agent-round-" + v_r31.name)("ngModel", ctx_r30.roundValues[v_r31.name])("disabled", ctx_r30.isLaunching);
+    _angular_core__WEBPACK_IMPORTED_MODULE_11__["ɵɵadvance"](1);
+    _angular_core__WEBPACK_IMPORTED_MODULE_11__["ɵɵproperty"]("ngIf", ctx_r30.proposalFromParam(v_r31.name));
   }
 }
-const _c3 = function (a0) {
+const _c4 = function (a0) {
   return {
     workflow: a0
   };
 };
-const _c4 = function (a0) {
+const _c5 = function (a0) {
   return {
     step: a0
   };
@@ -10543,43 +10580,43 @@ function AgentLaunchDialogComponent_ng_container_7_section_17_Template(rf, ctx) 
     _angular_core__WEBPACK_IMPORTED_MODULE_11__["ɵɵtext"](10);
     _angular_core__WEBPACK_IMPORTED_MODULE_11__["ɵɵpipe"](11, "translate");
     _angular_core__WEBPACK_IMPORTED_MODULE_11__["ɵɵelementEnd"]();
-    _angular_core__WEBPACK_IMPORTED_MODULE_11__["ɵɵtemplate"](12, AgentLaunchDialogComponent_ng_container_7_section_17_div_12_Template, 10, 6, "div", 61);
+    _angular_core__WEBPACK_IMPORTED_MODULE_11__["ɵɵtemplate"](12, AgentLaunchDialogComponent_ng_container_7_section_17_div_12_Template, 11, 7, "div", 61);
     _angular_core__WEBPACK_IMPORTED_MODULE_11__["ɵɵelementEnd"]();
   }
   if (rf & 2) {
     const ctx_r18 = _angular_core__WEBPACK_IMPORTED_MODULE_11__["ɵɵnextContext"](2);
     _angular_core__WEBPACK_IMPORTED_MODULE_11__["ɵɵadvance"](5);
-    _angular_core__WEBPACK_IMPORTED_MODULE_11__["ɵɵtextInterpolate"](_angular_core__WEBPACK_IMPORTED_MODULE_11__["ɵɵpipeBind2"](6, 4, "AGENT_LAUNCH.ROUND_HEADER", _angular_core__WEBPACK_IMPORTED_MODULE_11__["ɵɵpureFunction1"](10, _c3, ctx_r18.roundPlan.workflow)));
+    _angular_core__WEBPACK_IMPORTED_MODULE_11__["ɵɵtextInterpolate"](_angular_core__WEBPACK_IMPORTED_MODULE_11__["ɵɵpipeBind2"](6, 4, "AGENT_LAUNCH.ROUND_HEADER", _angular_core__WEBPACK_IMPORTED_MODULE_11__["ɵɵpureFunction1"](10, _c4, ctx_r18.roundPlan.workflow)));
     _angular_core__WEBPACK_IMPORTED_MODULE_11__["ɵɵadvance"](3);
     _angular_core__WEBPACK_IMPORTED_MODULE_11__["ɵɵtextInterpolate"](ctx_r18.roundPlan.variables.length);
     _angular_core__WEBPACK_IMPORTED_MODULE_11__["ɵɵadvance"](2);
-    _angular_core__WEBPACK_IMPORTED_MODULE_11__["ɵɵtextInterpolate"](_angular_core__WEBPACK_IMPORTED_MODULE_11__["ɵɵpipeBind2"](11, 7, "AGENT_LAUNCH.ROUND_HINT", _angular_core__WEBPACK_IMPORTED_MODULE_11__["ɵɵpureFunction1"](12, _c4, ctx_r18.roundPlan.step)));
+    _angular_core__WEBPACK_IMPORTED_MODULE_11__["ɵɵtextInterpolate"](_angular_core__WEBPACK_IMPORTED_MODULE_11__["ɵɵpipeBind2"](11, 7, "AGENT_LAUNCH.ROUND_HINT", _angular_core__WEBPACK_IMPORTED_MODULE_11__["ɵɵpureFunction1"](12, _c5, ctx_r18.roundPlan.step)));
     _angular_core__WEBPACK_IMPORTED_MODULE_11__["ɵɵadvance"](2);
     _angular_core__WEBPACK_IMPORTED_MODULE_11__["ɵɵproperty"]("ngForOf", ctx_r18.roundPlan.variables);
   }
 }
 function AgentLaunchDialogComponent_ng_container_7_section_18_div_9_span_7_Template(rf, ctx) {
   if (rf & 1) {
-    _angular_core__WEBPACK_IMPORTED_MODULE_11__["ɵɵelementStart"](0, "span", 77);
+    _angular_core__WEBPACK_IMPORTED_MODULE_11__["ɵɵelementStart"](0, "span", 79);
     _angular_core__WEBPACK_IMPORTED_MODULE_11__["ɵɵtext"](1);
     _angular_core__WEBPACK_IMPORTED_MODULE_11__["ɵɵelementEnd"]();
   }
   if (rf & 2) {
-    const param_r37 = _angular_core__WEBPACK_IMPORTED_MODULE_11__["ɵɵnextContext"]().$implicit;
-    _angular_core__WEBPACK_IMPORTED_MODULE_11__["ɵɵproperty"]("title", param_r37.description);
+    const param_r43 = _angular_core__WEBPACK_IMPORTED_MODULE_11__["ɵɵnextContext"]().$implicit;
+    _angular_core__WEBPACK_IMPORTED_MODULE_11__["ɵɵproperty"]("title", param_r43.description);
     _angular_core__WEBPACK_IMPORTED_MODULE_11__["ɵɵadvance"](1);
-    _angular_core__WEBPACK_IMPORTED_MODULE_11__["ɵɵtextInterpolate"](param_r37.description);
+    _angular_core__WEBPACK_IMPORTED_MODULE_11__["ɵɵtextInterpolate"](param_r43.description);
   }
 }
 function AgentLaunchDialogComponent_ng_container_7_section_18_div_9_button_10_Template(rf, ctx) {
   if (rf & 1) {
-    const _r43 = _angular_core__WEBPACK_IMPORTED_MODULE_11__["ɵɵgetCurrentView"]();
-    _angular_core__WEBPACK_IMPORTED_MODULE_11__["ɵɵelementStart"](0, "button", 78);
+    const _r50 = _angular_core__WEBPACK_IMPORTED_MODULE_11__["ɵɵgetCurrentView"]();
+    _angular_core__WEBPACK_IMPORTED_MODULE_11__["ɵɵelementStart"](0, "button", 80);
     _angular_core__WEBPACK_IMPORTED_MODULE_11__["ɵɵlistener"]("click", function AgentLaunchDialogComponent_ng_container_7_section_18_div_9_button_10_Template_button_click_0_listener() {
-      _angular_core__WEBPACK_IMPORTED_MODULE_11__["ɵɵrestoreView"](_r43);
-      const param_r37 = _angular_core__WEBPACK_IMPORTED_MODULE_11__["ɵɵnextContext"]().$implicit;
-      const ctx_r41 = _angular_core__WEBPACK_IMPORTED_MODULE_11__["ɵɵnextContext"](3);
-      return _angular_core__WEBPACK_IMPORTED_MODULE_11__["ɵɵresetView"](ctx_r41.openPicker(param_r37));
+      _angular_core__WEBPACK_IMPORTED_MODULE_11__["ɵɵrestoreView"](_r50);
+      const param_r43 = _angular_core__WEBPACK_IMPORTED_MODULE_11__["ɵɵnextContext"]().$implicit;
+      const ctx_r48 = _angular_core__WEBPACK_IMPORTED_MODULE_11__["ɵɵnextContext"](3);
+      return _angular_core__WEBPACK_IMPORTED_MODULE_11__["ɵɵresetView"](ctx_r48.openPicker(param_r43));
     });
     _angular_core__WEBPACK_IMPORTED_MODULE_11__["ɵɵpipe"](1, "translate");
     _angular_core__WEBPACK_IMPORTED_MODULE_11__["ɵɵpipe"](2, "translate");
@@ -10588,57 +10625,88 @@ function AgentLaunchDialogComponent_ng_container_7_section_18_div_9_button_10_Te
     _angular_core__WEBPACK_IMPORTED_MODULE_11__["ɵɵelementEnd"]()();
   }
   if (rf & 2) {
-    const param_r37 = _angular_core__WEBPACK_IMPORTED_MODULE_11__["ɵɵnextContext"]().$implicit;
-    const ctx_r39 = _angular_core__WEBPACK_IMPORTED_MODULE_11__["ɵɵnextContext"](3);
-    _angular_core__WEBPACK_IMPORTED_MODULE_11__["ɵɵproperty"]("disabled", ctx_r39.isLaunching)("matTooltip", _angular_core__WEBPACK_IMPORTED_MODULE_11__["ɵɵpipeBind1"](1, 4, "AGENT_LAUNCH.PICK_TOOLTIP"));
+    const param_r43 = _angular_core__WEBPACK_IMPORTED_MODULE_11__["ɵɵnextContext"]().$implicit;
+    const ctx_r45 = _angular_core__WEBPACK_IMPORTED_MODULE_11__["ɵɵnextContext"](3);
+    _angular_core__WEBPACK_IMPORTED_MODULE_11__["ɵɵproperty"]("disabled", ctx_r45.isLaunching)("matTooltip", _angular_core__WEBPACK_IMPORTED_MODULE_11__["ɵɵpipeBind1"](1, 4, "AGENT_LAUNCH.PICK_TOOLTIP"));
     _angular_core__WEBPACK_IMPORTED_MODULE_11__["ɵɵattribute"]("aria-label", _angular_core__WEBPACK_IMPORTED_MODULE_11__["ɵɵpipeBind1"](2, 6, "AGENT_LAUNCH.PICK_TOOLTIP"));
     _angular_core__WEBPACK_IMPORTED_MODULE_11__["ɵɵadvance"](4);
-    _angular_core__WEBPACK_IMPORTED_MODULE_11__["ɵɵtextInterpolate"](param_r37.picker === "dir" ? "folder_open" : param_r37.picker === "out-file" ? "save" : "attach_file");
+    _angular_core__WEBPACK_IMPORTED_MODULE_11__["ɵɵtextInterpolate"](param_r43.picker === "dir" ? "folder_open" : param_r43.picker === "out-file" ? "save" : "attach_file");
+  }
+}
+function AgentLaunchDialogComponent_ng_container_7_section_18_div_9_button_11_Template(rf, ctx) {
+  if (rf & 1) {
+    const _r55 = _angular_core__WEBPACK_IMPORTED_MODULE_11__["ɵɵgetCurrentView"]();
+    _angular_core__WEBPACK_IMPORTED_MODULE_11__["ɵɵelementStart"](0, "button", 72);
+    _angular_core__WEBPACK_IMPORTED_MODULE_11__["ɵɵlistener"]("click", function AgentLaunchDialogComponent_ng_container_7_section_18_div_9_button_11_Template_button_click_0_listener() {
+      _angular_core__WEBPACK_IMPORTED_MODULE_11__["ɵɵrestoreView"](_r55);
+      const param_r43 = _angular_core__WEBPACK_IMPORTED_MODULE_11__["ɵɵnextContext"]().$implicit;
+      const ctx_r53 = _angular_core__WEBPACK_IMPORTED_MODULE_11__["ɵɵnextContext"](3);
+      return _angular_core__WEBPACK_IMPORTED_MODULE_11__["ɵɵresetView"](ctx_r53.useRoundValue(param_r43.name));
+    });
+    _angular_core__WEBPACK_IMPORTED_MODULE_11__["ɵɵelementStart"](1, "mat-icon");
+    _angular_core__WEBPACK_IMPORTED_MODULE_11__["ɵɵtext"](2, "link");
+    _angular_core__WEBPACK_IMPORTED_MODULE_11__["ɵɵelementEnd"]();
+    _angular_core__WEBPACK_IMPORTED_MODULE_11__["ɵɵelementStart"](3, "span");
+    _angular_core__WEBPACK_IMPORTED_MODULE_11__["ɵɵtext"](4);
+    _angular_core__WEBPACK_IMPORTED_MODULE_11__["ɵɵpipe"](5, "translate");
+    _angular_core__WEBPACK_IMPORTED_MODULE_11__["ɵɵelementEnd"]()();
+  }
+  if (rf & 2) {
+    const value_r52 = ctx.ngIf;
+    const param_r43 = _angular_core__WEBPACK_IMPORTED_MODULE_11__["ɵɵnextContext"]().$implicit;
+    const ctx_r46 = _angular_core__WEBPACK_IMPORTED_MODULE_11__["ɵɵnextContext"](3);
+    _angular_core__WEBPACK_IMPORTED_MODULE_11__["ɵɵproperty"]("disabled", ctx_r46.isLaunching)("title", value_r52);
+    _angular_core__WEBPACK_IMPORTED_MODULE_11__["ɵɵadvance"](4);
+    _angular_core__WEBPACK_IMPORTED_MODULE_11__["ɵɵtextInterpolate"](_angular_core__WEBPACK_IMPORTED_MODULE_11__["ɵɵpipeBind2"](5, 3, "AGENT_LAUNCH.PARAM_FROM_ROUND", _angular_core__WEBPACK_IMPORTED_MODULE_11__["ɵɵpureFunction2"](6, _c3, param_r43.name, value_r52)));
   }
 }
 function AgentLaunchDialogComponent_ng_container_7_section_18_div_9_Template(rf, ctx) {
   if (rf & 1) {
-    const _r46 = _angular_core__WEBPACK_IMPORTED_MODULE_11__["ɵɵgetCurrentView"]();
-    _angular_core__WEBPACK_IMPORTED_MODULE_11__["ɵɵelementStart"](0, "div", 73)(1, "mat-icon", 63);
+    const _r58 = _angular_core__WEBPACK_IMPORTED_MODULE_11__["ɵɵgetCurrentView"]();
+    _angular_core__WEBPACK_IMPORTED_MODULE_11__["ɵɵelementStart"](0, "div", 75)(1, "mat-icon", 63);
     _angular_core__WEBPACK_IMPORTED_MODULE_11__["ɵɵtext"](2);
     _angular_core__WEBPACK_IMPORTED_MODULE_11__["ɵɵelementEnd"]();
     _angular_core__WEBPACK_IMPORTED_MODULE_11__["ɵɵelementStart"](3, "div", 64)(4, "label", 65)(5, "code", 66);
     _angular_core__WEBPACK_IMPORTED_MODULE_11__["ɵɵtext"](6);
     _angular_core__WEBPACK_IMPORTED_MODULE_11__["ɵɵelementEnd"]();
-    _angular_core__WEBPACK_IMPORTED_MODULE_11__["ɵɵtemplate"](7, AgentLaunchDialogComponent_ng_container_7_section_18_div_9_span_7_Template, 2, 2, "span", 74);
+    _angular_core__WEBPACK_IMPORTED_MODULE_11__["ɵɵtemplate"](7, AgentLaunchDialogComponent_ng_container_7_section_18_div_9_span_7_Template, 2, 2, "span", 76);
     _angular_core__WEBPACK_IMPORTED_MODULE_11__["ɵɵelementEnd"]();
-    _angular_core__WEBPACK_IMPORTED_MODULE_11__["ɵɵelementStart"](8, "div", 68)(9, "input", 75);
+    _angular_core__WEBPACK_IMPORTED_MODULE_11__["ɵɵelementStart"](8, "div", 68)(9, "input", 77);
     _angular_core__WEBPACK_IMPORTED_MODULE_11__["ɵɵlistener"]("ngModelChange", function AgentLaunchDialogComponent_ng_container_7_section_18_div_9_Template_input_ngModelChange_9_listener($event) {
-      const restoredCtx = _angular_core__WEBPACK_IMPORTED_MODULE_11__["ɵɵrestoreView"](_r46);
-      const param_r37 = restoredCtx.$implicit;
-      const ctx_r45 = _angular_core__WEBPACK_IMPORTED_MODULE_11__["ɵɵnextContext"](3);
-      return _angular_core__WEBPACK_IMPORTED_MODULE_11__["ɵɵresetView"](ctx_r45.paramValues[param_r37.name] = $event);
+      const restoredCtx = _angular_core__WEBPACK_IMPORTED_MODULE_11__["ɵɵrestoreView"](_r58);
+      const param_r43 = restoredCtx.$implicit;
+      const ctx_r57 = _angular_core__WEBPACK_IMPORTED_MODULE_11__["ɵɵnextContext"](3);
+      return _angular_core__WEBPACK_IMPORTED_MODULE_11__["ɵɵresetView"](ctx_r57.paramValues[param_r43.name] = $event);
     });
     _angular_core__WEBPACK_IMPORTED_MODULE_11__["ɵɵelementEnd"]();
-    _angular_core__WEBPACK_IMPORTED_MODULE_11__["ɵɵtemplate"](10, AgentLaunchDialogComponent_ng_container_7_section_18_div_9_button_10_Template, 5, 8, "button", 76);
-    _angular_core__WEBPACK_IMPORTED_MODULE_11__["ɵɵelementEnd"]()()();
+    _angular_core__WEBPACK_IMPORTED_MODULE_11__["ɵɵtemplate"](10, AgentLaunchDialogComponent_ng_container_7_section_18_div_9_button_10_Template, 5, 8, "button", 78);
+    _angular_core__WEBPACK_IMPORTED_MODULE_11__["ɵɵelementEnd"]();
+    _angular_core__WEBPACK_IMPORTED_MODULE_11__["ɵɵtemplate"](11, AgentLaunchDialogComponent_ng_container_7_section_18_div_9_button_11_Template, 6, 9, "button", 70);
+    _angular_core__WEBPACK_IMPORTED_MODULE_11__["ɵɵelementEnd"]()();
   }
   if (rf & 2) {
-    const param_r37 = ctx.$implicit;
-    const ctx_r36 = _angular_core__WEBPACK_IMPORTED_MODULE_11__["ɵɵnextContext"](3);
-    _angular_core__WEBPACK_IMPORTED_MODULE_11__["ɵɵattribute"]("data-kind", param_r37.picker || "text");
+    const param_r43 = ctx.$implicit;
+    const ctx_r42 = _angular_core__WEBPACK_IMPORTED_MODULE_11__["ɵɵnextContext"](3);
+    _angular_core__WEBPACK_IMPORTED_MODULE_11__["ɵɵattribute"]("data-kind", param_r43.picker || "text");
     _angular_core__WEBPACK_IMPORTED_MODULE_11__["ɵɵadvance"](2);
-    _angular_core__WEBPACK_IMPORTED_MODULE_11__["ɵɵtextInterpolate"](param_r37.picker === "dir" ? "folder" : param_r37.picker === "out-file" ? "save_alt" : param_r37.picker ? "description" : "text_fields");
+    _angular_core__WEBPACK_IMPORTED_MODULE_11__["ɵɵtextInterpolate"](param_r43.picker === "dir" ? "folder" : param_r43.picker === "out-file" ? "save_alt" : param_r43.picker ? "description" : "text_fields");
     _angular_core__WEBPACK_IMPORTED_MODULE_11__["ɵɵadvance"](2);
-    _angular_core__WEBPACK_IMPORTED_MODULE_11__["ɵɵproperty"]("for", "agent-param-" + param_r37.name);
+    _angular_core__WEBPACK_IMPORTED_MODULE_11__["ɵɵproperty"]("for", "agent-param-" + param_r43.name);
     _angular_core__WEBPACK_IMPORTED_MODULE_11__["ɵɵadvance"](2);
-    _angular_core__WEBPACK_IMPORTED_MODULE_11__["ɵɵtextInterpolate"](param_r37.name);
+    _angular_core__WEBPACK_IMPORTED_MODULE_11__["ɵɵtextInterpolate"](param_r43.name);
     _angular_core__WEBPACK_IMPORTED_MODULE_11__["ɵɵadvance"](1);
-    _angular_core__WEBPACK_IMPORTED_MODULE_11__["ɵɵproperty"]("ngIf", param_r37.description);
+    _angular_core__WEBPACK_IMPORTED_MODULE_11__["ɵɵproperty"]("ngIf", param_r43.description);
     _angular_core__WEBPACK_IMPORTED_MODULE_11__["ɵɵadvance"](2);
-    _angular_core__WEBPACK_IMPORTED_MODULE_11__["ɵɵproperty"]("id", "agent-param-" + param_r37.name)("ngModel", ctx_r36.paramValues[param_r37.name])("disabled", ctx_r36.isLaunching);
+    _angular_core__WEBPACK_IMPORTED_MODULE_11__["ɵɵproperty"]("id", "agent-param-" + param_r43.name)("ngModel", ctx_r42.paramValues[param_r43.name])("disabled", ctx_r42.isLaunching);
     _angular_core__WEBPACK_IMPORTED_MODULE_11__["ɵɵadvance"](1);
-    _angular_core__WEBPACK_IMPORTED_MODULE_11__["ɵɵproperty"]("ngIf", param_r37.picker);
+    _angular_core__WEBPACK_IMPORTED_MODULE_11__["ɵɵproperty"]("ngIf", param_r43.picker);
+    _angular_core__WEBPACK_IMPORTED_MODULE_11__["ɵɵadvance"](1);
+    _angular_core__WEBPACK_IMPORTED_MODULE_11__["ɵɵproperty"]("ngIf", ctx_r42.proposalFromRound(param_r43.name));
   }
 }
 function AgentLaunchDialogComponent_ng_container_7_section_18_Template(rf, ctx) {
   if (rf & 1) {
-    _angular_core__WEBPACK_IMPORTED_MODULE_11__["ɵɵelementStart"](0, "section", 71)(1, "header", 57)(2, "mat-icon");
+    _angular_core__WEBPACK_IMPORTED_MODULE_11__["ɵɵelementStart"](0, "section", 73)(1, "header", 57)(2, "mat-icon");
     _angular_core__WEBPACK_IMPORTED_MODULE_11__["ɵɵtext"](3, "tune");
     _angular_core__WEBPACK_IMPORTED_MODULE_11__["ɵɵelementEnd"]();
     _angular_core__WEBPACK_IMPORTED_MODULE_11__["ɵɵelementStart"](4, "span", 58);
@@ -10648,7 +10716,7 @@ function AgentLaunchDialogComponent_ng_container_7_section_18_Template(rf, ctx) 
     _angular_core__WEBPACK_IMPORTED_MODULE_11__["ɵɵelementStart"](7, "span", 59);
     _angular_core__WEBPACK_IMPORTED_MODULE_11__["ɵɵtext"](8);
     _angular_core__WEBPACK_IMPORTED_MODULE_11__["ɵɵelementEnd"]()();
-    _angular_core__WEBPACK_IMPORTED_MODULE_11__["ɵɵtemplate"](9, AgentLaunchDialogComponent_ng_container_7_section_18_div_9_Template, 11, 9, "div", 72);
+    _angular_core__WEBPACK_IMPORTED_MODULE_11__["ɵɵtemplate"](9, AgentLaunchDialogComponent_ng_container_7_section_18_div_9_Template, 12, 10, "div", 74);
     _angular_core__WEBPACK_IMPORTED_MODULE_11__["ɵɵelementEnd"]();
   }
   if (rf & 2) {
@@ -10677,7 +10745,7 @@ function AgentLaunchDialogComponent_ng_container_7_div_19_Template(rf, ctx) {
 }
 function AgentLaunchDialogComponent_ng_container_7_Template(rf, ctx) {
   if (rf & 1) {
-    const _r48 = _angular_core__WEBPACK_IMPORTED_MODULE_11__["ɵɵgetCurrentView"]();
+    const _r60 = _angular_core__WEBPACK_IMPORTED_MODULE_11__["ɵɵgetCurrentView"]();
     _angular_core__WEBPACK_IMPORTED_MODULE_11__["ɵɵelementContainerStart"](0);
     _angular_core__WEBPACK_IMPORTED_MODULE_11__["ɵɵtemplate"](1, AgentLaunchDialogComponent_ng_container_7_div_1_Template, 8, 8, "div", 30);
     _angular_core__WEBPACK_IMPORTED_MODULE_11__["ɵɵelementStart"](2, "label", 31);
@@ -10686,22 +10754,22 @@ function AgentLaunchDialogComponent_ng_container_7_Template(rf, ctx) {
     _angular_core__WEBPACK_IMPORTED_MODULE_11__["ɵɵelementEnd"]();
     _angular_core__WEBPACK_IMPORTED_MODULE_11__["ɵɵelementStart"](5, "mat-form-field", 32)(6, "textarea", 33);
     _angular_core__WEBPACK_IMPORTED_MODULE_11__["ɵɵlistener"]("ngModelChange", function AgentLaunchDialogComponent_ng_container_7_Template_textarea_ngModelChange_6_listener($event) {
-      _angular_core__WEBPACK_IMPORTED_MODULE_11__["ɵɵrestoreView"](_r48);
-      const ctx_r47 = _angular_core__WEBPACK_IMPORTED_MODULE_11__["ɵɵnextContext"]();
-      return _angular_core__WEBPACK_IMPORTED_MODULE_11__["ɵɵresetView"](ctx_r47.prompt = $event);
+      _angular_core__WEBPACK_IMPORTED_MODULE_11__["ɵɵrestoreView"](_r60);
+      const ctx_r59 = _angular_core__WEBPACK_IMPORTED_MODULE_11__["ɵɵnextContext"]();
+      return _angular_core__WEBPACK_IMPORTED_MODULE_11__["ɵɵresetView"](ctx_r59.prompt = $event);
     })("blur", function AgentLaunchDialogComponent_ng_container_7_Template_textarea_blur_6_listener() {
-      _angular_core__WEBPACK_IMPORTED_MODULE_11__["ɵɵrestoreView"](_r48);
-      const ctx_r49 = _angular_core__WEBPACK_IMPORTED_MODULE_11__["ɵɵnextContext"]();
-      return _angular_core__WEBPACK_IMPORTED_MODULE_11__["ɵɵresetView"](ctx_r49.detectParams());
+      _angular_core__WEBPACK_IMPORTED_MODULE_11__["ɵɵrestoreView"](_r60);
+      const ctx_r61 = _angular_core__WEBPACK_IMPORTED_MODULE_11__["ɵɵnextContext"]();
+      return _angular_core__WEBPACK_IMPORTED_MODULE_11__["ɵɵresetView"](ctx_r61.detectParams());
     });
     _angular_core__WEBPACK_IMPORTED_MODULE_11__["ɵɵpipe"](7, "translate");
     _angular_core__WEBPACK_IMPORTED_MODULE_11__["ɵɵtext"](8, "    ");
     _angular_core__WEBPACK_IMPORTED_MODULE_11__["ɵɵelementEnd"]()();
     _angular_core__WEBPACK_IMPORTED_MODULE_11__["ɵɵelementStart"](9, "div", 34)(10, "button", 35);
     _angular_core__WEBPACK_IMPORTED_MODULE_11__["ɵɵlistener"]("click", function AgentLaunchDialogComponent_ng_container_7_Template_button_click_10_listener() {
-      _angular_core__WEBPACK_IMPORTED_MODULE_11__["ɵɵrestoreView"](_r48);
-      const ctx_r50 = _angular_core__WEBPACK_IMPORTED_MODULE_11__["ɵɵnextContext"]();
-      return _angular_core__WEBPACK_IMPORTED_MODULE_11__["ɵɵresetView"](ctx_r50.normalize());
+      _angular_core__WEBPACK_IMPORTED_MODULE_11__["ɵɵrestoreView"](_r60);
+      const ctx_r62 = _angular_core__WEBPACK_IMPORTED_MODULE_11__["ɵɵnextContext"]();
+      return _angular_core__WEBPACK_IMPORTED_MODULE_11__["ɵɵresetView"](ctx_r62.normalize());
     });
     _angular_core__WEBPACK_IMPORTED_MODULE_11__["ɵɵelementStart"](11, "mat-icon");
     _angular_core__WEBPACK_IMPORTED_MODULE_11__["ɵɵtext"](12, "auto_fix_high");
@@ -10743,25 +10811,25 @@ function AgentLaunchDialogComponent_ng_container_7_Template(rf, ctx) {
 }
 function AgentLaunchDialogComponent_mat_button_toggle_15_Template(rf, ctx) {
   if (rf & 1) {
-    _angular_core__WEBPACK_IMPORTED_MODULE_11__["ɵɵelementStart"](0, "mat-button-toggle", 79);
+    _angular_core__WEBPACK_IMPORTED_MODULE_11__["ɵɵelementStart"](0, "mat-button-toggle", 81);
     _angular_core__WEBPACK_IMPORTED_MODULE_11__["ɵɵtext"](1);
     _angular_core__WEBPACK_IMPORTED_MODULE_11__["ɵɵelementEnd"]();
   }
   if (rf & 2) {
-    const e_r51 = ctx.$implicit;
-    _angular_core__WEBPACK_IMPORTED_MODULE_11__["ɵɵproperty"]("value", e_r51.id);
+    const e_r63 = ctx.$implicit;
+    _angular_core__WEBPACK_IMPORTED_MODULE_11__["ɵɵproperty"]("value", e_r63.id);
     _angular_core__WEBPACK_IMPORTED_MODULE_11__["ɵɵadvance"](1);
-    _angular_core__WEBPACK_IMPORTED_MODULE_11__["ɵɵtextInterpolate"](e_r51.label);
+    _angular_core__WEBPACK_IMPORTED_MODULE_11__["ɵɵtextInterpolate"](e_r63.label);
   }
 }
-const _c5 = function (a0) {
+const _c6 = function (a0) {
   return {
     model: a0
   };
 };
 function AgentLaunchDialogComponent_option_24_Template(rf, ctx) {
   if (rf & 1) {
-    _angular_core__WEBPACK_IMPORTED_MODULE_11__["ɵɵelementStart"](0, "option", 79);
+    _angular_core__WEBPACK_IMPORTED_MODULE_11__["ɵɵelementStart"](0, "option", 81);
     _angular_core__WEBPACK_IMPORTED_MODULE_11__["ɵɵtext"](1);
     _angular_core__WEBPACK_IMPORTED_MODULE_11__["ɵɵpipe"](2, "translate");
     _angular_core__WEBPACK_IMPORTED_MODULE_11__["ɵɵelementEnd"]();
@@ -10770,25 +10838,25 @@ function AgentLaunchDialogComponent_option_24_Template(rf, ctx) {
     const ctx_r3 = _angular_core__WEBPACK_IMPORTED_MODULE_11__["ɵɵnextContext"]();
     _angular_core__WEBPACK_IMPORTED_MODULE_11__["ɵɵproperty"]("value", ctx_r3.modelText);
     _angular_core__WEBPACK_IMPORTED_MODULE_11__["ɵɵadvance"](1);
-    _angular_core__WEBPACK_IMPORTED_MODULE_11__["ɵɵtextInterpolate"](_angular_core__WEBPACK_IMPORTED_MODULE_11__["ɵɵpipeBind2"](2, 2, "AGENT_LAUNCH.MODEL_NOT_LISTED", _angular_core__WEBPACK_IMPORTED_MODULE_11__["ɵɵpureFunction1"](5, _c5, ctx_r3.modelText)));
+    _angular_core__WEBPACK_IMPORTED_MODULE_11__["ɵɵtextInterpolate"](_angular_core__WEBPACK_IMPORTED_MODULE_11__["ɵɵpipeBind2"](2, 2, "AGENT_LAUNCH.MODEL_NOT_LISTED", _angular_core__WEBPACK_IMPORTED_MODULE_11__["ɵɵpureFunction1"](5, _c6, ctx_r3.modelText)));
   }
 }
 function AgentLaunchDialogComponent_option_25_Template(rf, ctx) {
   if (rf & 1) {
-    _angular_core__WEBPACK_IMPORTED_MODULE_11__["ɵɵelementStart"](0, "option", 79);
+    _angular_core__WEBPACK_IMPORTED_MODULE_11__["ɵɵelementStart"](0, "option", 81);
     _angular_core__WEBPACK_IMPORTED_MODULE_11__["ɵɵtext"](1);
     _angular_core__WEBPACK_IMPORTED_MODULE_11__["ɵɵelementEnd"]();
   }
   if (rf & 2) {
-    const m_r52 = ctx.$implicit;
-    _angular_core__WEBPACK_IMPORTED_MODULE_11__["ɵɵproperty"]("value", m_r52.id);
+    const m_r64 = ctx.$implicit;
+    _angular_core__WEBPACK_IMPORTED_MODULE_11__["ɵɵproperty"]("value", m_r64.id);
     _angular_core__WEBPACK_IMPORTED_MODULE_11__["ɵɵadvance"](1);
-    _angular_core__WEBPACK_IMPORTED_MODULE_11__["ɵɵtextInterpolate"](m_r52.name);
+    _angular_core__WEBPACK_IMPORTED_MODULE_11__["ɵɵtextInterpolate"](m_r64.name);
   }
 }
 function AgentLaunchDialogComponent_p_26_Template(rf, ctx) {
   if (rf & 1) {
-    _angular_core__WEBPACK_IMPORTED_MODULE_11__["ɵɵelementStart"](0, "p", 80);
+    _angular_core__WEBPACK_IMPORTED_MODULE_11__["ɵɵelementStart"](0, "p", 82);
     _angular_core__WEBPACK_IMPORTED_MODULE_11__["ɵɵtext"](1);
     _angular_core__WEBPACK_IMPORTED_MODULE_11__["ɵɵelementEnd"]();
   }
@@ -10800,7 +10868,7 @@ function AgentLaunchDialogComponent_p_26_Template(rf, ctx) {
 }
 function AgentLaunchDialogComponent_p_27_Template(rf, ctx) {
   if (rf & 1) {
-    _angular_core__WEBPACK_IMPORTED_MODULE_11__["ɵɵelementStart"](0, "p", 81);
+    _angular_core__WEBPACK_IMPORTED_MODULE_11__["ɵɵelementStart"](0, "p", 83);
     _angular_core__WEBPACK_IMPORTED_MODULE_11__["ɵɵtext"](1);
     _angular_core__WEBPACK_IMPORTED_MODULE_11__["ɵɵelementEnd"]();
   }
@@ -10810,14 +10878,14 @@ function AgentLaunchDialogComponent_p_27_Template(rf, ctx) {
     _angular_core__WEBPACK_IMPORTED_MODULE_11__["ɵɵtextInterpolate"](ctx_r6.modelsError);
   }
 }
-const _c6 = function (a0) {
+const _c7 = function (a0) {
   return {
     provider: a0
   };
 };
 function AgentLaunchDialogComponent_p_28_Template(rf, ctx) {
   if (rf & 1) {
-    _angular_core__WEBPACK_IMPORTED_MODULE_11__["ɵɵelementStart"](0, "p", 81);
+    _angular_core__WEBPACK_IMPORTED_MODULE_11__["ɵɵelementStart"](0, "p", 83);
     _angular_core__WEBPACK_IMPORTED_MODULE_11__["ɵɵtext"](1);
     _angular_core__WEBPACK_IMPORTED_MODULE_11__["ɵɵpipe"](2, "translate");
     _angular_core__WEBPACK_IMPORTED_MODULE_11__["ɵɵelementEnd"]();
@@ -10825,22 +10893,22 @@ function AgentLaunchDialogComponent_p_28_Template(rf, ctx) {
   if (rf & 2) {
     const ctx_r7 = _angular_core__WEBPACK_IMPORTED_MODULE_11__["ɵɵnextContext"]();
     _angular_core__WEBPACK_IMPORTED_MODULE_11__["ɵɵadvance"](1);
-    _angular_core__WEBPACK_IMPORTED_MODULE_11__["ɵɵtextInterpolate1"](" ", _angular_core__WEBPACK_IMPORTED_MODULE_11__["ɵɵpipeBind2"](2, 1, "AGENT_LAUNCH.ENGINE_CARD_INVALID", _angular_core__WEBPACK_IMPORTED_MODULE_11__["ɵɵpureFunction1"](4, _c6, ctx_r7.engineInfo == null ? null : ctx_r7.engineInfo.card == null ? null : ctx_r7.engineInfo.card.provider)), " ");
+    _angular_core__WEBPACK_IMPORTED_MODULE_11__["ɵɵtextInterpolate1"](" ", _angular_core__WEBPACK_IMPORTED_MODULE_11__["ɵɵpipeBind2"](2, 1, "AGENT_LAUNCH.ENGINE_CARD_INVALID", _angular_core__WEBPACK_IMPORTED_MODULE_11__["ɵɵpureFunction1"](4, _c7, ctx_r7.engineInfo == null ? null : ctx_r7.engineInfo.card == null ? null : ctx_r7.engineInfo.card.provider)), " ");
   }
 }
 function AgentLaunchDialogComponent_div_29_Template(rf, ctx) {
   if (rf & 1) {
-    const _r54 = _angular_core__WEBPACK_IMPORTED_MODULE_11__["ɵɵgetCurrentView"]();
-    _angular_core__WEBPACK_IMPORTED_MODULE_11__["ɵɵelementStart"](0, "div", 82)(1, "mat-checkbox", 83);
+    const _r66 = _angular_core__WEBPACK_IMPORTED_MODULE_11__["ɵɵgetCurrentView"]();
+    _angular_core__WEBPACK_IMPORTED_MODULE_11__["ɵɵelementStart"](0, "div", 84)(1, "mat-checkbox", 85);
     _angular_core__WEBPACK_IMPORTED_MODULE_11__["ɵɵlistener"]("ngModelChange", function AgentLaunchDialogComponent_div_29_Template_mat_checkbox_ngModelChange_1_listener($event) {
-      _angular_core__WEBPACK_IMPORTED_MODULE_11__["ɵɵrestoreView"](_r54);
-      const ctx_r53 = _angular_core__WEBPACK_IMPORTED_MODULE_11__["ɵɵnextContext"]();
-      return _angular_core__WEBPACK_IMPORTED_MODULE_11__["ɵɵresetView"](ctx_r53.useWorktree = $event);
+      _angular_core__WEBPACK_IMPORTED_MODULE_11__["ɵɵrestoreView"](_r66);
+      const ctx_r65 = _angular_core__WEBPACK_IMPORTED_MODULE_11__["ɵɵnextContext"]();
+      return _angular_core__WEBPACK_IMPORTED_MODULE_11__["ɵɵresetView"](ctx_r65.useWorktree = $event);
     });
     _angular_core__WEBPACK_IMPORTED_MODULE_11__["ɵɵtext"](2);
     _angular_core__WEBPACK_IMPORTED_MODULE_11__["ɵɵpipe"](3, "translate");
     _angular_core__WEBPACK_IMPORTED_MODULE_11__["ɵɵelementEnd"]();
-    _angular_core__WEBPACK_IMPORTED_MODULE_11__["ɵɵelementStart"](4, "p", 80);
+    _angular_core__WEBPACK_IMPORTED_MODULE_11__["ɵɵelementStart"](4, "p", 82);
     _angular_core__WEBPACK_IMPORTED_MODULE_11__["ɵɵtext"](5);
     _angular_core__WEBPACK_IMPORTED_MODULE_11__["ɵɵpipe"](6, "translate");
     _angular_core__WEBPACK_IMPORTED_MODULE_11__["ɵɵelementEnd"]()();
@@ -10857,12 +10925,12 @@ function AgentLaunchDialogComponent_div_29_Template(rf, ctx) {
 }
 function AgentLaunchDialogComponent_div_34_Template(rf, ctx) {
   if (rf & 1) {
-    const _r57 = _angular_core__WEBPACK_IMPORTED_MODULE_11__["ɵɵgetCurrentView"]();
-    _angular_core__WEBPACK_IMPORTED_MODULE_11__["ɵɵelementStart"](0, "div", 84)(1, "button", 85);
+    const _r69 = _angular_core__WEBPACK_IMPORTED_MODULE_11__["ɵɵgetCurrentView"]();
+    _angular_core__WEBPACK_IMPORTED_MODULE_11__["ɵɵelementStart"](0, "div", 86)(1, "button", 87);
     _angular_core__WEBPACK_IMPORTED_MODULE_11__["ɵɵlistener"]("click", function AgentLaunchDialogComponent_div_34_Template_button_click_1_listener() {
-      _angular_core__WEBPACK_IMPORTED_MODULE_11__["ɵɵrestoreView"](_r57);
-      const ctx_r56 = _angular_core__WEBPACK_IMPORTED_MODULE_11__["ɵɵnextContext"]();
-      return _angular_core__WEBPACK_IMPORTED_MODULE_11__["ɵɵresetView"](ctx_r56.saveAsTemplate());
+      _angular_core__WEBPACK_IMPORTED_MODULE_11__["ɵɵrestoreView"](_r69);
+      const ctx_r68 = _angular_core__WEBPACK_IMPORTED_MODULE_11__["ɵɵnextContext"]();
+      return _angular_core__WEBPACK_IMPORTED_MODULE_11__["ɵɵresetView"](ctx_r68.saveAsTemplate());
     });
     _angular_core__WEBPACK_IMPORTED_MODULE_11__["ɵɵpipe"](2, "translate");
     _angular_core__WEBPACK_IMPORTED_MODULE_11__["ɵɵelementStart"](3, "mat-icon");
@@ -10871,16 +10939,16 @@ function AgentLaunchDialogComponent_div_34_Template(rf, ctx) {
     _angular_core__WEBPACK_IMPORTED_MODULE_11__["ɵɵtext"](5);
     _angular_core__WEBPACK_IMPORTED_MODULE_11__["ɵɵpipe"](6, "translate");
     _angular_core__WEBPACK_IMPORTED_MODULE_11__["ɵɵelementEnd"]();
-    _angular_core__WEBPACK_IMPORTED_MODULE_11__["ɵɵelementStart"](7, "button", 86);
+    _angular_core__WEBPACK_IMPORTED_MODULE_11__["ɵɵelementStart"](7, "button", 88);
     _angular_core__WEBPACK_IMPORTED_MODULE_11__["ɵɵpipe"](8, "translate");
     _angular_core__WEBPACK_IMPORTED_MODULE_11__["ɵɵelementStart"](9, "mat-icon");
     _angular_core__WEBPACK_IMPORTED_MODULE_11__["ɵɵtext"](10, "arrow_drop_down");
     _angular_core__WEBPACK_IMPORTED_MODULE_11__["ɵɵelementEnd"]()();
-    _angular_core__WEBPACK_IMPORTED_MODULE_11__["ɵɵelementStart"](11, "mat-menu", null, 87)(13, "button", 88);
+    _angular_core__WEBPACK_IMPORTED_MODULE_11__["ɵɵelementStart"](11, "mat-menu", null, 89)(13, "button", 90);
     _angular_core__WEBPACK_IMPORTED_MODULE_11__["ɵɵlistener"]("click", function AgentLaunchDialogComponent_div_34_Template_button_click_13_listener() {
-      _angular_core__WEBPACK_IMPORTED_MODULE_11__["ɵɵrestoreView"](_r57);
-      const ctx_r58 = _angular_core__WEBPACK_IMPORTED_MODULE_11__["ɵɵnextContext"]();
-      return _angular_core__WEBPACK_IMPORTED_MODULE_11__["ɵɵresetView"](ctx_r58.saveAsTemplate());
+      _angular_core__WEBPACK_IMPORTED_MODULE_11__["ɵɵrestoreView"](_r69);
+      const ctx_r70 = _angular_core__WEBPACK_IMPORTED_MODULE_11__["ɵɵnextContext"]();
+      return _angular_core__WEBPACK_IMPORTED_MODULE_11__["ɵɵresetView"](ctx_r70.saveAsTemplate());
     });
     _angular_core__WEBPACK_IMPORTED_MODULE_11__["ɵɵelementStart"](14, "mat-icon");
     _angular_core__WEBPACK_IMPORTED_MODULE_11__["ɵɵtext"](15, "groups");
@@ -10889,11 +10957,11 @@ function AgentLaunchDialogComponent_div_34_Template(rf, ctx) {
     _angular_core__WEBPACK_IMPORTED_MODULE_11__["ɵɵtext"](17);
     _angular_core__WEBPACK_IMPORTED_MODULE_11__["ɵɵpipe"](18, "translate");
     _angular_core__WEBPACK_IMPORTED_MODULE_11__["ɵɵelementEnd"]()();
-    _angular_core__WEBPACK_IMPORTED_MODULE_11__["ɵɵelementStart"](19, "button", 88);
+    _angular_core__WEBPACK_IMPORTED_MODULE_11__["ɵɵelementStart"](19, "button", 90);
     _angular_core__WEBPACK_IMPORTED_MODULE_11__["ɵɵlistener"]("click", function AgentLaunchDialogComponent_div_34_Template_button_click_19_listener() {
-      _angular_core__WEBPACK_IMPORTED_MODULE_11__["ɵɵrestoreView"](_r57);
-      const ctx_r59 = _angular_core__WEBPACK_IMPORTED_MODULE_11__["ɵɵnextContext"]();
-      return _angular_core__WEBPACK_IMPORTED_MODULE_11__["ɵɵresetView"](ctx_r59.saveLocal());
+      _angular_core__WEBPACK_IMPORTED_MODULE_11__["ɵɵrestoreView"](_r69);
+      const ctx_r71 = _angular_core__WEBPACK_IMPORTED_MODULE_11__["ɵɵnextContext"]();
+      return _angular_core__WEBPACK_IMPORTED_MODULE_11__["ɵɵresetView"](ctx_r71.saveLocal());
     });
     _angular_core__WEBPACK_IMPORTED_MODULE_11__["ɵɵelementStart"](20, "mat-icon");
     _angular_core__WEBPACK_IMPORTED_MODULE_11__["ɵɵtext"](21, "person");
@@ -10904,14 +10972,14 @@ function AgentLaunchDialogComponent_div_34_Template(rf, ctx) {
     _angular_core__WEBPACK_IMPORTED_MODULE_11__["ɵɵelementEnd"]()()()();
   }
   if (rf & 2) {
-    const _r55 = _angular_core__WEBPACK_IMPORTED_MODULE_11__["ɵɵreference"](12);
+    const _r67 = _angular_core__WEBPACK_IMPORTED_MODULE_11__["ɵɵreference"](12);
     const ctx_r9 = _angular_core__WEBPACK_IMPORTED_MODULE_11__["ɵɵnextContext"]();
     _angular_core__WEBPACK_IMPORTED_MODULE_11__["ɵɵadvance"](1);
     _angular_core__WEBPACK_IMPORTED_MODULE_11__["ɵɵproperty"]("disabled", !ctx_r9.canSave())("matTooltip", _angular_core__WEBPACK_IMPORTED_MODULE_11__["ɵɵpipeBind1"](2, 8, "AGENT_LAUNCH.SAVE_TEMPLATE_TOOLTIP"));
     _angular_core__WEBPACK_IMPORTED_MODULE_11__["ɵɵadvance"](4);
     _angular_core__WEBPACK_IMPORTED_MODULE_11__["ɵɵtextInterpolate1"](" ", _angular_core__WEBPACK_IMPORTED_MODULE_11__["ɵɵpipeBind1"](6, 10, "AGENT_LAUNCH.SAVE_TEMPLATE"), " ");
     _angular_core__WEBPACK_IMPORTED_MODULE_11__["ɵɵadvance"](2);
-    _angular_core__WEBPACK_IMPORTED_MODULE_11__["ɵɵproperty"]("matMenuTriggerFor", _r55)("disabled", !ctx_r9.canSave());
+    _angular_core__WEBPACK_IMPORTED_MODULE_11__["ɵɵproperty"]("matMenuTriggerFor", _r67)("disabled", !ctx_r9.canSave());
     _angular_core__WEBPACK_IMPORTED_MODULE_11__["ɵɵattribute"]("aria-label", _angular_core__WEBPACK_IMPORTED_MODULE_11__["ɵɵpipeBind1"](8, 12, "AGENT_LAUNCH.SAVE_MENU_ARIA"));
     _angular_core__WEBPACK_IMPORTED_MODULE_11__["ɵɵadvance"](10);
     _angular_core__WEBPACK_IMPORTED_MODULE_11__["ɵɵtextInterpolate"](_angular_core__WEBPACK_IMPORTED_MODULE_11__["ɵɵpipeBind1"](18, 14, "AGENT_LAUNCH.SAVE_TEMPLATE"));
@@ -10921,12 +10989,12 @@ function AgentLaunchDialogComponent_div_34_Template(rf, ctx) {
 }
 function AgentLaunchDialogComponent_button_35_Template(rf, ctx) {
   if (rf & 1) {
-    const _r61 = _angular_core__WEBPACK_IMPORTED_MODULE_11__["ɵɵgetCurrentView"]();
-    _angular_core__WEBPACK_IMPORTED_MODULE_11__["ɵɵelementStart"](0, "button", 89);
+    const _r73 = _angular_core__WEBPACK_IMPORTED_MODULE_11__["ɵɵgetCurrentView"]();
+    _angular_core__WEBPACK_IMPORTED_MODULE_11__["ɵɵelementStart"](0, "button", 91);
     _angular_core__WEBPACK_IMPORTED_MODULE_11__["ɵɵlistener"]("click", function AgentLaunchDialogComponent_button_35_Template_button_click_0_listener() {
-      _angular_core__WEBPACK_IMPORTED_MODULE_11__["ɵɵrestoreView"](_r61);
-      const ctx_r60 = _angular_core__WEBPACK_IMPORTED_MODULE_11__["ɵɵnextContext"]();
-      return _angular_core__WEBPACK_IMPORTED_MODULE_11__["ɵɵresetView"](ctx_r60.saveAsSchedule());
+      _angular_core__WEBPACK_IMPORTED_MODULE_11__["ɵɵrestoreView"](_r73);
+      const ctx_r72 = _angular_core__WEBPACK_IMPORTED_MODULE_11__["ɵɵnextContext"]();
+      return _angular_core__WEBPACK_IMPORTED_MODULE_11__["ɵɵresetView"](ctx_r72.saveAsSchedule());
     });
     _angular_core__WEBPACK_IMPORTED_MODULE_11__["ɵɵpipe"](1, "translate");
     _angular_core__WEBPACK_IMPORTED_MODULE_11__["ɵɵelementStart"](2, "mat-icon");
@@ -11177,9 +11245,9 @@ class AgentLaunchDialogComponent {
     // Se il lancio apre il giro di un workflow, i valori del giro si chiedono qui: senza, i passi dopo restano fermi.
     this.agentLaunchService.roundValues(data.projectPath, data.agentFilePath).subscribe({
       next: plan => {
+        // Un parametro del prompt con lo stesso nome di una variabile NON la riempie da solo (metodo del 30/11/2026): la
+        // finestra propone il valore, chi lancia lo accetta con un tocco (proposalFromParam / proposalFromRound).
         this.roundPlan = plan?.workflow && plan.variables?.length ? plan : null;
-        // Un parametro del prompt con lo stesso nome di una variabile: il valore si propone anche qui.
-        for (const v of this.roundPlan?.variables || []) if (!this.roundValues[v.name] && this.paramValues[v.name]) this.roundValues[v.name] = this.paramValues[v.name];
       },
       error: err => this.aiError = err?.error?.error || err?.message || String(err)
     });
@@ -11454,6 +11522,27 @@ class AgentLaunchDialogComponent {
   canSave() {
     return !!this.prompt && !!this.prompt.trim() && !this.isNormalizing && !this.isLaunching;
   }
+  /**
+   * Il valore del parametro del prompt con lo stesso nome della variabile del giro, da proporre (metodo del 30/11/2026):
+   * stesso nome non vuol dire stessa cosa, quindi si propone e non si copia. Null se non c'è o è già quello.
+   */
+  proposalFromParam(name) {
+    if (!this.parameters.some(p => p.name === name)) return null;
+    const value = (this.paramValues[name] || '').trim();
+    return value && value !== (this.roundValues[name] || '').trim() ? value : null;
+  }
+  /** Il contrario: il valore del giro, da proporre al parametro del prompt con lo stesso nome. */
+  proposalFromRound(name) {
+    if (!(this.roundPlan?.variables || []).some(v => v.name === name)) return null;
+    const value = (this.roundValues[name] || '').trim();
+    return value && value !== (this.paramValues[name] || '').trim() ? value : null;
+  }
+  useParamValue(name) {
+    this.roundValues[name] = (this.paramValues[name] || '').trim();
+  }
+  useRoundValue(name) {
+    this.paramValues[name] = (this.roundValues[name] || '').trim();
+  }
   canLaunch() {
     if (this.data.incoming) return !this.isLaunching;
     if (!this.prompt || !this.prompt.trim() || this.isNormalizing || this.isLaunching) {
@@ -11483,7 +11572,7 @@ class AgentLaunchDialogComponent {
       selectors: [["app-agent-launch-dialog"]],
       decls: 41,
       vars: 36,
-      consts: [["mat-dialog-title", ""], [1, "title-icon"], [4, "ngIf"], [1, "run-card"], [1, "run-card__grid"], [1, "run-card__field"], ["for", "agent-engine", 1, "field-label"], ["id", "agent-engine", 1, "engine-toggle", 3, "value", "disabled", "change"], [3, "value", 4, "ngFor", "ngForOf"], [1, "run-card__field", "run-card__field--grow"], ["for", "agent-model", 1, "field-label"], ["id", "agent-model", 1, "engine-model", 3, "ngModel", "disabled", "ngModelChange"], ["value", ""], [3, "value", 4, "ngIf"], ["class", "run-card__hint", 4, "ngIf"], ["class", "run-card__hint run-card__hint--warning", 4, "ngIf"], ["class", "run-card__isolation", 4, "ngIf"], ["align", "end"], ["mat-button", "", 3, "disabled", "click"], ["class", "save-combo", 4, "ngIf"], ["mat-stroked-button", "", 3, "disabled", "matTooltip", "click", 4, "ngIf"], ["mat-raised-button", "", "color", "primary", 3, "disabled", "click"], [1, "incoming-hint"], [1, "field-label"], [1, "incoming-body"], ["for", "agent-incoming-note", 1, "field-label"], ["appearance", "outline", 1, "full-width"], ["id", "agent-incoming-note", "matInput", "", "rows", "4", "cdkFocusInitial", "", 3, "ngModel", "placeholder", "disabled", "ngModelChange"], ["class", "ai-error-message", 4, "ngIf"], [1, "ai-error-message"], ["class", "agent-queue", 4, "ngIf"], ["for", "agent-prompt", 1, "field-label"], ["appearance", "outline", 1, "full-width", "prompt-field"], ["id", "agent-prompt", "matInput", "", "rows", "6", "cdkFocusInitial", "", 3, "ngModel", "placeholder", "disabled", "ngModelChange", "blur"], [1, "normalize-row"], ["mat-stroked-button", "", "color", "accent", 3, "disabled", "click"], ["diameter", "20", "strokeWidth", "2", 4, "ngIf"], ["class", "normalize-hint", 4, "ngIf"], ["class", "params-card round-card", 4, "ngIf"], ["class", "params-card", 4, "ngIf"], [1, "agent-queue"], [1, "agent-queue-title"], ["class", "agent-queue-item", 4, "ngFor", "ngForOf"], ["class", "agent-queue-item federated", 4, "ngFor", "ngForOf"], [1, "agent-queue-item"], [1, "q-from"], ["class", "q-deferred", 4, "ngIf"], [1, "q-preview", 3, "title"], [1, "flexExpand"], ["mat-icon-button", "", 3, "matTooltip", "click"], [1, "q-deferred"], [1, "agent-queue-item", "federated"], [1, "q-hub"], [1, "q-deferred", "fed"], ["diameter", "20", "strokeWidth", "2"], [1, "normalize-hint"], [1, "params-card", "round-card"], [1, "params-card__header"], [1, "params-card__title"], [1, "params-card__count"], [1, "round-card__hint"], ["class", "param-item", "data-kind", "text", 4, "ngFor", "ngForOf"], ["data-kind", "text", 1, "param-item"], ["aria-hidden", "true", 1, "param-item__kind"], [1, "param-item__body"], [1, "param-item__head", 3, "for"], [1, "param-item__name"], ["class", "param-item__description", 4, "ngIf"], [1, "param-item__input-row"], ["rows", "2", "spellcheck", "false", 1, "param-item__input", 3, "id", "ngModel", "disabled", "ngModelChange"], [1, "param-item__description"], [1, "params-card"], ["class", "param-item", 4, "ngFor", "ngForOf"], [1, "param-item"], ["class", "param-item__description", 3, "title", 4, "ngIf"], ["autocomplete", "off", "spellcheck", "false", 1, "param-item__input", 3, "id", "ngModel", "disabled", "ngModelChange"], ["type", "button", "class", "param-item__picker", 3, "disabled", "matTooltip", "click", 4, "ngIf"], [1, "param-item__description", 3, "title"], ["type", "button", 1, "param-item__picker", 3, "disabled", "matTooltip", "click"], [3, "value"], [1, "run-card__hint"], [1, "run-card__hint", "run-card__hint--warning"], [1, "run-card__isolation"], [3, "ngModel", "disabled", "ngModelChange"], [1, "save-combo"], ["mat-stroked-button", "", 1, "save-combo__main", 3, "disabled", "matTooltip", "click"], ["mat-stroked-button", "", 1, "save-combo__toggle", 3, "matMenuTriggerFor", "disabled"], ["saveMenu", "matMenu"], ["mat-menu-item", "", 3, "click"], ["mat-stroked-button", "", 3, "disabled", "matTooltip", "click"]],
+      consts: [["mat-dialog-title", ""], [1, "title-icon"], [4, "ngIf"], [1, "run-card"], [1, "run-card__grid"], [1, "run-card__field"], ["for", "agent-engine", 1, "field-label"], ["id", "agent-engine", 1, "engine-toggle", 3, "value", "disabled", "change"], [3, "value", 4, "ngFor", "ngForOf"], [1, "run-card__field", "run-card__field--grow"], ["for", "agent-model", 1, "field-label"], ["id", "agent-model", 1, "engine-model", 3, "ngModel", "disabled", "ngModelChange"], ["value", ""], [3, "value", 4, "ngIf"], ["class", "run-card__hint", 4, "ngIf"], ["class", "run-card__hint run-card__hint--warning", 4, "ngIf"], ["class", "run-card__isolation", 4, "ngIf"], ["align", "end"], ["mat-button", "", 3, "disabled", "click"], ["class", "save-combo", 4, "ngIf"], ["mat-stroked-button", "", 3, "disabled", "matTooltip", "click", 4, "ngIf"], ["mat-raised-button", "", "color", "primary", 3, "disabled", "click"], [1, "incoming-hint"], [1, "field-label"], [1, "incoming-body"], ["for", "agent-incoming-note", 1, "field-label"], ["appearance", "outline", 1, "full-width"], ["id", "agent-incoming-note", "matInput", "", "rows", "4", "cdkFocusInitial", "", 3, "ngModel", "placeholder", "disabled", "ngModelChange"], ["class", "ai-error-message", 4, "ngIf"], [1, "ai-error-message"], ["class", "agent-queue", 4, "ngIf"], ["for", "agent-prompt", 1, "field-label"], ["appearance", "outline", 1, "full-width", "prompt-field"], ["id", "agent-prompt", "matInput", "", "rows", "6", "cdkFocusInitial", "", 3, "ngModel", "placeholder", "disabled", "ngModelChange", "blur"], [1, "normalize-row"], ["mat-stroked-button", "", "color", "accent", 3, "disabled", "click"], ["diameter", "20", "strokeWidth", "2", 4, "ngIf"], ["class", "normalize-hint", 4, "ngIf"], ["class", "params-card round-card", 4, "ngIf"], ["class", "params-card", 4, "ngIf"], [1, "agent-queue"], [1, "agent-queue-title"], ["class", "agent-queue-item", 4, "ngFor", "ngForOf"], ["class", "agent-queue-item federated", 4, "ngFor", "ngForOf"], [1, "agent-queue-item"], [1, "q-from"], ["class", "q-deferred", 4, "ngIf"], [1, "q-preview", 3, "title"], [1, "flexExpand"], ["mat-icon-button", "", 3, "matTooltip", "click"], [1, "q-deferred"], [1, "agent-queue-item", "federated"], [1, "q-hub"], [1, "q-deferred", "fed"], ["diameter", "20", "strokeWidth", "2"], [1, "normalize-hint"], [1, "params-card", "round-card"], [1, "params-card__header"], [1, "params-card__title"], [1, "params-card__count"], [1, "round-card__hint"], ["class", "param-item", "data-kind", "text", 4, "ngFor", "ngForOf"], ["data-kind", "text", 1, "param-item"], ["aria-hidden", "true", 1, "param-item__kind"], [1, "param-item__body"], [1, "param-item__head", 3, "for"], [1, "param-item__name"], ["class", "param-item__description", 4, "ngIf"], [1, "param-item__input-row"], ["rows", "2", "spellcheck", "false", 1, "param-item__input", 3, "id", "ngModel", "disabled", "ngModelChange"], ["type", "button", "class", "param-item__proposal", 3, "disabled", "title", "click", 4, "ngIf"], [1, "param-item__description"], ["type", "button", 1, "param-item__proposal", 3, "disabled", "title", "click"], [1, "params-card"], ["class", "param-item", 4, "ngFor", "ngForOf"], [1, "param-item"], ["class", "param-item__description", 3, "title", 4, "ngIf"], ["autocomplete", "off", "spellcheck", "false", 1, "param-item__input", 3, "id", "ngModel", "disabled", "ngModelChange"], ["type", "button", "class", "param-item__picker", 3, "disabled", "matTooltip", "click", 4, "ngIf"], [1, "param-item__description", 3, "title"], ["type", "button", 1, "param-item__picker", 3, "disabled", "matTooltip", "click"], [3, "value"], [1, "run-card__hint"], [1, "run-card__hint", "run-card__hint--warning"], [1, "run-card__isolation"], [3, "ngModel", "disabled", "ngModelChange"], [1, "save-combo"], ["mat-stroked-button", "", 1, "save-combo__main", 3, "disabled", "matTooltip", "click"], ["mat-stroked-button", "", 1, "save-combo__toggle", 3, "matMenuTriggerFor", "disabled"], ["saveMenu", "matMenu"], ["mat-menu-item", "", 3, "click"], ["mat-stroked-button", "", 3, "disabled", "matTooltip", "click"]],
       template: function AgentLaunchDialogComponent_Template(rf, ctx) {
         if (rf & 1) {
           _angular_core__WEBPACK_IMPORTED_MODULE_11__["ɵɵelementStart"](0, "h2", 0)(1, "mat-icon", 1);
@@ -11591,7 +11680,7 @@ class AgentLaunchDialogComponent {
         }
       },
       dependencies: [_angular_common__WEBPACK_IMPORTED_MODULE_20__.NgForOf, _angular_common__WEBPACK_IMPORTED_MODULE_20__.NgIf, _angular_material_legacy_checkbox__WEBPACK_IMPORTED_MODULE_21__.MatLegacyCheckbox, _angular_material_legacy_form_field__WEBPACK_IMPORTED_MODULE_22__.MatLegacyFormField, _angular_material_legacy_input__WEBPACK_IMPORTED_MODULE_23__.MatLegacyInput, _angular_material_legacy_menu__WEBPACK_IMPORTED_MODULE_24__.MatLegacyMenu, _angular_material_legacy_menu__WEBPACK_IMPORTED_MODULE_24__.MatLegacyMenuItem, _angular_material_legacy_menu__WEBPACK_IMPORTED_MODULE_24__.MatLegacyMenuTrigger, _angular_material_legacy_button__WEBPACK_IMPORTED_MODULE_25__.MatLegacyButton, _angular_material_button_toggle__WEBPACK_IMPORTED_MODULE_26__.MatButtonToggleGroup, _angular_material_button_toggle__WEBPACK_IMPORTED_MODULE_26__.MatButtonToggle, _angular_material_icon__WEBPACK_IMPORTED_MODULE_27__.MatIcon, _angular_material_legacy_progress_spinner__WEBPACK_IMPORTED_MODULE_28__.MatLegacyProgressSpinner, _angular_material_legacy_dialog__WEBPACK_IMPORTED_MODULE_17__.MatLegacyDialogTitle, _angular_material_legacy_dialog__WEBPACK_IMPORTED_MODULE_17__.MatLegacyDialogContent, _angular_material_legacy_dialog__WEBPACK_IMPORTED_MODULE_17__.MatLegacyDialogActions, _angular_material_legacy_tooltip__WEBPACK_IMPORTED_MODULE_29__.MatLegacyTooltip, _angular_forms__WEBPACK_IMPORTED_MODULE_30__.NgSelectOption, _angular_forms__WEBPACK_IMPORTED_MODULE_30__["ɵNgSelectMultipleOption"], _angular_forms__WEBPACK_IMPORTED_MODULE_30__.DefaultValueAccessor, _angular_forms__WEBPACK_IMPORTED_MODULE_30__.SelectControlValueAccessor, _angular_forms__WEBPACK_IMPORTED_MODULE_30__.NgControlStatus, _angular_forms__WEBPACK_IMPORTED_MODULE_30__.NgModel, _angular_common__WEBPACK_IMPORTED_MODULE_20__.UpperCasePipe, _ngx_translate_core__WEBPACK_IMPORTED_MODULE_19__.TranslatePipe],
-      styles: ["[_nghost-%COMP%] {\n  display: flex;\n  flex-direction: column;\n  min-width: 560px;\n  max-width: 760px;\n  max-height: calc(92vh - 48px);\n}\n\nmat-dialog-content[_ngcontent-%COMP%] {\n  flex: 1 1 auto;\n  min-height: 0;\n  max-height: none !important;\n  overflow-y: auto;\n  margin-bottom: 0 !important;\n  padding: 0 6px 12px 0 !important;\n}\n\nmat-dialog-actions[_ngcontent-%COMP%] {\n  flex: 0 0 auto;\n  border-top: 1px solid var(--mde-border-color, rgba(127, 127, 127, 0.25));\n}\n\nh2[mat-dialog-title][_ngcontent-%COMP%] {\n  display: flex;\n  align-items: center;\n  gap: 8px;\n}\nh2[mat-dialog-title][_ngcontent-%COMP%]   .title-icon[_ngcontent-%COMP%] {\n  color: var(--mde-icon-accent-blue);\n}\n\n.full-width[_ngcontent-%COMP%] {\n  width: 100%;\n}\n\n.prompt-field[_ngcontent-%COMP%]     .mat-form-field-wrapper {\n  margin-bottom: 0 !important;\n  padding-bottom: 0 !important;\n}\n\n.field-label[_ngcontent-%COMP%] {\n  display: block;\n  font-size: 12px;\n  font-weight: 500;\n  margin-bottom: 4px;\n  opacity: 0.85;\n}\n.field-label[_ngcontent-%COMP%]   .param-description[_ngcontent-%COMP%] {\n  font-weight: 400;\n  opacity: 0.75;\n}\n\n.normalize-row[_ngcontent-%COMP%] {\n  display: flex;\n  align-items: center;\n  gap: 10px;\n  margin: 8px 0 12px 0;\n}\n.normalize-row[_ngcontent-%COMP%]   .normalize-hint[_ngcontent-%COMP%] {\n  font-size: 12px;\n  line-height: 1.3;\n  color: var(--mde-text-hint, inherit);\n  opacity: 0.8;\n}\n.normalize-row[_ngcontent-%COMP%]   button[_ngcontent-%COMP%]   mat-icon[_ngcontent-%COMP%] {\n  margin-right: 4px;\n}\n\n.params-card[_ngcontent-%COMP%] {\n  margin: 0 0 12px;\n  border: 1px solid var(--mde-border-color, rgba(127, 127, 127, 0.28));\n  border-radius: 8px;\n  background: var(--mde-bg-secondary, rgba(127, 127, 127, 0.05));\n  overflow: hidden;\n}\n\n.params-card__header[_ngcontent-%COMP%] {\n  display: flex;\n  align-items: center;\n  gap: 8px;\n  padding: 6px 12px;\n  font-size: 12px;\n  font-weight: 600;\n  letter-spacing: 0.04em;\n  text-transform: uppercase;\n  color: var(--mde-text-secondary, inherit);\n  background: var(--mde-bg-tertiary, rgba(127, 127, 127, 0.08));\n  border-bottom: 1px solid var(--mde-border-color, rgba(127, 127, 127, 0.28));\n}\n.params-card__header[_ngcontent-%COMP%]   mat-icon[_ngcontent-%COMP%] {\n  font-size: 16px;\n  width: 16px;\n  height: 16px;\n}\n\n.params-card__count[_ngcontent-%COMP%] {\n  min-width: 18px;\n  padding: 0 6px;\n  border-radius: 9px;\n  font-size: 11px;\n  line-height: 18px;\n  text-align: center;\n  letter-spacing: 0;\n  color: var(--mde-text-on-primary, #fff);\n  background: var(--mde-icon-accent-blue, #1a73e8);\n}\n\n.param-item[_ngcontent-%COMP%] {\n  --param-accent: var(--mde-text-secondary, #5f6368);\n  display: flex;\n  align-items: flex-start;\n  gap: 10px;\n  padding: 8px 12px 8px 9px;\n  border-left: 3px solid var(--param-accent);\n}\n.param-item[_ngcontent-%COMP%]    + .param-item[_ngcontent-%COMP%] {\n  border-top: 1px solid var(--mde-border-color, rgba(127, 127, 127, 0.2));\n}\n.param-item[data-kind=file][_ngcontent-%COMP%] {\n  --param-accent: var(--mde-icon-accent-blue, #1a73e8);\n}\n.param-item[data-kind=out-file][_ngcontent-%COMP%] {\n  --param-accent: var(--mde-icon-accent-green, #188038);\n}\n.param-item[data-kind=dir][_ngcontent-%COMP%] {\n  --param-accent: var(--mde-icon-accent-orange, #b06000);\n}\n\n.param-item__kind[_ngcontent-%COMP%] {\n  flex: 0 0 auto;\n  margin-top: 2px;\n  font-size: 18px;\n  width: 18px;\n  height: 18px;\n  color: var(--param-accent);\n}\n\n.param-item__body[_ngcontent-%COMP%] {\n  flex: 1 1 auto;\n  min-width: 0;\n}\n\n.param-item__head[_ngcontent-%COMP%] {\n  display: flex;\n  align-items: baseline;\n  gap: 8px;\n  margin-bottom: 4px;\n  min-width: 0;\n}\n\n.param-item__name[_ngcontent-%COMP%] {\n  flex: 0 0 auto;\n  padding: 1px 6px;\n  border-radius: 4px;\n  font-family: \"Cascadia Mono\", Consolas, \"DejaVu Sans Mono\", monospace;\n  font-size: 12px;\n  font-weight: 600;\n  color: var(--mde-text-primary, inherit);\n  background: var(--mde-chip-bg, rgba(127, 127, 127, 0.14));\n}\n\n.param-item__description[_ngcontent-%COMP%] {\n  flex: 1 1 auto;\n  min-width: 0;\n  overflow: hidden;\n  text-overflow: ellipsis;\n  white-space: nowrap;\n  font-size: 12px;\n  color: var(--mde-text-secondary, inherit);\n  opacity: 0.85;\n}\n\n.param-item__input-row[_ngcontent-%COMP%] {\n  display: flex;\n  align-items: center;\n  gap: 6px;\n}\n\n.param-item__input[_ngcontent-%COMP%] {\n  flex: 1 1 auto;\n  min-width: 0;\n  box-sizing: border-box;\n  height: 30px;\n  padding: 0 8px;\n  border: 1px solid var(--mde-input-border, rgba(127, 127, 127, 0.45));\n  border-radius: 6px;\n  font: inherit;\n  font-size: 13px;\n  color: var(--mde-text-primary, inherit);\n  background: var(--mde-bg-primary, transparent);\n}\n.param-item__input[_ngcontent-%COMP%]:focus {\n  outline: none;\n  border-color: var(--mde-icon-accent-blue, #1a73e8);\n  box-shadow: 0 0 0 2px rgba(26, 115, 232, 0.2);\n}\n.param-item__input[_ngcontent-%COMP%]:disabled {\n  color: var(--mde-disabled-text, inherit);\n  background: var(--mde-disabled-bg, transparent);\n}\n\n.param-item__picker[_ngcontent-%COMP%] {\n  flex: 0 0 auto;\n  display: inline-flex;\n  align-items: center;\n  justify-content: center;\n  width: 30px;\n  height: 30px;\n  padding: 0;\n  border: 1px solid var(--mde-input-border, rgba(127, 127, 127, 0.45));\n  border-radius: 6px;\n  color: var(--param-accent);\n  background: var(--mde-bg-primary, transparent);\n  cursor: pointer;\n}\n.param-item__picker[_ngcontent-%COMP%]   mat-icon[_ngcontent-%COMP%] {\n  font-size: 18px;\n  width: 18px;\n  height: 18px;\n}\n.param-item__picker[_ngcontent-%COMP%]:hover:not(:disabled) {\n  background: var(--mde-hover-overlay, rgba(127, 127, 127, 0.12));\n}\n.param-item__picker[_ngcontent-%COMP%]:disabled {\n  cursor: default;\n  opacity: 0.5;\n}\n\n.run-card[_ngcontent-%COMP%] {\n  margin: 4px 0 0;\n  padding: 10px 12px;\n  border: 1px solid var(--mde-border-color, rgba(127, 127, 127, 0.28));\n  border-radius: 8px;\n  background: var(--mde-bg-secondary, rgba(127, 127, 127, 0.05));\n}\n\n.run-card__grid[_ngcontent-%COMP%] {\n  display: flex;\n  flex-wrap: wrap;\n  align-items: flex-end;\n  gap: 12px;\n}\n\n.run-card__field[_ngcontent-%COMP%] {\n  min-width: 0;\n}\n.run-card__field--grow[_ngcontent-%COMP%] {\n  flex: 1 1 200px;\n}\n\n.engine-toggle[_ngcontent-%COMP%] {\n  --mat-standard-button-toggle-height: 30px;\n  font-size: 13px;\n}\n.engine-toggle[_ngcontent-%COMP%]     .mat-button-toggle-label-content {\n  line-height: 30px;\n  padding: 0 12px;\n}\n\n.engine-model[_ngcontent-%COMP%] {\n  box-sizing: border-box;\n  width: 100%;\n  height: 32px;\n  padding: 0 8px;\n  border: 1px solid var(--mde-input-border, var(--mde-border-color, #ccc));\n  border-radius: 6px;\n  font: inherit;\n  font-size: 13px;\n  color: var(--mde-text-primary, inherit);\n  background: var(--mde-bg-primary, transparent);\n}\n\n.run-card__hint[_ngcontent-%COMP%] {\n  margin: 6px 0 0;\n  font-size: 11.5px;\n  line-height: 1.35;\n  color: var(--mde-text-secondary, inherit);\n  opacity: 0.85;\n}\n.run-card__hint--warning[_ngcontent-%COMP%] {\n  color: var(--mde-warn, var(--mde-error-fg, #e53935));\n  opacity: 1;\n}\n\n.run-card__isolation[_ngcontent-%COMP%] {\n  margin-top: 8px;\n  padding-top: 6px;\n  border-top: 1px solid var(--mde-border-color, rgba(127, 127, 127, 0.2));\n}\n.run-card__isolation[_ngcontent-%COMP%]   .run-card__hint[_ngcontent-%COMP%] {\n  margin: 0 0 0 32px;\n}\n\n.ai-error-message[_ngcontent-%COMP%] {\n  display: flex;\n  align-items: center;\n  gap: 6px;\n  margin-top: 8px;\n  font-size: 12px;\n  color: var(--mde-warn, #e53935);\n}\n.ai-error-message[_ngcontent-%COMP%]   mat-icon[_ngcontent-%COMP%] {\n  font-size: 18px;\n  width: 18px;\n  height: 18px;\n}\n\n.save-combo[_ngcontent-%COMP%] {\n  display: inline-flex;\n  align-items: stretch;\n}\n.save-combo[_ngcontent-%COMP%]   .save-combo__main[_ngcontent-%COMP%] {\n  border-top-right-radius: 0;\n  border-bottom-right-radius: 0;\n}\n.save-combo[_ngcontent-%COMP%]   .save-combo__toggle[_ngcontent-%COMP%] {\n  min-width: 0;\n  padding: 0 4px;\n  border-top-left-radius: 0;\n  border-bottom-left-radius: 0;\n  border-left: none;\n}\n.save-combo[_ngcontent-%COMP%]   .save-combo__toggle[_ngcontent-%COMP%]   mat-icon[_ngcontent-%COMP%] {\n  margin: 0;\n}\n\n\n.agent-queue[_ngcontent-%COMP%] {\n  margin-bottom: 14px;\n  padding: 8px 12px;\n  border-radius: 6px;\n  background: rgba(0, 0, 0, 0.04);\n  border-left: 3px solid #ef6c00;\n}\n\n.agent-queue-title[_ngcontent-%COMP%] {\n  display: flex;\n  align-items: center;\n  gap: 6px;\n  font-size: 13px;\n  font-weight: 600;\n  margin-bottom: 6px;\n}\n.agent-queue-title[_ngcontent-%COMP%]   mat-icon[_ngcontent-%COMP%] {\n  font-size: 18px;\n  height: 18px;\n  width: 18px;\n}\n\n.agent-queue-item[_ngcontent-%COMP%] {\n  display: flex;\n  align-items: center;\n  gap: 8px;\n  font-size: 12px;\n  padding: 2px 0;\n}\n.agent-queue-item[_ngcontent-%COMP%]   .q-from[_ngcontent-%COMP%] {\n  font-weight: 600;\n}\n.agent-queue-item[_ngcontent-%COMP%]   .q-deferred[_ngcontent-%COMP%] {\n  padding: 1px 6px;\n  border-radius: 8px;\n  background: rgba(239, 108, 0, 0.18);\n  color: #ef6c00;\n}\n.agent-queue-item[_ngcontent-%COMP%]   .q-deferred.fed[_ngcontent-%COMP%] {\n  background: rgba(94, 53, 177, 0.18);\n  color: #5e35b1;\n}\n.agent-queue-item[_ngcontent-%COMP%]   .q-preview[_ngcontent-%COMP%] {\n  opacity: 0.7;\n  overflow: hidden;\n  text-overflow: ellipsis;\n  white-space: nowrap;\n  max-width: 220px;\n}\n.agent-queue-item[_ngcontent-%COMP%]   .q-hub[_ngcontent-%COMP%] {\n  font-size: 16px;\n  height: 16px;\n  width: 16px;\n  color: #5e35b1;\n}\n.agent-queue-item[_ngcontent-%COMP%]   .flexExpand[_ngcontent-%COMP%] {\n  flex: 1 1 auto;\n}\n\n.incoming-hint[_ngcontent-%COMP%] {\n  margin: 0 0 12px;\n  font-size: 13px;\n  opacity: 0.85;\n}\n\n.incoming-body[_ngcontent-%COMP%] {\n  white-space: pre-wrap;\n  font-size: 13px;\n  line-height: 1.45;\n  padding: 10px 12px;\n  margin-bottom: 14px;\n  border-left: 3px solid #F29900;\n  border-radius: 4px;\n  background: rgba(242, 153, 0, 0.08);\n  max-height: 220px;\n  overflow: auto;\n}\n\n\n.round-card[_ngcontent-%COMP%]   .param-item__head[_ngcontent-%COMP%] {\n  flex-direction: column;\n  align-items: flex-start;\n}\n.round-card[_ngcontent-%COMP%]   .param-item__description[_ngcontent-%COMP%] {\n  white-space: normal;\n  overflow: visible;\n}\n.round-card[_ngcontent-%COMP%]   textarea.param-item__input[_ngcontent-%COMP%] {\n  resize: vertical;\n  min-height: 2.6em;\n  font-family: inherit;\n}\n\n.round-card__hint[_ngcontent-%COMP%] {\n  margin: 0 0 6px;\n  font-size: 12px;\n  color: var(--mde-text-secondary, inherit);\n}\n/*# sourceMappingURL=data:application/json;charset=utf-8;base64,eyJ2ZXJzaW9uIjozLCJzb3VyY2VzIjpbIndlYnBhY2s6Ly8uL3NyYy9hcHAvbWQtZXhwbG9yZXIvY29tcG9uZW50cy9hZ2VudC1sYXVuY2gtZGlhbG9nL2FnZW50LWxhdW5jaC1kaWFsb2cuY29tcG9uZW50LnNjc3MiXSwibmFtZXMiOltdLCJtYXBwaW5ncyI6IkFBQUE7RUFFRSxhQUFBO0VBQ0Esc0JBQUE7RUFDQSxnQkFBQTtFQUNBLGdCQUFBO0VBRUEsNkJBQUE7QUFERjs7QUFJQTtFQUNFLGNBQUE7RUFDQSxhQUFBO0VBRUEsMkJBQUE7RUFDQSxnQkFBQTtFQUNBLDJCQUFBO0VBRUEsZ0NBQUE7QUFIRjs7QUFNQTtFQUNFLGNBQUE7RUFDQSx3RUFBQTtBQUhGOztBQU1BO0VBQ0UsYUFBQTtFQUNBLG1CQUFBO0VBQ0EsUUFBQTtBQUhGO0FBS0U7RUFDRSxrQ0FBQTtBQUhKOztBQU9BO0VBQ0UsV0FBQTtBQUpGOztBQVFBO0VBQ0UsMkJBQUE7RUFDQSw0QkFBQTtBQUxGOztBQVNBO0VBQ0UsY0FBQTtFQUNBLGVBQUE7RUFDQSxnQkFBQTtFQUNBLGtCQUFBO0VBQ0EsYUFBQTtBQU5GO0FBUUU7RUFDRSxnQkFBQTtFQUNBLGFBQUE7QUFOSjs7QUFVQTtFQUNFLGFBQUE7RUFDQSxtQkFBQTtFQUNBLFNBQUE7RUFDQSxvQkFBQTtBQVBGO0FBU0U7RUFDRSxlQUFBO0VBQ0EsZ0JBQUE7RUFDQSxvQ0FBQTtFQUNBLFlBQUE7QUFQSjtBQVVFO0VBQ0UsaUJBQUE7QUFSSjs7QUFlQTtFQUNFLGdCQUFBO0VBQ0Esb0VBQUE7RUFDQSxrQkFBQTtFQUNBLDhEQUFBO0VBQ0EsZ0JBQUE7QUFaRjs7QUFlQTtFQUNFLGFBQUE7RUFDQSxtQkFBQTtFQUNBLFFBQUE7RUFDQSxpQkFBQTtFQUNBLGVBQUE7RUFDQSxnQkFBQTtFQUNBLHNCQUFBO0VBQ0EseUJBQUE7RUFDQSx5Q0FBQTtFQUNBLDZEQUFBO0VBQ0EsMkVBQUE7QUFaRjtBQWNFO0VBQ0UsZUFBQTtFQUNBLFdBQUE7RUFDQSxZQUFBO0FBWko7O0FBZ0JBO0VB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O0FBQUE7RUFDRSxlQUFBO0VBQ0EsZUFBQTtFQUNBLHlDQUFBO0FBR0YiLCJzb3VyY2VzQ29udGVudCI6WyI6aG9zdCB7XG4gIC8vIExhIGZpbmVzdHJhIG5vbiBzdXBlcmEgbWFpIGxvIHNjaGVybW86IHRpdG9sbyBlIHB1bHNhbnRpIHJlc3Rhbm8gZmVybWksIHNjb3JyZSBpbCBjb3Jwby5cbiAgZGlzcGxheTogZmxleDtcbiAgZmxleC1kaXJlY3Rpb246IGNvbHVtbjtcbiAgbWluLXdpZHRoOiA1NjBweDtcbiAgbWF4LXdpZHRoOiA3NjBweDtcbiAgLy8gQ2hpIGFwcmUgbGEgZmluZXN0cmEgbGUgZMODwqAgbWF4SGVpZ2h0IDkydmg7IGlsIGNvbnRlbml0b3JlIGRpIE1hdGVyaWFsIGhhIDI0cHggZGkgbWFyZ2luZSBzb3ByYSBlIHNvdHRvLlxuICBtYXgtaGVpZ2h0OiBjYWxjKDkydmggLSA0OHB4KTtcbn1cblxubWF0LWRpYWxvZy1jb250ZW50IHtcbiAgZmxleDogMSAxIGF1dG87XG4gIG1pbi1oZWlnaHQ6IDA7XG4gIC8vIE1hdGVyaWFsIG1ldHRlIDY1dmggZmlzc2k6IHF1aSBkZWNpZGUgbG8gc3BhemlvIGNoZSByZXN0YSBmcmEgdGl0b2xvIGUgcHVsc2FudGkuXG4gIG1heC1oZWlnaHQ6IG5vbmUgIWltcG9ydGFudDtcbiAgb3ZlcmZsb3cteTogYXV0bztcbiAgbWFyZ2luLWJvdHRvbTogMCAhaW1wb3J0YW50O1xuICAvLyB1biBmaWxvIGQnYXJpYSBmcmEgbGUgc2NoZWRlIGUgbGEgYmFycmEgZGkgc2NvcnJpbWVudG9cbiAgcGFkZGluZzogMCA2cHggMTJweCAwICFpbXBvcnRhbnQ7XG59XG5cbm1hdC1kaWFsb2ctYWN0aW9ucyB7XG4gIGZsZXg6IDAgMCBhdXRvO1xuICBib3JkZXItdG9wOiAxcHggc29saWQgdmFyKC0tbWRlLWJvcmRlci1jb2xvciwgcmdiYSgxMjcsIDEyNywgMTI3LCAwLjI1KSk7XG59XG5cbmgyW21hdC1kaWFsb2ctdGl0bGVdIHtcbiAgZGlzcGxheTogZmxleDtcbiAgYWxpZ24taXRlbXM6IGNlbnRlcjtcbiAgZ2FwOiA4cHg7XG5cbiAgLnRpdGxlLWljb24ge1xuICAgIGNvbG9yOiB2YXIoLS1tZGUtaWNvbi1hY2NlbnQtYmx1ZSk7XG4gIH1cbn1cblxuLmZ1bGwtd2lkdGgge1xuICB3aWR0aDogMTAwJTtcbn1cblxuLy8gSWwgY2FtcG8gZGVsIHByb21wdCBzZW56YSBsbyBzcGF6aW8gY2hlIE1hdGVyaWFsIHJpc2VydmEgc290dG8gcGVyIGkgbWVzc2FnZ2kgKHF1aSBub24gY2UgbmUgc29ubykuXG4ucHJvbXB0LWZpZWxkIDo6bmctZGVlcCAubWF0LWZvcm0tZmllbGQtd3JhcHBlciB7XG4gIG1hcmdpbi1ib3R0b206IDAgIWltcG9ydGFudDtcbiAgcGFkZGluZy1ib3R0b206IDAgIWltcG9ydGFudDtcbn1cblxuLy8gRXhwbGljaXQgbGFiZWwgYWJvdmUgZXZlcnkgZmllbGQgKE1EQyBmbG9hdGluZyBsYWJlbHMgYXJlIHVucmVhZGFibGUgaW4gZGFyayBtb2RlKVxuLmZpZWxkLWxhYmVsIHtcbiAgZGlzcGxheTogYmxvY2s7XG4gIGZvbnQtc2l6ZTogMTJweDtcbiAgZm9udC13ZWlnaHQ6IDUwMDtcbiAgbWFyZ2luLWJvdHRvbTogNHB4O1xuICBvcGFjaXR5OiAwLjg1O1xuXG4gIC5wYXJhbS1kZXNjcmlwdGlvbiB7XG4gICAgZm9udC13ZWlnaHQ6IDQwMDtcbiAgICBvcGFjaXR5OiAwLjc1O1xuICB9XG59XG5cbi5ub3JtYWxpemUtcm93IHtcbiAgZGlzcGxheTogZmxleDtcbiAgYWxpZ24taXRlbXM6IGNlbnRlcjtcbiAgZ2FwOiAxMHB4O1xuICBtYXJnaW46IDhweCAwIDEycHggMDtcblxuICAubm9ybWFsaXplLWhpbnQge1xuICAgIGZvbnQtc2l6ZTogMTJweDtcbiAgICBsaW5lLWhlaWdodDogMS4zO1xuICAgIGNvbG9yOiB2YXIoLS1tZGUtdGV4dC1oaW50LCBpbmhlcml0KTtcbiAgICBvcGFjaXR5OiAwLjg7XG4gIH1cblxuICBidXR0b24gbWF0LWljb24ge1xuICAgIG1hcmdpbi1yaWdodDogNHB4O1xuICB9XG59XG5cbi8vIMOiwpTCgMOiwpTCgCBQYXJhbWV0cmk6IHVuYSBzY2hlZGEsIHVuYSByaWdhIGNvbXBhdHRhIHBlciBwYXJhbWV0cm8gw6LClMKAw6LClMKAw6LClMKAw6LClMKAw6LClMKAw6LClMKAw6LClMKAw6LClMKAw6LClMKAw6LClMKAw6LClMKAw6LClMKAw6LClMKAw6LClMKAw6LClMKAw6LClMKAw6LClMKAw6LClMKAw6LClMKAw6LClMKAw6LClMKAw6LClMKAw6LClMKAw6LClMKAw6LClMKAw6LClMKAw6LClMKAw6LClMKAw6LClMKAw6LClMKAw6LClMKAw6LClMKAw6LClMKAXG4vLyBJbCBjb2xvcmUgYSBzaW5pc3RyYSBkaWNlIGNoZSBjb3NhIMODwqggaWwgcGFyYW1ldHJvOiB1biBmaWxlIGRhIGxlZ2dlcmUgKGJsdSksIHVuIGZpbGUgZGEgc2NyaXZlcmUgKHZlcmRlKSxcbi8vIHVuYSBjYXJ0ZWxsYSAoYW1icmEpLCB1biB0ZXN0byAoZ3JpZ2lvKS4gQ29sb3JpIGRlbCB0ZW1hLCBjb3PDg8KsIHZhbGdvbm8gaW4gY2hpYXJvIGUgaW4gc2N1cm8uXG4ucGFyYW1zLWNhcmQge1xuICBtYXJnaW46IDAgMCAxMnB4O1xuICBib3JkZXI6IDFweCBzb2xpZCB2YXIoLS1tZGUtYm9yZGVyLWNvbG9yLCByZ2JhKDEyNywgMTI3LCAxMjcsIDAuMjgpKTtcbiAgYm9yZGVyLXJhZGl1czogOHB4O1xuICBiYWNrZ3JvdW5kOiB2YXIoLS1tZGUtYmctc2Vjb25kYXJ5LCByZ2JhKDEyNywgMTI3LCAxMjcsIDAuMDUpKTtcbiAgb3ZlcmZsb3c6IGhpZGRlbjtcbn1cblxuLnBhcmFtcy1jYXJkX19oZWFkZXIge1xuICBkaXNwbGF5OiBmbGV4O1xuICBhbGlnbi1pdGVtczogY2VudGVyO1xuICBnYXA6IDhweDtcbiAgcGFkZGluZzogNnB4IDEycHg7XG4gIGZvbnQtc2l6ZTogMTJweDtcbiAgZm9udC13ZWlnaHQ6IDYwMDtcbiAgbGV0dGVyLXNwYWNpbmc6IDAuMDRlbTtcbiAgdGV4dC10cmFuc2Zvcm06IHVwcGVyY2FzZTtcbiAgY29sb3I6IHZhcigtLW1kZS10ZXh0LXNlY29uZGFyeSwgaW5oZXJpdCk7XG4gIGJhY2tncm91bmQ6IHZhcigtLW1kZS1iZy10ZXJ0aWFyeSwgcmdiYSgxMjcsIDEyNywgMTI3LCAwLjA4KSk7XG4gIGJvcmRlci1ib3R0b206IDFweCBzb2xpZCB2YXIoLS1tZGUtYm9yZGVyLWNvbG9yLCByZ2JhKDEyNywgMTI3LCAxMjcsIDAuMjgpKTtcblxuICBtYXQtaWNvbiB7XG4gICAgZm9udC1zaXplOiAxNnB4O1xuICAgIHdpZHRoOiAxNnB4O1xuICAgIGhlaWdodDogMTZweDtcbiAgfVxufVxuXG4ucGFyYW1zLWNhcmRfX2NvdW50IHtcbiAgbWluLXdpZHRoOiAxOHB4O1xuICBwYWRkaW5nOiAwIDZweDtcbiAgYm9yZGVyLXJhZGl1czogOXB4O1xuICBmb250LXNpemU6IDExcHg7XG4gIGxpbmUtaGVpZ2h0OiAxOHB4O1xuICB0ZXh0LWFsaWduOiBjZW50ZXI7XG4gIGxldHRlci1zcGFjaW5nOiAwO1xuICBjb2xvcjogdmFyKC0tbWRlLXRleHQtb24tcHJpbWFyeSwgI2ZmZik7XG4gIGJhY2tncm91bmQ6IHZhcigtLW1kZS1pY29uLWFjY2VudC1ibHVlLCAjMWE3M2U4KTtcbn1cblxuLnBhcmFtLWl0ZW0ge1xuICAtLXBhcmFtLWFjY2VudDogdmFyKC0tbWRlLXRleHQtc2Vjb25kYXJ5LCAjNWY2MzY4KTtcblxuICBkaXNwbGF5OiBmbGV4O1xuICBhbGlnbi1pdGVtczogZmxleC1zdGFydDtcbiAgZ2FwOiAxMHB4O1xuICBwYWRkaW5nOiA4cHggMTJweCA4cHggOXB4O1xuICBib3JkZXItbGVmdDogM3B4IHNvbGlkIHZhcigtLXBhcmFtLWFjY2VudCk7XG5cbiAgJiArICYge1xuICAgIGJvcmRlci10b3A6IDFweCBzb2xpZCB2YXIoLS1tZGUtYm9yZGVyLWNvbG9yLCByZ2JhKDEyNywgMTI3LCAxMjcsIDAuMikpO1xuICB9XG5cbiAgJltkYXRhLWtpbmQ9J2ZpbGUnXSB7IC0tcGFyYW0tYWNjZW50OiB2YXIoLS1tZGUtaWNvbi1hY2NlbnQtYmx1ZSwgIzFhNzNlOCk7IH1cbiAgJltkYXRhLWtpbmQ9J291dC1maWxlJ10geyAtLXBhcmFtLWFjY2VudDogdmFyKC0tbWRlLWljb24tYWNjZW50LWdyZWVuLCAjMTg4MDM4KTsgfVxuICAmW2RhdGEta2luZD0nZGlyJ10geyAtLXBhcmFtLWFjY2VudDogdmFyKC0tbWRlLWljb24tYWNjZW50LW9yYW5nZSwgI2IwNjAwMCk7IH1cbn1cblxuLnBhcmFtLWl0ZW1fX2tpbmQge1xuICBmbGV4OiAwIDAgYXV0bztcbiAgbWFyZ2luLXRvcDogMnB4O1xuICBmb250LXNpemU6IDE4cHg7XG4gIHdpZHRoOiAxOHB4O1xuICBoZWlnaHQ6IDE4cHg7XG4gIGNvbG9yOiB2YXIoLS1wYXJhbS1hY2NlbnQpO1xufVxuXG4ucGFyYW0taXRlbV9fYm9keSB7XG4gIGZsZXg6IDEgMSBhdXRvO1xuICBtaW4td2lkdGg6IDA7XG59XG5cbi5wYXJhbS1pdGVtX19oZWFkIHtcbiAgZGlzcGxheTogZmxleDtcbiAgYWxpZ24taXRlbXM6IGJhc2VsaW5lO1xuICBnYXA6IDhweDtcbiAgbWFyZ2luLWJvdHRvbTogNHB4O1xuICBtaW4td2lkdGg6IDA7XG59XG5cbi5wYXJhbS1pdGVtX19uYW1lIHtcbiAgZmxleDogMCAwIGF1dG87XG4gIHBhZGRpbmc6IDFweCA2cHg7XG4gIGJvcmRlci1yYWRpdXM6IDRweDtcbiAgZm9udC1mYW1pbHk6ICdDYXNjYWRpYSBNb25vJywgQ29uc29sYXMsICdEZWphVnUgU2FucyBNb25vJywgbW9ub3NwYWNlO1xuICBmb250LXNpemU6IDEycHg7XG4gIGZvbnQtd2VpZ2h0OiA2MDA7XG4gIGNvbG9yOiB2YXIoLS1tZGUtdGV4dC1wcmltYXJ5LCBpbmhlcml0KTtcbiAgYmFja2dyb3VuZDogdmFyKC0tbWRlLWNoaXAtYmcsIHJnYmEoMTI3LCAxMjcsIDEyNywgMC4xNCkpO1xufVxuXG4ucGFyYW0taXRlbV9fZGVzY3JpcHRpb24ge1xuICBmbGV4OiAxIDEgYXV0bztcbiAgbWluLXdpZHRoOiAwO1xuICBvdmVyZmxvdzogaGlkZGVuO1xuICB0ZXh0LW92ZXJmbG93OiBlbGxpcHNpcztcbiAgd2hpdGUtc3BhY2U6IG5vd3JhcDtcbiAgZm9udC1zaXplOiAxMnB4O1xuICBjb2xvcjogdmFyKC0tbWRlLXRleHQtc2Vjb25kYXJ5LCBpbmhlcml0KTtcbiAgb3BhY2l0eTogMC44NTtcbn1cblxuLnBhcmFtLWl0ZW1fX2lucHV0LXJvdyB7XG4gIGRpc3BsYXk6IGZsZXg7XG4gIGFsaWduLWl0ZW1zOiBjZW50ZXI7XG4gIGdhcDogNnB4O1xufVxuXG4ucGFyYW0taXRlbV9faW5wdXQge1xuICBmbGV4OiAxIDEgYXV0bztcbiAgbWluLXdpZHRoOiAwO1xuICBib3gtc2l6aW5nOiBib3JkZXItYm94O1xuICBoZWlnaHQ6IDMwcHg7XG4gIHBhZGRpbmc6IDAgOHB4O1xuICBib3JkZXI6IDFweCBzb2xpZCB2YXIoLS1tZGUtaW5wdXQtYm9yZGVyLCByZ2JhKDEyNywgMTI3LCAxMjcsIDAuNDUpKTtcbiAgYm9yZGVyLXJhZGl1czogNnB4O1xuICBmb250OiBpbmhlcml0O1xuICBmb250LXNpemU6IDEzcHg7XG4gIGNvbG9yOiB2YXIoLS1tZGUtdGV4dC1wcmltYXJ5LCBpbmhlcml0KTtcbiAgYmFja2dyb3VuZDogdmFyKC0tbWRlLWJnLXByaW1hcnksIHRyYW5zcGFyZW50KTtcblxuICAmOmZvY3VzIHtcbiAgICBvdXRsaW5lOiBub25lO1xuICAgIGJvcmRlci1jb2xvcjogdmFyKC0tbWRlLWljb24tYWNjZW50LWJsdWUsICMxYTczZTgpO1xuICAgIGJveC1zaGFkb3c6IDAgMCAwIDJweCByZ2JhKDI2LCAxMTUsIDIzMiwgMC4yKTtcbiAgfVxuXG4gICY6ZGlzYWJsZWQge1xuICAgIGNvbG9yOiB2YXIoLS1tZGUtZGlzYWJsZWQtdGV4dCwgaW5oZXJpdCk7XG4gICAgYmFja2dyb3VuZDogdmFyKC0tbWRlLWRpc2FibGVkLWJnLCB0cmFuc3BhcmVudCk7XG4gIH1cbn1cblxuLnBhcmFtLWl0ZW1fX3BpY2tlciB7XG4gIGZsZXg6IDAgMCBhdXRvO1xuICBkaXNwbGF5OiBpbmxpbmUtZmxleDtcbiAgYWxpZ24taXRlbXM6IGNlbnRlcjtcbiAganVzdGlmeS1jb250ZW50OiBjZW50ZXI7XG4gIHdpZHRoOiAzMHB4O1xuICBoZWlnaHQ6IDMwcHg7XG4gIHBhZGRpbmc6IDA7XG4gIGJvcmRlcjogMXB4IHNvbGlkIHZhcigtLW1kZS1pbnB1dC1ib3JkZXIsIHJnYmEoMTI3LCAxMjcsIDEyNywgMC40NSkpO1xuICBib3JkZXItcmFkaXVzOiA2cHg7XG4gIGNvbG9yOiB2YXIoLS1wYXJhbS1hY2NlbnQpO1xuICBiYWNrZ3JvdW5kOiB2YXIoLS1tZGUtYmctcHJpbWFyeSwgdHJhbnNwYXJlbnQpO1xuICBjdXJzb3I6IHBvaW50ZXI7XG5cbiAgbWF0LWljb24ge1xuICAgIGZvbnQtc2l6ZTogMThweDtcbiAgICB3aWR0aDogMThweDtcbiAgICBoZWlnaHQ6IDE4cHg7XG4gIH1cblxuICAmOmhvdmVyOm5vdCg6ZGlzYWJsZWQpIHtcbiAgICBiYWNrZ3JvdW5kOiB2YXIoLS1tZGUtaG92ZXItb3ZlcmxheSwgcmdiYSgxMjcsIDEyNywgMTI3LCAwLjEyKSk7XG4gIH1cblxuICAmOmRpc2FibGVkIHtcbiAgICBjdXJzb3I6IGRlZmF1bHQ7XG4gICAgb3BhY2l0eTogMC41O1xuICB9XG59XG5cbi8vIMOiwpTCgMOiwpTCgCBDb24gY2hlIG1vdG9yZSBlIGRvdmUgZ2lyYSBxdWVzdG8gbGFuY2lvIChzcHJpbnQgMjAyNi0wOS0yOS1Nb3RvcmUtTExNLVVuaWNvLCBEMTIpIMOiwpTCgMOiwpTCgMOiwpTCgMOiwpTCgMOiwpTCgFxuLnJ1bi1jYXJkIHtcbiAgbWFyZ2luOiA0cHggMCAwO1xuICBwYWRkaW5nOiAxMHB4IDEycHg7XG4gIGJvcmRlcjogMXB4IHNvbGlkIHZhcigtLW1kZS1ib3JkZXItY29sb3IsIHJnYmEoMTI3LCAxMjcsIDEyNywgMC4yOCkpO1xuICBib3JkZXItcmFkaXVzOiA4cHg7XG4gIGJhY2tncm91bmQ6IHZhcigtLW1kZS1iZy1zZWNvbmRhcnksIHJnYmEoMTI3LCAxMjcsIDEyNywgMC4wNSkpO1xufVxuXG4ucnVuLWNhcmRfX2dyaWQge1xuICBkaXNwbGF5OiBmbGV4O1xuICBmbGV4LXdyYXA6IHdyYXA7XG4gIGFsaWduLWl0ZW1zOiBmbGV4LWVuZDtcbiAgZ2FwOiAxMnB4O1xufVxuXG4ucnVuLWNhcmRfX2ZpZWxkIHtcbiAgbWluLXdpZHRoOiAwO1xuXG4gICYtLWdyb3cge1xuICAgIGZsZXg6IDEgMSAyMDBweDtcbiAgfVxufVxuXG4uZW5naW5lLXRvZ2dsZSB7XG4gIC8vIGxhIHJpZ2EgZGVpIG1vdG9yaSBhbHRhIHF1YW50byBpbCBjYW1wbyBkZWwgbW9kZWxsb1xuICAtLW1hdC1zdGFuZGFyZC1idXR0b24tdG9nZ2xlLWhlaWdodDogMzBweDtcbiAgZm9udC1zaXplOiAxM3B4O1xuXG4gIDo6bmctZGVlcCAubWF0LWJ1dHRvbi10b2dnbGUtbGFiZWwtY29udGVudCB7XG4gICAgbGluZS1oZWlnaHQ6IDMwcHg7XG4gICAgcGFkZGluZzogMCAxMnB4O1xuICB9XG59XG5cbi5lbmdpbmUtbW9kZWwge1xuICBib3gtc2l6aW5nOiBib3JkZXItYm94O1xuICB3aWR0aDogMTAwJTtcbiAgaGVpZ2h0OiAzMnB4O1xuICBwYWRkaW5nOiAwIDhweDtcbiAgYm9yZGVyOiAxcHggc29saWQgdmFyKC0tbWRlLWlucHV0LWJvcmRlciwgdmFyKC0tbWRlLWJvcmRlci1jb2xvciwgI2NjYykpO1xuICBib3JkZXItcmFkaXVzOiA2cHg7XG4gIGZvbnQ6IGluaGVyaXQ7XG4gIGZvbnQtc2l6ZTogMTNweDtcbiAgY29sb3I6IHZhcigtLW1kZS10ZXh0LXByaW1hcnksIGluaGVyaXQpO1xuICBiYWNrZ3JvdW5kOiB2YXIoLS1tZGUtYmctcHJpbWFyeSwgdHJhbnNwYXJlbnQpO1xufVxuXG4ucnVuLWNhcmRfX2hpbnQge1xuICBtYXJnaW46IDZweCAwIDA7XG4gIGZvbnQtc2l6ZTogMTEuNXB4O1xuICBsaW5lLWhlaWdodDogMS4zNTtcbiAgY29sb3I6IHZhcigtLW1kZS10ZXh0LXNlY29uZGFyeSwgaW5oZXJpdCk7XG4gIG9wYWNpdHk6IDAuODU7XG5cbiAgJi0td2FybmluZyB7XG4gICAgY29sb3I6IHZhcigtLW1kZS13YXJuLCB2YXIoLS1tZGUtZXJyb3ItZmcsICNlNTM5MzUpKTtcbiAgICBvcGFjaXR5OiAxO1xuICB9XG59XG5cbi5ydW4tY2FyZF9faXNvbGF0aW9uIHtcbiAgbWFyZ2luLXRvcDogOHB4O1xuICBwYWRkaW5nLXRvcDogNnB4O1xuICBib3JkZXItdG9wOiAxcHggc29saWQgdmFyKC0tbWRlLWJvcmRlci1jb2xvciwgcmdiYSgxMjcsIDEyNywgMTI3LCAwLjIpKTtcblxuICAucnVuLWNhcmRfX2hpbnQge1xuICAgIG1hcmdpbjogMCAwIDAgMzJweDtcbiAgfVxufVxuXG4uYWktZXJyb3ItbWVzc2FnZSB7XG4gIGRpc3BsYXk6IGZsZXg7XG4gIGFsaWduLWl0ZW1zOiBjZW50ZXI7XG4gIGdhcDogNnB4O1xuICBtYXJnaW4tdG9wOiA4cHg7XG4gIGZvbnQtc2l6ZTogMTJweDtcbiAgY29sb3I6IHZhcigtLW1kZS13YXJuLCAjZTUzOTM1KTtcblxuICBtYXQtaWNvbiB7XG4gICAgZm9udC1zaXplOiAxOHB4O1xuICAgIHdpZHRoOiAxOHB4O1xuICAgIGhlaWdodDogMThweDtcbiAgfVxufVxuXG4vLyBTcGxpdCBcIlNhdmVcIiBidXR0b246IHByaW1hcnkgYWN0aW9uIChzaGFyZWQgdGVtcGxhdGUpICsgZHJvcGRvd24gZm9yIFwib25seSBmb3IgbWVcIi5cbi5zYXZlLWNvbWJvIHtcbiAgZGlzcGxheTogaW5saW5lLWZsZXg7XG4gIGFsaWduLWl0ZW1zOiBzdHJldGNoO1xuXG4gIC5zYXZlLWNvbWJvX19tYWluIHtcbiAgICBib3JkZXItdG9wLXJpZ2h0LXJhZGl1czogMDtcbiAgICBib3JkZXItYm90dG9tLXJpZ2h0LXJhZGl1czogMDtcbiAgfVxuXG4gIC5zYXZlLWNvbWJvX190b2dnbGUge1xuICAgIG1pbi13aWR0aDogMDtcbiAgICBwYWRkaW5nOiAwIDRweDtcbiAgICBib3JkZXItdG9wLWxlZnQtcmFkaXVzOiAwO1xuICAgIGJvcmRlci1ib3R0b20tbGVmdC1yYWRpdXM6IDA7XG4gICAgYm9yZGVyLWxlZnQ6IG5vbmU7XG5cbiAgICBtYXQtaWNvbiB7XG4gICAgICBtYXJnaW46IDA7XG4gICAgfVxuICB9XG59XG5cbi8qIENvZGEgZGkgbGF2b3JvIGRlbGwnYWdlbnRlIChGYXNlIDZkKSAqL1xuLmFnZW50LXF1ZXVlIHtcbiAgbWFyZ2luLWJvdHRvbTogMTRweDtcbiAgcGFkZGluZzogOHB4IDEycHg7XG4gIGJvcmRlci1yYWRpdXM6IDZweDtcbiAgYmFja2dyb3VuZDogcmdiYSgwLCAwLCAwLCAwLjA0KTtcbiAgYm9yZGVyLWxlZnQ6IDNweCBzb2xpZCAjZWY2YzAwO1xufVxuLmFnZW50LXF1ZXVlLXRpdGxlIHtcbiAgZGlzcGxheTogZmxleDtcbiAgYWxpZ24taXRlbXM6IGNlbnRlcjtcbiAgZ2FwOiA2cHg7XG4gIGZvbnQtc2l6ZTogMTNweDtcbiAgZm9udC13ZWlnaHQ6IDYwMDtcbiAgbWFyZ2luLWJvdHRvbTogNnB4O1xuXG4gIG1hdC1pY29uIHsgZm9udC1zaXplOiAxOHB4OyBoZWlnaHQ6IDE4cHg7IHdpZHRoOiAxOHB4OyB9XG59XG4uYWdlbnQtcXVldWUtaXRlbSB7XG4gIGRpc3BsYXk6IGZsZXg7XG4gIGFsaWduLWl0ZW1zOiBjZW50ZXI7XG4gIGdhcDogOHB4O1xuICBmb250LXNpemU6IDEycHg7XG4gIHBhZGRpbmc6IDJweCAwO1xuXG4gIC5xLWZyb20geyBmb250LXdlaWdodDogNjAwOyB9XG4gIC5xLWRlZmVycmVkIHtcbiAgICBwYWRkaW5nOiAxcHggNnB4O1xuICAgIGJvcmRlci1yYWRpdXM6IDhweDtcbiAgICBiYWNrZ3JvdW5kOiByZ2JhKDIzOSwgMTA4LCAwLCAwLjE4KTtcbiAgICBjb2xvcjogI2VmNmMwMDtcbiAgICAmLmZlZCB7IGJhY2tncm91bmQ6IHJnYmEoOTQsIDUzLCAxNzcsIDAuMTgpOyBjb2xvcjogIzVlMzViMTsgfVxuICB9XG4gIC5xLXByZXZpZXcgeyBvcGFjaXR5OiAwLjc7IG92ZXJmbG93OiBoaWRkZW47IHRleHQtb3ZlcmZsb3c6IGVsbGlwc2lzOyB3aGl0ZS1zcGFjZTogbm93cmFwOyBtYXgtd2lkdGg6IDIyMHB4OyB9XG4gIC5xLWh1YiB7IGZvbnQtc2l6ZTogMTZweDsgaGVpZ2h0OiAxNnB4OyB3aWR0aDogMTZweDsgY29sb3I6ICM1ZTM1YjE7IH1cbiAgLmZsZXhFeHBhbmQgeyBmbGV4OiAxIDEgYXV0bzsgfVxufVxuXG4vLyBVbiBpbmNhcmljbyByaWNldnV0bzogaWwgdGVzdG8gZGVsbCdhbHRybyBhZ2VudGUsIGRhIGxlZ2dlcmUsIG5vbiBkYSBtb2RpZmljYXJlLlxuLmluY29taW5nLWhpbnQgeyBtYXJnaW46IDAgMCAxMnB4OyBmb250LXNpemU6IDEzcHg7IG9wYWNpdHk6IDAuODU7IH1cbi5pbmNvbWluZy1ib2R5IHtcbiAgd2hpdGUtc3BhY2U6IHByZS13cmFwOyBmb250LXNpemU6IDEzcHg7IGxpbmUtaGVpZ2h0OiAxLjQ1OyBwYWRkaW5nOiAxMHB4IDEycHg7IG1hcmdpbi1ib3R0b206IDE0cHg7XG4gIGJvcmRlci1sZWZ0OiAzcHggc29saWQgI0YyOTkwMDsgYm9yZGVyLXJhZGl1czogNHB4OyBiYWNrZ3JvdW5kOiByZ2JhKDI0MiwgMTUzLCAwLCAwLjA4KTtcbiAgbWF4LWhlaWdodDogMjIwcHg7IG92ZXJmbG93OiBhdXRvO1xufVxuXG4vKiBWYWxvcmkgZGVsIGdpcm86IGxlIGRlc2NyaXppb25pIGRlbCB3b3JrZmxvdyBzb25vIGZyYXNpIGludGVyZSwgZSBpIHZhbG9yaSAocGVyY29yc2ksIG1hbmRhdG8pIHNvbm8gbHVuZ2hpLiAqL1xuLnJvdW5kLWNhcmQge1xuICAucGFyYW0taXRlbV9faGVhZCB7XG4gICAgZmxleC1kaXJlY3Rpb246IGNvbHVtbjtcbiAgICBhbGlnbi1pdGVtczogZmxleC1zdGFydDtcbiAgfVxuXG4gIC5wYXJhbS1pdGVtX19kZXNjcmlwdGlvbiB7XG4gICAgd2hpdGUtc3BhY2U6IG5vcm1hbDtcbiAgICBvdmVyZmxvdzogdmlzaWJsZTtcbiAgfVxuXG4gIHRleHRhcmVhLnBhcmFtLWl0ZW1fX2lucHV0IHtcbiAgICByZXNpemU6IHZlcnRpY2FsO1xuICAgIG1pbi1oZWlnaHQ6IDIuNmVtO1xuICAgIGZvbnQtZmFtaWx5OiBpbmhlcml0O1xuICB9XG59XG5cbi5yb3VuZC1jYXJkX19oaW50IHtcbiAgbWFyZ2luOiAwIDAgNnB4O1xuICBmb250LXNpemU6IDEycHg7XG4gIGNvbG9yOiB2YXIoLS1tZGUtdGV4dC1zZWNvbmRhcnksIGluaGVyaXQpO1xufVxuIl0sInNvdXJjZVJvb3QiOiIifQ== */"]
+      styles: ["[_nghost-%COMP%] {\n  display: flex;\n  flex-direction: column;\n  min-width: 560px;\n  max-width: 760px;\n  max-height: calc(92vh - 48px);\n}\n\nmat-dialog-content[_ngcontent-%COMP%] {\n  flex: 1 1 auto;\n  min-height: 0;\n  max-height: none !important;\n  overflow-y: auto;\n  margin-bottom: 0 !important;\n  padding: 0 6px 12px 0 !important;\n}\n\nmat-dialog-actions[_ngcontent-%COMP%] {\n  flex: 0 0 auto;\n  border-top: 1px solid var(--mde-border-color, rgba(127, 127, 127, 0.25));\n}\n\nh2[mat-dialog-title][_ngcontent-%COMP%] {\n  display: flex;\n  align-items: center;\n  gap: 8px;\n}\nh2[mat-dialog-title][_ngcontent-%COMP%]   .title-icon[_ngcontent-%COMP%] {\n  color: var(--mde-icon-accent-blue);\n}\n\n.full-width[_ngcontent-%COMP%] {\n  width: 100%;\n}\n\n.prompt-field[_ngcontent-%COMP%]     .mat-form-field-wrapper {\n  margin-bottom: 0 !important;\n  padding-bottom: 0 !important;\n}\n\n.field-label[_ngcontent-%COMP%] {\n  display: block;\n  font-size: 12px;\n  font-weight: 500;\n  margin-bottom: 4px;\n  opacity: 0.85;\n}\n.field-label[_ngcontent-%COMP%]   .param-description[_ngcontent-%COMP%] {\n  font-weight: 400;\n  opacity: 0.75;\n}\n\n.normalize-row[_ngcontent-%COMP%] {\n  display: flex;\n  align-items: center;\n  gap: 10px;\n  margin: 8px 0 12px 0;\n}\n.normalize-row[_ngcontent-%COMP%]   .normalize-hint[_ngcontent-%COMP%] {\n  font-size: 12px;\n  line-height: 1.3;\n  color: var(--mde-text-hint, inherit);\n  opacity: 0.8;\n}\n.normalize-row[_ngcontent-%COMP%]   button[_ngcontent-%COMP%]   mat-icon[_ngcontent-%COMP%] {\n  margin-right: 4px;\n}\n\n.params-card[_ngcontent-%COMP%] {\n  margin: 0 0 12px;\n  border: 1px solid var(--mde-border-color, rgba(127, 127, 127, 0.28));\n  border-radius: 8px;\n  background: var(--mde-bg-secondary, rgba(127, 127, 127, 0.05));\n  overflow: hidden;\n}\n\n.params-card__header[_ngcontent-%COMP%] {\n  display: flex;\n  align-items: center;\n  gap: 8px;\n  padding: 6px 12px;\n  font-size: 12px;\n  font-weight: 600;\n  letter-spacing: 0.04em;\n  text-transform: uppercase;\n  color: var(--mde-text-secondary, inherit);\n  background: var(--mde-bg-tertiary, rgba(127, 127, 127, 0.08));\n  border-bottom: 1px solid var(--mde-border-color, rgba(127, 127, 127, 0.28));\n}\n.params-card__header[_ngcontent-%COMP%]   mat-icon[_ngcontent-%COMP%] {\n  font-size: 16px;\n  width: 16px;\n  height: 16px;\n}\n\n.params-card__count[_ngcontent-%COMP%] {\n  min-width: 18px;\n  padding: 0 6px;\n  border-radius: 9px;\n  font-size: 11px;\n  line-height: 18px;\n  text-align: center;\n  letter-spacing: 0;\n  color: var(--mde-text-on-primary, #fff);\n  background: var(--mde-icon-accent-blue, #1a73e8);\n}\n\n.param-item[_ngcontent-%COMP%] {\n  --param-accent: var(--mde-text-secondary, #5f6368);\n  display: flex;\n  align-items: flex-start;\n  gap: 10px;\n  padding: 8px 12px 8px 9px;\n  border-left: 3px solid var(--param-accent);\n}\n.param-item[_ngcontent-%COMP%]    + .param-item[_ngcontent-%COMP%] {\n  border-top: 1px solid var(--mde-border-color, rgba(127, 127, 127, 0.2));\n}\n.param-item[data-kind=file][_ngcontent-%COMP%] {\n  --param-accent: var(--mde-icon-accent-blue, #1a73e8);\n}\n.param-item[data-kind=out-file][_ngcontent-%COMP%] {\n  --param-accent: var(--mde-icon-accent-green, #188038);\n}\n.param-item[data-kind=dir][_ngcontent-%COMP%] {\n  --param-accent: var(--mde-icon-accent-orange, #b06000);\n}\n\n.param-item__kind[_ngcontent-%COMP%] {\n  flex: 0 0 auto;\n  margin-top: 2px;\n  font-size: 18px;\n  width: 18px;\n  height: 18px;\n  color: var(--param-accent);\n}\n\n.param-item__body[_ngcontent-%COMP%] {\n  flex: 1 1 auto;\n  min-width: 0;\n}\n\n.param-item__head[_ngcontent-%COMP%] {\n  display: flex;\n  align-items: baseline;\n  gap: 8px;\n  margin-bottom: 4px;\n  min-width: 0;\n}\n\n.param-item__name[_ngcontent-%COMP%] {\n  flex: 0 0 auto;\n  padding: 1px 6px;\n  border-radius: 4px;\n  font-family: \"Cascadia Mono\", Consolas, \"DejaVu Sans Mono\", monospace;\n  font-size: 12px;\n  font-weight: 600;\n  color: var(--mde-text-primary, inherit);\n  background: var(--mde-chip-bg, rgba(127, 127, 127, 0.14));\n}\n\n.param-item__description[_ngcontent-%COMP%] {\n  flex: 1 1 auto;\n  min-width: 0;\n  overflow: hidden;\n  text-overflow: ellipsis;\n  white-space: nowrap;\n  font-size: 12px;\n  color: var(--mde-text-secondary, inherit);\n  opacity: 0.85;\n}\n\n.param-item__input-row[_ngcontent-%COMP%] {\n  display: flex;\n  align-items: center;\n  gap: 6px;\n}\n\n.param-item__input[_ngcontent-%COMP%] {\n  flex: 1 1 auto;\n  min-width: 0;\n  box-sizing: border-box;\n  height: 30px;\n  padding: 0 8px;\n  border: 1px solid var(--mde-input-border, rgba(127, 127, 127, 0.45));\n  border-radius: 6px;\n  font: inherit;\n  font-size: 13px;\n  color: var(--mde-text-primary, inherit);\n  background: var(--mde-bg-primary, transparent);\n}\n.param-item__input[_ngcontent-%COMP%]:focus {\n  outline: none;\n  border-color: var(--mde-icon-accent-blue, #1a73e8);\n  box-shadow: 0 0 0 2px rgba(26, 115, 232, 0.2);\n}\n.param-item__input[_ngcontent-%COMP%]:disabled {\n  color: var(--mde-disabled-text, inherit);\n  background: var(--mde-disabled-bg, transparent);\n}\n\n.param-item__picker[_ngcontent-%COMP%] {\n  flex: 0 0 auto;\n  display: inline-flex;\n  align-items: center;\n  justify-content: center;\n  width: 30px;\n  height: 30px;\n  padding: 0;\n  border: 1px solid var(--mde-input-border, rgba(127, 127, 127, 0.45));\n  border-radius: 6px;\n  color: var(--param-accent);\n  background: var(--mde-bg-primary, transparent);\n  cursor: pointer;\n}\n.param-item__picker[_ngcontent-%COMP%]   mat-icon[_ngcontent-%COMP%] {\n  font-size: 18px;\n  width: 18px;\n  height: 18px;\n}\n.param-item__picker[_ngcontent-%COMP%]:hover:not(:disabled) {\n  background: var(--mde-hover-overlay, rgba(127, 127, 127, 0.12));\n}\n.param-item__picker[_ngcontent-%COMP%]:disabled {\n  cursor: default;\n  opacity: 0.5;\n}\n\n.run-card[_ngcontent-%COMP%] {\n  margin: 4px 0 0;\n  padding: 10px 12px;\n  border: 1px solid var(--mde-border-color, rgba(127, 127, 127, 0.28));\n  border-radius: 8px;\n  background: var(--mde-bg-secondary, rgba(127, 127, 127, 0.05));\n}\n\n.run-card__grid[_ngcontent-%COMP%] {\n  display: flex;\n  flex-wrap: wrap;\n  align-items: flex-end;\n  gap: 12px;\n}\n\n.run-card__field[_ngcontent-%COMP%] {\n  min-width: 0;\n}\n.run-card__field--grow[_ngcontent-%COMP%] {\n  flex: 1 1 200px;\n}\n\n.engine-toggle[_ngcontent-%COMP%] {\n  --mat-standard-button-toggle-height: 30px;\n  font-size: 13px;\n}\n.engine-toggle[_ngcontent-%COMP%]     .mat-button-toggle-label-content {\n  line-height: 30px;\n  padding: 0 12px;\n}\n\n.engine-model[_ngcontent-%COMP%] {\n  box-sizing: border-box;\n  width: 100%;\n  height: 32px;\n  padding: 0 8px;\n  border: 1px solid var(--mde-input-border, var(--mde-border-color, #ccc));\n  border-radius: 6px;\n  font: inherit;\n  font-size: 13px;\n  color: var(--mde-text-primary, inherit);\n  background: var(--mde-bg-primary, transparent);\n}\n\n.run-card__hint[_ngcontent-%COMP%] {\n  margin: 6px 0 0;\n  font-size: 11.5px;\n  line-height: 1.35;\n  color: var(--mde-text-secondary, inherit);\n  opacity: 0.85;\n}\n.run-card__hint--warning[_ngcontent-%COMP%] {\n  color: var(--mde-warn, var(--mde-error-fg, #e53935));\n  opacity: 1;\n}\n\n.run-card__isolation[_ngcontent-%COMP%] {\n  margin-top: 8px;\n  padding-top: 6px;\n  border-top: 1px solid var(--mde-border-color, rgba(127, 127, 127, 0.2));\n}\n.run-card__isolation[_ngcontent-%COMP%]   .run-card__hint[_ngcontent-%COMP%] {\n  margin: 0 0 0 32px;\n}\n\n.ai-error-message[_ngcontent-%COMP%] {\n  display: flex;\n  align-items: center;\n  gap: 6px;\n  margin-top: 8px;\n  font-size: 12px;\n  color: var(--mde-warn, #e53935);\n}\n.ai-error-message[_ngcontent-%COMP%]   mat-icon[_ngcontent-%COMP%] {\n  font-size: 18px;\n  width: 18px;\n  height: 18px;\n}\n\n.save-combo[_ngcontent-%COMP%] {\n  display: inline-flex;\n  align-items: stretch;\n}\n.save-combo[_ngcontent-%COMP%]   .save-combo__main[_ngcontent-%COMP%] {\n  border-top-right-radius: 0;\n  border-bottom-right-radius: 0;\n}\n.save-combo[_ngcontent-%COMP%]   .save-combo__toggle[_ngcontent-%COMP%] {\n  min-width: 0;\n  padding: 0 4px;\n  border-top-left-radius: 0;\n  border-bottom-left-radius: 0;\n  border-left: none;\n}\n.save-combo[_ngcontent-%COMP%]   .save-combo__toggle[_ngcontent-%COMP%]   mat-icon[_ngcontent-%COMP%] {\n  margin: 0;\n}\n\n\n.agent-queue[_ngcontent-%COMP%] {\n  margin-bottom: 14px;\n  padding: 8px 12px;\n  border-radius: 6px;\n  background: rgba(0, 0, 0, 0.04);\n  border-left: 3px solid #ef6c00;\n}\n\n.agent-queue-title[_ngcontent-%COMP%] {\n  display: flex;\n  align-items: center;\n  gap: 6px;\n  font-size: 13px;\n  font-weight: 600;\n  margin-bottom: 6px;\n}\n.agent-queue-title[_ngcontent-%COMP%]   mat-icon[_ngcontent-%COMP%] {\n  font-size: 18px;\n  height: 18px;\n  width: 18px;\n}\n\n.agent-queue-item[_ngcontent-%COMP%] {\n  display: flex;\n  align-items: center;\n  gap: 8px;\n  font-size: 12px;\n  padding: 2px 0;\n}\n.agent-queue-item[_ngcontent-%COMP%]   .q-from[_ngcontent-%COMP%] {\n  font-weight: 600;\n}\n.agent-queue-item[_ngcontent-%COMP%]   .q-deferred[_ngcontent-%COMP%] {\n  padding: 1px 6px;\n  border-radius: 8px;\n  background: rgba(239, 108, 0, 0.18);\n  color: #ef6c00;\n}\n.agent-queue-item[_ngcontent-%COMP%]   .q-deferred.fed[_ngcontent-%COMP%] {\n  background: rgba(94, 53, 177, 0.18);\n  color: #5e35b1;\n}\n.agent-queue-item[_ngcontent-%COMP%]   .q-preview[_ngcontent-%COMP%] {\n  opacity: 0.7;\n  overflow: hidden;\n  text-overflow: ellipsis;\n  white-space: nowrap;\n  max-width: 220px;\n}\n.agent-queue-item[_ngcontent-%COMP%]   .q-hub[_ngcontent-%COMP%] {\n  font-size: 16px;\n  height: 16px;\n  width: 16px;\n  color: #5e35b1;\n}\n.agent-queue-item[_ngcontent-%COMP%]   .flexExpand[_ngcontent-%COMP%] {\n  flex: 1 1 auto;\n}\n\n.incoming-hint[_ngcontent-%COMP%] {\n  margin: 0 0 12px;\n  font-size: 13px;\n  opacity: 0.85;\n}\n\n.incoming-body[_ngcontent-%COMP%] {\n  white-space: pre-wrap;\n  font-size: 13px;\n  line-height: 1.45;\n  padding: 10px 12px;\n  margin-bottom: 14px;\n  border-left: 3px solid #F29900;\n  border-radius: 4px;\n  background: rgba(242, 153, 0, 0.08);\n  max-height: 220px;\n  overflow: auto;\n}\n\n\n.round-card[_ngcontent-%COMP%]   .param-item__head[_ngcontent-%COMP%] {\n  flex-direction: column;\n  align-items: flex-start;\n}\n.round-card[_ngcontent-%COMP%]   .param-item__description[_ngcontent-%COMP%] {\n  white-space: normal;\n  overflow: visible;\n}\n.round-card[_ngcontent-%COMP%]   textarea.param-item__input[_ngcontent-%COMP%] {\n  resize: vertical;\n  min-height: 2.6em;\n  font-family: inherit;\n}\n\n.round-card__hint[_ngcontent-%COMP%] {\n  margin: 0 0 6px;\n  font-size: 12px;\n  color: var(--mde-text-secondary, inherit);\n}\n\n.param-item__proposal[_ngcontent-%COMP%] {\n  display: inline-flex;\n  align-items: center;\n  gap: 4px;\n  max-width: 100%;\n  margin-top: 4px;\n  padding: 2px 8px;\n  border: 1px dashed var(--mat-sys-outline-variant, currentColor);\n  border-radius: 12px;\n  background: transparent;\n  color: inherit;\n  font: inherit;\n  font-size: 12px;\n  opacity: 0.85;\n  cursor: pointer;\n}\n.param-item__proposal[_ngcontent-%COMP%]:hover:not([disabled]) {\n  opacity: 1;\n}\n.param-item__proposal[disabled][_ngcontent-%COMP%] {\n  cursor: default;\n  opacity: 0.5;\n}\n.param-item__proposal[_ngcontent-%COMP%]   mat-icon[_ngcontent-%COMP%] {\n  font-size: 16px;\n  width: 16px;\n  height: 16px;\n  flex: none;\n}\n.param-item__proposal[_ngcontent-%COMP%]   span[_ngcontent-%COMP%] {\n  overflow: hidden;\n  text-overflow: ellipsis;\n  white-space: nowrap;\n}\n/*# sourceMappingURL=data:application/json;charset=utf-8;base64,eyJ2ZXJzaW9uIjozLCJzb3VyY2VzIjpbIndlYnBhY2s6Ly8uL3NyYy9hcHAvbWQtZXhwbG9yZXIvY29tcG9uZW50cy9hZ2VudC1sYXVuY2gtZGlhbG9nL2FnZW50LWxhdW5jaC1kaWFsb2cuY29tcG9uZW50LnNjc3MiXSwibmFtZXMiOltdLCJtYXBwaW5ncyI6IkFBQUE7RUFFRSxhQUFBO0VBQ0Esc0JBQUE7RUFDQSxnQkFBQTtFQUNBLGdCQUFBO0VBRUEsNkJBQUE7QUFERjs7QUFJQTtFQUNFLGNBQUE7RUFDQSxhQUFBO0VBRUEsMkJBQUE7RUFDQSxnQkFBQTtFQUNBLDJCQUFBO0VBRUEsZ0NBQUE7QUFIRjs7QUFNQTtFQUNFLGNBQUE7RUFDQSx3RUFBQTtBQUhGOztBQU1BO0VBQ0UsYUFBQTtFQUNBLG1CQUFBO0VBQ0EsUUFBQTtBQUhGO0FBS0U7RUFDRSxrQ0FBQTtBQUhKOztBQU9BO0VBQ0UsV0FBQTtBQUpGOztBQVFBO0VBQ0UsMkJBQUE7RUFDQSw0QkFBQTtBQUxGOztBQVNBO0VBQ0UsY0FBQTtFQUNBLGVBQUE7RUFDQSxnQkFBQTtFQUNBLGtCQUFBO0VBQ0EsYUFBQTtBQU5GO0FBUUU7RUFDRSxnQkFBQTtFQUNBLGFBQUE7QUFOSjs7QUFVQTtFQUNFLGFBQUE7RUFDQSxtQkFBQTtFQUNBLFNBQUE7RUFDQSxvQkFBQTtBQVBGO0FBU0U7RUFDRSxlQUFBO0VBQ0EsZ0JBQUE7RUFDQSxvQ0FBQTtFQUNBLFlBQUE7QUFQSjtBQVVFO0VBQ0UsaUJBQUE7QUFSSjs7QUFlQTtFQUNFLGdCQUFBO0VBQ0Esb0VBQUE7RUFDQSxrQkFBQTtFQUNBLDhEQUFBO0VBQ0EsZ0JBQUE7QUFaRjs7QUFlQTtFQUNFLGFBQUE7RUFDQSxtQkFBQTtFQUNBLFFBQUE7RUFDQSxpQkFBQTtFQUNBLGVBQUE7RUFDQSxnQkFBQTtFQUNBLHNCQUFBO0VBQ0EseUJBQUE7RUFDQSx5Q0FBQTtFQUNBLDZEQUFBO0VBQ0EsMkVBQUE7QUFaRjtBQWNFO0VBQ0UsZUFBQTtFQUNBLFdBQUE7RUFDQSxZQUFBO0FBWko7O0FBZ0JBO0VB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O0FBQUE7RUFDRSxlQUFBO0VBQ0EsZUFBQTtFQUNBLHlDQUFBO0FBR0Y7O0FBQ0E7RUFDRSxvQkFBQTtFQUNBLG1CQUFBO0VBQ0EsUUFBQTtFQUNBLGVBQUE7RUFDQSxlQUFBO0VBQ0EsZ0JBQUE7RUFDQSwrREFBQTtFQUNBLG1CQUFBO0VBQ0EsdUJBQUE7RUFDQSxjQUFBO0VBQ0EsYUFBQTtFQUNBLGVBQUE7RUFDQSxhQUFBO0VBQ0EsZUFBQTtBQUVGO0FBQUU7RUFBMEIsVUFBQTtBQUc1QjtBQUZFO0VBQWMsZUFBQTtFQUFpQixZQUFBO0FBTWpDO0FBSkU7RUFBVyxlQUFBO0VBQWlCLFdBQUE7RUFBYSxZQUFBO0VBQWMsVUFBQTtBQVV6RDtBQVRFO0VBQU8sZ0JBQUE7RUFBa0IsdUJBQUE7RUFBeUIsbUJBQUE7QUFjcEQiLCJzb3VyY2VzQ29udGVudCI6WyI6aG9zdCB7XG4gIC8vIExhIGZpbmVzdHJhIG5vbiBzdXBlcmEgbWFpIGxvIHNjaGVybW86IHRpdG9sbyBlIHB1bHNhbnRpIHJlc3Rhbm8gZmVybWksIHNjb3JyZSBpbCBjb3Jwby5cbiAgZGlzcGxheTogZmxleDtcbiAgZmxleC1kaXJlY3Rpb246IGNvbHVtbjtcbiAgbWluLXdpZHRoOiA1NjBweDtcbiAgbWF4LXdpZHRoOiA3NjBweDtcbiAgLy8gQ2hpIGFwcmUgbGEgZmluZXN0cmEgbGUgZMODwqAgbWF4SGVpZ2h0IDkydmg7IGlsIGNvbnRlbml0b3JlIGRpIE1hdGVyaWFsIGhhIDI0cHggZGkgbWFyZ2luZSBzb3ByYSBlIHNvdHRvLlxuICBtYXgtaGVpZ2h0OiBjYWxjKDkydmggLSA0OHB4KTtcbn1cblxubWF0LWRpYWxvZy1jb250ZW50IHtcbiAgZmxleDogMSAxIGF1dG87XG4gIG1pbi1oZWlnaHQ6IDA7XG4gIC8vIE1hdGVyaWFsIG1ldHRlIDY1dmggZmlzc2k6IHF1aSBkZWNpZGUgbG8gc3BhemlvIGNoZSByZXN0YSBmcmEgdGl0b2xvIGUgcHVsc2FudGkuXG4gIG1heC1oZWlnaHQ6IG5vbmUgIWltcG9ydGFudDtcbiAgb3ZlcmZsb3cteTogYXV0bztcbiAgbWFyZ2luLWJvdHRvbTogMCAhaW1wb3J0YW50O1xuICAvLyB1biBmaWxvIGQnYXJpYSBmcmEgbGUgc2NoZWRlIGUgbGEgYmFycmEgZGkgc2NvcnJpbWVudG9cbiAgcGFkZGluZzogMCA2cHggMTJweCAwICFpbXBvcnRhbnQ7XG59XG5cbm1hdC1kaWFsb2ctYWN0aW9ucyB7XG4gIGZsZXg6IDAgMCBhdXRvO1xuICBib3JkZXItdG9wOiAxcHggc29saWQgdmFyKC0tbWRlLWJvcmRlci1jb2xvciwgcmdiYSgxMjcsIDEyNywgMTI3LCAwLjI1KSk7XG59XG5cbmgyW21hdC1kaWFsb2ctdGl0bGVdIHtcbiAgZGlzcGxheTogZmxleDtcbiAgYWxpZ24taXRlbXM6IGNlbnRlcjtcbiAgZ2FwOiA4cHg7XG5cbiAgLnRpdGxlLWljb24ge1xuICAgIGNvbG9yOiB2YXIoLS1tZGUtaWNvbi1hY2NlbnQtYmx1ZSk7XG4gIH1cbn1cblxuLmZ1bGwtd2lkdGgge1xuICB3aWR0aDogMTAwJTtcbn1cblxuLy8gSWwgY2FtcG8gZGVsIHByb21wdCBzZW56YSBsbyBzcGF6aW8gY2hlIE1hdGVyaWFsIHJpc2VydmEgc290dG8gcGVyIGkgbWVzc2FnZ2kgKHF1aSBub24gY2UgbmUgc29ubykuXG4ucHJvbXB0LWZpZWxkIDo6bmctZGVlcCAubWF0LWZvcm0tZmllbGQtd3JhcHBlciB7XG4gIG1hcmdpbi1ib3R0b206IDAgIWltcG9ydGFudDtcbiAgcGFkZGluZy1ib3R0b206IDAgIWltcG9ydGFudDtcbn1cblxuLy8gRXhwbGljaXQgbGFiZWwgYWJvdmUgZXZlcnkgZmllbGQgKE1EQyBmbG9hdGluZyBsYWJlbHMgYXJlIHVucmVhZGFibGUgaW4gZGFyayBtb2RlKVxuLmZpZWxkLWxhYmVsIHtcbiAgZGlzcGxheTogYmxvY2s7XG4gIGZvbnQtc2l6ZTogMTJweDtcbiAgZm9udC13ZWlnaHQ6IDUwMDtcbiAgbWFyZ2luLWJvdHRvbTogNHB4O1xuICBvcGFjaXR5OiAwLjg1O1xuXG4gIC5wYXJhbS1kZXNjcmlwdGlvbiB7XG4gICAgZm9udC13ZWlnaHQ6IDQwMDtcbiAgICBvcGFjaXR5OiAwLjc1O1xuICB9XG59XG5cbi5ub3JtYWxpemUtcm93IHtcbiAgZGlzcGxheTogZmxleDtcbiAgYWxpZ24taXRlbXM6IGNlbnRlcjtcbiAgZ2FwOiAxMHB4O1xuICBtYXJnaW46IDhweCAwIDEycHggMDtcblxuICAubm9ybWFsaXplLWhpbnQge1xuICAgIGZvbnQtc2l6ZTogMTJweDtcbiAgICBsaW5lLWhlaWdodDogMS4zO1xuICAgIGNvbG9yOiB2YXIoLS1tZGUtdGV4dC1oaW50LCBpbmhlcml0KTtcbiAgICBvcGFjaXR5OiAwLjg7XG4gIH1cblxuICBidXR0b24gbWF0LWljb24ge1xuICAgIG1hcmdpbi1yaWdodDogNHB4O1xuICB9XG59XG5cbi8vIMOiwpTCgMOiwpTCgCBQYXJhbWV0cmk6IHVuYSBzY2hlZGEsIHVuYSByaWdhIGNvbXBhdHRhIHBlciBwYXJhbWV0cm8gw6LClMKAw6LClMKAw6LClMKAw6LClMKAw6LClMKAw6LClMKAw6LClMKAw6LClMKAw6LClMKAw6LClMKAw6LClMKAw6LClMKAw6LClMKAw6LClMKAw6LClMKAw6LClMKAw6LClMKAw6LClMKAw6LClMKAw6LClMKAw6LClMKAw6LClMKAw6LClMKAw6LClMKAw6LClMKAw6LClMKAw6LClMKAw6LClMKAw6LClMKAw6LClMKAw6LClMKAw6LClMKAw6LClMKAXG4vLyBJbCBjb2xvcmUgYSBzaW5pc3RyYSBkaWNlIGNoZSBjb3NhIMODwqggaWwgcGFyYW1ldHJvOiB1biBmaWxlIGRhIGxlZ2dlcmUgKGJsdSksIHVuIGZpbGUgZGEgc2NyaXZlcmUgKHZlcmRlKSxcbi8vIHVuYSBjYXJ0ZWxsYSAoYW1icmEpLCB1biB0ZXN0byAoZ3JpZ2lvKS4gQ29sb3JpIGRlbCB0ZW1hLCBjb3PDg8KsIHZhbGdvbm8gaW4gY2hpYXJvIGUgaW4gc2N1cm8uXG4ucGFyYW1zLWNhcmQge1xuICBtYXJnaW46IDAgMCAxMnB4O1xuICBib3JkZXI6IDFweCBzb2xpZCB2YXIoLS1tZGUtYm9yZGVyLWNvbG9yLCByZ2JhKDEyNywgMTI3LCAxMjcsIDAuMjgpKTtcbiAgYm9yZGVyLXJhZGl1czogOHB4O1xuICBiYWNrZ3JvdW5kOiB2YXIoLS1tZGUtYmctc2Vjb25kYXJ5LCByZ2JhKDEyNywgMTI3LCAxMjcsIDAuMDUpKTtcbiAgb3ZlcmZsb3c6IGhpZGRlbjtcbn1cblxuLnBhcmFtcy1jYXJkX19oZWFkZXIge1xuICBkaXNwbGF5OiBmbGV4O1xuICBhbGlnbi1pdGVtczogY2VudGVyO1xuICBnYXA6IDhweDtcbiAgcGFkZGluZzogNnB4IDEycHg7XG4gIGZvbnQtc2l6ZTogMTJweDtcbiAgZm9udC13ZWlnaHQ6IDYwMDtcbiAgbGV0dGVyLXNwYWNpbmc6IDAuMDRlbTtcbiAgdGV4dC10cmFuc2Zvcm06IHVwcGVyY2FzZTtcbiAgY29sb3I6IHZhcigtLW1kZS10ZXh0LXNlY29uZGFyeSwgaW5oZXJpdCk7XG4gIGJhY2tncm91bmQ6IHZhcigtLW1kZS1iZy10ZXJ0aWFyeSwgcmdiYSgxMjcsIDEyNywgMTI3LCAwLjA4KSk7XG4gIGJvcmRlci1ib3R0b206IDFweCBzb2xpZCB2YXIoLS1tZGUtYm9yZGVyLWNvbG9yLCByZ2JhKDEyNywgMTI3LCAxMjcsIDAuMjgpKTtcblxuICBtYXQtaWNvbiB7XG4gICAgZm9udC1zaXplOiAxNnB4O1xuICAgIHdpZHRoOiAxNnB4O1xuICAgIGhlaWdodDogMTZweDtcbiAgfVxufVxuXG4ucGFyYW1zLWNhcmRfX2NvdW50IHtcbiAgbWluLXdpZHRoOiAxOHB4O1xuICBwYWRkaW5nOiAwIDZweDtcbiAgYm9yZGVyLXJhZGl1czogOXB4O1xuICBmb250LXNpemU6IDExcHg7XG4gIGxpbmUtaGVpZ2h0OiAxOHB4O1xuICB0ZXh0LWFsaWduOiBjZW50ZXI7XG4gIGxldHRlci1zcGFjaW5nOiAwO1xuICBjb2xvcjogdmFyKC0tbWRlLXRleHQtb24tcHJpbWFyeSwgI2ZmZik7XG4gIGJhY2tncm91bmQ6IHZhcigtLW1kZS1pY29uLWFjY2VudC1ibHVlLCAjMWE3M2U4KTtcbn1cblxuLnBhcmFtLWl0ZW0ge1xuICAtLXBhcmFtLWFjY2VudDogdmFyKC0tbWRlLXRleHQtc2Vjb25kYXJ5LCAjNWY2MzY4KTtcblxuICBkaXNwbGF5OiBmbGV4O1xuICBhbGlnbi1pdGVtczogZmxleC1zdGFydDtcbiAgZ2FwOiAxMHB4O1xuICBwYWRkaW5nOiA4cHggMTJweCA4cHggOXB4O1xuICBib3JkZXItbGVmdDogM3B4IHNvbGlkIHZhcigtLXBhcmFtLWFjY2VudCk7XG5cbiAgJiArICYge1xuICAgIGJvcmRlci10b3A6IDFweCBzb2xpZCB2YXIoLS1tZGUtYm9yZGVyLWNvbG9yLCByZ2JhKDEyNywgMTI3LCAxMjcsIDAuMikpO1xuICB9XG5cbiAgJltkYXRhLWtpbmQ9J2ZpbGUnXSB7IC0tcGFyYW0tYWNjZW50OiB2YXIoLS1tZGUtaWNvbi1hY2NlbnQtYmx1ZSwgIzFhNzNlOCk7IH1cbiAgJltkYXRhLWtpbmQ9J291dC1maWxlJ10geyAtLXBhcmFtLWFjY2VudDogdmFyKC0tbWRlLWljb24tYWNjZW50LWdyZWVuLCAjMTg4MDM4KTsgfVxuICAmW2RhdGEta2luZD0nZGlyJ10geyAtLXBhcmFtLWFjY2VudDogdmFyKC0tbWRlLWljb24tYWNjZW50LW9yYW5nZSwgI2IwNjAwMCk7IH1cbn1cblxuLnBhcmFtLWl0ZW1fX2tpbmQge1xuICBmbGV4OiAwIDAgYXV0bztcbiAgbWFyZ2luLXRvcDogMnB4O1xuICBmb250LXNpemU6IDE4cHg7XG4gIHdpZHRoOiAxOHB4O1xuICBoZWlnaHQ6IDE4cHg7XG4gIGNvbG9yOiB2YXIoLS1wYXJhbS1hY2NlbnQpO1xufVxuXG4ucGFyYW0taXRlbV9fYm9keSB7XG4gIGZsZXg6IDEgMSBhdXRvO1xuICBtaW4td2lkdGg6IDA7XG59XG5cbi5wYXJhbS1pdGVtX19oZWFkIHtcbiAgZGlzcGxheTogZmxleDtcbiAgYWxpZ24taXRlbXM6IGJhc2VsaW5lO1xuICBnYXA6IDhweDtcbiAgbWFyZ2luLWJvdHRvbTogNHB4O1xuICBtaW4td2lkdGg6IDA7XG59XG5cbi5wYXJhbS1pdGVtX19uYW1lIHtcbiAgZmxleDogMCAwIGF1dG87XG4gIHBhZGRpbmc6IDFweCA2cHg7XG4gIGJvcmRlci1yYWRpdXM6IDRweDtcbiAgZm9udC1mYW1pbHk6ICdDYXNjYWRpYSBNb25vJywgQ29uc29sYXMsICdEZWphVnUgU2FucyBNb25vJywgbW9ub3NwYWNlO1xuICBmb250LXNpemU6IDEycHg7XG4gIGZvbnQtd2VpZ2h0OiA2MDA7XG4gIGNvbG9yOiB2YXIoLS1tZGUtdGV4dC1wcmltYXJ5LCBpbmhlcml0KTtcbiAgYmFja2dyb3VuZDogdmFyKC0tbWRlLWNoaXAtYmcsIHJnYmEoMTI3LCAxMjcsIDEyNywgMC4xNCkpO1xufVxuXG4ucGFyYW0taXRlbV9fZGVzY3JpcHRpb24ge1xuICBmbGV4OiAxIDEgYXV0bztcbiAgbWluLXdpZHRoOiAwO1xuICBvdmVyZmxvdzogaGlkZGVuO1xuICB0ZXh0LW92ZXJmbG93OiBlbGxpcHNpcztcbiAgd2hpdGUtc3BhY2U6IG5vd3JhcDtcbiAgZm9udC1zaXplOiAxMnB4O1xuICBjb2xvcjogdmFyKC0tbWRlLXRleHQtc2Vjb25kYXJ5LCBpbmhlcml0KTtcbiAgb3BhY2l0eTogMC44NTtcbn1cblxuLnBhcmFtLWl0ZW1fX2lucHV0LXJvdyB7XG4gIGRpc3BsYXk6IGZsZXg7XG4gIGFsaWduLWl0ZW1zOiBjZW50ZXI7XG4gIGdhcDogNnB4O1xufVxuXG4ucGFyYW0taXRlbV9faW5wdXQge1xuICBmbGV4OiAxIDEgYXV0bztcbiAgbWluLXdpZHRoOiAwO1xuICBib3gtc2l6aW5nOiBib3JkZXItYm94O1xuICBoZWlnaHQ6IDMwcHg7XG4gIHBhZGRpbmc6IDAgOHB4O1xuICBib3JkZXI6IDFweCBzb2xpZCB2YXIoLS1tZGUtaW5wdXQtYm9yZGVyLCByZ2JhKDEyNywgMTI3LCAxMjcsIDAuNDUpKTtcbiAgYm9yZGVyLXJhZGl1czogNnB4O1xuICBmb250OiBpbmhlcml0O1xuICBmb250LXNpemU6IDEzcHg7XG4gIGNvbG9yOiB2YXIoLS1tZGUtdGV4dC1wcmltYXJ5LCBpbmhlcml0KTtcbiAgYmFja2dyb3VuZDogdmFyKC0tbWRlLWJnLXByaW1hcnksIHRyYW5zcGFyZW50KTtcblxuICAmOmZvY3VzIHtcbiAgICBvdXRsaW5lOiBub25lO1xuICAgIGJvcmRlci1jb2xvcjogdmFyKC0tbWRlLWljb24tYWNjZW50LWJsdWUsICMxYTczZTgpO1xuICAgIGJveC1zaGFkb3c6IDAgMCAwIDJweCByZ2JhKDI2LCAxMTUsIDIzMiwgMC4yKTtcbiAgfVxuXG4gICY6ZGlzYWJsZWQge1xuICAgIGNvbG9yOiB2YXIoLS1tZGUtZGlzYWJsZWQtdGV4dCwgaW5oZXJpdCk7XG4gICAgYmFja2dyb3VuZDogdmFyKC0tbWRlLWRpc2FibGVkLWJnLCB0cmFuc3BhcmVudCk7XG4gIH1cbn1cblxuLnBhcmFtLWl0ZW1fX3BpY2tlciB7XG4gIGZsZXg6IDAgMCBhdXRvO1xuICBkaXNwbGF5OiBpbmxpbmUtZmxleDtcbiAgYWxpZ24taXRlbXM6IGNlbnRlcjtcbiAganVzdGlmeS1jb250ZW50OiBjZW50ZXI7XG4gIHdpZHRoOiAzMHB4O1xuICBoZWlnaHQ6IDMwcHg7XG4gIHBhZGRpbmc6IDA7XG4gIGJvcmRlcjogMXB4IHNvbGlkIHZhcigtLW1kZS1pbnB1dC1ib3JkZXIsIHJnYmEoMTI3LCAxMjcsIDEyNywgMC40NSkpO1xuICBib3JkZXItcmFkaXVzOiA2cHg7XG4gIGNvbG9yOiB2YXIoLS1wYXJhbS1hY2NlbnQpO1xuICBiYWNrZ3JvdW5kOiB2YXIoLS1tZGUtYmctcHJpbWFyeSwgdHJhbnNwYXJlbnQpO1xuICBjdXJzb3I6IHBvaW50ZXI7XG5cbiAgbWF0LWljb24ge1xuICAgIGZvbnQtc2l6ZTogMThweDtcbiAgICB3aWR0aDogMThweDtcbiAgICBoZWlnaHQ6IDE4cHg7XG4gIH1cblxuICAmOmhvdmVyOm5vdCg6ZGlzYWJsZWQpIHtcbiAgICBiYWNrZ3JvdW5kOiB2YXIoLS1tZGUtaG92ZXItb3ZlcmxheSwgcmdiYSgxMjcsIDEyNywgMTI3LCAwLjEyKSk7XG4gIH1cblxuICAmOmRpc2FibGVkIHtcbiAgICBjdXJzb3I6IGRlZmF1bHQ7XG4gICAgb3BhY2l0eTogMC41O1xuICB9XG59XG5cbi8vIMOiwpTCgMOiwpTCgCBDb24gY2hlIG1vdG9yZSBlIGRvdmUgZ2lyYSBxdWVzdG8gbGFuY2lvIChzcHJpbnQgMjAyNi0wOS0yOS1Nb3RvcmUtTExNLVVuaWNvLCBEMTIpIMOiwpTCgMOiwpTCgMOiwpTCgMOiwpTCgMOiwpTCgFxuLnJ1bi1jYXJkIHtcbiAgbWFyZ2luOiA0cHggMCAwO1xuICBwYWRkaW5nOiAxMHB4IDEycHg7XG4gIGJvcmRlcjogMXB4IHNvbGlkIHZhcigtLW1kZS1ib3JkZXItY29sb3IsIHJnYmEoMTI3LCAxMjcsIDEyNywgMC4yOCkpO1xuICBib3JkZXItcmFkaXVzOiA4cHg7XG4gIGJhY2tncm91bmQ6IHZhcigtLW1kZS1iZy1zZWNvbmRhcnksIHJnYmEoMTI3LCAxMjcsIDEyNywgMC4wNSkpO1xufVxuXG4ucnVuLWNhcmRfX2dyaWQge1xuICBkaXNwbGF5OiBmbGV4O1xuICBmbGV4LXdyYXA6IHdyYXA7XG4gIGFsaWduLWl0ZW1zOiBmbGV4LWVuZDtcbiAgZ2FwOiAxMnB4O1xufVxuXG4ucnVuLWNhcmRfX2ZpZWxkIHtcbiAgbWluLXdpZHRoOiAwO1xuXG4gICYtLWdyb3cge1xuICAgIGZsZXg6IDEgMSAyMDBweDtcbiAgfVxufVxuXG4uZW5naW5lLXRvZ2dsZSB7XG4gIC8vIGxhIHJpZ2EgZGVpIG1vdG9yaSBhbHRhIHF1YW50byBpbCBjYW1wbyBkZWwgbW9kZWxsb1xuICAtLW1hdC1zdGFuZGFyZC1idXR0b24tdG9nZ2xlLWhlaWdodDogMzBweDtcbiAgZm9udC1zaXplOiAxM3B4O1xuXG4gIDo6bmctZGVlcCAubWF0LWJ1dHRvbi10b2dnbGUtbGFiZWwtY29udGVudCB7XG4gICAgbGluZS1oZWlnaHQ6IDMwcHg7XG4gICAgcGFkZGluZzogMCAxMnB4O1xuICB9XG59XG5cbi5lbmdpbmUtbW9kZWwge1xuICBib3gtc2l6aW5nOiBib3JkZXItYm94O1xuICB3aWR0aDogMTAwJTtcbiAgaGVpZ2h0OiAzMnB4O1xuICBwYWRkaW5nOiAwIDhweDtcbiAgYm9yZGVyOiAxcHggc29saWQgdmFyKC0tbWRlLWlucHV0LWJvcmRlciwgdmFyKC0tbWRlLWJvcmRlci1jb2xvciwgI2NjYykpO1xuICBib3JkZXItcmFkaXVzOiA2cHg7XG4gIGZvbnQ6IGluaGVyaXQ7XG4gIGZvbnQtc2l6ZTogMTNweDtcbiAgY29sb3I6IHZhcigtLW1kZS10ZXh0LXByaW1hcnksIGluaGVyaXQpO1xuICBiYWNrZ3JvdW5kOiB2YXIoLS1tZGUtYmctcHJpbWFyeSwgdHJhbnNwYXJlbnQpO1xufVxuXG4ucnVuLWNhcmRfX2hpbnQge1xuICBtYXJnaW46IDZweCAwIDA7XG4gIGZvbnQtc2l6ZTogMTEuNXB4O1xuICBsaW5lLWhlaWdodDogMS4zNTtcbiAgY29sb3I6IHZhcigtLW1kZS10ZXh0LXNlY29uZGFyeSwgaW5oZXJpdCk7XG4gIG9wYWNpdHk6IDAuODU7XG5cbiAgJi0td2FybmluZyB7XG4gICAgY29sb3I6IHZhcigtLW1kZS13YXJuLCB2YXIoLS1tZGUtZXJyb3ItZmcsICNlNTM5MzUpKTtcbiAgICBvcGFjaXR5OiAxO1xuICB9XG59XG5cbi5ydW4tY2FyZF9faXNvbGF0aW9uIHtcbiAgbWFyZ2luLXRvcDogOHB4O1xuICBwYWRkaW5nLXRvcDogNnB4O1xuICBib3JkZXItdG9wOiAxcHggc29saWQgdmFyKC0tbWRlLWJvcmRlci1jb2xvciwgcmdiYSgxMjcsIDEyNywgMTI3LCAwLjIpKTtcblxuICAucnVuLWNhcmRfX2hpbnQge1xuICAgIG1hcmdpbjogMCAwIDAgMzJweDtcbiAgfVxufVxuXG4uYWktZXJyb3ItbWVzc2FnZSB7XG4gIGRpc3BsYXk6IGZsZXg7XG4gIGFsaWduLWl0ZW1zOiBjZW50ZXI7XG4gIGdhcDogNnB4O1xuICBtYXJnaW4tdG9wOiA4cHg7XG4gIGZvbnQtc2l6ZTogMTJweDtcbiAgY29sb3I6IHZhcigtLW1kZS13YXJuLCAjZTUzOTM1KTtcblxuICBtYXQtaWNvbiB7XG4gICAgZm9udC1zaXplOiAxOHB4O1xuICAgIHdpZHRoOiAxOHB4O1xuICAgIGhlaWdodDogMThweDtcbiAgfVxufVxuXG4vLyBTcGxpdCBcIlNhdmVcIiBidXR0b246IHByaW1hcnkgYWN0aW9uIChzaGFyZWQgdGVtcGxhdGUpICsgZHJvcGRvd24gZm9yIFwib25seSBmb3IgbWVcIi5cbi5zYXZlLWNvbWJvIHtcbiAgZGlzcGxheTogaW5saW5lLWZsZXg7XG4gIGFsaWduLWl0ZW1zOiBzdHJldGNoO1xuXG4gIC5zYXZlLWNvbWJvX19tYWluIHtcbiAgICBib3JkZXItdG9wLXJpZ2h0LXJhZGl1czogMDtcbiAgICBib3JkZXItYm90dG9tLXJpZ2h0LXJhZGl1czogMDtcbiAgfVxuXG4gIC5zYXZlLWNvbWJvX190b2dnbGUge1xuICAgIG1pbi13aWR0aDogMDtcbiAgICBwYWRkaW5nOiAwIDRweDtcbiAgICBib3JkZXItdG9wLWxlZnQtcmFkaXVzOiAwO1xuICAgIGJvcmRlci1ib3R0b20tbGVmdC1yYWRpdXM6IDA7XG4gICAgYm9yZGVyLWxlZnQ6IG5vbmU7XG5cbiAgICBtYXQtaWNvbiB7XG4gICAgICBtYXJnaW46IDA7XG4gICAgfVxuICB9XG59XG5cbi8qIENvZGEgZGkgbGF2b3JvIGRlbGwnYWdlbnRlIChGYXNlIDZkKSAqL1xuLmFnZW50LXF1ZXVlIHtcbiAgbWFyZ2luLWJvdHRvbTogMTRweDtcbiAgcGFkZGluZzogOHB4IDEycHg7XG4gIGJvcmRlci1yYWRpdXM6IDZweDtcbiAgYmFja2dyb3VuZDogcmdiYSgwLCAwLCAwLCAwLjA0KTtcbiAgYm9yZGVyLWxlZnQ6IDNweCBzb2xpZCAjZWY2YzAwO1xufVxuLmFnZW50LXF1ZXVlLXRpdGxlIHtcbiAgZGlzcGxheTogZmxleDtcbiAgYWxpZ24taXRlbXM6IGNlbnRlcjtcbiAgZ2FwOiA2cHg7XG4gIGZvbnQtc2l6ZTogMTNweDtcbiAgZm9udC13ZWlnaHQ6IDYwMDtcbiAgbWFyZ2luLWJvdHRvbTogNnB4O1xuXG4gIG1hdC1pY29uIHsgZm9udC1zaXplOiAxOHB4OyBoZWlnaHQ6IDE4cHg7IHdpZHRoOiAxOHB4OyB9XG59XG4uYWdlbnQtcXVldWUtaXRlbSB7XG4gIGRpc3BsYXk6IGZsZXg7XG4gIGFsaWduLWl0ZW1zOiBjZW50ZXI7XG4gIGdhcDogOHB4O1xuICBmb250LXNpemU6IDEycHg7XG4gIHBhZGRpbmc6IDJweCAwO1xuXG4gIC5xLWZyb20geyBmb250LXdlaWdodDogNjAwOyB9XG4gIC5xLWRlZmVycmVkIHtcbiAgICBwYWRkaW5nOiAxcHggNnB4O1xuICAgIGJvcmRlci1yYWRpdXM6IDhweDtcbiAgICBiYWNrZ3JvdW5kOiByZ2JhKDIzOSwgMTA4LCAwLCAwLjE4KTtcbiAgICBjb2xvcjogI2VmNmMwMDtcbiAgICAmLmZlZCB7IGJhY2tncm91bmQ6IHJnYmEoOTQsIDUzLCAxNzcsIDAuMTgpOyBjb2xvcjogIzVlMzViMTsgfVxuICB9XG4gIC5xLXByZXZpZXcgeyBvcGFjaXR5OiAwLjc7IG92ZXJmbG93OiBoaWRkZW47IHRleHQtb3ZlcmZsb3c6IGVsbGlwc2lzOyB3aGl0ZS1zcGFjZTogbm93cmFwOyBtYXgtd2lkdGg6IDIyMHB4OyB9XG4gIC5xLWh1YiB7IGZvbnQtc2l6ZTogMTZweDsgaGVpZ2h0OiAxNnB4OyB3aWR0aDogMTZweDsgY29sb3I6ICM1ZTM1YjE7IH1cbiAgLmZsZXhFeHBhbmQgeyBmbGV4OiAxIDEgYXV0bzsgfVxufVxuXG4vLyBVbiBpbmNhcmljbyByaWNldnV0bzogaWwgdGVzdG8gZGVsbCdhbHRybyBhZ2VudGUsIGRhIGxlZ2dlcmUsIG5vbiBkYSBtb2RpZmljYXJlLlxuLmluY29taW5nLWhpbnQgeyBtYXJnaW46IDAgMCAxMnB4OyBmb250LXNpemU6IDEzcHg7IG9wYWNpdHk6IDAuODU7IH1cbi5pbmNvbWluZy1ib2R5IHtcbiAgd2hpdGUtc3BhY2U6IHByZS13cmFwOyBmb250LXNpemU6IDEzcHg7IGxpbmUtaGVpZ2h0OiAxLjQ1OyBwYWRkaW5nOiAxMHB4IDEycHg7IG1hcmdpbi1ib3R0b206IDE0cHg7XG4gIGJvcmRlci1sZWZ0OiAzcHggc29saWQgI0YyOTkwMDsgYm9yZGVyLXJhZGl1czogNHB4OyBiYWNrZ3JvdW5kOiByZ2JhKDI0MiwgMTUzLCAwLCAwLjA4KTtcbiAgbWF4LWhlaWdodDogMjIwcHg7IG92ZXJmbG93OiBhdXRvO1xufVxuXG4vKiBWYWxvcmkgZGVsIGdpcm86IGxlIGRlc2NyaXppb25pIGRlbCB3b3JrZmxvdyBzb25vIGZyYXNpIGludGVyZSwgZSBpIHZhbG9yaSAocGVyY29yc2ksIG1hbmRhdG8pIHNvbm8gbHVuZ2hpLiAqL1xuLnJvdW5kLWNhcmQge1xuICAucGFyYW0taXRlbV9faGVhZCB7XG4gICAgZmxleC1kaXJlY3Rpb246IGNvbHVtbjtcbiAgICBhbGlnbi1pdGVtczogZmxleC1zdGFydDtcbiAgfVxuXG4gIC5wYXJhbS1pdGVtX19kZXNjcmlwdGlvbiB7XG4gICAgd2hpdGUtc3BhY2U6IG5vcm1hbDtcbiAgICBvdmVyZmxvdzogdmlzaWJsZTtcbiAgfVxuXG4gIHRleHRhcmVhLnBhcmFtLWl0ZW1fX2lucHV0IHtcbiAgICByZXNpemU6IHZlcnRpY2FsO1xuICAgIG1pbi1oZWlnaHQ6IDIuNmVtO1xuICAgIGZvbnQtZmFtaWx5OiBpbmhlcml0O1xuICB9XG59XG5cbi5yb3VuZC1jYXJkX19oaW50IHtcbiAgbWFyZ2luOiAwIDAgNnB4O1xuICBmb250LXNpemU6IDEycHg7XG4gIGNvbG9yOiB2YXIoLS1tZGUtdGV4dC1zZWNvbmRhcnksIGluaGVyaXQpO1xufVxuXG4vLyBQcm9wb3N0YSBkaSB1biB2YWxvcmUgb21vbmltbyAocGFyYW1ldHJvIGRlbCBwcm9tcHQgw6LChsKUIHZhcmlhYmlsZSBkZWwgZ2lybyk6IHNpIGFjY2V0dGEgY29uIHVuIHRvY2NvLCBub24gc2kgY29waWEgZGEgc29sYS5cbi5wYXJhbS1pdGVtX19wcm9wb3NhbCB7XG4gIGRpc3BsYXk6IGlubGluZS1mbGV4O1xuICBhbGlnbi1pdGVtczogY2VudGVyO1xuICBnYXA6IDRweDtcbiAgbWF4LXdpZHRoOiAxMDAlO1xuICBtYXJnaW4tdG9wOiA0cHg7XG4gIHBhZGRpbmc6IDJweCA4cHg7XG4gIGJvcmRlcjogMXB4IGRhc2hlZCB2YXIoLS1tYXQtc3lzLW91dGxpbmUtdmFyaWFudCwgY3VycmVudENvbG9yKTtcbiAgYm9yZGVyLXJhZGl1czogMTJweDtcbiAgYmFja2dyb3VuZDogdHJhbnNwYXJlbnQ7XG4gIGNvbG9yOiBpbmhlcml0O1xuICBmb250OiBpbmhlcml0O1xuICBmb250LXNpemU6IDEycHg7XG4gIG9wYWNpdHk6IDAuODU7XG4gIGN1cnNvcjogcG9pbnRlcjtcblxuICAmOmhvdmVyOm5vdChbZGlzYWJsZWRdKSB7IG9wYWNpdHk6IDE7IH1cbiAgJltkaXNhYmxlZF0geyBjdXJzb3I6IGRlZmF1bHQ7IG9wYWNpdHk6IDAuNTsgfVxuXG4gIG1hdC1pY29uIHsgZm9udC1zaXplOiAxNnB4OyB3aWR0aDogMTZweDsgaGVpZ2h0OiAxNnB4OyBmbGV4OiBub25lOyB9XG4gIHNwYW4geyBvdmVyZmxvdzogaGlkZGVuOyB0ZXh0LW92ZXJmbG93OiBlbGxpcHNpczsgd2hpdGUtc3BhY2U6IG5vd3JhcDsgfVxufVxuIl0sInNvdXJjZVJvb3QiOiIifQ== */"]
     });
   }
 }
@@ -63630,4 +63719,4 @@ DragDropModule.ɵinj = /* @__PURE__ */_angular_core__WEBPACK_IMPORTED_MODULE_10_
 /***/ })
 
 }]);
-//# sourceMappingURL=src_app_md-explorer_md-explorer_module_ts.51aa3729ef6c9a86.js.map
+//# sourceMappingURL=src_app_md-explorer_md-explorer_module_ts.d5d0c356128549fc.js.map

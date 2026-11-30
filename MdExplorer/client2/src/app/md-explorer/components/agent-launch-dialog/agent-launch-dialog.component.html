@@ -105,6 +105,11 @@
             [disabled]="isLaunching"
             spellcheck="false"></textarea>
         </div>
+        <button type="button" class="param-item__proposal" *ngIf="proposalFromParam(v.name) as value" (click)="useParamValue(v.name)"
+                [disabled]="isLaunching" [title]="value">
+          <mat-icon>link</mat-icon>
+          <span>{{ 'AGENT_LAUNCH.ROUND_FROM_PARAM' | translate: { name: v.name, value: value } }}</span>
+        </button>
       </div>
     </div>
   </section>
@@ -141,6 +146,11 @@
             <mat-icon>{{ param.picker === 'dir' ? 'folder_open' : (param.picker === 'out-file' ? 'save' : 'attach_file') }}</mat-icon>
           </button>
         </div>
+        <button type="button" class="param-item__proposal" *ngIf="proposalFromRound(param.name) as value" (click)="useRoundValue(param.name)"
+                [disabled]="isLaunching" [title]="value">
+          <mat-icon>link</mat-icon>
+          <span>{{ 'AGENT_LAUNCH.PARAM_FROM_ROUND' | translate: { name: param.name, value: value } }}</span>
+        </button>
       </div>
     </div>
   </section>

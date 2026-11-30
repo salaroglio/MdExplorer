@@ -256,10 +256,9 @@ export class AgentLaunchDialogComponent implements OnInit {
     // Se il lancio apre il giro di un workflow, i valori del giro si chiedono qui: senza, i passi dopo restano fermi.
     this.agentLaunchService.roundValues(data.projectPath, data.agentFilePath).subscribe({
       next: plan => {
+        // Un parametro del prompt con lo stesso nome di una variabile NON la riempie da solo (metodo del 30/11/2026): la
+        // finestra propone il valore, chi lancia lo accetta con un tocco (proposalFromParam / proposalFromRound).
         this.roundPlan = plan?.workflow && plan.variables?.length ? plan : null;
-        // Un parametro del prompt con lo stesso nome di una variabile: il valore si propone anche qui.
-        for (const v of this.roundPlan?.variables || [])
-          if (!this.roundValues[v.name] && this.paramValues[v.name]) this.roundValues[v.name] = this.paramValues[v.name];
       },
       error: err => this.aiError = err?.error?.error || err?.message || String(err),
     });
@@ -539,6 +538,31 @@ export class AgentLaunchDialogComponent implements OnInit {
   /** Saving (local or template) only needs a prompt — parameter values are optional. */
   canSave(): boolean {
     return !!this.prompt && !!this.prompt.trim() && !this.isNormalizing && !this.isLaunching;
+  }
+
+  /**
+   * Il valore del parametro del prompt con lo stesso nome della variabile del giro, da proporre (metodo del 30/11/2026):
+   * stesso nome non vuol dire stessa cosa, quindi si propone e non si copia. Null se non c'è o è già quello.
+   */
+  proposalFromParam(name: string): string | null {
+    if (!this.parameters.some(p => p.name === name)) return null;
+    const value = (this.paramValues[name] || '').trim();
+    return value && value !== (this.roundValues[name] || '').trim() ? value : null;
+  }
+
+  /** Il contrario: il valore del giro, da proporre al parametro del prompt con lo stesso nome. */
+  proposalFromRound(name: string): string | null {
+    if (!(this.roundPlan?.variables || []).some(v => v.name === name)) return null;
+    const value = (this.roundValues[name] || '').trim();
+    return value && value !== (this.paramValues[name] || '').trim() ? value : null;
+  }
+
+  useParamValue(name: string): void {
+    this.roundValues[name] = (this.paramValues[name] || '').trim();
+  }
+
+  useRoundValue(name: string): void {
+    this.paramValues[name] = (this.roundValues[name] || '').trim();
   }
 
   canLaunch(): boolean {
