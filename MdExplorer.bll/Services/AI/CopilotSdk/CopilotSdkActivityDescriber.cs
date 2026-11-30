@@ -59,7 +59,7 @@ namespace MdExplorer.Features.Services.AI.CopilotSdk
                 case "powershell":
                 case "pwsh":
                     // From the stable arguments, not ShellToolInfo.DisplayCommand: that field is
-                    // marked experimental by the SDK (GHCP001), and the command is here anyway.
+                    // marked experimental by the SDK (MCPSDK001), and the command is here anyway.
                     return "Esegue: " + Truncate(Argument(arguments, "command") ?? string.Empty);
 
                 case "edit":

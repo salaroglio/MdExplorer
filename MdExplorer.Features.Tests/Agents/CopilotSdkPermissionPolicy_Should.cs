@@ -1,6 +1,6 @@
 using System.Linq;
 using System.IO;
-using GitHub.Copilot;
+using Microsoft.Copilot;
 using MdExplorer.Features.Services.AI.CopilotSdk;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 

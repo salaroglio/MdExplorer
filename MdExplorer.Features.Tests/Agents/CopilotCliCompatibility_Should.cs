@@ -5,7 +5,7 @@ using Microsoft.VisualStudio.TestTools.UnitTesting;
 namespace MdExplorer.Features.Tests.Agents
 {
     /// <summary>
-    /// 19/11/2026, Windows: Copilot CLI 1.0.114 reports protocol 4, the SDK accepts only 3, and MarkAgent answered «ciao»
+    /// 19/11/2026, Windows: Copilot CLI 1.0.114 reports protocol 4 (from 1.0.113 on), the SDK 1.0.x accepted only 3, and MarkAgent answered «ciao»
     /// with the bare SDK error. The texts below are the real ones from that machine.
     /// </summary>
     [TestClass]
@@ -52,6 +52,19 @@ namespace MdExplorer.Features.Tests.Agents
             StringAssert.Contains(text, "1.0.114");
             StringAssert.Contains(text, "npm install -g @github/copilot@1.0.112");
             StringAssert.Contains(text, RealSdkError, "l'errore dell'SDK resta, per chi legge il log");
+        }
+
+        /// <summary>30/11/2026: MdExplorer moves to SDK v2 (protocol 4, CLI 1.0.117); a CLI 1.0.114 still speaks 3.</summary>
+        private const string OlderCliSdkError = "SDK protocol version mismatch: SDK supports versions 4-4, but server reports version 3. Please update your SDK or server to ensure compatibility.";
+
+        [TestMethod]
+        public void Tell_an_older_cli_to_update_itself()
+        {
+            var text = CopilotCliCompatibility.DescribeMismatch("1.0.114", "1.0.117", OlderCliSdkError);
+            StringAssert.Contains(text, "1.0.114");
+            StringAssert.Contains(text, "1.0.117");
+            StringAssert.Contains(text, "`copilot update`");
+            Assert.IsFalse(text.Contains("npm install"), "il CLI vecchio si aggiorna da sé, comunque sia stato installato");
         }
 
         [TestMethod]

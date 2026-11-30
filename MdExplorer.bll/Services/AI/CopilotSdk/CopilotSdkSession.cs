@@ -7,8 +7,8 @@ using System.Text.Json;
 using System.Threading;
 using System.Threading.Channels;
 using System.Threading.Tasks;
-using GitHub.Copilot;
-using GitHub.Copilot.Rpc;
+using Microsoft.Copilot;
+using Microsoft.Copilot.Rpc;
 using MdExplorer.Features.Diagrams;
 using MdExplorer.Features.Services.AI.CopilotChat;
 using Microsoft.Extensions.Logging;
@@ -16,7 +16,7 @@ using Microsoft.Extensions.Logging;
 namespace MdExplorer.Features.Services.AI.CopilotSdk
 {
     /// <summary>
-    /// A live Copilot conversation held through the official .NET SDK (<c>GitHub.Copilot.SDK</c>),
+    /// A live Copilot conversation held through the official .NET SDK (<c>Microsoft.Copilot.SDK</c>),
     /// the replacement for the hand-written ACP adapter.
     ///
     /// <para>
@@ -212,13 +212,7 @@ namespace MdExplorer.Features.Services.AI.CopilotSdk
             using var timeout = CancellationTokenSource.CreateLinkedTokenSource(ct);
             timeout.CancelAfter(START_TIMEOUT_MS);
 
-            var (cliPath, prefixArgs) = CopilotAcp.CopilotProcessLauncher.ResolveStdioTarget();
-
-            _client = new CopilotClient(new CopilotClientOptions
-            {
-                Connection = RuntimeConnection.ForStdio(cliPath, prefixArgs),
-                UseLoggedInUser = true,
-            });
+            _client = CopilotSdkClients.ForInstalledCli();
 
             try
             {
@@ -232,21 +226,21 @@ namespace MdExplorer.Features.Services.AI.CopilotSdk
                 throw explained;
             }
 
-            void Fill(SessionConfigBase config)
+            void Fill(SessionOptionsBase config)
             {
                 config.WorkingDirectory = _workingDirectory;
-                config.Streaming = true;
-                config.OnEvent = HandleEvent;
+                config.Events.Streaming = true;
+                config.Events.OnEvent = HandleEvent;
                 // Without this the SDK refuses every tool call, and Copilot cannot even read a
                 // file of the project it is working in. See CopilotSdkPermissionPolicy.
-                config.OnPermissionRequest = DecidePermissionAsync;
-                config.Hooks = new SessionHooks
+                config.Permissions.OnRequest = DecidePermissionAsync;
+                config.Hooks.Handlers = new SessionHooks
                 {
                     OnPostToolUse = OnPostToolUseAsync,
                     OnAgentStop = OnAgentStopAsync,
                 };
-                config.SkillDirectories = SkillDirectoriesFor(_workingDirectory);
-                if (_extraRoots.Count > 0) config.AdditionalDirectories = _extraRoots.ToList();
+                config.Skills.Directories = SkillDirectoriesFor(_workingDirectory);
+                if (_extraRoots.Count > 0) config.Filesystem.AdditionalDirectories = _extraRoots.ToList();
 
                 // No model = the CLI picks its own. Deliberate: which models exist is a property of
                 // the INSTALLATION, so writing an id here would be wrong on some machines — the same
@@ -261,13 +255,13 @@ namespace MdExplorer.Features.Services.AI.CopilotSdk
                     var keep = new HashSet<string>(_profile.OnlyMcpServers, StringComparer.Ordinal);
                     var off = CopilotMcpNames.Known(_workingDirectory, out var problems).Where(n => !keep.Contains(n)).ToList();
                     foreach (var p in problems) _logger.LogWarning("[CopilotSdkSession] configurazione MCP non letta: {Problem}", p);
-                    config.DisabledMcpServers = off;
+                    config.Mcp.DisabledServers = off;
                     _logger.LogInformation("[CopilotSdkSession] server MCP accesi: solo {Keep}; spenti: {Off}", string.Join(", ", keep), off.Count == 0 ? "(nessuno)" : string.Join(", ", off));
                 }
 
                 if (_profile != null)
                 {
-                    config.McpServers = _profile.McpServers.ToDictionary(
+                    config.Mcp.Servers = _profile.McpServers.ToDictionary(
                         s => s.Key,
                         s => (McpServerConfig)new McpStdioServerConfig
                         {
@@ -281,13 +275,13 @@ namespace MdExplorer.Features.Services.AI.CopilotSdk
 
             if (_resumeSessionId != null)
             {
-                var resume = new ResumeSessionConfig();
+                var resume = new ResumeSessionOptions();
                 Fill(resume);
                 _session = await _client.ResumeSessionAsync(_resumeSessionId, resume, timeout.Token).ConfigureAwait(false);
             }
             else
             {
-                var config = new SessionConfig();
+                var config = new CreateSessionOptions();
                 Fill(config);
                 _session = await _client.CreateSessionAsync(config, timeout.Token).ConfigureAwait(false);
             }
@@ -714,10 +708,10 @@ namespace MdExplorer.Features.Services.AI.CopilotSdk
             }
         }
 
-        // GHCP001: the SDK marks AccountQuotaSnapshot "for evaluation purposes only", as it does
+        // MCPSDK001: the SDK marks AccountQuotaSnapshot "for evaluation purposes only", as it does
         // PermissionDecision below. Suppressed here and nowhere else: if a future SDK changes it, this
         // method breaks at compile time, and the bar still gets the quota from the first answer.
-#pragma warning disable GHCP001
+#pragma warning disable MCPSDK001
         /// <summary>
         /// The quota before the first answer. Only as a starting value: account.getQuota lags —
         /// measured 13/09/2026, after two requests it still said 20 used, 30 seconds later — while
@@ -747,7 +741,7 @@ namespace MdExplorer.Features.Services.AI.CopilotSdk
                 _logger.LogWarning(ex, "[CopilotSdkSession] quota dell'account non letta all'avvio: comparirà dopo la prima risposta");
             }
         }
-#pragma warning restore GHCP001
+#pragma warning restore MCPSDK001
 
         /// <summary>Account quota and context fill, as the bar next to the model choice shows them.</summary>
         public Task<CopilotUsageSnapshot> GetUsageAsync(CancellationToken ct = default)
@@ -832,11 +826,11 @@ namespace MdExplorer.Features.Services.AI.CopilotSdk
 
         private static string Diagrams(int count) => count == 1 ? MdExplorer.Features.Services.UiText.Say("1 diagramma", "1 diagram") : count + MdExplorer.Features.Services.UiText.Say(" diagrammi", " diagrams");
 
-        // GHCP001: the SDK marks PermissionDecision "for evaluation purposes only". It is also the
+        // MCPSDK001: the SDK marks PermissionDecision "for evaluation purposes only". It is also the
         // only way to approve a tool — OnPermissionRequest must return it — so the diagnostic is
         // suppressed here and nowhere else. If a future SDK changes it, this is the method that
         // breaks at compile time, and CopilotChatTransport=acp is the way around it meanwhile.
-#pragma warning disable GHCP001
+#pragma warning disable MCPSDK001
         private Task<PermissionDecision> DecidePermissionAsync(PermissionRequest request, PermissionInvocation invocation)
         {
             var verdict = CopilotSdkPermissionPolicy.Decide(request, _workingDirectory, _profile, _extraRoots, WebAccess);
@@ -849,7 +843,7 @@ namespace MdExplorer.Features.Services.AI.CopilotSdk
             _logger.LogWarning("[CopilotSdkSession] permesso negato: {What} — {Reason}", verdict.What, verdict.Reason);
             return Task.FromResult(PermissionDecision.Reject(verdict.Reason));
         }
-#pragma warning restore GHCP001
+#pragma warning restore MCPSDK001
 
         private static void Write(Channel<CopilotChatChunk> channel, string kind, string text)
         {

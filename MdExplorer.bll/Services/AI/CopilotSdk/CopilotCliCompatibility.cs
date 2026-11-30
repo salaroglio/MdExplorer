@@ -10,10 +10,12 @@ using MdExplorer.Features.Services.AI.CopilotAcp;
 namespace MdExplorer.Features.Services.AI.CopilotSdk
 {
     /// <summary>
-    /// The Copilot CLI is installed by the user (npm) and updates itself; the SDK inside MdExplorer speaks one protocol
-    /// version. When the CLI moves ahead (19/11/2026: CLI 1.0.114 reports protocol 4, SDK 1.0.11 and even 1.0.34 accept only
-    /// 3) the SDK throws «SDK protocol version mismatch …» at the first question, with nothing the user can act on.
-    /// This turns it into: which CLI is installed, which one MdExplorer is built with, and the command that fixes it.
+    /// The Copilot CLI is installed by the user (npm) and updates itself; the SDK inside MdExplorer speaks ONE protocol
+    /// version, with no range. Measured on 30/11/2026 with <c>ping</c> on each npm version: up to CLI 1.0.112 protocol 3,
+    /// from 1.0.113 protocol 4; GitHub.Copilot.SDK 1.0.x accepts only 3, Microsoft.Copilot.SDK 2.0.4 (the one MdExplorer
+    /// uses since 30/11/2026) only 4.
+    /// When they differ the SDK throws «SDK protocol version mismatch …» at the first question, with nothing the user can
+    /// act on. This turns it into: which CLI is installed, which one MdExplorer is built with, and the command that fixes it.
     /// </summary>
     public static class CopilotCliCompatibility
     {
@@ -101,15 +103,23 @@ namespace MdExplorer.Features.Services.AI.CopilotSdk
             var installedEn = installed != null ? $"the installed Copilot CLI is {installed}" : "the version of the installed Copilot CLI cannot be read";
             var expectedIt = expected != null ? $"MdExplorer è fatto per la {expected}" : "MdExplorer non sa per quale versione è fatto";
             var expectedEn = expected != null ? $"MdExplorer is built for {expected}" : "MdExplorer does not know which version it is built for";
-            var fix = expected != null ? $"npm install -g @github/copilot@{expected}" : "npm install -g @github/copilot";
+            // An older CLI (the usual case: it speaks the protocol before the SDK's) is fixed by its own updater, whatever
+            // installed it (npm, winget, the install script). A newer one, or one whose version is not known, needs the
+            // exact version MdExplorer is built with.
+            var fix = CompareVersions(installed, expected) < 0
+                ? "copilot update"
+                : expected != null ? $"npm install -g @github/copilot@{expected}" : "npm install -g @github/copilot";
             return UiText.Say(
                 $"Copilot e MdExplorer non parlano la stessa versione del protocollo: {installedIt}, {expectedIt}. Esegui `{fix}` e riapri MdExplorer. (Copilot: {sdkMessage})",
                 $"Copilot and MdExplorer do not speak the same protocol version: {installedEn}, {expectedEn}. Run `{fix}` and reopen MdExplorer. (Copilot: {sdkMessage})");
         }
 
         /// <summary>
-        /// The installed CLI's version via <c>copilot --version</c> (the same executable the SDK starts), or null when it does
-        /// not answer in time or answers something without a version.
+        /// The installed CLI's version via <c>copilot --no-auto-update --version</c> (the same executable the SDK starts, with
+        /// the same flag), or null when it does not answer in time or answers something without a version.
+        /// ⚠️ Without <c>--no-auto-update</c> the npm loader runs the newest copy it has downloaded on its own, while the SDK
+        /// starts the CLI with <c>--no-auto-update</c>: on 30/11/2026 the same <c>copilot</c> said 1.0.118 to <c>--version</c>
+        /// and spoke as 1.0.65 to the SDK, and the message named a version MdExplorer was not talking to.
         /// </summary>
         public static async Task<string> ReadInstalledVersionAsync(CancellationToken ct = default)
         {
@@ -124,6 +134,7 @@ namespace MdExplorer.Features.Services.AI.CopilotSdk
                     CreateNoWindow = true,
                 };
                 foreach (var a in prefixArgs ?? Enumerable.Empty<string>()) psi.ArgumentList.Add(a);
+                psi.ArgumentList.Add("--no-auto-update");
                 psi.ArgumentList.Add("--version");
 
                 using var process = Process.Start(psi);

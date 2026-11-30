@@ -1,5 +1,5 @@
 using System.Text.Json;
-using GitHub.Copilot;
+using Microsoft.Copilot;
 using MdExplorer.Features.Services.AI.ChatHistory;
 using MdExplorer.Features.Services.AI.CopilotSdk;
 using Microsoft.VisualStudio.TestTools.UnitTesting;

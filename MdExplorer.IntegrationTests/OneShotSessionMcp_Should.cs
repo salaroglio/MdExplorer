@@ -62,7 +62,7 @@ namespace MdExplorer.IntegrationTests
             Assert.IsFalse(ClaudeCodeSession.BuildArguments("sonnet", ReadOnlyEngineSessions.ClaudeOptions("diagram")).Contains("Glob"), "le altre sessioni leggono come prima");
 
             var profile = ReadOnlyEngineSessions.CopilotProfile("code-doc|x", "solo la richiesta", noFiles: true);
-            var verdict = CopilotSdkPermissionPolicy.Decide(new GitHub.Copilot.PermissionRequestRead { Path = "/p/src/A.java", Intention = "test" }, "/p", profile);
+            var verdict = CopilotSdkPermissionPolicy.Decide(new Microsoft.Copilot.PermissionRequestRead { Path = "/p/src/A.java", Intention = "test" }, "/p", profile);
             Assert.IsFalse(verdict.Approved, "Copilot non legge il codice delle funzioni chiamate");
         }
     }

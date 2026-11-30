@@ -4,7 +4,7 @@ using System.Text.Json;
 using System.Text.RegularExpressions;
 using System.Threading;
 using System.Threading.Tasks;
-using GitHub.Copilot;
+using Microsoft.Copilot;
 using MdExplorer.Features.Services.AI.ClaudeCode;
 using MdExplorer.Features.Services.AI.Codex;
 using MdExplorer.Features.Services.AI.CopilotAcp;
@@ -177,13 +177,7 @@ namespace MdExplorer.Features.Services.AI.AgenticEnvironments
 
         public async Task<AgenticEnvironmentUsability> CheckUsableAsync(CancellationToken ct)
         {
-            var (cliPath, prefixArgs) = CopilotProcessLauncher.ResolveStdioTarget();
-
-            await using var client = new CopilotClient(new CopilotClientOptions
-            {
-                Connection = RuntimeConnection.ForStdio(cliPath, prefixArgs),
-                UseLoggedInUser = true,
-            });
+            await using var client = CopilotSdk.CopilotSdkClients.ForInstalledCli();
 
             try
             {

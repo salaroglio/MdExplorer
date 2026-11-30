@@ -3,7 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
-using GitHub.Copilot;
+using Microsoft.Copilot;
 using MdExplorer.Abstractions.Models.AI;
 using Microsoft.Extensions.Logging;
 
@@ -11,7 +11,7 @@ namespace MdExplorer.Features.Services.AI
 {
     /// <summary>
     /// Elenco dei modelli di GitHub Copilot, chiesto al CLI con l'SDK ufficiale
-    /// (<c>GitHub.Copilot.SDK</c>, RPC <c>models.list</c>).
+    /// (<c>Microsoft.Copilot.SDK</c>, RPC <c>models.list</c>).
     ///
     /// <para>
     /// Sostituisce il metodo precedente, che <b>chiedeva all'LLM a parole</b> di elencare
@@ -60,18 +60,8 @@ namespace MdExplorer.Features.Services.AI
 
             try
             {
-                // Si usa il CLI installato dall'utente, non quello incluso nel pacchetto
-                // NuGet dell'SDK. Due motivi, entrambi concreti: il CLI dell'utente porta
-                // la sua autenticazione (quello incluso chiederebbe un altro login), e il
-                // download automatico del pacchetto pesa oltre 300 MB nell'output di build
-                // — disattivato con <CopilotSkipCliDownload>true</CopilotSkipCliDownload>.
-                var (cliPath, prefixArgs) = CopilotAcp.CopilotProcessLauncher.ResolveStdioTarget();
-
-                await using var client = new CopilotClient(new CopilotClientOptions
-                {
-                    Connection = RuntimeConnection.ForStdio(cliPath, prefixArgs),
-                    UseLoggedInUser = true,
-                });
+                // Il CLI installato dall'utente, con la sua autenticazione: vedi CopilotSdkClients.
+                await using var client = CopilotSdk.CopilotSdkClients.ForInstalledCli();
 
                 await client.StartAsync(timeout.Token).ConfigureAwait(false);
                 var models = await client.ListModelsAsync(timeout.Token).ConfigureAwait(false);
@@ -95,13 +85,16 @@ namespace MdExplorer.Features.Services.AI
             }
         }
 
-        private static AiProviderModel Map(GitHub.Copilot.ModelInfo m)
+        private static AiProviderModel Map(Microsoft.Copilot.Rpc.Model m)
         {
             // I limiti arrivano dal CLI. Quando mancano restano a zero invece di essere
             // rimpiazzati da un numero inventato: uno zero si riconosce come "non lo so",
             // un 128000 finto no.
             var maxContext = m.Capabilities?.Limits?.MaxContextWindowTokens ?? 0;
-            var maxPrompt = m.Capabilities?.Limits?.MaxPromptTokens ?? maxContext;
+            var maxPromptTokens = m.Capabilities?.Limits?.MaxPromptTokens ?? maxContext;
+            // Dall'SDK v2 i limiti sono long; un modello con più di int.MaxValue token non esiste, ma se il CLI lo
+            // dicesse il valore resta il più grande che il nostro modello sa tenere, non un numero negativo.
+            var maxPrompt = (int)Math.Min(maxPromptTokens, int.MaxValue);
 
             return new AiProviderModel
             {

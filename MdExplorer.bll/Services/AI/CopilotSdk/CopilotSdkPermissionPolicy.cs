@@ -2,7 +2,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System;
 using System.IO;
-using GitHub.Copilot;
+using Microsoft.Copilot;
 
 namespace MdExplorer.Features.Services.AI.CopilotSdk
 {

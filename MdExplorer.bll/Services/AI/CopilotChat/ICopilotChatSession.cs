@@ -10,7 +10,7 @@ namespace MdExplorer.Features.Services.AI.CopilotChat
     /// </summary>
     public enum CopilotChatTransport
     {
-        /// <summary>The official .NET SDK (<c>GitHub.Copilot.SDK</c>). The default.</summary>
+        /// <summary>The official .NET SDK (<c>Microsoft.Copilot.SDK</c>). The default.</summary>
         Sdk,
 
         /// <summary>
