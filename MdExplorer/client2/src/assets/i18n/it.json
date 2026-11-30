@@ -2445,10 +2445,11 @@
     "STOP_ERROR": "Il turno non si è potuto fermare:"
   },
   "AGENT_LAUNCH": {
-    "ROUND_HEADER": "Valori del giro · {{workflow}}",
+    "ROUND_HEADER": "Valori del workflow · {{workflow}}",
     "ROUND_HINT": "Questo lancio apre un giro del workflow: «{{step}}» e i passi dopo ricevono questi valori. Servono tutti.",
-    "ROUND_FROM_PARAM": "Usa il valore del parametro «{{name}}»: {{value}}",
-    "PARAM_FROM_ROUND": "Usa il valore del giro «{{name}}»: {{value}}",
+    "ROUND_FROM_PARAMS": "Arrivano dai parametri dell'agente, qui sotto: {{names}}.",
+    "SHARED_BADGE": "agente + workflow",
+    "SHARED_TIP": "Questo valore entra nel prompt dell'agente e, come valore costante, nel workflow: i passi dopo lo ricevono come variabile «{{name}}».",
     "TITLE": "Lancia agente",
     "QUEUE_TITLE": "Coda di lavoro ({{count}})",
     "QUEUE_DEFERRED_RESOURCES": "parcheggiato: risorse",

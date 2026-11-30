@@ -45,7 +45,7 @@ namespace MdExplorer.IntegrationTests
             ["skill/mde-slide"] = (18, "0a61c39e60b99d58"),
             ["skill/mde-tbox"] = (5, "c440fdf168323680"),
             ["skill/mde-template"] = (7, "7d947b0d4c90862b"),
-            ["skill/mde-workflow"] = (9, "12641b19fa8fc043"),
+            ["skill/mde-workflow"] = (10, "2bbac0ec67a3d9b9"),
         };
 
         private static Dictionary<string, (int Version, string Hash)> Current()

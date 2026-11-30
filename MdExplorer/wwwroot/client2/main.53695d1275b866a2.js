@@ -24089,8 +24089,8 @@ __webpack_require__.r(__webpack_exports__);
 // Questo file è generato automaticamente dallo script update-version.js
 // Non modificarlo manualmente.
 const versionInfo = {
-  version: '2026.11.30.5',
-  buildTime: '2026.11.30 16:44:46'
+  version: '2026.11.30.6',
+  buildTime: '2026.11.30 18:20:28'
 };
 
 /***/ }),
@@ -24124,4 +24124,4 @@ _angular_platform_browser__WEBPACK_IMPORTED_MODULE_3__.platformBrowser().bootstr
 /******/ var __webpack_exports__ = __webpack_require__.O();
 /******/ }
 ]);
-//# sourceMappingURL=main.a8ef0378178ba008.js.map
+//# sourceMappingURL=main.53695d1275b866a2.js.map

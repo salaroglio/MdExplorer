@@ -397,7 +397,7 @@ h2[mat-dialog-title] {
   max-height: 220px; overflow: auto;
 }
 
-/* Valori del giro: le descrizioni del workflow sono frasi intere, e i valori (percorsi, mandato) sono lunghi. */
+/* Valori del workflow: le descrizioni del workflow sono frasi intere, e i valori (percorsi, mandato) sono lunghi. */
 .round-card {
   .param-item__head {
     flex-direction: column;
@@ -422,26 +422,23 @@ h2[mat-dialog-title] {
   color: var(--mde-text-secondary, inherit);
 }
 
-// Proposta di un valore omonimo (parametro del prompt ↔ variabile del giro): si accetta con un tocco, non si copia da sola.
-.param-item__proposal {
-  display: inline-flex;
+// Un parametro che entra anche nel workflow, come valore costante: l'etichetta accanto al nome (30/11/2026).
+.param-item__shared {
+  flex: none;
+  padding: 0 6px;
+  border-radius: 8px;
+  border: 1px solid var(--mat-sys-primary, currentColor);
+  color: var(--mat-sys-primary, inherit);
+  font-size: 11px;
+  line-height: 16px;
+  white-space: nowrap;
+  cursor: help;
+}
+
+.round-card__shared {
+  display: flex;
   align-items: center;
   gap: 4px;
-  max-width: 100%;
-  margin-top: 4px;
-  padding: 2px 8px;
-  border: 1px dashed var(--mat-sys-outline-variant, currentColor);
-  border-radius: 12px;
-  background: transparent;
-  color: inherit;
-  font: inherit;
-  font-size: 12px;
-  opacity: 0.85;
-  cursor: pointer;
-
-  &:hover:not([disabled]) { opacity: 1; }
-  &[disabled] { cursor: default; opacity: 0.5; }
 
   mat-icon { font-size: 16px; width: 16px; height: 16px; flex: none; }
-  span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 }
