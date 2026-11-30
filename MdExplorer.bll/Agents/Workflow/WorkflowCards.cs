@@ -238,6 +238,13 @@ namespace MdExplorer.Features.Agents.Workflow
                         UiText.Say("togli il passo dal ciclo, o dichiara le uscite del lavoro nella scheda", "remove the step from the loop, or declare the job's outputs in the card")));
                 }
 
+            // v4: le origini sono dichiarate, e i controlli del metodo dicono che cosa fare (errori, non avvisi).
+            if (wf.Version >= 4)
+            {
+                issues.AddRange(WorkflowMethodCheck.Check(wf));
+                return issues;
+            }
+
             // Una variabile che a un passo non può arrivare: né la si chiede al lancio, né un pulsante prima di lui la porta.
             // Il giro si fermerebbe lì, con «nel giro manca il valore di …» (30/11/2026).
             foreach (var gap in WorkflowVariableSources.Unreachable(wf))
@@ -287,7 +294,16 @@ namespace MdExplorer.Features.Agents.Workflow
                 .Concat(new[] { reply.Label, reply.Description, reply.Message }
                     .Where(x => !string.IsNullOrEmpty(x))
                     .SelectMany(x => WorkflowParser.Placeholder.Matches(x).Select(m => m.Groups[1].Value)))
-                .Distinct(StringComparer.Ordinal);
+                .Distinct(StringComparer.Ordinal).ToList();
+            // v4: una variabile ha una sola origine; un pulsante che ne porta una che viene da altrove la riempirebbe due volte.
+            if (wf.Version >= 4)
+                foreach (var name in carried.Where(n => wf.Origins.TryGetValue(n, out var o)
+                                                        && !(o.Kind == WorkflowVariableOriginKind.Button && o.Step == source.Id && string.Equals(o.Button, reply.Id, StringComparison.OrdinalIgnoreCase))))
+                    issues.Add(Error($"{path}.trigger.reply",
+                        UiText.Say($"il pulsante '{t.ReplyId}' porta {{{name}}}, che viene da «{wf.Origins[name]}»: una variabile ha una sola origine.",
+                                   $"the button '{t.ReplyId}' carries {{{name}}}, which comes from «{wf.Origins[name]}»: a variable has one origin."),
+                        UiText.Say($"se è il pulsante a darla: \"from\": \"{source.Id}.{reply.Id}\"; altrimenti dai al valore del pulsante un altro nome",
+                                   $"if the button gives it: \"from\": \"{source.Id}.{reply.Id}\"; otherwise give the button's value another name")));
             foreach (var name in carried.Where(n => !wf.Variables.ContainsKey(n)))
                 issues.Add(Error($"{path}.trigger.reply",
                     UiText.Say($"il pulsante '{t.ReplyId}' porta il valore '{{{name}}}', che non è una variabile del workflow: ai passi successivi non arriverebbe.",

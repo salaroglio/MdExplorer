@@ -292,7 +292,8 @@ namespace MdExplorer.Features.Tests.Agents
             using var project = GaraV3.Project();
             var r = project.Check();
             Assert.IsTrue(r.IsValid, Issues(r));
-            Assert.AreEqual(0, r.Issues.Count, Issues(r));
+            // La gara è v3: l'unico avviso è la proposta di conversione alla 4 (metodo del 30/11/2026).
+            Assert.AreEqual("mde_workflow", r.Issues.Single().Path, Issues(r));
             Assert.AreEqual(".github/agents/responsabile-tecnico.agent.md", r.Descriptor.Cards.Agents["responsabile-tecnico"].Path);
         }
 

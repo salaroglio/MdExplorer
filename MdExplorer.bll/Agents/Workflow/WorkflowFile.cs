@@ -26,6 +26,9 @@ namespace MdExplorer.Features.Agents.Workflow
         {
             var result = ReadBound(projectRoot, json);
             if (result.Descriptor?.Cards == null) return result;
+            // v3: la conversione alla 4, già compilata (metodo del 30/11/2026). Solo qui, nel controllo del progetto: il giro
+            // che legge un workflow v3 lo esegue come prima.
+            if (WorkflowMethodCheck.Conversion(result.Descriptor) is { } conversion) result.Issues.Add(conversion);
 
             var wf = result.Descriptor;
             var root = Path.GetFullPath(projectRoot);

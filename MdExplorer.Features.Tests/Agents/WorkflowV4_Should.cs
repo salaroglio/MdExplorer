@@ -39,7 +39,10 @@ namespace MdExplorer.Features.Tests.Agents
       ""values"": { ""livello"": ""soglia"" } },
     { ""id"": ""decidi"", ""person"": ""Responsabile"", ""title"": ""Decidere"", ""task"": ""Decidi con rischio {rischio} e soglia {soglia}."",
       ""trigger"": { ""after"": [""rischi""] },
-      ""outcomes"": [ { ""id"": ""procedi"", ""label"": ""Procedi"", ""values"": [""decisione""] } ] }
+      ""outcomes"": [ { ""id"": ""procedi"", ""label"": ""Procedi"", ""values"": [""decisione""] } ] },
+    { ""id"": ""comunica"", ""person"": ""Responsabile"", ""task"": ""Comunica la decisione: {decisione}."",
+      ""trigger"": { ""reply"": ""procedi"", ""to"": ""decidi"" },
+      ""outcomes"": [ { ""id"": ""fatto"", ""label"": ""Fatto"" } ] }
   ]
 }";
 
@@ -240,6 +243,144 @@ a2a:
             var twice = parser.GetDescriptor(Analista.Replace("{ id: livello,", "{ id: iniziativa,"));
             Assert.IsFalse(twice.IsValid);
             StringAssert.Contains(twice.RegistrationError, "un nome, una cosa sola");
+        }
+
+        // ---- F2: le origini dichiarate e i controlli del metodo ----
+
+        /// <summary>Una variabile portata dal pulsante di un agente, e il passo che parte da lì.</summary>
+        private const string ReplyWorkflow = @"{
+  ""mde_workflow"": 4, ""title"": ""Scelta"",
+  ""variables"": {
+    ""iniziativa"": { ""description"": ""L'iniziativa"", ""from"": ""launch"" },
+    ""codice"":     { ""description"": ""Il codice scelto"", ""from"": ""perimetro.scegli"" }
+  },
+  ""steps"": [
+    { ""id"": ""perimetro"", ""agent"": ""capo"", ""skill"": ""delimita"", ""trigger"": { ""launch"": true }, ""start"": ""manual"",
+      ""inputs"": { ""requisiti"": ""i requisiti"" } },
+    { ""id"": ""scheda"", ""agent"": ""analista"", ""skill"": ""scheda"", ""trigger"": { ""reply"": ""scegli"", ""to"": ""perimetro"" }, ""start"": ""ask-owner"",
+      ""brief"": ""Scrivi la scheda su {codice}."" }
+  ]
+}";
+
+        private static WorkflowCardSet ReplyCards()
+        {
+            var cards = Cards(Analista.Replace("    - id: rischi", "    - id: scheda\n      description: Scrive la scheda\n    - id: rischi"));
+            cards.Agents["capo"].Skill("delimita").Replies = new List<string> { "scegli" };
+            cards.Agents["capo"].Replies.Add(new MdExplorer.Features.Yaml.Models.AgentCardReply
+            {
+                Id = "scegli", Label = "Scegli {codice}", Description = "Parte la scheda su {codice}", Message = "scelgo {codice}", Values = new List<string> { "codice" },
+            });
+            return cards;
+        }
+
+        private static IList<WorkflowIssue> Problems(string json, WorkflowCardSet cards = null)
+            => Bind(json, cards).Issues.Where(i => i.Severity != WorkflowSeverity.Info).ToList();
+
+        [TestMethod]
+        public void Accept_a_workflow_that_follows_the_method()
+        {
+            Assert.AreEqual(0, Problems(Workflow).Count, string.Join("\n", Problems(Workflow)));
+            Assert.AreEqual(0, Problems(ReplyWorkflow, ReplyCards()).Count, string.Join("\n", Problems(ReplyWorkflow, ReplyCards())));
+        }
+
+        [TestMethod]
+        public void Ask_at_launch_only_what_the_workflow_says_comes_from_the_launch()
+        {
+            var (wf, _) = Bind(Workflow);
+
+            CollectionAssert.AreEqual(new[] { "iniziativa", "documenti" }, WorkflowVariableSources.AskedAtLaunch(wf).Select(v => v.Name).ToArray(),
+                "{rischio} lo calcola un agente: al lancio non si chiede");
+            CollectionAssert.AreEqual(new[] { "iniziativa", "documenti" }, WorkflowLaunchPlan.For(wf, "capo").Variables.Select(v => v.Name).ToArray());
+        }
+
+        [TestMethod]
+        public void Refuse_a_step_that_uses_a_computed_value_before_it_is_computed()
+        {
+            var problem = Problems(Workflow.Replace(@"""task"": ""Decidi con rischio {rischio} e soglia {soglia}."",
+      ""trigger"": { ""after"": [""rischi""] }", @"""task"": ""Decidi con rischio {rischio} e soglia {soglia}."",
+      ""trigger"": { ""after"": [""perimetro""] }")).Where(i => i.Severity == WorkflowSeverity.Error).ToList();
+
+            Assert.AreEqual(2, problem.Count, "rischio e soglia: " + string.Join("\n", problem));
+            Assert.AreEqual("steps[2]", problem[0].Path);
+            StringAssert.Contains(problem[0].Message, "che calcola 'rischi'");
+            StringAssert.Contains(problem[0].Fix, "\"after\": [\"rischi\"]");
+        }
+
+        [TestMethod]
+        public void Tell_which_value_of_the_job_to_link_when_the_origin_step_computes_nothing_for_it()
+        {
+            var problem = Problems(Workflow.Replace(@",
+      ""values"": { ""livello"": ""soglia"" }", "")).Single(i => i.Severity == WorkflowSeverity.Error);
+
+            Assert.AreEqual("variables.soglia.from", problem.Path);
+            StringAssert.Contains(problem.Fix, "\"values\": { \"livello\": \"soglia\" }");
+        }
+
+        [TestMethod]
+        public void Warn_about_a_value_nobody_receives_and_a_variable_nobody_uses()
+        {
+            var cards = Cards(Analista.Replace("        - { id: livello, description: la soglia proposta }",
+                "        - { id: livello, description: la soglia proposta }\n        - { id: nota, description: una nota }"));
+            var json = Workflow.Replace(@"""decisione"":  {", @"""inutile"": { ""description"": ""non serve"", ""from"": ""launch"" },
+    ""decisione"":  {");
+
+            var warnings = Problems(json, cards);
+
+            Assert.IsTrue(warnings.All(w => w.Severity == WorkflowSeverity.Warning), string.Join("\n", warnings));
+            CollectionAssert.AreEquivalent(new[] { "steps[1].values", "variables.inutile" }, warnings.Select(w => w.Path).ToArray());
+            StringAssert.Contains(warnings.Single(w => w.Path == "steps[1].values").Fix, "\"from\": \"rischi\"");
+        }
+
+        [TestMethod]
+        public void Refuse_a_button_origin_no_step_starts_from()
+        {
+            var problem = Problems(ReplyWorkflow.Replace(@"""trigger"": { ""reply"": ""scegli"", ""to"": ""perimetro"" }", @"""trigger"": { ""after"": [""perimetro""] }"), ReplyCards())
+                .Single(i => i.Severity == WorkflowSeverity.Error);
+
+            Assert.AreEqual("variables.codice.from", problem.Path);
+            StringAssert.Contains(problem.Fix, "\"reply\": \"scegli\", \"to\": \"perimetro\"");
+        }
+
+        [TestMethod]
+        public void Refuse_a_button_that_carries_a_variable_with_another_origin()
+        {
+            var problem = Problems(ReplyWorkflow.Replace(@"""from"": ""perimetro.scegli""", @"""from"": ""launch"""), ReplyCards())
+                .Single(i => i.Severity == WorkflowSeverity.Error);
+
+            Assert.AreEqual("steps[1].trigger.reply", problem.Path);
+            StringAssert.Contains(problem.Fix, "\"from\": \"perimetro.scegli\"");
+        }
+
+        [TestMethod]
+        public void Say_who_should_have_delivered_a_missing_computed_value()
+        {
+            var (wf, _) = Bind(Workflow);
+
+            StringAssert.Contains(WorkflowVariableSources.HowToProvide(wf, new[] { "rischio" }), "li calcola «rischi»");
+            StringAssert.Contains(WorkflowVariableSources.HowToProvide(wf, new[] { "iniziativa" }), "Rilancia «Delimitare»");
+        }
+
+        [TestMethod]
+        public void Propose_to_a_version_3_workflow_its_variables_written_in_version_4()
+        {
+            var v3 = @"{ ""mde_workflow"": 3, ""title"": ""t"", ""variables"": { ""iniziativa"": ""l'iniziativa"", ""decisione"": ""la decisione"" },
+  ""steps"": [
+    { ""id"": ""perimetro"", ""agent"": ""capo"", ""skill"": ""delimita"", ""trigger"": { ""launch"": true }, ""start"": ""manual"",
+      ""inputs"": { ""iniziativa"": ""{iniziativa}"", ""requisiti"": ""docs"" } },
+    { ""id"": ""decidi"", ""person"": ""Responsabile"", ""task"": ""Decidi su {iniziativa}."", ""trigger"": { ""after"": [""perimetro""] },
+      ""outcomes"": [ { ""id"": ""procedi"", ""label"": ""Procedi"", ""values"": [""decisione""] } ] },
+    { ""id"": ""comunica"", ""person"": ""Responsabile"", ""task"": ""Comunica {decisione}."", ""trigger"": { ""reply"": ""procedi"", ""to"": ""decidi"" },
+      ""outcomes"": [ { ""id"": ""fatto"", ""label"": ""Fatto"" } ] }
+  ] }";
+            var (wf, issues) = Bind(v3);
+            Assert.AreEqual(0, issues.Count, "un v3 giusto resta giusto: " + string.Join("\n", issues));
+
+            var conversion = WorkflowMethodCheck.Conversion(wf);
+
+            Assert.AreEqual(WorkflowSeverity.Warning, conversion.Severity);
+            StringAssert.Contains(conversion.Fix, "\"iniziativa\": { \"description\": \"l'iniziativa\", \"from\": \"launch\" }");
+            StringAssert.Contains(conversion.Fix, "\"from\": \"decidi.procedi\"");
+            Assert.IsNull(WorkflowMethodCheck.Conversion(Bind(Workflow).Wf), "la v4 non ha niente da convertire");
         }
     }
 }

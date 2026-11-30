@@ -19,6 +19,12 @@ namespace MdExplorer.Features.Agents.Workflow
     ///
     /// La regola: si chiede al lancio ogni variabile che nessun pulsante porta. Una variabile portata da un pulsante arriva
     /// solo ai passi che partono da quel pulsante o vengono dopo; un passo che la usa prima non la avrà mai (<see cref="Unreachable"/>).
+    ///
+    /// <para>
+    /// Workflow v4 (metodo del 30/11/2026): l'origine non si deduce più, la dice il workflow (<c>variables.&lt;nome&gt;.from</c>):
+    /// lancio, pulsante o valore CALCOLATO da un passo, che arriva ai passi che vengono dopo di lui. Per la v3 si deduce come
+    /// prima, e <see cref="DeducedOrigins"/> la scrive per la conversione.
+    /// </para>
     /// </summary>
     public static class WorkflowVariableSources
     {
@@ -38,6 +44,8 @@ namespace MdExplorer.Features.Agents.Workflow
             public string Variable { get; init; }
             /// <summary>Gli id dei passi i cui pulsanti la portano; vuoto se nessuno la porta (e il workflow non ha lancio).</summary>
             public IReadOnlyList<string> CarriedAfter { get; init; }
+            /// <summary>v4: l'origine dichiarata della variabile. Null in v3.</summary>
+            public WorkflowVariableOrigin Origin { get; init; }
         }
 
         /// <summary>
@@ -47,6 +55,10 @@ namespace MdExplorer.Features.Agents.Workflow
         public static IReadOnlyList<LaunchVariable> AskedAtLaunch(WorkflowDescriptor wf)
         {
             if (wf == null || !wf.Steps.Any(s => s.Trigger?.Kind == WorkflowTriggerKind.Launch)) return Array.Empty<LaunchVariable>();
+            if (wf.Version >= 4)
+                return wf.Variables.Where(kv => wf.Origins.TryGetValue(kv.Key, out var o) && o.Kind == WorkflowVariableOriginKind.Launch)
+                    .Select(kv => new LaunchVariable { Name = kv.Key, Description = kv.Value })
+                    .ToList();
             var byButton = CarriedByButtons(wf);
             return wf.Variables.Where(kv => !byButton.ContainsKey(kv.Key))
                 .Select(kv => new LaunchVariable { Name = kv.Key, Description = kv.Value })
@@ -62,14 +74,18 @@ namespace MdExplorer.Features.Agents.Workflow
             var gaps = new List<Gap>();
             if (wf == null) return gaps;
             var atLaunch = AskedAtLaunch(wf).Select(v => v.Name).ToHashSet(StringComparer.Ordinal);
-            var byButton = CarriedByButtons(wf);
+            var byButton = wf.Version >= 4 ? DeclaredSources(wf) : CarriedByButtons(wf);
             foreach (var step in wf.Steps)
                 foreach (var name in Used(step).Distinct(StringComparer.Ordinal))
                 {
                     if (!wf.Variables.ContainsKey(name) || atLaunch.Contains(name)) continue;   // non dichiarata: la segnala già il parser
                     var sources = byButton.TryGetValue(name, out var s) ? s : new List<ButtonSource>();
                     if (sources.Any(b => Reaches(wf, b, step.Id))) continue;
-                    gaps.Add(new Gap { StepId = step.Id, Variable = name, CarriedAfter = sources.Select(b => b.ButtonStep).Distinct().ToList() });
+                    gaps.Add(new Gap
+                    {
+                        StepId = step.Id, Variable = name, CarriedAfter = sources.Select(b => b.ButtonStep).Distinct().ToList(),
+                        Origin = wf.Origins.TryGetValue(name, out var origin) ? origin : null,
+                    });
                 }
             return gaps;
         }
@@ -89,6 +105,55 @@ namespace MdExplorer.Features.Agents.Workflow
         {
             public string ButtonStep { get; init; }
             public string FirstStep { get; init; }
+            /// <summary>L'id della risposta o dell'esito.</summary>
+            public string Button { get; init; }
+        }
+
+        /// <summary>
+        /// v4: le fonti dalle origini dichiarate. Un esito di una persona e un valore calcolato arrivano ai passi dopo quel
+        /// passo; la risposta di un agente ai passi che partono da lei (se nessuno parte da lei, il valore non entra nel giro).
+        /// </summary>
+        private static Dictionary<string, List<ButtonSource>> DeclaredSources(WorkflowDescriptor wf)
+        {
+            var result = new Dictionary<string, List<ButtonSource>>(StringComparer.Ordinal);
+            foreach (var (name, origin) in wf.Origins)
+            {
+                if (origin.Kind == WorkflowVariableOriginKind.Launch) continue;
+                var list = result[name] = new List<ButtonSource>();
+                var step = wf.Step(origin.Step);
+                if (step == null) continue;
+                if (origin.Kind == WorkflowVariableOriginKind.Step || step.IsPerson)
+                {
+                    list.Add(new ButtonSource { ButtonStep = step.Id, Button = origin.Button });
+                    continue;
+                }
+                foreach (var started in StartedBy(wf, step.Id, origin.Button))
+                    list.Add(new ButtonSource { ButtonStep = step.Id, FirstStep = started.Id, Button = origin.Button });
+            }
+            return result;
+        }
+
+        /// <summary>I passi che partono dal pulsante <paramref name="replyId"/> sotto il messaggio di <paramref name="stepId"/>.</summary>
+        public static IEnumerable<WorkflowStep> StartedBy(WorkflowDescriptor wf, string stepId, string replyId)
+            => wf.Steps.Where(s => s.Trigger?.Kind == WorkflowTriggerKind.Reply && s.Trigger.FromStep == stepId
+                                   && string.Equals(s.Trigger.ReplyId, replyId, StringComparison.OrdinalIgnoreCase));
+
+        /// <summary>
+        /// v3: l'origine che MDE deduce per ogni variabile, scritta come in v4 (<c>from</c>), per proporre la conversione.
+        /// Null per una variabile senza origine possibile (nessun lancio, nessun pulsante); più origini: la prima, e il
+        /// secondo elemento lo dice.
+        /// </summary>
+        public static IReadOnlyList<(string Name, string Description, string From, bool Ambiguous)> DeducedOrigins(WorkflowDescriptor wf)
+        {
+            var atLaunch = AskedAtLaunch(wf).Select(v => v.Name).ToHashSet(StringComparer.Ordinal);
+            var byButton = CarriedByButtons(wf);
+            return wf.Variables.Select(kv =>
+            {
+                if (atLaunch.Contains(kv.Key)) return (kv.Key, kv.Value, "launch", false);
+                if (!byButton.TryGetValue(kv.Key, out var sources) || sources.Count == 0) return (kv.Key, kv.Value, (string)null, false);
+                var distinct = sources.Select(b => b.ButtonStep + "." + b.Button).Distinct(StringComparer.Ordinal).ToList();
+                return (kv.Key, kv.Value, distinct[0], distinct.Count > 1);
+            }).ToList();
         }
 
         private static Dictionary<string, List<ButtonSource>> CarriedByButtons(WorkflowDescriptor wf)
@@ -105,7 +170,7 @@ namespace MdExplorer.Features.Agents.Workflow
                 // L'esito di una persona: i suoi valori vanno ai passi che vengono dopo di lei.
                 foreach (var outcome in step.Outcomes)
                     foreach (var name in outcome.Values)
-                        Add(name, new ButtonSource { ButtonStep = step.Id, FirstStep = null });
+                        Add(name, new ButtonSource { ButtonStep = step.Id, FirstStep = null, Button = outcome.Id });
 
                 // La risposta di un agente (dalla sua scheda): arriva al passo che parte da quel pulsante, e a quelli dopo.
                 var t = step.Trigger;
@@ -120,7 +185,7 @@ namespace MdExplorer.Features.Agents.Workflow
                         .SelectMany(x => Placeholder.Matches(x).Select(m => m.Groups[1].Value)))
                     .Distinct(StringComparer.Ordinal);
                 foreach (var name in carried)
-                    Add(name, new ButtonSource { ButtonStep = source.Id, FirstStep = step.Id });
+                    Add(name, new ButtonSource { ButtonStep = source.Id, FirstStep = step.Id, Button = reply.Id });
             }
             return result;
         }
@@ -158,6 +223,13 @@ namespace MdExplorer.Features.Agents.Workflow
             if (names.Count == 0) return null;
             var atLaunch = AskedAtLaunch(wf).Select(v => v.Name).ToHashSet(StringComparer.Ordinal);
             var launch = wf.Steps.FirstOrDefault(s => s.Trigger?.Kind == WorkflowTriggerKind.Launch);
+            // v4: un valore calcolato manca se il passo che lo calcola non l'ha consegnato.
+            var computedBy = names.Select(n => wf.Origins.TryGetValue(n, out var o) && o.Kind == WorkflowVariableOriginKind.Step ? wf.Step(o.Step) : null)
+                                  .Where(s => s != null).Select(s => s.Label).Distinct().ToList();
+            if (computedBy.Count > 0 && names.All(n => wf.Origins.TryGetValue(n, out var o) && o.Kind == WorkflowVariableOriginKind.Step))
+                return UiText.Say(
+                    $"li calcola «{string.Join("», «", computedBy)}»: il passo è finito senza consegnarli. Fallo ripartire",
+                    $"they are computed by «{string.Join("», «", computedBy)}»: the step finished without delivering them. Restart it");
             if (launch != null && names.All(atLaunch.Contains))
                 return UiText.Say(
                     $"questi valori si danno al lancio: il giro è stato aperto senza. Rilancia «{launch.Label}» e compilali nella sezione «Valori del giro» della finestra di lancio",
