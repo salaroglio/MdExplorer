@@ -39,8 +39,17 @@ namespace MdExplorer.Services.AgentRun
         /// </summary>
         int CheckStalledSteps(string projectPath, DateTime now);
 
-        /// <summary>La persona lancia un agente a mano: se il workflow ha un passo di lancio per lui, si apre un giro.</summary>
-        string OnLaunched(string projectPath, string agentName, string runId);
+        /// <summary>
+        /// Che cosa comporta lanciare a mano <paramref name="agentName"/>: il workflow in cui apre un giro, le variabili da
+        /// chiedere a chi lancia, gli ingressi del suo passo. Null se nessun workflow si apre col suo lancio.
+        /// </summary>
+        MdExplorer.Features.Agents.Workflow.WorkflowLaunchPlan LaunchPlan(string projectPath, string agentName);
+
+        /// <summary>
+        /// La persona lancia un agente a mano: se il workflow ha un passo di lancio per lui, si apre un giro.
+        /// <paramref name="values"/>: i valori del giro scritti nella finestra di lancio; restano nell'evento di avvio.
+        /// </summary>
+        string OnLaunched(string projectPath, string agentName, string runId, IReadOnlyDictionary<string, string> values = null);
 
         /// <summary>Un turno è finito: consegna, conclusione senza artefatto, o fallimento.</summary>
         void OnRunEnded(string projectPath, string agentName, string runId, Guid? triggerMessageId, AgentMergeRequest delivered, bool succeeded, string error);
@@ -248,7 +257,13 @@ namespace MdExplorer.Services.AgentRun
 
         // ---- gli eventi ----
 
-        public string OnLaunched(string projectPath, string agentName, string runId)
+        public MdExplorer.Features.Agents.Workflow.WorkflowLaunchPlan LaunchPlan(string projectPath, string agentName)
+        {
+            var opener = Workflows(projectPath)?.FirstOrDefault(w => w.Descriptor.Steps.Any(s => Same(s.Agent, agentName) && s.Trigger?.Kind == WorkflowTriggerKind.Launch));
+            return opener == null ? null : MdExplorer.Features.Agents.Workflow.WorkflowLaunchPlan.For(opener.Descriptor, agentName);
+        }
+
+        public string OnLaunched(string projectPath, string agentName, string runId, IReadOnlyDictionary<string, string> values = null)
         {
             // Un agente apre i giri di un workflow solo (lo controlla la lettura dell'elenco): quello che ha il suo lancio.
             var opener = Workflows(projectPath)?.FirstOrDefault(w => w.Descriptor.Steps.Any(s => Same(s.Agent, agentName) && s.Trigger?.Kind == WorkflowTriggerKind.Launch));
@@ -272,7 +287,13 @@ namespace MdExplorer.Services.AgentRun
                 var id = RoundLedger.NewRoundId(jsonPath, now);
                 RoundLedger.Open(_store.Root(projectPath), new RoundHeader { Id = id, Workflow = jsonPath, StartedAt = now, StartedBy = Me(projectPath) });
                 SnapshotWorkflow(projectPath, id, jsonPath, wf);
-                Write(projectPath, id, launch, new RoundEvent { Type = RoundEventType.Started, At = now, By = Me(projectPath), Run = runId },
+                // I valori del giro dati al lancio: le variabili che nessun pulsante porta (30/11/2026: prima si perdevano).
+                var kept = MdExplorer.Features.Agents.Workflow.WorkflowLaunchPlan.For(wf, agentName)?.Kept(values);
+                Write(projectPath, id, launch, new RoundEvent
+                    {
+                        Type = RoundEventType.Started, At = now, By = Me(projectPath), Run = runId,
+                        Values = kept is { Count: > 0 } ? kept : null,
+                    },
                     $"giro {id}: «{launch.Label}» lanciato");
                 _logger.LogInformation("[Workflow] giro {Round} aperto: {Agent} lanciato a mano (passo '{Step}')", id, agentName, launch.Id);
                 return id;
@@ -1117,8 +1138,13 @@ namespace MdExplorer.Services.AgentRun
                 if (_told.TryAdd($"{projectPath}|{roundId}|{step.Id}|{action.Round}|{action.Attempt}|{action.Reason}", 0))
                 {
                     _logger.LogWarning("[Workflow] giro {Round}: {Reason}", roundId, action.Reason);
+                    // Che cosa fare per i valori che mancano: rilanciare (se si danno al lancio) o premere un pulsante.
+                    var how = action.Missing.Count > 0
+                        ? MdExplorer.Features.Agents.Workflow.WorkflowVariableSources.HowToProvide(WorkflowFor(projectPath, roundId), action.Missing)
+                        : null;
                     TellUser(projectPath, step.Agent ?? MdExplorer.Features.Agents.AgentTexts.PersonStepSender, MdExplorer.Features.Agents.AgentTexts.Pick(_language.Current,
-                        $"Il giro {roundId} è fermo: {action.Reason}", $"Round {roundId} is stopped: {action.Reason}"));
+                        $"Il giro {roundId} è fermo: {action.Reason}" + (how != null ? $" Che cosa fare: {how}." : ""),
+                        $"Round {roundId} is stopped: {action.Reason}" + (how != null ? $" What to do: {how}." : "")));
                 }
                 return;
             }

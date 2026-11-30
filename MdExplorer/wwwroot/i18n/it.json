@@ -2445,6 +2445,8 @@
     "STOP_ERROR": "Il turno non si è potuto fermare:"
   },
   "AGENT_LAUNCH": {
+    "ROUND_HEADER": "Valori del giro · {{workflow}}",
+    "ROUND_HINT": "Questo lancio apre un giro del workflow: «{{step}}» e i passi dopo ricevono questi valori. Servono tutti.",
     "TITLE": "Lancia agente",
     "QUEUE_TITLE": "Coda di lavoro ({{count}})",
     "QUEUE_DEFERRED_RESOURCES": "parcheggiato: risorse",

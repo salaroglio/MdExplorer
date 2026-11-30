@@ -180,6 +180,9 @@ namespace MdExplorer.Services.AgentRun
             }
         }
 
+        /// <summary>Il nome a2a dell'agente di quel file (quello con cui firma e con cui il workflow lo nomina).</summary>
+        public string CitizenName(string projectPath, string agentFilePath) => ResolveGitSignatureName(projectPath, agentFilePath);
+
         private string ResolveGitSignatureName(string projectPath, string agentFilePath)
         {
             try
@@ -298,11 +301,27 @@ namespace MdExplorer.Services.AgentRun
                 // Rubrica (§6): i colleghi fidati del progetto, escluso sé stesso. Contesto
                 // opzionale — il satellite Scheduler NON la inietta (non ha il registry).
                 var roster = BuildRoster(request.ProjectPath, request.AgentFilePath);
-                var composedPrompt = AgentPromptComposer.ComposeRunPrompt(agentContent, request.PreparedPrompt, roster);
 
                 // Firma git per-agente (§10) anche per i run schedulati/manuali: l'agente che
                 // scrive nel workspace committa con la propria identità, non con quella dell'umano.
                 var gitName = ResolveGitSignatureName(request.ProjectPath, request.AgentFilePath);
+
+                // Un lancio a mano di un agente che il workflow fa partire così apre un giro (lo schedulatore), con i valori
+                // del giro scritti nella finestra di lancio; il primo agente riceve i suoi ingressi compilati con quei valori,
+                // come li ricevono i passi dopo (30/11/2026: prima i valori si perdevano e il giro restava fermo).
+                var preparedPrompt = request.PreparedPrompt;
+                if (string.Equals(request.TriggerSource, "manual", StringComparison.OrdinalIgnoreCase))
+                {
+                    try
+                    {
+                        var roundId = _workflow.OnLaunched(request.ProjectPath, gitName, request.RunId.ToString("N"), request.RoundValues);
+                        var inputs = roundId == null ? null
+                            : _workflow.LaunchPlan(request.ProjectPath, gitName)?.InputsText(MdExplorer.Features.Services.UiText.Current, request.RoundValues, roundId);
+                        if (inputs != null) preparedPrompt = (preparedPrompt ?? string.Empty).TrimEnd() + "\n\n" + inputs;
+                    }
+                    catch (Exception ex) { _logger.LogError(ex, "[AgentRun] '{Agent}': apertura del giro del workflow fallita", gitName); }
+                }
+                var composedPrompt = AgentPromptComposer.ComposeRunPrompt(agentContent, preparedPrompt, roster);
 
                 // Attraverso il seam provider-agnostico (IAgentTurnRunner): il runner reale
                 // (CopilotTurnRunner) verifica la disponibilità e lancia Copilot; una fake lo
@@ -316,12 +335,6 @@ namespace MdExplorer.Services.AgentRun
                 // nome-da-file solo se il catalogo non lo conosce): e' la stessa identita' con
                 // cui firma i commit, quindi il token non puo' dire una cosa e la firma un'altra.
                 var a2aName = gitName;
-                // Un lancio a mano di un agente che il workflow fa partire così apre un giro (lo schedulatore).
-                if (string.Equals(request.TriggerSource, "manual", StringComparison.OrdinalIgnoreCase))
-                {
-                    try { _workflow.OnLaunched(request.ProjectPath, a2aName, request.RunId.ToString("N")); }
-                    catch (Exception ex) { _logger.LogError(ex, "[AgentRun] '{Agent}': apertura del giro del workflow fallita", a2aName); }
-                }
                 var runToken = _tokens.Mint(new MdExplorer.Features.Agents.RunTokenClaims
                 {
                     RunId = request.RunId,

@@ -106,6 +106,8 @@ namespace MdExplorer.Features.Agents.Workflow.Scheduler
         public IReadOnlyList<WorkflowOutput> Outputs { get; set; } = Array.Empty<WorkflowOutput>();
         /// <summary>Per un rifacimento: il motivo del rifiuto, che l'agente riceve.</summary>
         public string ReworkNote { get; set; }
+        /// <summary><see cref="SchedulerActionKind.Blocked"/>: le variabili del giro che mancano (per dire come darle).</summary>
+        public IReadOnlyList<string> Missing { get; set; } = Array.Empty<string>();
         /// <summary><see cref="SchedulerActionKind.Blocked"/>: perché.</summary>
         public string Reason { get; set; }
 
@@ -463,6 +465,7 @@ namespace MdExplorer.Features.Agents.Workflow.Scheduler
             return new SchedulerAction
             {
                 Kind = SchedulerActionKind.Blocked, Step = step, Round = round, Attempt = attempt,
+                Missing = missing.Distinct().ToList(),
                 Reason = UiText.Say($"«{step.Label}» non può partire: {string.Join("; ", reasons)}.",
                                     $"«{step.Label}» cannot start: {string.Join("; ", reasons)}."),
             };

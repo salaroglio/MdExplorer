@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Threading;
 using System.Threading.Tasks;
 
@@ -48,6 +49,12 @@ namespace MdExplorer.Services.AgentRun
         public string Model { get; set; }
 
         /// <summary>
+        /// I valori del giro scritti nella finestra di lancio, per nome di variabile del workflow: solo per un lancio a mano
+        /// di un agente che apre un giro. Restano nell'evento di avvio del giro e arrivano ai passi dopo.
+        /// </summary>
+        public Dictionary<string, string> RoundValues { get; set; }
+
+        /// <summary>
         /// Il ramo da cui parte il posto isolato (sprint 2026-11-25-Nuovo-Ramo-E-Lavoro-All-Agente, B2): quello appena creato
         /// dalla casella di «Prima di avviare l'agente», con dentro il lavoro non ancora registrato. Null = il ramo di default di origin.
         /// Solo per il lancio a mano: gli agenti avviati da altri agenti partono da quello che è nel repository.
@@ -67,6 +74,9 @@ namespace MdExplorer.Services.AgentRun
         /// run for the same agent file is already in progress (callers map it to HTTP 409).
         /// </summary>
         Task RunAsync(AgentRunRequestModel request, CancellationToken ct = default);
+
+        /// <summary>Il nome a2a dell'agente di quel file (quello con cui firma e con cui il workflow lo nomina).</summary>
+        string CitizenName(string projectPath, string agentFilePath);
 
         /// <summary>Requests cancellation of the run for the given agent file, if any.</summary>
         void Cancel(string agentFilePath);

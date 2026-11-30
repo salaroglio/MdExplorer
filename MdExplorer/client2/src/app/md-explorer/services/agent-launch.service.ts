@@ -34,6 +34,13 @@ export interface AgentEngineInfo {
   project: { engine?: string; model?: string };
 }
 
+/** Che cosa chiede un lancio che apre il giro di un workflow (GET api/AgentPrompts/round-values). */
+export interface AgentLaunchRoundPlan {
+  workflow: string | null;
+  step: string | null;
+  variables: { name: string; description: string }[];
+}
+
 @Injectable({ providedIn: 'root' })
 export class AgentLaunchService {
   constructor(private http: HttpClient) {}
@@ -83,6 +90,8 @@ export class AgentLaunchService {
     model?: string,
     /** Il ramo da cui parte il posto isolato (la casella «nel nuovo ramo»); assente = il ramo di default di origin. */
     baseBranch?: string,
+    /** I valori del giro, quando il lancio apre il giro di un workflow (vedi roundValues). */
+    roundValues?: { [name: string]: string },
   ): Observable<LaunchAgentResponse> {
     return this.http.post<LaunchAgentResponse>('/api/AgentPrompts/launch', {
       projectPath,
@@ -93,7 +102,16 @@ export class AgentLaunchService {
       engine,
       model,
       baseBranch,
+      roundValues,
     });
+  }
+
+  /**
+   * Se lanciare a mano questo agente apre il giro di un workflow: il workflow, il passo e le variabili del giro da
+   * chiedere qui (quelle che nessun pulsante porterà dopo). `workflow` null = il lancio non apre giri.
+   */
+  roundValues(projectPath: string, agentFilePath: string): Observable<AgentLaunchRoundPlan> {
+    return this.http.get<AgentLaunchRoundPlan>('/api/AgentPrompts/round-values', { params: { projectPath, agentFilePath } });
   }
 
   /** Da dove parte il selettore del motore: il runtime: della scheda, altrimenti il motore del progetto. */

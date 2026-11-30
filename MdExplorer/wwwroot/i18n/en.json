@@ -2445,6 +2445,8 @@
     "STOP_ERROR": "The turn could not be stopped:"
   },
   "AGENT_LAUNCH": {
+    "ROUND_HEADER": "Round values · {{workflow}}",
+    "ROUND_HINT": "This launch opens a round of the workflow: «{{step}}» and the steps after it receive these values. All of them are needed.",
     "TITLE": "Launch agent",
     "QUEUE_TITLE": "Work queue ({{count}})",
     "QUEUE_DEFERRED_RESOURCES": "parked: resources",

@@ -12,7 +12,7 @@ import { MatLegacySnackBar as MatSnackBar } from '@angular/material/legacy-snack
 import { TranslateService } from '@ngx-translate/core';
 import { firstValueFrom } from 'rxjs';
 
-import { AgentEngineInfo, AgentLaunchService, AgentParam } from '../../services/agent-launch.service';
+import { AgentEngineInfo, AgentLaunchService, AgentParam, AgentLaunchRoundPlan } from '../../services/agent-launch.service';
 import { MailboxService } from '../../services/mailbox.service';
 import { ProjectSettingsService } from '../../../projects/services/project-settings.service';
 import { AgentScheduleService } from '../../services/agent-schedule.service';
@@ -54,6 +54,10 @@ export class AgentLaunchDialogComponent implements OnInit {
   private headerPart = '';
 
   parameters: AgentParam[] = [];
+  /** Il giro che il lancio apre (workflow, passo, variabili da chiedere); null = il lancio non apre giri. */
+  roundPlan: AgentLaunchRoundPlan | null = null;
+  /** I valori del giro scritti qui, per nome di variabile del workflow. */
+  roundValues: { [name: string]: string } = {};
   paramValues: { [name: string]: string } = {};
 
   isNormalizing = false;
@@ -249,6 +253,16 @@ export class AgentLaunchDialogComponent implements OnInit {
   ) {
     // Un incarico ricevuto non ha bozza né modello: il testo è quello dell'altro agente, il campo è per le indicazioni.
     if (data.incoming) return;
+    // Se il lancio apre il giro di un workflow, i valori del giro si chiedono qui: senza, i passi dopo restano fermi.
+    this.agentLaunchService.roundValues(data.projectPath, data.agentFilePath).subscribe({
+      next: plan => {
+        this.roundPlan = plan?.workflow && plan.variables?.length ? plan : null;
+        // Un parametro del prompt con lo stesso nome di una variabile: il valore si propone anche qui.
+        for (const v of this.roundPlan?.variables || [])
+          if (!this.roundValues[v.name] && this.paramValues[v.name]) this.roundValues[v.name] = this.paramValues[v.name];
+      },
+      error: err => this.aiError = err?.error?.error || err?.message || String(err),
+    });
     // Precedence: the per-user local draft (UserDB) wins; if there is none, seed from
     // the shared template stored inside the .agent.md (travels with git).
     this.agentScheduleService.getDraft(data.projectPath, data.agentFilePath).subscribe({
@@ -463,7 +477,8 @@ export class AgentLaunchDialogComponent implements OnInit {
     ready.pipe(
       switchMap(decision => decision
         ? this.agentLaunchService.launch(this.data.projectPath, this.data.agentFilePath, this.composeFull(), this.paramValues,
-            this.useWorktree, this.engineChoice || undefined, this.modelText.trim() || undefined, decision.baseBranch)
+            this.useWorktree, this.engineChoice || undefined, this.modelText.trim() || undefined, decision.baseBranch,
+            this.roundPlan ? this.roundValues : undefined)
         : EMPTY),
       // Annullato: nessuna risposta arriva, e il pulsante deve tornare premibile.
       finalize(() => { this.isLaunching = false; }),
@@ -531,7 +546,8 @@ export class AgentLaunchDialogComponent implements OnInit {
     if (!this.prompt || !this.prompt.trim() || this.isNormalizing || this.isLaunching) {
       return false;
     }
-    return this.parameters.every((p) => (this.paramValues[p.name] || '').trim().length > 0);
+    return this.parameters.every((p) => (this.paramValues[p.name] || '').trim().length > 0)
+      && (this.roundPlan?.variables || []).every(v => (this.roundValues[v.name] || '').trim().length > 0);
   }
 
   onCancel(): void {

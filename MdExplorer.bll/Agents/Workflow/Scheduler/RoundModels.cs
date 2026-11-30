@@ -121,7 +121,8 @@ namespace MdExplorer.Features.Agents.Workflow.Scheduler
         public IEnumerable<RoundEvent> EventsOf(string stepId) => Record(stepId)?.Events ?? Enumerable.Empty<RoundEvent>();
 
         /// <summary>
-        /// Le variabili del giro: i valori dei pulsanti premuti. Se lo stesso nome arriva due volte vince il primo: un giro
+        /// Le variabili del giro: i valori dati al lancio (evento <see cref="RoundEventType.Started"/> del passo che apre il
+        /// giro, dal 30/11/2026) e quelli dei pulsanti premuti. Se lo stesso nome arriva due volte vince il primo: un giro
         /// è su un bando, e un secondo pulsante apre un altro giro (lo decide l'esecutore), non cambia questo.
         /// </summary>
         public IReadOnlyDictionary<string, string> Variables
@@ -130,8 +131,9 @@ namespace MdExplorer.Features.Agents.Workflow.Scheduler
             {
                 var values = new Dictionary<string, string>(StringComparer.Ordinal);
                 foreach (var e in Steps.Values.SelectMany(s => s.Events)
-                                              .Where(e => e.Type == RoundEventType.Replied && e.Values != null)
-                                              .OrderBy(e => e.At))
+                                              .Where(e => (e.Type == RoundEventType.Replied || e.Type == RoundEventType.Started) && e.Values != null)
+                                              .OrderBy(e => e.Type == RoundEventType.Started ? 0 : 1)
+                                              .ThenBy(e => e.At))
                     foreach (var kv in e.Values)
                         values.TryAdd(kv.Key, kv.Value);
                 return values;

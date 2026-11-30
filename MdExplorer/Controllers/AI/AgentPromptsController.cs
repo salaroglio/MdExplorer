@@ -36,12 +36,16 @@ namespace MdExplorer.Controllers.AI
         private readonly IUserSettingsDB _session;
         private readonly ILogger<AgentPromptsController> _logger;
 
+        private readonly MdExplorer.Services.AgentRun.IAgentWorkflowExecutor _workflow;
+
         public AgentPromptsController(
             MdExplorer.Services.AgentRun.IAgentRunJobService agentRunJobService,
             IUserSettingsDB session,
-            ILogger<AgentPromptsController> logger)
+            ILogger<AgentPromptsController> logger,
+            MdExplorer.Services.AgentRun.IAgentWorkflowExecutor workflow)
         {
             _agentRunJobService = agentRunJobService;
+            _workflow = workflow;
             _session = session;
             _logger = logger;
         }
@@ -128,6 +132,25 @@ namespace MdExplorer.Controllers.AI
             });
         }
 
+        /// <summary>
+        /// I valori del giro da chiedere nella finestra di lancio: se lanciare a mano questo agente apre il giro di un
+        /// workflow, le variabili che nessun pulsante porta, con la loro descrizione. <c>workflow</c> null = non apre giri.
+        /// </summary>
+        [HttpGet("round-values")]
+        public IActionResult RoundValues([FromQuery] string projectPath, [FromQuery] string agentFilePath)
+        {
+            if (string.IsNullOrWhiteSpace(projectPath) || string.IsNullOrWhiteSpace(agentFilePath) || !System.IO.File.Exists(agentFilePath))
+                return BadRequest(new { error = MdExplorer.Features.Services.UiText.Say("projectPath e agentFilePath (esistente) sono obbligatori.", "projectPath and an existing agentFilePath are required.") });
+            var plan = _workflow.LaunchPlan(projectPath, _agentRunJobService.CitizenName(projectPath, agentFilePath));
+            if (plan == null) return Ok(new { workflow = (string)null, step = (string)null, variables = Array.Empty<object>() });
+            return Ok(new
+            {
+                workflow = plan.WorkflowTitle ?? plan.Step.Label,
+                step = plan.Step.Label,
+                variables = plan.Variables.Select(v => new { name = v.Name, description = v.Description }).ToList(),
+            });
+        }
+
         [HttpPost("launch")]
         public IActionResult Launch([FromBody] LaunchAgentRequest request)
         {
@@ -152,6 +175,18 @@ namespace MdExplorer.Controllers.AI
                 });
             }
 
+            // Un agente che apre il giro di un workflow: i valori del giro servono tutti, o i passi dopo restano fermi per sempre.
+            var plan = _workflow.LaunchPlan(request.ProjectPath, _agentRunJobService.CitizenName(request.ProjectPath, request.AgentFilePath));
+            var missingRoundValues = plan?.Missing(request.RoundValues) ?? (IReadOnlyList<string>)Array.Empty<string>();
+            if (missingRoundValues.Count > 0)
+                return BadRequest(new
+                {
+                    success = false,
+                    error = MdExplorer.Features.Services.UiText.Say(
+                        $"Il lancio apre un giro di «{plan.WorkflowTitle ?? plan.Step.Label}»: mancano i valori del giro {string.Join(", ", missingRoundValues.Select(n => "{" + n + "}"))}.",
+                        $"The launch opens a round of «{plan.WorkflowTitle ?? plan.Step.Label}»: the round values {string.Join(", ", missingRoundValues.Select(n => "{" + n + "}"))} are missing."),
+                });
+
             if (!string.IsNullOrWhiteSpace(request.Engine)
                 && !MdExplorer.Services.AgentRun.AgentEngineChoice.TryParseProvider(request.Engine, out _))
                 return BadRequest(new { success = false, error = MdExplorer.Features.Services.UiText.Say($"Motore '{request.Engine}' sconosciuto: i valori ammessi sono claude, copilot, opencode, codex.", $"Unknown engine '{request.Engine}': allowed values are claude, copilot, opencode, codex.") });
@@ -167,6 +202,7 @@ namespace MdExplorer.Controllers.AI
                 Engine = request.Engine,
                 Model = request.Model,
                 BaseBranch = string.IsNullOrWhiteSpace(request.BaseBranch) ? null : request.BaseBranch.Trim(),
+                RoundValues = plan == null ? null : plan.Kept(request.RoundValues),
             };
 
             try
@@ -423,6 +459,8 @@ namespace MdExplorer.Controllers.AI
         /// <summary>Normalized prompt, placeholders not yet substituted.</summary>
         public string? Prompt { get; set; }
         public Dictionary<string, string>? ParameterValues { get; set; }
+        /// <summary>I valori del giro (per nome di variabile del workflow), quando il lancio apre un giro: vedi <c>round-values</c>.</summary>
+        public Dictionary<string, string>? RoundValues { get; set; }
         public string? ConnectionId { get; set; }
         /// <summary>
         /// La spunta del dialogo: <c>true</c> = in un posto di lavoro isolato, <c>false</c> = nel

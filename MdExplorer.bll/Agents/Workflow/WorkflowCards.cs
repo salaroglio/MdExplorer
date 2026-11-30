@@ -223,6 +223,25 @@ namespace MdExplorer.Features.Agents.Workflow
                     issues.Add(Error($"loops[{l}].steps[{j}]", UiText.Say($"il passo '{step.Id}' non consegna documenti: un ciclo aspetta un'approvazione che non arriverebbe.", $"step '{step.Id}' delivers no documents: a loop waits for an approval that would never come."),
                         UiText.Say("togli il passo dal ciclo, o dichiara le uscite del lavoro nella scheda", "remove the step from the loop, or declare the job's outputs in the card")));
                 }
+
+            // Una variabile che a un passo non può arrivare: né la si chiede al lancio, né un pulsante prima di lui la porta.
+            // Il giro si fermerebbe lì, con «nel giro manca il valore di …» (30/11/2026).
+            foreach (var gap in WorkflowVariableSources.Unreachable(wf))
+            {
+                var i = wf.Steps.FindIndex(s => s.Id == gap.StepId);
+                issues.Add(new WorkflowIssue
+                {
+                    Severity = WorkflowSeverity.Warning,
+                    Path = $"steps[{i}]",
+                    Message = gap.CarriedAfter.Count == 0
+                        ? UiText.Say($"il passo '{gap.StepId}' usa {{{gap.Variable}}}, ma il valore non arriva da nessuna parte: il workflow non si apre con un lancio, e nessun pulsante lo porta.",
+                                     $"step '{gap.StepId}' uses {{{gap.Variable}}}, but its value comes from nowhere: the workflow does not open with a launch, and no button carries it.")
+                        : UiText.Say($"il passo '{gap.StepId}' usa {{{gap.Variable}}}, che porta solo il pulsante di {string.Join(", ", gap.CarriedAfter)}: a questo passo non arriva, il giro si fermerebbe qui.",
+                                     $"step '{gap.StepId}' uses {{{gap.Variable}}}, which only the button of {string.Join(", ", gap.CarriedAfter)} carries: it does not reach this step, and the round would stop here."),
+                    Fix = UiText.Say("fai partire il passo dopo quel pulsante, oppure togli la variabile dai valori del pulsante: così la si chiede al lancio",
+                                     "start the step after that button, or remove the variable from the button's values: then it is asked at launch"),
+                });
+            }
             return issues;
         }
 
