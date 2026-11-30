@@ -48,20 +48,33 @@ namespace MdExplorer.IntegrationTests
             Assert.AreEqual(HarnessTarget.OpenCode, HarnessSettings.Read(path));
         }
 
+        /// <summary>
+        /// Al cambio di motore i file di MDE seguono il motore (decisione dell'utente del 09/11/2026: «non ci deve essere alcun
+        /// dubbio su quale harness sta venendo usato»), ma quelli dell'utente restano dove sono: sono file del suo repository,
+        /// magari personalizzati, e cancellarli per un cambio di impostazione sarebbe un danno non richiesto. Prima del 09/11
+        /// il test voleva che anche le copie di MDE restassero (01/09/2026).
+        /// </summary>
         [TestMethod]
-        public async Task Leave_the_previous_harness_files_where_they_are()
+        public async Task Move_the_mde_files_to_the_new_engine_and_leave_the_users_files_where_they_are()
         {
             using var ctx = new AgentCityContext();
             var (_, path) = ctx.SeedProject("niente-cancellazioni");
             MdExplorer.Service.ProjectsManager.ConfigTemplates(path, null, HarnessTarget.Copilot);
+            var mine = Path.Combine(path, ".github", "skills", "mia-skill", "SKILL.md");
+            Directory.CreateDirectory(Path.GetDirectoryName(mine));
+            const string text = "---\nname: mia-skill\ndescription: una skill mia\n---\n# Mia\n";
+            File.WriteAllText(mine, text);
+            Assert.IsTrue(File.Exists(Path.Combine(path, ".github", "skills", "mde-doc", "SKILL.md")), "con Copilot le skill di MDE stanno in .github");
 
             await ctx.Client.PostAsync("/api/ProjectSettings/SetHarness",
                 Json(new { projectPath = path, target = "opencode" }));
 
-            // Sono file che stanno in un repository di qualcuno, magari personalizzati o gia'
-            // committati: cancellarli per un cambio di impostazione sarebbe un danno non richiesto.
-            Assert.IsTrue(File.Exists(Path.Combine(path, ".github", "skills", "mde-doc", "SKILL.md")),
-                "i file del vecchio harness non si cancellano di iniziativa");
+            var opencode = HarnessLayout.For(HarnessTarget.OpenCode);
+            Assert.IsTrue(File.Exists(Path.Combine(path, opencode.SkillRelativePath("mde-doc").Replace('/', Path.DirectorySeparatorChar))),
+                "le skill di MDE ora stanno nella cartella di opencode");
+            Assert.IsFalse(File.Exists(Path.Combine(path, ".github", "skills", "mde-doc", "SKILL.md")),
+                "e non più in quella di un motore che il progetto non usa");
+            Assert.AreEqual(text, File.ReadAllText(mine), "la skill dell'utente resta dov'è, intatta");
         }
 
         [TestMethod]
