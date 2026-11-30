@@ -113,6 +113,19 @@ namespace MdExplorer.Features.Yaml.Models
         /// <summary>Gli id dei pulsanti (<c>a2a.replies</c>) che questo lavoro può proporre alla persona.</summary>
         [YamlMember(DefaultValuesHandling = DefaultValuesHandling.OmitNull)]
         public IList<string> Replies { get; set; }
+        /// <summary>
+        /// I valori che il lavoro calcola e consegna a MDE (<c>skills[].values</c>, metodo del 30/11/2026): con un workflow
+        /// diventano variabili del giro, per i passi dopo. A quale variabile va ciascuno lo dice il workflow.
+        /// </summary>
+        [YamlMember(DefaultValuesHandling = DefaultValuesHandling.OmitNull)]
+        public IList<AgentCardValue> Values { get; set; }
+    }
+
+    /// <summary>Un valore che un lavoro calcola: un nome e che cosa è.</summary>
+    public class AgentCardValue
+    {
+        public string Id { get; set; }
+        public string Description { get; set; }
     }
 
     /// <summary>Un ingresso di un lavoro: un nome e che cosa è.</summary>

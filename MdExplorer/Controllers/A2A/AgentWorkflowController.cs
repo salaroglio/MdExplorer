@@ -94,9 +94,10 @@ namespace MdExplorer.Controllers.A2A
                 valid = result.IsValid,
                 errors = result.Issues.Count(i => i.Severity == WorkflowSeverity.Error),
                 warnings = result.Issues.Count(i => i.Severity == WorkflowSeverity.Warning),
+                infos = result.Issues.Count(i => i.Severity == WorkflowSeverity.Info),
                 issues = result.Issues.Select(i => new
                 {
-                    severity = i.Severity == WorkflowSeverity.Error ? "error" : "warning",
+                    severity = i.Severity switch { WorkflowSeverity.Error => "error", WorkflowSeverity.Warning => "warning", _ => "info" },
                     path = i.Path,
                     message = i.Message,
                     fix = i.Fix,

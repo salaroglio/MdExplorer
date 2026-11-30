@@ -274,6 +274,22 @@ namespace MdExplorer.Features.Yaml
                         return Say($"L'ingresso '{id}' di '{skill.Id}' è dichiarato due volte.", $"The input '{id}' of '{skill.Id}' is declared twice.");
                 }
 
+                var valueIds = new HashSet<string>(StringComparer.Ordinal);
+                for (var i = 0; i < (skill.Values?.Count ?? 0); i++)
+                {
+                    var id = skill.Values[i]?.Id;
+                    if (string.IsNullOrWhiteSpace(id))
+                        return Say($"'{at}.values[{i}]' non ha 'id'.", $"'{at}.values[{i}]' has no 'id'.");
+                    if (!valueIds.Add(id))
+                        return Say($"Il valore '{id}' di '{skill.Id}' è dichiarato due volte.", $"The value '{id}' of '{skill.Id}' is declared twice.");
+                    if (inputIds.Contains(id))
+                        return Say($"'{id}' di '{skill.Id}' è sia un ingresso sia un valore calcolato: un nome, una cosa sola.",
+                                   $"'{id}' of '{skill.Id}' is both an input and a computed value: one name, one thing.");
+                    if (string.IsNullOrWhiteSpace(skill.Values[i].Description))
+                        return Say($"Il valore '{id}' di '{skill.Id}' non ha 'description': l'agente deve sapere che cosa calcolare.",
+                                   $"The value '{id}' of '{skill.Id}' has no 'description': the agent must know what to compute.");
+                }
+
                 for (var i = 0; i < (skill.Reads?.Count ?? 0); i++)
                     if (string.IsNullOrWhiteSpace(skill.Reads[i]?.Path))
                         return Say($"'{at}.reads[{i}]' non ha 'path'.", $"'{at}.reads[{i}]' has no 'path'.");

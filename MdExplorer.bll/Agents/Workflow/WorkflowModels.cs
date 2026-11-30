@@ -17,6 +17,11 @@ namespace MdExplorer.Features.Agents.Workflow
         public string Description { get; set; }
         /// <summary>Le variabili del giro (nome → che cos'è), riempite da un pulsante della persona e usate nei <c>brief</c>.</summary>
         public Dictionary<string, string> Variables { get; } = new();
+        /// <summary>
+        /// Da dove viene ogni variabile (v4, metodo del 30/11/2026: <c>"from"</c>). Vuoto per un workflow v3: lì l'origine si
+        /// deduce (<see cref="WorkflowVariableSources"/>).
+        /// </summary>
+        public Dictionary<string, WorkflowVariableOrigin> Origins { get; } = new(StringComparer.Ordinal);
         public List<WorkflowStep> Steps { get; } = new();
         public List<WorkflowLoop> Loops { get; } = new();
         /// <summary>
@@ -62,6 +67,16 @@ namespace MdExplorer.Features.Agents.Workflow
         public string Task { get; set; }
         /// <summary>Per ogni ingresso: un testo con le variabili, o le uscite di passi da cui questo dipende.</summary>
         public Dictionary<string, WorkflowInput> Inputs { get; } = new(StringComparer.Ordinal);
+        /// <summary>
+        /// Passo di un agente (v4): i collegamenti SCRITTI tra i valori che il lavoro calcola (<c>skills[].values</c> della
+        /// scheda) e le variabili del giro, valore → variabile. Solo dove i nomi non combaciano.
+        /// </summary>
+        public Dictionary<string, string> Values { get; } = new(StringComparer.Ordinal);
+        /// <summary>
+        /// Passo di un agente, dopo l'unione con la scheda (<see cref="WorkflowBinder"/>): tutti i valori che il lavoro
+        /// calcola per il giro, valore → variabile, compresi quelli collegati per nome.
+        /// </summary>
+        public Dictionary<string, string> Computes { get; } = new(StringComparer.Ordinal);
         /// <summary>Passo di una persona: i pulsanti con cui lo chiude. Un passo dopo può partire da un esito.</summary>
         public List<WorkflowOutcome> Outcomes { get; } = new();
         /// <summary>Passo di un agente: il ruolo che approva al posto del responsabile dell'agente. Null = il responsabile.</summary>
@@ -94,6 +109,38 @@ namespace MdExplorer.Features.Agents.Workflow
         public string Text { get; set; }
         /// <summary>Le uscite che l'ingresso riceve, come <c>passo.uscita</c>. Vuota se l'ingresso è un testo.</summary>
         public List<string> From { get; } = new();
+        /// <summary>
+        /// Non scritto nel workflow: l'ingresso ha il nome di una variabile del giro e la riceve (v4). Il controllo lo mostra.
+        /// </summary>
+        public bool Implicit { get; set; }
+    }
+
+    public enum WorkflowVariableOriginKind
+    {
+        /// <summary>La dà chi lancia, nella finestra di lancio.</summary>
+        Launch,
+        /// <summary>La porta un pulsante: una risposta della scheda dell'agente di un passo, o un esito di una persona.</summary>
+        Button,
+        /// <summary>La calcola l'agente di un passo e la consegna a MDE.</summary>
+        Step,
+    }
+
+    /// <summary>Da dove viene una variabile del giro: <c>"launch"</c>, <c>"passo.pulsante"</c> o <c>"passo"</c>.</summary>
+    public class WorkflowVariableOrigin
+    {
+        public WorkflowVariableOriginKind Kind { get; set; }
+        /// <summary><see cref="WorkflowVariableOriginKind.Button"/> e <see cref="WorkflowVariableOriginKind.Step"/>: il passo.</summary>
+        public string Step { get; set; }
+        /// <summary><see cref="WorkflowVariableOriginKind.Button"/>: la risposta o l'esito.</summary>
+        public string Button { get; set; }
+
+        /// <summary>Com'è scritto nel workflow.</summary>
+        public override string ToString() => Kind switch
+        {
+            WorkflowVariableOriginKind.Launch => "launch",
+            WorkflowVariableOriginKind.Button => Step + "." + Button,
+            _ => Step,
+        };
     }
 
     /// <summary>Un esito con cui una persona chiude il suo passo: un pulsante.</summary>
@@ -193,6 +240,8 @@ namespace MdExplorer.Features.Agents.Workflow
     {
         Error,
         Warning,
+        /// <summary>Non è un problema: il controllo mostra una cosa che MDE fa da solo (un collegamento per nome).</summary>
+        Info,
     }
 
     /// <summary>Un problema del workflow: dove (percorso JSON), cosa, e come si corregge quando lo si sa.</summary>
@@ -205,7 +254,7 @@ namespace MdExplorer.Features.Agents.Workflow
         public string Fix { get; set; }
 
         public override string ToString() =>
-            $"{(Severity == WorkflowSeverity.Error ? "errore" : "avviso")} {(string.IsNullOrEmpty(Path) ? "(file)" : Path)}: {Message}" +
+            $"{(Severity == WorkflowSeverity.Error ? "errore" : Severity == WorkflowSeverity.Warning ? "avviso" : "info")} {(string.IsNullOrEmpty(Path) ? "(file)" : Path)}: {Message}" +
             (string.IsNullOrEmpty(Fix) ? "" : $" — {Fix}");
     }
 

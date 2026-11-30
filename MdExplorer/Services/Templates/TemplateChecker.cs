@@ -427,7 +427,7 @@ namespace MdExplorer.Services.Templates
                         continue;
                     }
                     var result = WorkflowFile.Check(project, json, ownershipDoc);
-                    foreach (var i in result.Issues)
+                    foreach (var i in result.Issues.Where(x => x.Severity != WorkflowSeverity.Info))   // un collegamento per nome non è un problema
                     {
                         var error = i.Severity == WorkflowSeverity.Error;
                         clean &= !error;

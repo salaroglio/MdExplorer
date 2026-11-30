@@ -15,7 +15,12 @@ namespace MdExplorer.Features.Agents.Workflow
     /// </summary>
     public static class WorkflowParser
     {
-        public const int SupportedVersion = 3;
+        /// <summary>
+        /// La versione che questo MdExplorer scrive e conosce per intero: la 4 (metodo del 30/11/2026) dice da dove viene
+        /// ogni variabile e collega per nome. La 3 si legge ancora, come prima.
+        /// </summary>
+        public const int SupportedVersion = 4;
+        public const int OldestSupportedVersion = 3;
 
         private static readonly Regex KebabId = new(@"^[a-z0-9]+(-[a-z0-9]+)*$", RegexOptions.Compiled);
         private static readonly Regex VariableName = new(@"^[a-z][a-z0-9_]*$", RegexOptions.Compiled);
@@ -27,8 +32,9 @@ namespace MdExplorer.Features.Agents.Workflow
         public static readonly Regex Placeholder = new(@"\{([^{}\s]+)\}", RegexOptions.Compiled);
 
         private static readonly string[] TopKeys = { "mde_workflow", "title", "description", "variables", "steps", "loops" };
-        private static readonly string[] StepKeys = { "id", "agent", "skill", "person", "title", "trigger", "start", "brief", "task", "inputs", "outcomes", "produces", "approval", "optional" };
-        private static readonly string[] AgentOnly = { "skill", "start", "brief", "approval", "optional" };
+        private static readonly string[] StepKeys = { "id", "agent", "skill", "person", "title", "trigger", "start", "brief", "task", "inputs", "values", "outcomes", "produces", "approval", "optional" };
+        private static readonly string[] AgentOnly = { "skill", "start", "brief", "approval", "optional", "values" };
+        private static readonly string[] VariableKeys = { "description", "from" };
         private static readonly string[] PersonOnly = { "task", "outcomes", "produces" };
         private static readonly string[] OutcomeKeys = { "id", "label", "values" };
         private static readonly string[] PersonOutputKeys = { "id", "path", "note" };
@@ -81,8 +87,15 @@ namespace MdExplorer.Features.Agents.Workflow
                             "\"mde_workflow\": 3; every agent step has \"skill\" (the id of the job in the card); \"produces\" becomes the skill's \"outputs\" in the card; the \"brief\" becomes \"inputs\" (one value per skill input: a text with {variables} or { \"from\": \"step.output\" }) and stays only for what it adds; people's steps are written with \"person\", \"task\" and \"outcomes\""));
                     return result;
                 }
-                else if (v != SupportedVersion)
-                    Error(result, "mde_workflow", UiText.Say($"versione {v} non supportata: questo MdExplorer conosce la {SupportedVersion}.", $"version {v} is not supported: this MdExplorer knows version {SupportedVersion}."));
+                else if (v < OldestSupportedVersion || v > SupportedVersion)
+                {
+                    // Senza una versione che si conosce, il resto darebbe solo errori a cascata.
+                    Error(result, "mde_workflow", v > SupportedVersion
+                            ? UiText.Say($"versione {v}: è più nuova di questo MdExplorer, che conosce fino alla {SupportedVersion}.", $"version {v}: it is newer than this MdExplorer, which knows up to version {SupportedVersion}.")
+                            : UiText.Say($"versione {v} non supportata: questo MdExplorer conosce la {OldestSupportedVersion} e la {SupportedVersion}.", $"version {v} is not supported: this MdExplorer knows versions {OldestSupportedVersion} and {SupportedVersion}."),
+                        v > SupportedVersion ? UiText.Say("aggiorna MdExplorer", "update MdExplorer") : null);
+                    return result;
+                }
                 else
                     wf.Version = v;
 
@@ -99,6 +112,11 @@ namespace MdExplorer.Features.Agents.Workflow
                         {
                             if (!VariableName.IsMatch(p.Name))
                                 Error(result, "variables." + p.Name, UiText.Say($"'{p.Name}' non è un nome di variabile (minuscole, cifre e '_', comincia con una lettera).", $"'{p.Name}' is not a variable name (lowercase letters, digits and '_', starting with a letter)."));
+                            else if (wf.Version >= 4)
+                                ReadVariable(result, wf, p);
+                            else if (p.Value.ValueKind == JsonValueKind.Object)
+                                Error(result, "variables." + p.Name, UiText.Say("una variabile con la sua origine («from») è della versione 4.", "a variable with its origin («from») belongs to version 4."),
+                                    UiText.Say("\"mde_workflow\": 4", "\"mde_workflow\": 4"));
                             else if (p.Value.ValueKind != JsonValueKind.String || string.IsNullOrWhiteSpace(p.Value.GetString()))
                                 Error(result, "variables." + p.Name, UiText.Say("una variabile ha la sua descrizione, una stringa non vuota.", "a variable has its description, a non-empty string."));
                             else
@@ -115,7 +133,7 @@ namespace MdExplorer.Features.Agents.Workflow
                     var i = 0;
                     foreach (var s in steps.EnumerateArray())
                     {
-                        var step = ReadStep(result, s, $"steps[{i}]");
+                        var step = ReadStep(result, s, $"steps[{i}]", wf.Version);
                         if (step != null) wf.Steps.Add(step);
                         i++;
                     }
@@ -144,7 +162,7 @@ namespace MdExplorer.Features.Agents.Workflow
             return result;
         }
 
-        private static WorkflowStep ReadStep(WorkflowCheckResult r, JsonElement e, string path)
+        private static WorkflowStep ReadStep(WorkflowCheckResult r, JsonElement e, string path, int version)
         {
             if (e.ValueKind != JsonValueKind.Object)
             {
@@ -189,6 +207,28 @@ namespace MdExplorer.Features.Agents.Workflow
                         }
                         var input = ReadInput(r, p.Value, ip);
                         if (input != null) step.Inputs[p.Name] = input;
+                    }
+            }
+
+            if (step.Agent != null && e.TryGetProperty("values", out var values))
+            {
+                if (version < 4)
+                    Error(r, path + ".values", UiText.Say("i valori calcolati da un passo sono della versione 4.", "values computed by a step belong to version 4."), "\"mde_workflow\": 4");
+                else if (values.ValueKind != JsonValueKind.Object)
+                    Error(r, path + ".values", UiText.Say("i valori sono un oggetto: valore del lavoro → variabile del giro (solo dove i nomi non combaciano).", "values are an object: the job's value → round variable (only where the names differ)."));
+                else
+                    foreach (var p in values.EnumerateObject())
+                    {
+                        var vp = $"{path}.values.{p.Name}";
+                        if (!InputName.IsMatch(p.Name))
+                            Error(r, vp, UiText.Say($"'{p.Name}' non è il nome di un valore (minuscole, cifre, '_' e '-', comincia con una lettera).", $"'{p.Name}' is not a value name (lowercase letters, digits, '_' and '-', starting with a letter)."));
+                        else if (p.Value.ValueKind != JsonValueKind.String || !VariableName.IsMatch(p.Value.GetString() ?? ""))
+                            Error(r, vp, UiText.Say("il valore va a una variabile: il suo nome, senza graffe.", "the value goes to a variable: its name, without braces."), $"\"{p.Name}\": \"{p.Name.Replace('-', '_')}\"");
+                        else if (p.Value.GetString() == p.Name)
+                            Error(r, vp, UiText.Say($"'{p.Name}' ha già il nome della variabile: il collegamento c'è da solo.", $"'{p.Name}' already has the variable's name: the link is there by itself."),
+                                UiText.Say("togli la riga", "remove the line"));
+                        else
+                            step.Values[p.Name] = p.Value.GetString();
                     }
             }
             return step;
@@ -565,7 +605,89 @@ namespace MdExplorer.Features.Agents.Workflow
                 for (var o = 0; o < step.Outcomes.Count; o++)
                     foreach (var name in step.Outcomes[o].Values)
                         Undeclared(r, wf, name, $"steps[{i}].outcomes[{o}].values");
+                foreach (var (value, variable) in step.Values)
+                    Undeclared(r, wf, variable, $"steps[{i}].values.{value}");
             }
+            if (wf.Version >= 4) CheckOrigins(r, wf);
+        }
+
+        /// <summary>Una variabile v4: <c>{ "description": …, "from": "launch" | "passo" | "passo.pulsante" }</c>.</summary>
+        private static void ReadVariable(WorkflowCheckResult r, WorkflowDescriptor wf, JsonProperty p)
+        {
+            var path = "variables." + p.Name;
+            var fix = UiText.Say($"\"{p.Name}\": {{ \"description\": \"che cos'è\", \"from\": \"launch\" }} — \"from\" è \"launch\" (la dà chi lancia), \"<passo>\" (la calcola l'agente di quel passo) o \"<passo>.<pulsante>\" (la porta un pulsante o un esito)",
+                                 $"\"{p.Name}\": {{ \"description\": \"what it is\", \"from\": \"launch\" }} — \"from\" is \"launch\" (given by whoever launches), \"<step>\" (computed by that step's agent) or \"<step>.<button>\" (carried by a button or an outcome)");
+            if (p.Value.ValueKind != JsonValueKind.Object)
+            {
+                Error(r, path, UiText.Say("nella versione 4 una variabile dice che cos'è e da dove viene.", "in version 4 a variable says what it is and where it comes from."), fix);
+                // La variabile c'è, le manca l'origine: chi la usa non riceve anche «non dichiarata».
+                if (p.Value.ValueKind == JsonValueKind.String && !string.IsNullOrWhiteSpace(p.Value.GetString())) wf.Variables[p.Name] = p.Value.GetString().Trim();
+                return;
+            }
+            UnknownKeys(r, p.Value, path, VariableKeys);
+            var description = RequiredString(r, p.Value, "description", path + ".description");
+            var from = RequiredString(r, p.Value, "from", path + ".from");
+            if (description != null) wf.Variables[p.Name] = description.Trim();
+            if (from == null) return;
+            from = from.Trim();
+            if (from == "launch")
+                wf.Origins[p.Name] = new WorkflowVariableOrigin { Kind = WorkflowVariableOriginKind.Launch };
+            else if (KebabId.IsMatch(from))
+                wf.Origins[p.Name] = new WorkflowVariableOrigin { Kind = WorkflowVariableOriginKind.Step, Step = from };
+            else if (OutputRef.Match(from) is { Success: true } m)
+                wf.Origins[p.Name] = new WorkflowVariableOrigin { Kind = WorkflowVariableOriginKind.Button, Step = m.Groups[1].Value, Button = m.Groups[2].Value };
+            else
+                Error(r, path + ".from", UiText.Say($"'{from}' non è un'origine.", $"'{from}' is not an origin."), fix);
+        }
+
+        /// <summary>
+        /// Le origini nominano cose che esistono: il passo; per un pulsante, l'esito del passo di una persona (quello di un
+        /// agente lo dichiara la sua scheda: lo controlla l'unione); per un valore calcolato, il passo di un agente.
+        /// </summary>
+        private static void CheckOrigins(WorkflowCheckResult r, WorkflowDescriptor wf)
+        {
+            foreach (var (name, origin) in wf.Origins)
+            {
+                if (origin.Kind == WorkflowVariableOriginKind.Launch)
+                {
+                    if (!wf.Steps.Any(s => s.Trigger?.Kind == WorkflowTriggerKind.Launch))
+                        Error(r, $"variables.{name}.from", UiText.Say("il workflow non si apre con un lancio: nessuno darebbe questo valore.", "the workflow does not open with a launch: no one would give this value."),
+                            UiText.Say("dai la variabile a un pulsante o a un passo che la calcola", "have a button or a step that computes it carry the variable"));
+                    continue;
+                }
+                var step = wf.Step(origin.Step);
+                if (step == null)
+                {
+                    Error(r, $"variables.{name}.from", UiText.Say($"'{origin.Step}' non è l'id di nessun passo.", $"'{origin.Step}' is not the id of any step."), Known(wf.Steps.Select(s => s.Id).Where(id => id != null)));
+                    continue;
+                }
+                if (origin.Kind == WorkflowVariableOriginKind.Step && step.IsPerson)
+                    Error(r, $"variables.{name}.from", UiText.Say($"'{step.Id}' è il passo di una persona: i suoi valori li porta un esito.", $"'{step.Id}' is a person's step: its values are carried by an outcome."),
+                        UiText.Say($"\"from\": \"{step.Id}.<esito>\"", $"\"from\": \"{step.Id}.<outcome>\""));
+                if (origin.Kind == WorkflowVariableOriginKind.Button && step.IsPerson)
+                {
+                    var outcome = step.Outcomes.FirstOrDefault(o => o.Id == origin.Button);
+                    if (outcome == null)
+                        Error(r, $"variables.{name}.from", UiText.Say($"il passo '{step.Id}' non ha l'esito '{origin.Button}'.", $"step '{step.Id}' has no outcome '{origin.Button}'."),
+                            UiText.Say("esiti del passo: ", "outcomes of the step: ") + string.Join(", ", step.Outcomes.Select(o => o.Id)));
+                    else if (!outcome.Values.Contains(name))
+                        Error(r, $"variables.{name}.from", UiText.Say($"l'esito '{origin.Button}' del passo '{step.Id}' non porta {{{name}}}.", $"outcome '{origin.Button}' of step '{step.Id}' does not carry {{{name}}}."),
+                            UiText.Say($"aggiungi \"{name}\" ai \"values\" dell'esito", $"add \"{name}\" to the outcome's \"values\""));
+                }
+            }
+            // Un esito che porta una variabile la cui origine dice un'altra cosa: una variabile ha una sola origine.
+            for (var i = 0; i < wf.Steps.Count; i++)
+                for (var o = 0; o < wf.Steps[i].Outcomes.Count; o++)
+                    foreach (var name in wf.Steps[i].Outcomes[o].Values)
+                        if (wf.Origins.TryGetValue(name, out var origin) && origin.Step != wf.Steps[i].Id   // stesso passo scritto male: l'ha già detto l'origine
+                            && !(origin.Kind == WorkflowVariableOriginKind.Button && origin.Step == wf.Steps[i].Id && origin.Button == wf.Steps[i].Outcomes[o].Id))
+                            Error(r, $"steps[{i}].outcomes[{o}].values", UiText.Say($"{{{name}}} viene da «{origin}», non da questo esito: una variabile ha una sola origine.", $"{{{name}}} comes from «{origin}», not from this outcome: a variable has one origin."),
+                                UiText.Say("due origini = due variabili: dai a questa un altro nome", "two origins = two variables: give this one another name"));
+            for (var i = 0; i < wf.Steps.Count; i++)
+                foreach (var (value, variable) in wf.Steps[i].Values)
+                    if (wf.Origins.TryGetValue(variable, out var origin) && !(origin.Kind == WorkflowVariableOriginKind.Step && origin.Step == wf.Steps[i].Id))
+                        Error(r, $"steps[{i}].values.{value}", UiText.Say($"{{{variable}}} viene da «{origin}», non da questo passo.", $"{{{variable}}} comes from «{origin}», not from this step."),
+                            UiText.Say($"in \"variables\": \"{variable}\": {{ …, \"from\": \"{wf.Steps[i].Id}\" }}", $"in \"variables\": \"{variable}\": {{ …, \"from\": \"{wf.Steps[i].Id}\" }}"));
         }
 
         private static void Undeclared(WorkflowCheckResult r, WorkflowDescriptor wf, string name, string path)
@@ -573,7 +695,9 @@ namespace MdExplorer.Features.Agents.Workflow
             if (wf.Variables.ContainsKey(name)) return;
             Error(r, path, UiText.Say($"'{{{name}}}' non è una variabile dichiarata.", $"'{{{name}}}' is not a declared variable."),
                 wf.Variables.Count == 0
-                    ? UiText.Say($"dichiarala in \"variables\": {{ \"{name}\": \"che cos'è\" }}", $"declare it in \"variables\": {{ \"{name}\": \"what it is\" }}")
+                    ? wf.Version >= 4
+                        ? UiText.Say($"dichiarala in \"variables\": {{ \"{name}\": {{ \"description\": \"che cos'è\", \"from\": \"launch\" }} }}", $"declare it in \"variables\": {{ \"{name}\": {{ \"description\": \"what it is\", \"from\": \"launch\" }} }}")
+                        : UiText.Say($"dichiarala in \"variables\": {{ \"{name}\": \"che cos'è\" }}", $"declare it in \"variables\": {{ \"{name}\": \"what it is\" }}")
                     : UiText.Say("variabili dichiarate: ", "declared variables: ") + string.Join(", ", wf.Variables.Keys));
         }
 

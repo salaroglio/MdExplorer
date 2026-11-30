@@ -167,8 +167,22 @@ namespace MdExplorer.Features.Agents.Workflow
 
                 var declared = skill.Inputs ?? new List<AgentCardInput>();
                 foreach (var input in declared.Where(d => !step.Inputs.ContainsKey(d.Id)))
+                {
+                    // v4: un ingresso col nome di una variabile del giro la riceve senza scriverlo; il controllo lo mostra.
+                    if (wf.Version >= 4 && wf.Variables.ContainsKey(input.Id))
+                    {
+                        step.Inputs[input.Id] = new WorkflowInput { Text = "{" + input.Id + "}", Implicit = true };
+                        issues.Add(Info($"{path}.inputs", UiText.Say($"l'ingresso '{input.Id}' del lavoro '{skill.Id}' riceve la variabile {{{input.Id}}}: stesso nome.", $"the input '{input.Id}' of job '{skill.Id}' receives the variable {{{input.Id}}}: same name.")));
+                        continue;
+                    }
                     issues.Add(Error($"{path}.inputs", UiText.Say($"l'ingresso '{input.Id}' del lavoro '{skill.Id}' non riceve niente ({input.Description}).", $"the input '{input.Id}' of job '{skill.Id}' receives nothing ({input.Description})."),
-                        UiText.Say($"aggiungi \"{input.Id}\": un testo con le {{variabili}} o {{ \"from\": \"passo.uscita\" }}", $"add \"{input.Id}\": a text with {{variables}} or {{ \"from\": \"step.output\" }}")));
+                        wf.Variables.ContainsKey(input.Id)
+                            ? UiText.Say($"aggiungi \"{input.Id}\": \"{{{input.Id}}}\" (la variabile con lo stesso nome); con \"mde_workflow\": 4 il collegamento per nome è sottinteso",
+                                         $"add \"{input.Id}\": \"{{{input.Id}}}\" (the variable with the same name); with \"mde_workflow\": 4 the link by name is implied")
+                            : UiText.Say($"aggiungi \"{input.Id}\": un testo con le {{variabili}} o {{ \"from\": \"passo.uscita\" }}", $"add \"{input.Id}\": a text with {{variables}} or {{ \"from\": \"step.output\" }}")
+                              + (wf.Variables.Count > 0 ? UiText.Say(" — variabili del giro: ", " — round variables: ") + string.Join(", ", Closest(input.Id, wf.Variables.Keys)) : "")));
+                }
+                BindValues(wf, step, skill, path, issues);
                 foreach (var name in step.Inputs.Keys.Where(n => declared.All(d => d.Id != n)))
                     issues.Add(Error($"{path}.inputs.{name}", UiText.Say($"il lavoro '{skill.Id}' di '{step.Agent}' non ha l'ingresso '{name}'.", $"job '{skill.Id}' of '{step.Agent}' has no input '{name}'."),
                         declared.Count == 0
@@ -282,7 +296,50 @@ namespace MdExplorer.Features.Agents.Workflow
                         $"declare it in \"variables\": {{ \"{name}\": \"what it is\" }}")));
         }
 
+        /// <summary>
+        /// I valori che il lavoro calcola (<c>skills[].values</c>) e le variabili del giro a cui vanno: quelle scritte nel
+        /// passo (<c>values</c>), e per nome quella che ha la sua origine in questo passo. Solo v4.
+        /// </summary>
+        private static void BindValues(WorkflowDescriptor wf, WorkflowStep step, AgentCardSkill skill, string path, List<WorkflowIssue> issues)
+        {
+            step.Computes.Clear();
+            var declared = skill.Values ?? new List<AgentCardValue>();
+            foreach (var (value, variable) in step.Values)
+            {
+                if (declared.Any(d => d.Id == value)) { step.Computes[value] = variable; continue; }
+                issues.Add(Error($"{path}.values.{value}", UiText.Say($"il lavoro '{skill.Id}' di '{step.Agent}' non calcola il valore '{value}'.", $"job '{skill.Id}' of '{step.Agent}' does not compute the value '{value}'."),
+                    declared.Count == 0
+                        ? UiText.Say($"dichiaralo nella scheda: a2a.skills[{skill.Id}].values: - {{ id: {value}, description: … }}", $"declare it in the card: a2a.skills[{skill.Id}].values: - {{ id: {value}, description: … }}")
+                        : UiText.Say("valori del lavoro: ", "values of the job: ") + string.Join(", ", declared.Select(d => d.Id))));
+            }
+            if (wf.Version < 4) return;
+            foreach (var d in declared.Where(d => !step.Values.ContainsKey(d.Id)))
+            {
+                if (!wf.Origins.TryGetValue(d.Id, out var origin) || origin.Kind != WorkflowVariableOriginKind.Step || origin.Step != step.Id) continue;
+                step.Computes[d.Id] = d.Id;
+                issues.Add(Info($"{path}.values", UiText.Say($"il valore '{d.Id}' che calcola '{step.Agent}' va alla variabile {{{d.Id}}}: stesso nome.", $"the value '{d.Id}' computed by '{step.Agent}' goes to the variable {{{d.Id}}}: same name.")));
+            }
+        }
+
+        /// <summary>I nomi in ordine di somiglianza con <paramref name="name"/>: il più simile prima, per il suggerimento.</summary>
+        internal static IEnumerable<string> Closest(string name, IEnumerable<string> names)
+            => names.OrderBy(n => Distance(name, n)).ThenBy(n => n, StringComparer.Ordinal);
+
+        private static int Distance(string a, string b)
+        {
+            var d = new int[a.Length + 1, b.Length + 1];
+            for (var i = 0; i <= a.Length; i++) d[i, 0] = i;
+            for (var j = 0; j <= b.Length; j++) d[0, j] = j;
+            for (var i = 1; i <= a.Length; i++)
+                for (var j = 1; j <= b.Length; j++)
+                    d[i, j] = Math.Min(Math.Min(d[i - 1, j] + 1, d[i, j - 1] + 1), d[i - 1, j - 1] + (a[i - 1] == b[j - 1] ? 0 : 1));
+            return d[a.Length, b.Length];
+        }
+
         private static WorkflowIssue Error(string path, string message, string fix = null) =>
             new() { Severity = WorkflowSeverity.Error, Path = path, Message = message, Fix = fix };
+
+        private static WorkflowIssue Info(string path, string message) =>
+            new() { Severity = WorkflowSeverity.Info, Path = path, Message = message };
     }
 }
