@@ -430,5 +430,16 @@ a2a:
 
             Assert.AreEqual(MdExplorer.Features.Agents.ToolAccess.Allowed, decision.Access, "senza, il passo non potrebbe finire");
         }
+
+        [TestMethod]
+        public void Point_a_wrong_computed_origin_to_the_step_that_already_computes_it()
+        {
+            var problem = Problems(Workflow.Replace(@"""rischio"":    { ""description"": ""Il livello di rischio"", ""from"": ""rischi"" }",
+                                                    @"""rischio"":    { ""description"": ""Il livello di rischio"", ""from"": ""perimetro"" }"))
+                .Single(i => i.Severity == WorkflowSeverity.Error);
+
+            Assert.AreEqual("variables.rischio.from", problem.Path);
+            StringAssert.Contains(problem.Fix, "\"from\": \"rischi\"", "non «aggiungilo alla scheda del capo»");
+        }
     }
 }

@@ -109,10 +109,16 @@ namespace MdExplorer.Features.Agents.Workflow
             var skill = wf.Cards.Agents[step.Agent].Skill(step.Skill);
             var values = skill.Values ?? new List<Yaml.Models.AgentCardValue>();
             var free = values.Where(v => !step.Computes.ContainsKey(v.Id)).Select(v => v.Id).ToList();
+            // Un altro passo la calcola già, con lo stesso nome: quasi sempre è l'origine scritta male (prova con MarkAgent, 30/11).
+            var other = wf.Steps.FirstOrDefault(s => s != step && !s.IsPerson && Bound(wf, s)
+                && (wf.Cards.Agents[s.Agent].Skill(s.Skill).Values ?? new List<Yaml.Models.AgentCardValue>()).Any(v => v.Id == name));
             issues.Add(Error($"variables.{name}.from",
                 UiText.Say($"{{{name}}} la calcola '{step.Id}', ma il lavoro '{skill.Id}' di '{step.Agent}' non calcola nessun valore per lei.",
                            $"{{{name}}} is computed by '{step.Id}', but job '{skill.Id}' of '{step.Agent}' computes no value for it."),
-                free.Count > 0
+                other != null
+                    ? UiText.Say($"la calcola già il passo '{other.Id}' (lavoro '{other.Skill}' di '{other.Agent}'): \"from\": \"{other.Id}\"",
+                                 $"step '{other.Id}' already computes it (job '{other.Skill}' of '{other.Agent}'): \"from\": \"{other.Id}\"")
+                : free.Count > 0
                     ? UiText.Say($"collega un valore del lavoro nel passo '{step.Id}': \"values\": {{ \"{WorkflowBinder.Closest(name, free).First()}\": \"{name}\" }} (valori liberi: {string.Join(", ", free)})",
                                  $"link a value of the job in step '{step.Id}': \"values\": {{ \"{WorkflowBinder.Closest(name, free).First()}\": \"{name}\" }} (free values: {string.Join(", ", free)})")
                     : UiText.Say($"dichiaralo nella scheda di '{step.Agent}': a2a.skills[{skill.Id}].values: - {{ id: {name}, description: … }}",

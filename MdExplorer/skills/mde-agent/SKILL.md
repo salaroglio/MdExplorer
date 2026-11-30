@@ -1,9 +1,9 @@
 ---
 name: mde-agent
-description: Author a `.agent.md` agent card for MdExplorer's agent city. Use when the user asks to create, review or fix an agent - name, role, summary, tools, its jobs with what each one receives, reads and delivers, the buttons it offers, and the instructions it follows. The card is what the person reads before trusting the agent, so the summary and the tools must agree. How the work passes between agents and people is the `mde-workflow` skill's.
+description: Author a `.agent.md` agent card for MdExplorer's agent city. Use when the user asks to create, review or fix an agent - name, role, summary, tools, its jobs with what each one receives, reads, computes and delivers, the buttons it offers, and the instructions it follows. The card is what the person reads before trusting the agent, so the summary and the tools must agree. How the work passes between agents and people is the `mde-workflow` skill's.
 mde:
   origin: mdexplorer
-  version: 10
+  version: 11
   updatePolicy: replace
 ---
 
@@ -20,12 +20,16 @@ file alone.
 # Writing an agent card (`.agent.md`)
 
 > **The card and the workflow.** The card says *how this agent does its jobs*, and declares for each job its
-> **interface**: what it receives (`inputs`), what it reads (`reads`), what it delivers (`outputs`), which buttons it may
-> offer (`replies`). *How the work passes between people and their agents* — who starts each agent, where each input comes
+> **interface**: what it receives (`inputs`), what it reads (`reads`), what it delivers (`outputs`), what it computes for
+> the round (`values`), which buttons it may offer (`replies`). *How the work passes between people and their agents* — who starts each agent, where each input comes
 > from, who approves, who decides — belongs to the project's workflow, a `*.workflow.json`. The **`mde-workflow` skill
 > owns the pair** (workflow + interfaces) and its change procedure: when you add, rename or remove an input or an output,
 > follow it and run `CheckWorkflow`. **A card never names another agent or person**: not in the interface, not in a
 > button's description, not in the body.
+>
+> **The method: the workflow first, then the agents.** An agent that works in a workflow gets its interface from phase 3
+> of `mde-workflow`, written from the process with the names of the round's variables (the same name links by itself).
+> If the user asks for an agent and the process is not written yet, say so and propose to start from the workflow.
 
 An agent in MdExplorer is a markdown file: a YAML header (who it is, what it may do) and a body (what it does). A person
 reads the header **before trusting the agent**, so the header has to tell the truth in plain words.
@@ -38,8 +42,8 @@ named `<name>.agent.md`.
 1. **Whose agent is it?** One agent works for one person: it produces, the person judges, and the person decides what
    goes to the next step. Name the person (or role) in `role`.
 2. **What does it read and what does it write?** The agent reads **its own** document(s) and produces **its own** output.
-3. **Its jobs.** For each one: what it receives, which fixed documents it reads, what it delivers. Who sends it the work
-   and who gets its work next are the workflow's (see `mde-workflow`), not the card's.
+3. **Its jobs.** For each one: what it receives, which fixed documents it reads, what it computes, what it delivers. Who
+   sends it the work and who gets its work next are the workflow's (see `mde-workflow`), not the card's.
 4. **Which engine?** If the user wants a specific one, `runtime:` says so; otherwise the project's choice applies.
 
 ## The header
@@ -92,6 +96,7 @@ mde: {origin: user, version: 1}
 | `inputs[]` | `{ id, description }`: what the job receives in its assignment. The description says **what it is** ("the tender document"), never who sends it. |
 | `reads[]` | `{ path, section?, note? }`: fixed documents of the project the job reads; `section` = the title of the one chapter it reads. MdExplorer checks they exist and draws them. |
 | `outputs[]` | `{ id, path, note?, action? }`: what the job delivers. `action`: `writes` (default), `updates` (an existing file), `downloads` (a file a program fetches). `*` in the file name for a file whose name the agent completes (`search-*.md`). |
+| `values[]` | `{ id, description }`: what the job **computes** for the round, without a person (a verdict, a code, a level). The description says what it is and its possible values. Required description; never the id of an input. A value **a person chooses** is a button instead (`a2a.replies[].values`). |
 | `replies` | the ids of the buttons (from `a2a.replies`) this job may offer under its message. |
 
 - Paths from the project's root, `/` as separator. The output folders must exist.
@@ -196,15 +201,20 @@ Inputs:
 You deliver:
 - sheet: tender/sheets/technical.md (you write) — technical feasibility
 
+Values to compute: deliver them to MdExplorer with the SetRoundValue tool (one value per call) before you finish. …:
+- feasibility: feasible, feasible with conditions, or not feasible
+
 Workflow notes: <the step's brief, if any>
 
 Round 2026-10-17-tender-ab12cd, step «Technical sheet»
 ```
 
-On an Italian interface the same text is in Italian (`Ingressi`, `Consegni`, `Indicazioni del workflow`). The body's case
+On an Italian interface the same text is in Italian (`Ingressi`, `Consegni`, `Valori da calcolare`, `Indicazioni del
+workflow`). The body's case
 for it says: **find the job** by its id; **use the inputs as given** (the files at those paths, the texts as they are) —
 do not look for other versions; **deliver exactly the outputs listed**, at those paths (for a `*`, complete the name as
-section 3 says); then the message to `user`. A second attempt (after a rejection) says `attempt 2` and ends, after a
+section 3 says); **deliver every value listed** with `SetRoundValue` (a refusal names the right values: correct and call
+again); then the message to `user`. Without its values the step does not finish. A second attempt (after a rejection) says `attempt 2` and ends, after a
 `---` line, with "The work you did on this assignment was REJECTED…" and the person's reason: redo the work taking it into
 account.
 
