@@ -31,24 +31,54 @@
     {{ (running ? 'AGENT_DIARY.WAITING' : 'AGENT_DIARY.EMPTY') | translate }}
   </div>
 
-  <ng-container *ngFor="let entry of entries; trackBy: trackBySeq" [ngSwitch]="entry.kind">
-    <div *ngSwitchCase="'message'" class="diary-entry diary-entry--message" [innerHTML]="html[entry.seq]"></div>
+  <!-- L'icona dello stato di uno strumento: in corso, fatto, non riuscito, non concluso (turno finito prima). -->
+  <ng-template #toolState let-state>
+    <mat-spinner *ngIf="state === 'running'" class="diary-tool__state" diameter="14" strokeWidth="2"
+                 [matTooltip]="'AGENT_DIARY.TOOL_RUNNING' | translate"></mat-spinner>
+    <mat-icon *ngIf="state === 'done'" class="diary-tool__state diary-tool__state--done" [matTooltip]="'AGENT_DIARY.TOOL_DONE' | translate">check_circle</mat-icon>
+    <mat-icon *ngIf="state === 'failed'" class="diary-tool__state diary-tool__state--failed" [matTooltip]="'AGENT_DIARY.TOOL_FAILED' | translate">cancel</mat-icon>
+    <mat-icon *ngIf="state === 'left'" class="diary-tool__state diary-tool__state--left" [matTooltip]="'AGENT_DIARY.TOOL_LEFT' | translate">radio_button_unchecked</mat-icon>
+    <mat-icon *ngIf="state === null" class="diary-tool__state">build</mat-icon>
+  </ng-template>
 
-    <details *ngSwitchCase="'thinking'" class="diary-entry diary-entry--thinking">
-      <summary><mat-icon>psychology</mat-icon>{{ 'AGENT_DIARY.THINKING' | translate }}</summary>
-      <div class="diary-entry__thought">{{ entry.text }}</div>
+  <ng-container *ngFor="let row of rows; trackBy: trackByKey">
+    <ng-container *ngIf="row.type === 'entry'" [ngSwitch]="row.entry.kind">
+      <div *ngSwitchCase="'message'" class="diary-entry diary-entry--message" [innerHTML]="html[row.entry.seq]"></div>
+
+      <details *ngSwitchCase="'thinking'" class="diary-entry diary-entry--thinking">
+        <summary><mat-icon>psychology</mat-icon>{{ 'AGENT_DIARY.THINKING' | translate }}</summary>
+        <div class="diary-entry__thought">{{ row.entry.text }}</div>
+      </details>
+
+      <div *ngSwitchCase="'tool'" class="diary-entry diary-entry--tool" [class.diary-entry--tool-failed]="row.state === 'failed'">
+        <ng-container *ngTemplateOutlet="toolState; context: { $implicit: row.state }"></ng-container>
+        <div class="diary-tool__text">
+          <span>{{ row.entry.text }}</span>
+          <div class="diary-tool__detail" *ngIf="row.entry.detail">{{ row.entry.detail }}</div>
+        </div>
+      </div>
+
+      <div *ngSwitchCase="'error'" class="diary-entry diary-entry--error">
+        <mat-icon>error_outline</mat-icon>
+        <span>{{ row.entry.text }}</span>
+      </div>
+    </ng-container>
+
+    <!-- Più strumenti della stessa famiglia di fila: una riga che si apre («Legge 12 file ▸»). -->
+    <details *ngIf="row.type === 'group'" class="diary-entry diary-entry--tool diary-entry--group" [class.diary-entry--tool-failed]="row.state === 'failed'">
+      <summary>
+        <ng-container *ngTemplateOutlet="toolState; context: { $implicit: row.state }"></ng-container>
+        <span class="diary-tool__text">{{ ('AGENT_DIARY.GROUP.' + row.group) | translate: { count: row.items.length } }}</span>
+        <mat-icon class="diary-group__chevron">expand_more</mat-icon>
+      </summary>
+      <div class="diary-group__item" *ngFor="let item of row.items; trackBy: trackBySeq" [class.diary-entry--tool-failed]="item.state === 'failed'">
+        <ng-container *ngTemplateOutlet="toolState; context: { $implicit: item.state }"></ng-container>
+        <div class="diary-tool__text">
+          <span>{{ item.entry.text }}</span>
+          <div class="diary-tool__detail" *ngIf="item.entry.detail">{{ item.entry.detail }}</div>
+        </div>
+      </div>
     </details>
-
-    <div *ngSwitchCase="'tool'" class="diary-entry diary-entry--tool"
-         [class.diary-entry--tool-result]="isToolResult(entry)" [class.diary-entry--tool-failed]="isToolFailure(entry)">
-      <mat-icon *ngIf="!isToolResult(entry)">build</mat-icon>
-      <code>{{ entry.text }}</code>
-    </div>
-
-    <div *ngSwitchCase="'error'" class="diary-entry diary-entry--error">
-      <mat-icon>error_outline</mat-icon>
-      <span>{{ entry.text }}</span>
-    </div>
   </ng-container>
 
   <div class="diary-note" *ngIf="diary?.truncated">{{ 'AGENT_DIARY.TRUNCATED' | translate }}</div>

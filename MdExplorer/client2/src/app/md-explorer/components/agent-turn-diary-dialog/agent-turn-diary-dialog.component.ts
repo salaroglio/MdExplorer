@@ -7,6 +7,7 @@ import { AgentTurnDiary, AgentTurnDiaryEntry, AgentTurnDiaryService } from '../.
 import { AgentReviewService, MergeRequest } from '../../services/agent-review.service';
 import { MdServerMessagesService } from '../../../signalR/services/server-messages.service';
 import { AgentMailboxNotificationService } from '../../../services/agent-mailbox-notification.service';
+import { DiaryRow, diaryRows } from './agent-turn-diary-rows';
 
 export interface AgentTurnDiaryDialogData {
   /** L'identificativo del turno: quello dell'agente «al lavoro» nella toolbar, o di un turno finito. */
@@ -28,6 +29,8 @@ export interface AgentTurnDiaryDialogData {
 export class AgentTurnDiaryDialogComponent implements OnInit, OnDestroy, AfterViewChecked {
   diary: AgentTurnDiary | null = null;
   entries: AgentTurnDiaryEntry[] = [];
+  /** Le righe da mostrare (voci e gruppi di strumenti): si rifanno quando arriva qualcosa, non a ogni giro del template. */
+  rows: DiaryRow[] = [];
   /**
    * La risposta resa come markdown, per voce: si ricalcola solo quando la voce cambia. Una stringa tenuta, non un
    * metodo nel template: con `[innerHTML]="metodo()"` il testo verrebbe ridisegnato a ogni giro e non si potrebbe selezionare.
@@ -138,17 +141,13 @@ export class AgentTurnDiaryDialogComponent implements OnInit, OnDestroy, AfterVi
     return minutes > 0 ? `${minutes} min ${rest < 10 ? '0' : ''}${rest} s` : `${rest} s`;
   }
 
-  /** L'esito di uno strumento («↳ ok», «↳ errore») sta sotto lo strumento, rientrato. */
-  isToolResult(entry: AgentTurnDiaryEntry): boolean {
-    return entry.kind === 'tool' && entry.text.startsWith('↳');
+  trackByKey(_: number, row: DiaryRow): string {
+    // Una voce che diventa gruppo cambia forma: la chiave lo dice, così la riga si ridisegna.
+    return row.type + ':' + row.key;
   }
 
-  isToolFailure(entry: AgentTurnDiaryEntry): boolean {
-    return this.isToolResult(entry) && !/ok\s*$/i.test(entry.text);
-  }
-
-  trackBySeq(_: number, entry: AgentTurnDiaryEntry): number {
-    return entry.seq;
+  trackBySeq(_: number, item: { entry: AgentTurnDiaryEntry }): number {
+    return item.entry.seq;
   }
 
   /** Chi torna su a leggere non viene trascinato in fondo; tornando in fondo si riprende a seguire. */
@@ -219,6 +218,7 @@ export class AgentTurnDiaryDialogComponent implements OnInit, OnDestroy, AfterVi
     this.entries.sort((a, b) => a.seq - b.seq);
     this.version = Math.max(this.version, diary.version);
     this.diary = { ...diary, entries: [] };
+    this.rows = diaryRows(this.entries, !diary.finishedAtUtc);
     if (justKnownFinished) this.lookForDelivery();
     this.now = Date.now();
     if (this.follow) this.scrollPending = true;

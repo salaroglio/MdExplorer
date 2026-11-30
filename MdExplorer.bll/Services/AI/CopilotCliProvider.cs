@@ -221,7 +221,7 @@ namespace MdExplorer.Features.Services.AI
                     if (!string.IsNullOrWhiteSpace(text)) messages.Add(text);
                     var failure = SessionErrorOf(line);
                     if (!string.IsNullOrWhiteSpace(failure)) sessionErrors.Add(failure);
-                    if (onEvent != null && TurnEventOf(line) is { } happened)
+                    if (onEvent != null && TurnEventOf(line, psi.WorkingDirectory) is { } happened)
                     {
                         // Chi guarda il turno non deve poterlo fermare.
                         try { onEvent(happened); } catch (Exception ex) { _logger.LogWarning(ex, "[CopilotCliProvider] chi ascolta gli eventi del turno ha lanciato un'eccezione"); }
@@ -269,8 +269,11 @@ namespace MdExplorer.Features.Services.AI
         /// <c>assistant.message_delta</c> e <c>assistant.reasoning_delta</c> portano il testo a pezzi in <c>deltaContent</c>;
         /// <c>tool.execution_start</c> il nome e gli argomenti; <c>tool.execution_complete</c> l'esito in <c>success</c>.
         /// Un CLI che non manda la risposta a pezzi non dà eventi di risposta: il diario la riceve intera a fine turno.
+        /// Gli strumenti (misurato il 30/11/2026 con la 1.0.117): inizio e fine hanno lo stesso <c>toolCallId</c>, e la fine
+        /// aggiorna la voce dell'inizio invece di aggiungere un «↳ ok» a sé; la frase la fa <see cref="MdExplorer.Features.Agents.AgentToolPhrase"/>.
         /// </summary>
-        internal static MdExplorer.Features.Agents.AgentTurnEvent? TurnEventOf(string line)
+        /// <param name="workingDirectory">La cartella del turno: i percorsi dentro si mostrano relativi a lei.</param>
+        internal static MdExplorer.Features.Agents.AgentTurnEvent? TurnEventOf(string line, string workingDirectory = null)
         {
             var trimmed = line?.Trim();
             if (string.IsNullOrEmpty(trimmed) || trimmed[0] != '{') return null;
@@ -291,11 +294,18 @@ namespace MdExplorer.Features.Services.AI
                     case "session.error":
                         return Of(MdExplorer.Features.Agents.AgentTurnEvent.KindError, Text("message"));
                     case "tool.execution_start":
-                        return Of(MdExplorer.Features.Agents.AgentTurnEvent.KindTool, MdExplorer.Features.Agents.AgentToolLine.Describe(Text("toolName"),
-                            data.TryGetProperty("arguments", out var toolArguments) ? toolArguments : default));
+                    {
+                        var said = MdExplorer.Features.Agents.AgentToolPhrase.Describe(Text("mcpToolName") ?? Text("toolName"),
+                            data.TryGetProperty("arguments", out var toolArguments) ? toolArguments : (System.Text.Json.JsonElement?)null,
+                            workingDirectory, Text("mcpServerName"));
+                        return MdExplorer.Features.Agents.AgentTurnEvent.ToolStarted(Text("toolCallId"), said.Phrase, said.Group);
+                    }
                     case "tool.execution_complete":
-                        return Of(MdExplorer.Features.Agents.AgentTurnEvent.KindTool,
-                            data.TryGetProperty("success", out var ok) && ok.ValueKind == System.Text.Json.JsonValueKind.False ? "↳ errore" : "↳ ok");
+                    {
+                        var failed = data.TryGetProperty("success", out var ok) && ok.ValueKind == System.Text.Json.JsonValueKind.False;
+                        return MdExplorer.Features.Agents.AgentTurnEvent.ToolFinished(Text("toolCallId"), failed,
+                            MdExplorer.Features.Agents.AgentToolPhrase.Outcome(failed, failed ? FailureText(data) : null));
+                    }
                     default:
                         return null;
                 }
@@ -304,6 +314,34 @@ namespace MdExplorer.Features.Services.AI
             {
                 return null;   // una riga che non è un evento: rumore del CLI
             }
+        }
+
+        /// <summary>
+        /// Che cosa dice uno strumento finito male: <c>error.message</c> (o <c>error</c> come testo), altrimenti il contenuto
+        /// del risultato (<c>result.content</c>, che il CLI manda come oggetto o come JSON in una stringa).
+        /// </summary>
+        private static string FailureText(System.Text.Json.JsonElement data)
+        {
+            if (data.TryGetProperty("error", out var error))
+            {
+                if (error.ValueKind == System.Text.Json.JsonValueKind.String) return error.GetString();
+                if (error.ValueKind == System.Text.Json.JsonValueKind.Object && error.TryGetProperty("message", out var m) && m.ValueKind == System.Text.Json.JsonValueKind.String)
+                    return m.GetString();
+            }
+            if (!data.TryGetProperty("result", out var result)) return null;
+            if (result.ValueKind == System.Text.Json.JsonValueKind.String)
+            {
+                var raw = result.GetString();
+                try
+                {
+                    using var inner = System.Text.Json.JsonDocument.Parse(raw);
+                    return inner.RootElement.ValueKind == System.Text.Json.JsonValueKind.Object && inner.RootElement.TryGetProperty("content", out var c)
+                        && c.ValueKind == System.Text.Json.JsonValueKind.String ? c.GetString() : raw;
+                }
+                catch (System.Text.Json.JsonException) { return raw; }
+            }
+            return result.ValueKind == System.Text.Json.JsonValueKind.Object && result.TryGetProperty("content", out var content)
+                && content.ValueKind == System.Text.Json.JsonValueKind.String ? content.GetString() : null;
         }
 
         /// <summary>

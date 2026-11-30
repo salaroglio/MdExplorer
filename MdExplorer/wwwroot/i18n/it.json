@@ -2414,6 +2414,19 @@
     "INCOMPLETE_SELECTION": "Selezione non mappabile al sorgente markdown"
   },
   "AGENT_DIARY": {
+    "TOOL_RUNNING": "in corso",
+    "TOOL_DONE": "fatto",
+    "TOOL_FAILED": "non riuscito",
+    "TOOL_LEFT": "non concluso",
+    "GROUP": {
+      "read": "Legge {{count}} file",
+      "list": "Guarda {{count}} cartelle",
+      "search": "Fa {{count}} ricerche",
+      "create": "Crea {{count}} file",
+      "edit": "Fa {{count}} modifiche",
+      "shell": "Esegue {{count}} comandi",
+      "web": "Consulta il web {{count}} volte"
+    },
     "RUNNING": "al lavoro",
     "DELIVERED": "Lavoro consegnato ({{count}} file): aspetta che tu lo riveda",
     "DELIVERED_REVIEW": "Rivedi e unisci",

@@ -195,13 +195,17 @@ namespace MdExplorer.Features.Tests.AI
         [TestMethod]
         public void Translate_the_events_of_the_cli_that_matter_to_who_watches_the_turn()
         {
-            static string Of(string line) => CopilotCliProvider.TurnEventOf(line) is { } e ? e.Kind + "|" + e.Text : null;
+            static string Of(string line) => CopilotCliProvider.TurnEventOf(line) is { } e
+                ? e.Kind + "|" + e.Text + (e.CallId != null ? "|" + e.CallId + "|" + e.Status + (e.Detail != null ? "|" + e.Detail : "") : "")
+                : null;
             // Le righe vere scritte dalla CLI 1.0.114 il 22/11/2026, accorciate nei campi che qui non servono.
             Assert.AreEqual("message|Ho contato 3 ", Of("{\"type\":\"assistant.message_delta\",\"data\":{\"messageId\":\"33413c76\",\"deltaContent\":\"Ho contato 3 \"}}"));
             Assert.AreEqual("thinking|I'm checking wh", Of("{\"type\":\"assistant.reasoning_delta\",\"data\":{\"reasoningId\":\"d39e7cec\",\"deltaContent\":\"I'm checking wh\"}}"));
-            Assert.AreEqual("tool|bash · wc -l < nota.txt", Of("{\"type\":\"tool.execution_start\",\"data\":{\"toolCallId\":\"toolu_01\",\"toolName\":\"bash\",\"arguments\":{\"command\":\"wc -l < nota.txt\",\"description\":\"Count lines in nota.txt\"},\"turnId\":\"0\"}}"));
-            Assert.AreEqual("tool|↳ ok", Of("{\"type\":\"tool.execution_complete\",\"data\":{\"toolCallId\":\"toolu_01\",\"success\":true,\"result\":{\"content\":\"3\\n\"}}}"));
-            Assert.AreEqual("tool|↳ errore", Of("{\"type\":\"tool.execution_complete\",\"data\":{\"toolCallId\":\"toolu_02\",\"success\":false}}"));
+            // Uno strumento: la frase per chi guarda, e la fine che aggiorna la stessa chiamata (30/11/2026: prima «↳ ok» a sé).
+            Assert.AreEqual("tool|Runs: wc -l < nota.txt|toolu_01|running", Of("{\"type\":\"tool.execution_start\",\"data\":{\"toolCallId\":\"toolu_01\",\"toolName\":\"bash\",\"arguments\":{\"command\":\"wc -l < nota.txt\",\"description\":\"Count lines in nota.txt\"},\"turnId\":\"0\"}}"));
+            Assert.AreEqual("toolEnd||toolu_01|done", Of("{\"type\":\"tool.execution_complete\",\"data\":{\"toolCallId\":\"toolu_01\",\"success\":true,\"result\":{\"content\":\"3\\n\"}}}"));
+            Assert.AreEqual("toolEnd||toolu_02|failed", Of("{\"type\":\"tool.execution_complete\",\"data\":{\"toolCallId\":\"toolu_02\",\"success\":false}}"));
+            Assert.AreEqual("toolEnd||toolu_03|failed|Path does not exist", Of("{\"type\":\"tool.execution_complete\",\"data\":{\"toolCallId\":\"toolu_03\",\"success\":false,\"error\":{\"message\":\"Path does not exist\\nmore\"}}}"));
             Assert.AreEqual("error|Execution failed: Model \"modello-che-non-esiste\" is not available.", Of(SessionErrorLine));
             // Ciò che a chi guarda non dice niente: la risposta intera (arriva già a pezzi), l'uscita della shell, l'avvio, il rumore.
             Assert.IsNull(Of("{\"type\":\"assistant.message\",\"data\":{\"content\":\"Ho contato 3 righe.\"}}"));
@@ -227,7 +231,7 @@ namespace MdExplorer.Features.Tests.AI
 
             var run = await Provider().RunHeadlessDetailedAsync("ciao", Invocation(_dir), onEvent: e => seen.Add(e.Kind + "|" + e.Text));
 
-            Assert.AreEqual("thinking|Leggo il file.;tool|bash · wc -l nota.txt;tool|↳ ok;message|Ho contato ;message|3 righe.", string.Join(";", seen));
+            Assert.AreEqual("thinking|Leggo il file.;tool|Runs: wc -l nota.txt;toolEnd|;message|Ho contato ;message|3 righe.", string.Join(";", seen));
             Assert.AreEqual("Ho contato 3 righe.", run.Text, "la risposta del turno resta quella intera, una volta sola");
         }
 

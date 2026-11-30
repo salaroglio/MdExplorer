@@ -2414,6 +2414,19 @@
     "INCOMPLETE_SELECTION": "Selection cannot be mapped to the markdown source"
   },
   "AGENT_DIARY": {
+    "TOOL_RUNNING": "running",
+    "TOOL_DONE": "done",
+    "TOOL_FAILED": "failed",
+    "TOOL_LEFT": "not finished",
+    "GROUP": {
+      "read": "Reads {{count}} files",
+      "list": "Looks at {{count}} folders",
+      "search": "Runs {{count}} searches",
+      "create": "Creates {{count}} files",
+      "edit": "Makes {{count}} edits",
+      "shell": "Runs {{count}} commands",
+      "web": "Looks things up on the web {{count}} times"
+    },
     "RUNNING": "at work",
     "DELIVERED": "Work delivered (files: {{count}}): waiting for your review",
     "DELIVERED_REVIEW": "Review and merge",

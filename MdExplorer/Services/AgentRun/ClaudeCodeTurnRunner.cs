@@ -91,11 +91,12 @@ namespace MdExplorer.Services.AgentRun
                 {
                     if (chunk.Kind == ClaudeCodeChunk.KindMessage) answer.Append(chunk.Text);
                     // Per chi guarda il turno (il diario): tutto ciò che arriva, non solo la risposta. I tipi sono gli stessi.
-                    // Uno strumento arriva come «Nome {argomenti}»: nel diario va il file o il comando, non il contenuto che scrive.
+                    // Uno strumento: dal suo record (nome, chiamata, argomenti, esito) la frase per chi guarda e l'esito sulla
+                    // stessa voce. Senza record (un avviso) la riga com'è, col file o il comando e non il contenuto che scrive.
                     try
                     {
-                        request.OnEvent?.Invoke(new AgentTurnEvent(chunk.Kind,
-                            chunk.Kind == ClaudeCodeChunk.KindTool ? AgentToolLine.FromNameAndJson(chunk.Text) : chunk.Text));
+                        request.OnEvent?.Invoke(AgentToolPhrase.EventOf(chunk.Record, request.WorkingDirectory)
+                            ?? new AgentTurnEvent(chunk.Kind, chunk.Kind == ClaudeCodeChunk.KindTool ? AgentToolLine.FromNameAndJson(chunk.Text) : chunk.Text));
                     }
                     catch { /* chi guarda non ferma il turno */ }
                 }

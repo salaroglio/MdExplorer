@@ -69,11 +69,42 @@ namespace MdExplorer.Features.Agents
         public const string KindThinking = "thinking";
         public const string KindTool = "tool";
         public const string KindError = "error";
+        /// <summary>
+        /// La fine di uno strumento: non è una voce nuova del diario, aggiorna quella d'inizio con lo stesso
+        /// <see cref="CallId"/> (prima del 30/11/2026 era una riga «↳ ok» a sé, che non diceva a che cosa si riferiva).
+        /// </summary>
+        public const string KindToolEnd = "toolEnd";
+
+        /// <summary>Lo stato di uno strumento (<see cref="Status"/>).</summary>
+        public const string StatusRunning = "running";
+        public const string StatusDone = "done";
+        public const string StatusFailed = "failed";
 
         public string Kind { get; }
         public string Text { get; }
+        /// <summary>Per uno strumento: l'identificativo della chiamata che lega inizio e fine; null quando il motore non lo dà.</summary>
+        public string CallId { get; }
+        /// <summary>Per uno strumento: <see cref="StatusRunning"/>, <see cref="StatusDone"/>, <see cref="StatusFailed"/>; null altrimenti.</summary>
+        public string Status { get; }
+        /// <summary>Per uno strumento: la famiglia dell'operazione (<see cref="AgentToolPhrase"/>), con cui il diario raggruppa.</summary>
+        public string Group { get; }
+        /// <summary>Per la fine di uno strumento: che cosa è andato storto, o quanto ha trovato, in breve; null se non c'è niente da dire.</summary>
+        public string Detail { get; }
 
-        public AgentTurnEvent(string kind, string text) { Kind = kind; Text = text; }
+        public AgentTurnEvent(string kind, string text) { Kind = kind; Text = text; CallId = null; Status = null; Group = null; Detail = null; }
+
+        private AgentTurnEvent(string kind, string text, string callId, string status, string group, string detail)
+        {
+            Kind = kind; Text = text; CallId = callId; Status = status; Group = group; Detail = detail;
+        }
+
+        /// <summary>Uno strumento che parte: <paramref name="phrase"/> è la frase per chi guarda («Legge docs/nota.md»).</summary>
+        public static AgentTurnEvent ToolStarted(string callId, string phrase, string group)
+            => new(KindTool, phrase, callId, StatusRunning, group, null);
+
+        /// <summary>Uno strumento che finisce: aggiorna la voce partita con lo stesso <paramref name="callId"/>.</summary>
+        public static AgentTurnEvent ToolFinished(string callId, bool failed, string detail)
+            => new(KindToolEnd, null, callId, failed ? StatusFailed : StatusDone, null, detail);
     }
 
     /// <summary>Come si è concluso un turno. Solo <see cref="Completed"/> è un successo.</summary>

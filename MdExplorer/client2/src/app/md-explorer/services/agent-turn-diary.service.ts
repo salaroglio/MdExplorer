@@ -10,6 +10,11 @@ export interface AgentTurnDiaryEntry {
   text: string;
   atUtc: string;
   revision: number;
+  /** Per uno strumento (dal 30/11/2026): la chiamata, lo stato, la famiglia (per raggruppare), che cosa è andato storto. */
+  callId?: string | null;
+  status?: 'running' | 'done' | 'failed' | null;
+  group?: string | null;
+  detail?: string | null;
 }
 
 /** Il diario di un turno (IAgentTurnDiary lato Service), o la sua sola testata negli elenchi (`entries` vuoto). */

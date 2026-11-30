@@ -145,7 +145,7 @@ namespace MdExplorer.Services.AgentRun
             var listener = request.OnEvent;
             turn.OnEvent = e =>
             {
-                _diary?.Append(turnId, e.Kind, e.Text);
+                _diary?.Append(turnId, e);
                 listener?.Invoke(e);
             };
             AgentTurnResult result;

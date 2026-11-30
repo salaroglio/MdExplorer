@@ -103,10 +103,12 @@ namespace MdExplorer.Services.AgentRun
                 await foreach (var chunk in session.PromptAsync(request.ComposedPrompt, ct).ConfigureAwait(false))
                 {
                     if (chunk.Kind == CodexChunk.KindMessage) answer.Append(chunk.Text);
-                    // Per il diario: tutto ciò che arriva. Per uno strumento la riga del diario (il comando, il file), non l'esito intero.
+                    // Per il diario: tutto ciò che arriva. Uno strumento dal suo record (la frase e poi l'esito sulla stessa voce);
+                    // senza record la riga del diario (il comando, il file), non l'esito intero.
+                    var tool = MdExplorer.Features.Agents.AgentToolPhrase.EventOf(chunk.Record, request.WorkingDirectory);
                     var text = chunk.Kind == CodexChunk.KindTool ? chunk.Diary : chunk.Text;
-                    if (string.IsNullOrEmpty(text)) continue;
-                    try { request.OnEvent?.Invoke(new AgentTurnEvent(chunk.Kind, text)); }
+                    if (tool == null && string.IsNullOrEmpty(text)) continue;
+                    try { request.OnEvent?.Invoke(tool ?? new AgentTurnEvent(chunk.Kind, text)); }
                     catch { /* chi guarda non ferma il turno */ }
                 }
             }

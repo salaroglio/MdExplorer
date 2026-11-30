@@ -17,6 +17,14 @@ namespace MdExplorer.Features.Agents
         public DateTime AtUtc { get; set; }
         /// <summary>La versione del diario all'ultima modifica di questa voce: una risposta che cresce resta la stessa voce.</summary>
         public long Revision { get; set; }
+        /// <summary>Per uno strumento: la chiamata a cui la voce appartiene (lega inizio e fine). Null nei diari di prima del 30/11/2026.</summary>
+        public string CallId { get; set; }
+        /// <summary>Per uno strumento: in corso, riuscito, fallito (<see cref="AgentTurnEvent.StatusRunning"/>…). Null nei diari di prima.</summary>
+        public string Status { get; set; }
+        /// <summary>Per uno strumento: la famiglia dell'operazione (<see cref="AgentToolPhrase"/>): il pannello raggruppa quelle uguali di fila.</summary>
+        public string Group { get; set; }
+        /// <summary>Per uno strumento finito male: che cosa è andato storto, in breve.</summary>
+        public string Detail { get; set; }
     }
 
     /// <summary>Il diario di un turno, o la sua sola testata (<see cref="Entries"/> vuota) negli elenchi.</summary>
@@ -50,6 +58,8 @@ namespace MdExplorer.Features.Agents
     {
         void Open(AgentActivity activity);
         void Append(Guid id, string kind, string text);
+        /// <summary>Come l'altro, con quello che un evento di strumento porta in più (la chiamata, lo stato).</summary>
+        void Append(Guid id, AgentTurnEvent e);
         /// <param name="finalText">La risposta intera: entra nel diario solo se il motore non l'ha mandata a pezzi.</param>
         void Close(Guid id, string outcome, string diagnostic, string finalText);
         /// <summary>Il diario con le voci cambiate dopo <paramref name="afterVersion"/> (0 = tutte); null se non esiste.</summary>
@@ -112,25 +122,55 @@ namespace MdExplorer.Features.Agents
             Changed?.Invoke(activity.Id, activity.ProjectPath);
         }
 
-        public void Append(Guid id, string kind, string text)
+        public void Append(Guid id, string kind, string text) => Append(id, new AgentTurnEvent(kind, text));
+
+        public void Append(Guid id, AgentTurnEvent e)
         {
-            if (string.IsNullOrEmpty(text) || !_live.TryGetValue(id, out var live)) return;
+            if (!_live.TryGetValue(id, out var live)) return;
+            if (e.Kind != AgentTurnEvent.KindToolEnd && string.IsNullOrEmpty(e.Text)) return;
+            bool changed;
             lock (live)
             {
                 if (live.View.FinishedAtUtc != null) return;
-                AppendLocked(live, kind, text);
+                changed = e.Kind == AgentTurnEvent.KindToolEnd ? FinishToolLocked(live, e) : AppendLocked(live, e.Kind, e.Text, e);
             }
-            Changed?.Invoke(id, live.View.ProjectPath);
+            if (changed) Changed?.Invoke(id, live.View.ProjectPath);
         }
 
-        private static void AppendLocked(Live live, string kind, string text)
+        /// <summary>
+        /// La fine di uno strumento: la voce partita con la stessa chiamata prende l'esito. Una fine senza voce (il motore
+        /// non ha dato la chiamata, o l'inizio è andato oltre il limite del diario) si mostra solo se è un errore.
+        /// </summary>
+        private static bool FinishToolLocked(Live live, AgentTurnEvent e)
+        {
+            var view = live.View;
+            var started = e.CallId == null ? null
+                : view.Entries.LastOrDefault(x => x.Kind == AgentTurnEvent.KindTool && x.CallId == e.CallId);
+            if (started != null)
+            {
+                view.Version++;
+                started.Status = e.Status;
+                started.Detail = e.Detail;
+                started.Revision = view.Version;
+                return true;
+            }
+            if (e.Status != AgentTurnEvent.StatusFailed) return false;
+            var text = string.IsNullOrWhiteSpace(e.Detail)
+                ? MdExplorer.Features.Services.UiText.Say("Uno strumento non è riuscito", "A tool failed")
+                : MdExplorer.Features.Services.UiText.Say("Uno strumento non è riuscito: ", "A tool failed: ") + e.Detail;
+            return AppendLocked(live, AgentTurnEvent.KindTool, text, AgentTurnEvent.ToolFinished(e.CallId, failed: true, detail: null));
+        }
+
+        private static bool AppendLocked(Live live, string kind, string text, AgentTurnEvent? tool = null)
         {
             var view = live.View;
             var isError = kind == AgentTurnEvent.KindError;
             if (live.Chars >= MaxChars && !isError)
             {
-                if (!view.Truncated) { view.Truncated = true; view.Version++; }
-                return;
+                if (view.Truncated) return false;
+                view.Truncated = true;
+                view.Version++;
+                return true;
             }
             if (kind == AgentTurnEvent.KindTool && text.Length > MaxToolChars) text = text.Substring(0, MaxToolChars) + "…";
             live.Chars += text.Length;
@@ -142,8 +182,9 @@ namespace MdExplorer.Features.Agents
             {
                 last.Text += text;
                 last.Revision = view.Version;
-                return;
+                return true;
             }
+            var isTool = kind == AgentTurnEvent.KindTool && tool.HasValue;
             view.Entries.Add(new AgentTurnDiaryEntry
             {
                 Seq = view.Entries.Count + 1,
@@ -151,7 +192,12 @@ namespace MdExplorer.Features.Agents
                 Text = text,
                 AtUtc = DateTime.UtcNow,
                 Revision = view.Version,
+                CallId = isTool ? tool.Value.CallId : null,
+                Status = isTool ? tool.Value.Status : null,
+                Group = isTool ? tool.Value.Group : null,
+                Detail = isTool ? tool.Value.Detail : null,
             });
+            return true;
         }
 
         public void Close(Guid id, string outcome, string diagnostic, string finalText)
@@ -209,7 +255,11 @@ namespace MdExplorer.Features.Agents
         {
             var copy = Header(v);
             copy.Entries = v.Entries.Where(e => e.Revision > afterVersion)
-                .Select(e => new AgentTurnDiaryEntry { Seq = e.Seq, Kind = e.Kind, Text = e.Text, AtUtc = e.AtUtc, Revision = e.Revision })
+                .Select(e => new AgentTurnDiaryEntry
+                {
+                    Seq = e.Seq, Kind = e.Kind, Text = e.Text, AtUtc = e.AtUtc, Revision = e.Revision,
+                    CallId = e.CallId, Status = e.Status, Group = e.Group, Detail = e.Detail,
+                })
                 .ToList();
             return copy;
         }

@@ -192,38 +192,84 @@
   border-radius: 6px;
   border-left: 3px solid var(--mde-icon-accent-orange, #b06000);
   background: var(--mde-bg-secondary, rgba(127, 127, 127, 0.06));
-
-  mat-icon {
-    flex: 0 0 auto;
-    margin-top: 1px;
-    font-size: 15px;
-    width: 15px;
-    height: 15px;
-    color: var(--mde-icon-accent-orange, #b06000);
-  }
-
-  code {
-    flex: 1 1 auto;
-    min-width: 0;
-    overflow-wrap: anywhere;
-    white-space: pre-wrap;
-    font-family: 'Cascadia Mono', Consolas, 'DejaVu Sans Mono', monospace;
-    font-size: 12px;
-    background: none;
-    color: inherit;
-  }
+  font-size: 13px;
 }
 
-.diary-entry--tool-result {
-  margin: 0 0 8px 23px;
-  padding: 0 8px;
-  border-left: none;
-  background: none;
+/* L'icona dello stato di uno strumento: in corso, fatto, non riuscito, non concluso. */
+.diary-tool__state {
+  flex: 0 0 auto;
+  margin-top: 2px;
+  font-size: 15px;
+  width: 15px;
+  height: 15px;
+  color: var(--mde-icon-accent-orange, #b06000);
+}
+
+.diary-tool__state--done {
   color: var(--mde-icon-accent-green, #188038);
+}
+
+.diary-tool__state--failed {
+  color: var(--mde-error-fg, #c5221f);
+}
+
+.diary-tool__state--left {
+  color: var(--mde-text-secondary, #888);
+}
+
+.diary-tool__text {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+/* Che cosa è andato storto, sotto la frase dello strumento. */
+.diary-tool__detail {
+  margin-top: 2px;
+  font-family: 'Cascadia Mono', Consolas, 'DejaVu Sans Mono', monospace;
+  font-size: 12px;
+  opacity: .85;
 }
 
 .diary-entry--tool-failed {
   color: var(--mde-error-fg, #c5221f);
+}
+
+/* Più strumenti della stessa famiglia di fila: una riga che si apre. */
+.diary-entry--group {
+  display: block;
+
+  summary {
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+    cursor: pointer;
+    list-style: none;
+  }
+
+  summary::-webkit-details-marker {
+    display: none;
+  }
+
+  &[open] .diary-group__chevron {
+    transform: rotate(180deg);
+  }
+}
+
+.diary-group__chevron {
+  flex: 0 0 auto;
+  font-size: 18px;
+  width: 18px;
+  height: 18px;
+  opacity: .7;
+  transition: transform .15s;
+}
+
+.diary-group__item {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  margin: 4px 0 0 23px;
 }
 
 .diary-entry--error,

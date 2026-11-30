@@ -139,11 +139,17 @@ namespace MdExplorer.Services.AgentRun
                     idle.CancelAfter(MdExplorer.Features.Agents.AgentTurnLimits.Idle);
                     if (chunk.Kind == OpenCodeChunk.KindMessage) answer.Append(chunk.Text);
                     // Per chi guarda il turno (il diario): tutto ciò che arriva, non solo la risposta. I tipi sono gli stessi.
-                    // Uno strumento: nel diario va «nome · file o comando» e poi l'esito, non gli stati intermedi della chat.
+                    // Uno strumento: dal suo record la frase per chi guarda e poi l'esito sulla stessa voce, non gli stati
+                    // intermedi della chat. Senza record (un avviso) la sua riga.
                     try
                     {
-                        var text = chunk.Kind == OpenCodeChunk.KindTool ? chunk.Diary : chunk.Text;
-                        if (!string.IsNullOrEmpty(text)) request.OnEvent?.Invoke(new AgentTurnEvent(chunk.Kind, text));
+                        if (MdExplorer.Features.Agents.AgentToolPhrase.EventOf(chunk.Record, request.WorkingDirectory) is { } tool)
+                            request.OnEvent?.Invoke(tool);
+                        else
+                        {
+                            var text = chunk.Kind == OpenCodeChunk.KindTool ? chunk.Diary : chunk.Text;
+                            if (!string.IsNullOrEmpty(text)) request.OnEvent?.Invoke(new AgentTurnEvent(chunk.Kind, text));
+                        }
                     }
                     catch { /* chi guarda non ferma il turno */ }
                 }
