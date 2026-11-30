@@ -11,6 +11,8 @@ namespace MdExplorer.Features.Agents
     public class LlmWakeRequest
     {
         public Guid RunId { get; set; }
+        /// <summary>Il messaggio che sveglia l'agente: finisce nel RunToken (<see cref="RunTokenClaims.TriggerMessageId"/>).</summary>
+        public Guid? TriggerMessageId { get; set; }
         public string AgentName { get; set; }
         public string AgentFileContent { get; set; }
         public string ProjectPath { get; set; }
@@ -135,6 +137,7 @@ namespace MdExplorer.Features.Agents
                 AgentName = request.AgentName,
                 ProjectPath = request.ProjectPath,
                 ConversationId = request.ConversationId,
+                TriggerMessageId = request.TriggerMessageId,
             });
 
             try

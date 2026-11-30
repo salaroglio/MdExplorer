@@ -21,6 +21,8 @@ namespace MdExplorer.Features.Agents.Workflow
         public string WorkflowTitle { get; init; }
         public WorkflowStep Step { get; init; }
         public IReadOnlyList<WorkflowVariableSources.LaunchVariable> Variables { get; init; } = Array.Empty<WorkflowVariableSources.LaunchVariable>();
+        /// <summary>I valori che il lavoro del primo passo calcola per il giro (v4): l'agente li consegna con SetRoundValue.</summary>
+        public IReadOnlyList<Yaml.Models.AgentCardValue> ComputedValues { get; init; } = Array.Empty<Yaml.Models.AgentCardValue>();
 
         /// <summary>Il piano del lancio di <paramref name="agentName"/> nel workflow; null se lì non ha un passo di lancio.</summary>
         public static WorkflowLaunchPlan For(WorkflowDescriptor wf, string agentName)
@@ -33,6 +35,9 @@ namespace MdExplorer.Features.Agents.Workflow
                 WorkflowTitle = string.IsNullOrWhiteSpace(wf.Title) ? null : wf.Title,
                 Step = step,
                 Variables = WorkflowVariableSources.AskedAtLaunch(wf),
+                ComputedValues = wf.Cards != null && step.Agent != null && wf.Cards.Agents.TryGetValue(step.Agent, out var card)
+                    ? Scheduler.WorkflowScheduler.ValuesOf(card.Skill(step.Skill), step)
+                    : Array.Empty<Yaml.Models.AgentCardValue>(),
             };
         }
 
@@ -63,7 +68,7 @@ namespace MdExplorer.Features.Agents.Workflow
                 values != null && values.TryGetValue(m.Groups[1].Value, out var x) && !string.IsNullOrWhiteSpace(x) ? x.Trim() : m.Value);
 
             var written = Step.Inputs.Where(kv => kv.Value.Text != null).ToList();
-            if (written.Count == 0 && string.IsNullOrWhiteSpace(Step.Brief)) return null;
+            if (written.Count == 0 && string.IsNullOrWhiteSpace(Step.Brief) && ComputedValues.Count == 0) return null;
 
             var text = new StringBuilder(Say($"Il workflow «{WorkflowTitle ?? Step.Label}» ti dà questi valori",
                                              $"The workflow «{WorkflowTitle ?? Step.Label}» gives you these values"));
@@ -72,6 +77,7 @@ namespace MdExplorer.Features.Agents.Workflow
                 text.Append(Say("\n\nIngressi:", "\n\nInputs:"));
                 foreach (var (name, input) in written) text.Append("\n- " + name + ": " + Fill(input.Text));
             }
+            text.Append(AgentTexts.ValuesToDeliver(lang, ComputedValues));
             if (!string.IsNullOrWhiteSpace(Step.Brief))
                 text.Append(Say("\n\nIndicazioni del workflow: ", "\n\nWorkflow notes: ") + Fill(Step.Brief).Trim());
             if (!string.IsNullOrWhiteSpace(roundId))

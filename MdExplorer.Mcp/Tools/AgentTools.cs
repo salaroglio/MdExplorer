@@ -79,6 +79,39 @@ public sealed class AgentTools : McpToolsBase
     }
 
     [McpServerTool, Description(
+        "Deliver to MdExplorer a value your step computes for the workflow round. Your assignment lists them under " +
+        "'Values to compute' (or 'Valori da calcolare'): call this once per value, before you finish. The steps after yours " +
+        "receive it; without every listed value your step does not finish. Only available during your turn (identity from " +
+        "the run token). A name that is not one of your step's values is refused with the right names.")]
+    public async Task<string> SetRoundValue(
+        [Description("The name of the value, exactly as listed in your assignment.")] string name,
+        [Description("The value you computed, as plain text.")] string value)
+    {
+        var token = RunToken();
+        if (token == null)
+            return "Error: SetRoundValue is only available to an agent doing a step of a workflow round (no run token in the environment).";
+        if (string.IsNullOrWhiteSpace(name)) return "Error: name is required.";
+        if (string.IsNullOrWhiteSpace(value)) return "Error: value is required.";
+
+        var client = _httpClientFactory.CreateClient("MdExplorer");
+        try
+        {
+            var content = new System.Net.Http.StringContent(JsonSerializer.Serialize(new { name = name.Trim(), value }), System.Text.Encoding.UTF8, "application/json");
+            var req = new System.Net.Http.HttpRequestMessage(System.Net.Http.HttpMethod.Post, "/api/A2A/workflow/round-value") { Content = content };
+            req.Headers.Add(RunTokenHeader, token);
+            var resp = await client.SendAsync(req);
+            var body = await resp.Content.ReadAsStringAsync();
+            if (!resp.IsSuccessStatusCode)
+                return $"Refused ({(int)resp.StatusCode}): {body}";
+            return body;
+        }
+        catch (HttpRequestException ex)
+        {
+            return $"Error connecting to MdExplorer: {ex.Message}";
+        }
+    }
+
+    [McpServerTool, Description(
         "Send a message to ANOTHER agent that lives in the same MdExplorer project (the " +
         "'city of agents'). Only available to an agent that was itself woken by a message: " +
         "your identity as the sender is taken from the run environment and cannot be forged. " +

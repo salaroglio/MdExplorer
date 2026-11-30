@@ -22,12 +22,38 @@ namespace MdExplorer.Controllers.A2A
         private readonly MdExplorer.Services.IProjectMetadataService _metadata;
         private readonly MdExplorer.Services.AgentRun.IAgentWorkflowExecutor _executor;
         private readonly IUserSettingsDB _session;
+        private readonly MdExplorer.Features.Agents.IRunTokenStore _tokens;
 
-        public AgentWorkflowController(MdExplorer.Services.IProjectMetadataService metadata, MdExplorer.Services.AgentRun.IAgentWorkflowExecutor executor, IUserSettingsDB session)
+        public const string RunTokenHeader = "X-MDE-Run-Token";
+
+        public AgentWorkflowController(MdExplorer.Services.IProjectMetadataService metadata, MdExplorer.Services.AgentRun.IAgentWorkflowExecutor executor, IUserSettingsDB session,
+            MdExplorer.Features.Agents.IRunTokenStore tokens)
         {
+            _tokens = tokens;
             _session = session;
             _metadata = metadata;
             _executor = executor;
+        }
+
+        /// <summary>
+        /// Un agente consegna un valore che il suo passo calcola per il giro (metodo del 30/11/2026, strumento MCP
+        /// <c>SetRoundValue</c>). Chi è e quale passo fa lo dice il RunToken, non il corpo: un agente non consegna per un altro.
+        /// </summary>
+        [HttpPost("round-value")]
+        public IActionResult SetRoundValue([FromBody] RoundValueRequest body)
+        {
+            var token = Request.Headers[RunTokenHeader].ToString();
+            var claims = string.IsNullOrWhiteSpace(token) ? null : _tokens.Validate(token);
+            if (claims == null)
+                return Unauthorized(new { error = UiText.Say("RunToken assente o non valido: i valori del giro li consegna l'agente che fa il passo, durante il suo turno.", "RunToken missing or invalid: round values are delivered by the agent doing the step, during its turn.") });
+            try { return Ok(new { delivered = true, message = _executor.SetRoundValue(claims, body?.Name, body?.Value) }); }
+            catch (InvalidOperationException ex) { return BadRequest(new { error = ex.Message }); }
+        }
+
+        public class RoundValueRequest
+        {
+            public string? Name { get; set; }
+            public string? Value { get; set; }
         }
 
         /// <summary>I giri che la persona ha archiviato nella sua posta.</summary>

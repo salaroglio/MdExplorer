@@ -16,6 +16,11 @@ namespace MdExplorer.Features.Agents
         public string AgentName { get; set; }
         public string ProjectPath { get; set; }
         public string ConversationId { get; set; }
+        /// <summary>
+        /// Il messaggio che ha fatto partire il turno (null per un lancio a mano): lega il turno al passo del giro mentre
+        /// lavora, prima che il registro ne conosca il RunId (i valori calcolati, metodo del 30/11/2026).
+        /// </summary>
+        public Guid? TriggerMessageId { get; set; }
     }
 
     public interface IRunTokenStore

@@ -102,6 +102,16 @@ namespace MdExplorer.Features.Agents
         };
 
         /// <summary>
+        /// Strumenti con cui l'agente rende conto del <b>proprio</b> passo di un giro (metodo del 30/11/2026: i valori che
+        /// calcola). Non scrivono nel progetto e non svegliano nessuno; MDE accetta solo i valori del passo del turno. Sempre
+        /// concessi: senza, il passo non potrebbe finire.
+        /// </summary>
+        private static readonly HashSet<string> OwnStepTools = new(StringComparer.OrdinalIgnoreCase)
+        {
+            "set_round_value",
+        };
+
+        /// <summary>
         /// Gli strumenti NATIVI del motore (shell, scrittura di file) che un agente <b>non</b> ha
         /// dichiarato nel manifesto <c>tools:</c> e che quindi il motore deve rifiutare. È la metà
         /// dell'enforcement che il catalogo non può fare sui tool MCP: gli strumenti nativi non
@@ -162,6 +172,17 @@ namespace MdExplorer.Features.Agents
                         Tool = tool,
                         Access = ToolAccess.Allowed,
                         Reason = UiText.Say("sola lettura: diritto di cittadinanza", "read-only: a right of every citizen"),
+                    });
+                    continue;
+                }
+
+                if (OwnStepTools.Contains(tool))
+                {
+                    decisions.Add(new ToolDecision
+                    {
+                        Tool = tool,
+                        Access = ToolAccess.Allowed,
+                        Reason = UiText.Say("rende conto del proprio passo del giro: sempre concesso", "reports on its own step of the round: always allowed"),
                     });
                     continue;
                 }

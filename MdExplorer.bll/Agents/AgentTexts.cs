@@ -33,6 +33,22 @@ namespace MdExplorer.Features.Agents
         /// L'incarico di un passo del workflow, composto da MDE (workflow v3, F3): il lavoro della scheda, gli ingressi
         /// risolti (i file con il commit approvato), le uscite da consegnare, il brief del workflow, il giro e il passo.
         /// </summary>
+        /// <summary>
+        /// I valori che il lavoro calcola per il giro (v4, metodo del 30/11/2026): come consegnarli, uno per chiamata, prima di
+        /// finire. Vuoto se non ce ne sono.
+        /// </summary>
+        public static string ValuesToDeliver(string lang, IReadOnlyList<Yaml.Models.AgentCardValue> values)
+        {
+            if (values == null || values.Count == 0) return "";
+            var it = IsItalian(lang);
+            var text = new StringBuilder(it
+                ? "\n\nValori da calcolare: consegnali a MdExplorer con lo strumento SetRoundValue (un valore per chiamata) prima di finire. Il passo non finisce senza, e i passi dopo li ricevono:"
+                : "\n\nValues to compute: deliver them to MdExplorer with the SetRoundValue tool (one value per call) before you finish. The step does not finish without them, and the steps after receive them:");
+            foreach (var v in values)
+                text.Append($"\n- {v.Id}" + (string.IsNullOrWhiteSpace(v.Description) ? "" : ": " + v.Description.Trim()));
+            return text.ToString();
+        }
+
         public static string Assignment(string lang, SchedulerAction action, string roundId)
         {
             var it = IsItalian(lang);
@@ -72,6 +88,8 @@ namespace MdExplorer.Features.Agents
                         + (string.IsNullOrWhiteSpace(o.Note) ? "" : " — " + o.Note.Trim()));
                 }
             }
+
+            text.Append(ValuesToDeliver(lang, action.Values));
 
             if (!string.IsNullOrWhiteSpace(action.Brief))
                 text.Append(Say("\n\nIndicazioni del workflow: ", "\n\nWorkflow notes: ") + action.Brief.Trim());

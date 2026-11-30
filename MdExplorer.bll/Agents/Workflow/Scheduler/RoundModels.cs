@@ -54,7 +54,11 @@ namespace MdExplorer.Features.Agents.Workflow.Scheduler
         [JsonPropertyName("note")] public string Note { get; set; }
         /// <summary><see cref="RoundEventType.Replied"/>: l'id della risposta.</summary>
         [JsonPropertyName("reply")] public string Reply { get; set; }
-        /// <summary><see cref="RoundEventType.Replied"/>: i valori che porta (le variabili del giro).</summary>
+        /// <summary>
+        /// <see cref="RoundEventType.Replied"/>: i valori che porta (le variabili del giro). <see cref="RoundEventType.Started"/>
+        /// del passo di lancio: i valori dati al lancio. <see cref="RoundEventType.Done"/> e <see cref="RoundEventType.Delivered"/>
+        /// (v4): i valori che l'agente ha calcolato, per variabile; valgono a passo finito.
+        /// </summary>
         [JsonPropertyName("values")] public Dictionary<string, string> Values { get; set; }
         /// <summary>
         /// <see cref="RoundEventType.Replied"/>: a chi va ogni passo che il pulsante fa partire (id del passo → email), quando
@@ -134,6 +138,11 @@ namespace MdExplorer.Features.Agents.Workflow.Scheduler
 
         public StepRecord Record(string stepId) => Steps.TryGetValue(stepId, out var r) ? r : null;
 
+        /// <summary>L'evento chiude il passo: una conclusione, o una consegna approvata (stesso giro e tentativo).</summary>
+        private static bool Finishes(StepRecord record, RoundEvent e)
+            => e.Type == RoundEventType.Done
+               || e.Type == RoundEventType.Delivered && record.Events.Any(a => a.Type == RoundEventType.Approved && a.Round == e.Round && a.Attempt == e.Attempt);
+
         public IEnumerable<RoundEvent> EventsOf(string stepId) => Record(stepId)?.Events ?? Enumerable.Empty<RoundEvent>();
 
         /// <summary>
@@ -152,6 +161,15 @@ namespace MdExplorer.Features.Agents.Workflow.Scheduler
                                               .ThenBy(e => e.At))
                     foreach (var kv in e.Values)
                         values.TryAdd(kv.Key, kv.Value);
+
+                // I valori calcolati (v4, 30/11/2026): valgono a passo finito — una conclusione, o una consegna approvata — e
+                // in un rifacimento vale l'ultimo tentativo approvato.
+                var computed = new Dictionary<string, string>(StringComparer.Ordinal);
+                foreach (var e in Steps.Values.SelectMany(s => s.Events.Where(e => e.Values != null && Finishes(s, e)))
+                                              .OrderBy(e => e.Round).ThenBy(e => e.Attempt).ThenBy(e => e.At))
+                    foreach (var kv in e.Values)
+                        computed[kv.Key] = kv.Value;
+                foreach (var kv in computed) values.TryAdd(kv.Key, kv.Value);
                 return values;
             }
         }

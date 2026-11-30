@@ -382,5 +382,53 @@ a2a:
             StringAssert.Contains(conversion.Fix, "\"from\": \"decidi.procedi\"");
             Assert.IsNull(WorkflowMethodCheck.Conversion(Bind(Workflow).Wf), "la v4 non ha niente da convertire");
         }
+
+        // ---- F3: i valori calcolati nel giro ----
+
+        [TestMethod]
+        public void Count_a_computed_value_only_once_the_step_is_finished_and_keep_the_last_approved()
+        {
+            var round = new RoundState { Header = new RoundHeader { Id = "g" } };
+            var at = new DateTime(2026, 11, 30, 10, 0, 0);
+            round.Steps["rischi"] = new StepRecord { Step = "rischi", Events =
+            {
+                new RoundEvent { Type = RoundEventType.Delivered, At = at, Attempt = 1, Values = new() { ["rischio"] = "alto" } },
+            } };
+            Assert.IsFalse(round.Variables.ContainsKey("rischio"), "consegnato ma non approvato: non vale ancora");
+
+            round.Steps["rischi"].Events.Add(new RoundEvent { Type = RoundEventType.Rejected, At = at.AddMinutes(1), Attempt = 1 });
+            round.Steps["rischi"].Events.Add(new RoundEvent { Type = RoundEventType.Delivered, At = at.AddMinutes(2), Attempt = 2, Values = new() { ["rischio"] = "medio" } });
+            round.Steps["rischi"].Events.Add(new RoundEvent { Type = RoundEventType.Approved, At = at.AddMinutes(3), Attempt = 2 });
+            Assert.AreEqual("medio", round.Variables["rischio"], "vale il tentativo approvato, non quello rifiutato");
+
+            round.Steps["altro"] = new StepRecord { Step = "altro", Events = { new RoundEvent { Type = RoundEventType.Done, At = at, Values = new() { ["soglia"] = "3" } } } };
+            Assert.AreEqual("3", round.Variables["soglia"], "senza documenti, vale alla conclusione");
+        }
+
+        [TestMethod]
+        public void List_in_the_assignment_the_values_to_deliver()
+        {
+            var (wf, _) = Bind(Workflow);
+            var round = new RoundState { Header = new RoundHeader { Id = "g" } };
+            round.Steps["perimetro"] = new StepRecord { Step = "perimetro", Events =
+            {
+                new RoundEvent { Type = RoundEventType.Started, At = new DateTime(2026, 11, 30, 9, 0, 0), Values = new() { ["iniziativa"] = "Acme", ["documenti"] = "a.md" } },
+                new RoundEvent { Type = RoundEventType.Done, At = new DateTime(2026, 11, 30, 9, 5, 0) },
+            } };
+            var action = WorkflowScheduler.Decide(wf, round, (WorkflowStep s) => s.Id == "rischi").Single();
+
+            CollectionAssert.AreEqual(new[] { "rischio", "livello" }, action.Values.Select(v => v.Id).ToArray());
+            var text = MdExplorer.Features.Agents.AgentTexts.Assignment("it", action, "g");
+            StringAssert.Contains(text, "SetRoundValue");
+            StringAssert.Contains(text, "- rischio: il livello di rischio: basso, medio o alto");
+        }
+
+        [TestMethod]
+        public void Let_every_citizen_report_its_own_step()
+        {
+            var decision = MdExplorer.Features.Agents.AgentToolCatalog.Decide(new[] { "set_round_value" }, Array.Empty<string>(), trusted: false).Single();
+
+            Assert.AreEqual(MdExplorer.Features.Agents.ToolAccess.Allowed, decision.Access, "senza, il passo non potrebbe finire");
+        }
     }
 }

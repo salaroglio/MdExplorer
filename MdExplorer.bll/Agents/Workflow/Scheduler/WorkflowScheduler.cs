@@ -104,6 +104,11 @@ namespace MdExplorer.Features.Agents.Workflow.Scheduler
         public IReadOnlyList<AssignmentInput> Inputs { get; set; } = Array.Empty<AssignmentInput>();
         /// <summary>Le uscite che il lavoro consegna, dalla scheda.</summary>
         public IReadOnlyList<WorkflowOutput> Outputs { get; set; } = Array.Empty<WorkflowOutput>();
+        /// <summary>
+        /// Passo di un agente (v4): i valori che il lavoro calcola e consegna a MDE con lo strumento <c>SetRoundValue</c>,
+        /// con la loro descrizione dalla scheda. Il passo non finisce senza.
+        /// </summary>
+        public IReadOnlyList<Yaml.Models.AgentCardValue> Values { get; set; } = Array.Empty<Yaml.Models.AgentCardValue>();
         /// <summary>Per un rifacimento: il motivo del rifiuto, che l'agente riceve.</summary>
         public string ReworkNote { get; set; }
         /// <summary><see cref="SchedulerActionKind.Blocked"/>: le variabili del giro che mancano (per dire come darle).</summary>
@@ -432,6 +437,7 @@ namespace MdExplorer.Features.Agents.Workflow.Scheduler
                 Kind = step.Start == WorkflowStart.AskOwner ? SchedulerActionKind.Hold : SchedulerActionKind.Start,
                 Step = step, Round = round, Attempt = attempt, Skill = skill.Id, SkillDescription = skill.Description,
                 Brief = brief, Inputs = inputs, Outputs = step.Outputs.ToList(), ReworkNote = reworkNote,
+                Values = ValuesOf(skill, step),
             };
         }
 
@@ -487,6 +493,10 @@ namespace MdExplorer.Features.Agents.Workflow.Scheduler
                                     $"«{step.Label}» cannot start: {string.Join("; ", reasons)}."),
             };
         }
+
+        /// <summary>I valori che il lavoro calcola per il giro (quelli collegati a una variabile), nell'ordine della scheda.</summary>
+        public static IReadOnlyList<Yaml.Models.AgentCardValue> ValuesOf(Yaml.Models.AgentCardSkill skill, WorkflowStep step)
+            => (skill?.Values ?? new List<Yaml.Models.AgentCardValue>()).Where(v => step.Computes.ContainsKey(v.Id)).ToList();
 
         /// <summary>Il lavoro della scheda che il passo fa. Il workflow deve essere unito alle schede (<see cref="WorkflowBinder"/>).</summary>
         private static Yaml.Models.AgentCardSkill SkillOf(WorkflowDescriptor wf, WorkflowStep step)

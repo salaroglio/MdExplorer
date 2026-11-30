@@ -146,6 +146,13 @@ namespace MdExplorer.Services.AgentRun
 
         /// <summary>Il giro è annullato: niente di suo riparte (per la posta, che non ritenta i suoi incarichi).</summary>
         bool IsCancelled(string projectPath, string roundId);
+
+        /// <summary>
+        /// Un agente consegna, durante il suo turno, un valore che il suo passo calcola per il giro (metodo del 30/11/2026,
+        /// strumento MCP <c>SetRoundValue</c>). Il valore resta in attesa e va nel registro quando il turno finisce. Restituisce
+        /// che cosa manca ancora; throws <see cref="InvalidOperationException"/> con che cosa fare se il valore non va.
+        /// </summary>
+        string SetRoundValue(MdExplorer.Features.Agents.RunTokenClaims claims, string name, string value);
     }
 
     /// <summary>Un giro, visto dalla posta.</summary>
@@ -240,6 +247,11 @@ namespace MdExplorer.Services.AgentRun
         private readonly IOverdueWorkWatcher _overdue;
         /// <summary>I turni in corso: per fermare quelli di un giro annullato.</summary>
         private readonly MdExplorer.Features.Agents.IAgentActivityBoard _board;
+        /// <summary>
+        /// I valori calcolati consegnati da un turno ancora in corso (turno senza trattini → valore → testo): vanno nel
+        /// registro con l'evento di fine. Un turno che non finisce in questo processo (MDE chiuso) non ha finito il passo.
+        /// </summary>
+        private readonly ConcurrentDictionary<string, ConcurrentDictionary<string, string>> _computed = new(StringComparer.OrdinalIgnoreCase);
 
         public AgentWorkflowExecutor(
             IServiceScopeFactory scopeFactory,
@@ -321,8 +333,44 @@ namespace MdExplorer.Services.AgentRun
             });
         }
 
+        public string SetRoundValue(MdExplorer.Features.Agents.RunTokenClaims claims, string name, string value)
+        {
+            string Say(string it, string en) => MdExplorer.Features.Services.UiText.Say(it, en);
+            if (claims == null) throw new ArgumentNullException(nameof(claims));
+            var link = claims.TriggerMessageId != null ? LinkOfMessage(claims.TriggerMessageId.Value) : LinkOfRun(claims.ProjectPath, claims.RunId.ToString("N"));
+            if (link == null)
+                throw new InvalidOperationException(Say("Il tuo turno non è un passo di un giro: non ci sono valori da consegnare.", "Your turn is not a step of a round: there are no values to deliver."));
+            if (CancellationOf(claims.ProjectPath, link.RoundId) is { } cancelled)
+                throw new InvalidOperationException(WhyCancelled(cancelled));
+            var step = WorkflowFor(claims.ProjectPath, link.RoundId)?.Step(link.Step);
+            if (step == null)
+                throw new InvalidOperationException(Say($"Il passo «{link.Step}» del giro {link.RoundId} non si trova più nel suo workflow.", $"Step «{link.Step}» of round {link.RoundId} is no longer in its workflow."));
+            if (!Same(step.Agent, claims.AgentName))
+                throw new InvalidOperationException(Say($"Il passo «{step.Label}» è di '{step.Agent}', non tuo.", $"Step «{step.Label}» belongs to '{step.Agent}', not to you."));
+            if (step.Computes.Count == 0)
+                throw new InvalidOperationException(Say($"Il passo «{step.Label}» non calcola valori per il giro: non c'è niente da consegnare.", $"Step «{step.Label}» computes no values for the round: there is nothing to deliver."));
+            var key = (name ?? "").Trim();
+            if (!step.Computes.ContainsKey(key))
+                throw new InvalidOperationException(Say($"«{key}» non è un valore del passo «{step.Label}»: i suoi valori sono {string.Join(", ", step.Computes.Keys)}.",
+                                                        $"«{key}» is not a value of step «{step.Label}»: its values are {string.Join(", ", step.Computes.Keys)}."));
+            if (string.IsNullOrWhiteSpace(value))
+                throw new InvalidOperationException(Say($"Il valore di «{key}» è vuoto: consegna il valore che hai calcolato.", $"The value of «{key}» is empty: deliver the value you computed."));
+
+            var values = _computed.GetOrAdd(RunKey(claims.RunId.ToString("N")), _ => new ConcurrentDictionary<string, string>(StringComparer.Ordinal));
+            values[key] = value.Trim();
+            var left = step.Computes.Keys.Where(k => !values.ContainsKey(k)).ToList();
+            _logger.LogInformation("[Workflow] giro {Round}: «{Step}» ha consegnato il valore '{Name}'", link.RoundId, step.Label, key);
+            return left.Count == 0
+                ? Say($"«{key}» consegnato. Hai consegnato tutti i valori del passo «{step.Label}».", $"«{key}» delivered. You have delivered all the values of step «{step.Label}».")
+                : Say($"«{key}» consegnato. Mancano ancora: {string.Join(", ", left)}.", $"«{key}» delivered. Still missing: {string.Join(", ", left)}.");
+        }
+
+        private static string RunKey(string runId) => (runId ?? "").Replace("-", "").ToLowerInvariant();
+
         public void OnRunEnded(string projectPath, string agentName, string runId, Guid? triggerMessageId, AgentMergeRequest delivered, bool succeeded, string error)
         {
+            // I valori consegnati dal turno: si tolgono comunque, anche se il turno non è di un giro o il giro è annullato.
+            var pending = runId != null && _computed.TryRemove(RunKey(runId), out var p) ? p : null;
             var link = triggerMessageId != null ? LinkOfMessage(triggerMessageId.Value) : LinkOfRun(projectPath, runId);
             if (link == null) return;
             var wf = WorkflowFor(projectPath, link.RoundId);
@@ -337,24 +385,59 @@ namespace MdExplorer.Services.AgentRun
                 return;
             }
 
+            // I valori calcolati (v4): per variabile, e quelli che il turno non ha consegnato.
+            var values = step.Computes.Where(kv => pending != null && pending.ContainsKey(kv.Key)).ToDictionary(kv => kv.Value, kv => pending[kv.Key], StringComparer.Ordinal);
+            var missing = step.Computes.Keys.Where(k => pending == null || !pending.ContainsKey(k)).ToList();
+            var missingNote = missing.Count == 0 ? null : MdExplorer.Features.Services.UiText.Say(
+                $"«{step.Label}» non ha consegnato {(missing.Count == 1 ? "il valore" : "i valori")} {string.Join(", ", missing)}: si consegnano con lo strumento SetRoundValue, prima di finire.",
+                $"«{step.Label}» did not deliver the value{(missing.Count == 1 ? "" : "s")} {string.Join(", ", missing)}: they are delivered with the SetRoundValue tool, before finishing.");
+
             RoundEvent evt;
             if (delivered != null)
                 evt = new RoundEvent
                 {
                     Type = RoundEventType.Delivered, Branch = delivered.PublishedBranch, Commit = delivered.HeadSha, Run = runId,
-                    Files = DeliveredFiles(delivered),
+                    Files = DeliveredFiles(delivered), Values = values.Count > 0 ? values : null,
                 };
             else if (succeeded && step.Produces.Count > 0)
                 // Doveva consegnare e non l'ha fatto: è un fallimento che si dice, non un «concluso» che fa andare avanti.
                 evt = new RoundEvent { Type = RoundEventType.Failed, Run = runId, Note = $"«{step.Label}» doveva consegnare {string.Join(", ", step.Produces)} e non ha scritto niente." };
+            else if (succeeded && missingNote != null)
+                // Senza i suoi valori i passi dopo partirebbero sul vuoto: il passo non è finito, e lo si dice.
+                evt = new RoundEvent { Type = RoundEventType.Failed, Run = runId, Note = missingNote };
             else if (succeeded)
-                evt = new RoundEvent { Type = RoundEventType.Done, Run = runId };
+                evt = new RoundEvent { Type = RoundEventType.Done, Run = runId, Values = values.Count > 0 ? values : null };
             else
                 evt = new RoundEvent { Type = RoundEventType.Failed, Run = runId, Note = error };
 
             evt.At = DateTime.UtcNow; evt.By = Me(projectPath); evt.Round = link.Round; evt.Attempt = link.Attempt;
             Locked(projectPath, () => Write(projectPath, link.RoundId, step, evt, $"giro {link.RoundId}: «{step.Label}» {Verb(evt.Type)}"));
+
+            // Ha consegnato i documenti ma non i valori: la consegna si rifiuta con il perché, e «Fai ripartire» rimette
+            // l'agente al lavoro con quel motivo (lo stesso giro dei rifiuti di una persona).
+            if (delivered != null && missingNote != null && RejectDelivery(delivered.Id, missingNote) is { } rejected)
+            {
+                OnDecided(rejected);
+                return;
+            }
             Evaluate(projectPath, link.RoundId);
+        }
+
+        /// <summary>Rifiuta una consegna ancora da approvare, con il perché; null se non è più da approvare.</summary>
+        private AgentMergeRequest RejectDelivery(Guid requestId, string why)
+        {
+            using var scope = _scopeFactory.CreateScope();
+            var db = scope.ServiceProvider.GetRequiredService<IUserSettingsDB>();
+            db.BeginTransaction();
+            var dal = db.GetDal<AgentMergeRequest>();
+            var request = dal.GetList().FirstOrDefault(r => r.Id == requestId);
+            if (request == null || request.Status != AgentMergeRequest.StatusEnum.Pending) { db.Commit(); return null; }
+            request.Status = AgentMergeRequest.StatusEnum.Rejected;
+            request.DecidedAt = DateTime.UtcNow;
+            request.Note = why;
+            dal.Save(request);
+            db.Commit();
+            return request;
         }
 
         public void OnDecided(AgentMergeRequest request, string mergeCommit = null)

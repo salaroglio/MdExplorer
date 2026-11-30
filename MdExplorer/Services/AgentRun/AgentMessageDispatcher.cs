@@ -546,6 +546,7 @@ namespace MdExplorer.Services.AgentRun
                     outcome = await _llmWaker.WakeAsync(new LlmWakeRequest
                     {
                         RunId = runId,
+                        TriggerMessageId = messageId,
                         AgentName = entry.Name,
                         AgentFileContent = agentContent,
                         ProjectPath = snapshot.ProjectPath,
