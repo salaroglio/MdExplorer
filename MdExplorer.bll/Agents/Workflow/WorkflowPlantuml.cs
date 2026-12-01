@@ -169,7 +169,7 @@ namespace MdExplorer.Features.Agents.Workflow
                 else
                 {
                     var stereotype = s.Start switch { WorkflowStart.AskOwner => " <<askowner>>", WorkflowStart.Manual => " <<manual>>", _ => "" };
-                    sb.AppendLine($"rectangle \"**{Text(s.Label)}**\\n<size:11>{Text(s.Agent)}</size>\\n<size:10><i>{StartText(s.Start)}{(s.Optional ? Say(", facoltativo", ", optional") : "")}</i></size>\"{stereotype} as {Node(s.Id)}{Link(cardPath(s.Agent))}");
+                    sb.AppendLine($"rectangle \"**{Text(s.Label)}**\\n<size:11>{InlineLink(cardPath(s.Agent), s.Agent)}</size>\\n<size:10><i>{StartText(s.Start)}{(s.Optional ? Say(", facoltativo", ", optional") : "")}</i></size>\"{stereotype} as {Node(s.Id)}");
                 }
 
                 for (var i = 0; i < s.Outputs.Count; i++)
@@ -181,8 +181,10 @@ namespace MdExplorer.Features.Agents.Workflow
                     var exists = family || artifactExists(o.Path);
                     anyMissing |= !exists;
                     var look = exists ? "" : " #FFFFFF;line.dashed;line:9AA0A6";
-                    var link = family || !exists ? "" : Link(o.Path);
-                    sb.AppendLine($"file \"{Text(Shorten(o.Path, folder))}{Note(o.Note)}\" as {OutputNode(s.Id, i)}{look}{link}");
+                    // Il link sta sul nome, dentro il riquadro (01/12/2026): un clic sul riquadro evidenzia i suoi collegamenti,
+                    // come in ogni diagramma; per aprire il documento si preme il nome.
+                    var name = family || !exists ? Text(Shorten(o.Path, folder)) : InlineLink(o.Path, Shorten(o.Path, folder));
+                    sb.AppendLine($"file \"{name}{Note(o.Note)}\" as {OutputNode(s.Id, i)}{look}");
                 }
 
                 // Gli esiti di una persona: un esagono ciascuno, anche quelli da cui non parte niente (chiudono il giro).
@@ -432,7 +434,9 @@ namespace MdExplorer.Features.Agents.Workflow
         private static string OutputNode(string id, int i) => $"f_{Id(id)}_{i}";
         private static string Button(string from, string reply) => $"b_{Id(from)}_{Id(reply)}";
         private static string Outcome(string step, string outcome) => $"o_{Id(step)}_{Id(outcome)}";
-        private static string Link(string path) => string.IsNullOrWhiteSpace(path) ? "" : $" [[{LinkScheme}{path.Replace('\\', '/').TrimStart('/')}]]";
+        /// <summary>Un testo che apre un file del progetto, dentro un riquadro; senza percorso resta testo.</summary>
+        private static string InlineLink(string path, string text) => string.IsNullOrWhiteSpace(path)
+            ? Text(text) : $"[[{LinkScheme}{path.Replace('\\', '/').TrimStart('/')} {LinkText(text)}]]";
 
         /// <summary>Il testo di un link dentro un'etichetta (<c>[[url testo]]</c>): niente parentesi quadre, che lo chiuderebbero.</summary>
         private static string LinkText(string s) => Text(s).Replace("[", "(").Replace("]", ")");

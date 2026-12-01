@@ -313,24 +313,24 @@ namespace MdExplorer.Features.Tests.Commands
 
             AssertContains(transformed, "```plantuml\n@startuml\ntitle Il giro\n");
             AssertContains(transformed, "**Cerca i bandi**");
-            AssertContains(transformed, "[[mde:.github/agents/tecnico.agent.md]]");
+            AssertContains(transformed, "<size:11>[[mde:.github/agents/tecnico.agent.md tecnico]]</size>");
             AssertContains(transformed, "rectangle \"<&person> responsabile di tecnico · <i>avvia e approva</i>\" <<people>> as p_tecnica");
-            AssertContains(transformed, "[[mde:altrove/legale.agent.md]]");
-            Assert.IsFalse(transformed.Contains("[[mde:docs/schede/tecnica.md]]"), "un artefatto non ancora scritto non ha link");
+            AssertContains(transformed, "<size:11>[[mde:altrove/legale.agent.md legale]]</size>");
+            Assert.IsFalse(transformed.Contains("[[mde:docs/schede/tecnica.md"), "un artefatto non ancora scritto non ha link");
             AssertContains(transformed, "file \"schede/tecnica.md\" as f_tecnica_0 #FFFFFF;line.dashed");
             AssertContains(transformed, "documento non ancora scritto");
 
             Directory.CreateDirectory(Path.Combine(_projectRoot, "docs", "schede"));
             File.WriteAllText(Path.Combine(_projectRoot, "docs", "schede", "tecnica.md"), "# scheda");
             var written = Transform("```plantuml(@workflow, ./gara.workflow.json)\n```");
-            AssertContains(written, "file \"schede/tecnica.md\" as f_tecnica_0 [[mde:docs/schede/tecnica.md]]");
+            AssertContains(written, "file \"[[mde:docs/schede/tecnica.md schede/tecnica.md]]\" as f_tecnica_0");
             Assert.IsFalse(written.Contains("non ancora scritto"), "scritto, il file si apre e la legenda non ne parla");
             AssertContains(transformed, "hexagon \"attende tutti\"");
             AssertContains(transformed, "s_tecnica -[#D93025,dashed]-> s_tecnica");
             AssertContains(transformed, "al massimo 2 volte");
             AssertContains(transformed, "s_legale --> j_sintesi : finito");
             AssertContains(transformed, "s_tecnica --> j_sintesi : approvato");
-            Assert.IsFalse(transformed.Contains("[[mde:docs/ricerche/ricerca-*.md]]"), "una famiglia di file non ha un file solo da aprire");
+            Assert.IsFalse(transformed.Contains("[[mde:docs/ricerche/ricerca-*.md"), "una famiglia di file non ha un file solo da aprire");
             Assert.IsFalse(transformed.Contains("\r"), "il diagramma è uguale su ogni sistema");
             Assert.IsFalse(transformed.Contains("plantuml(@workflow"));
         }
@@ -528,7 +528,7 @@ a2a:
             Assert.AreEqual(1, System.Text.RegularExpressions.Regex.Matches(transformed, "r_ricerca \\.\\.>").Count, "un riquadro e una freccia per i documenti del passo");
             AssertContains(transformed, "s_ricerca ..> f_ricerca_1 : scarica");
             AssertContains(transformed, "s_sintesi ..> f_sintesi_1 : aggiorna");
-            AssertContains(transformed, "file \"registro-bandi.md\\n<size:10><i>la riga del bando</i></size>\" as f_sintesi_1 [[mde:docs/registro-bandi.md]]");
+            AssertContains(transformed, "file \"[[mde:docs/registro-bandi.md registro-bandi.md]]\\n<size:10><i>la riga del bando</i></size>\" as f_sintesi_1");
 
             // Il pulsante con la sua etichetta e chi lo preme; l'incarico sulla freccia.
             AssertContains(transformed, "hexagon \"pulsante «Avvia il giro su {codice}»\\n<size:10>lo preme Account manager</size>\" as b_ricerca_avvia_giro");

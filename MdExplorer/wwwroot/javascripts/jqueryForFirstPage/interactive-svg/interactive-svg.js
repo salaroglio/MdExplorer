@@ -894,9 +894,10 @@ var InteractiveSvg = (function() {
      * non serve. Restituisce true se c'era un link da aprire.
      */
     function openProjectLink(target, box) {
-        var a = (target && target.closest && target.closest('a')) || (box.closest && box.closest('a')) ||
-                (box.querySelector && box.querySelector('a'));
-        if (!a) return false;
+        // Solo un clic SUL link lo apre (01/12/2026): un clic sul resto del riquadro evidenzia i suoi collegamenti, come
+        // in ogni diagramma. Prima qualunque clic nel riquadro apriva il primo link che conteneva.
+        var a = target && target.closest && target.closest('a');
+        if (!a || !box.contains(a)) return false;
         var href = a.getAttribute('href') || a.getAttribute('xlink:href') || '';
         if (href.indexOf('mde:') !== 0) return false;
         var relativePath = href.substring(4).split('?')[0].replace(/^\/+/, '');
