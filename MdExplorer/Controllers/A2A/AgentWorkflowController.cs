@@ -79,6 +79,77 @@ namespace MdExplorer.Controllers.A2A
             catch (InvalidOperationException ex) { return BadRequest(new { error = ex.Message }); }
         }
 
+        // ---- Le impostazioni del workflow: variabili iniziali e legami dei parametri (sprint 2026-12-01, D6) ----
+
+        /// <summary>I documenti dei workflow del progetto: ciò che si può configurare, anche se ha errori.</summary>
+        [HttpGet("settings/list")]
+        public IActionResult SettingsList([FromQuery] string? projectPath)
+        {
+            if (string.IsNullOrWhiteSpace(projectPath))
+                return BadRequest(new { error = UiText.Say("projectPath è obbligatorio.", "projectPath is required.") });
+            return Ok(new { documents = _metadata.GetAgentCity(projectPath)?.WorkflowDocs ?? new System.Collections.Generic.List<string>() });
+        }
+
+        /// <summary>Un workflow com'è adesso: variabili, passi, parametri di ogni agente con il loro legame, e il controllo.</summary>
+        [HttpGet("settings")]
+        public IActionResult Settings([FromQuery] string? projectPath, [FromQuery] string? document)
+        {
+            if (string.IsNullOrWhiteSpace(projectPath) || string.IsNullOrWhiteSpace(document))
+                return BadRequest(new { error = UiText.Say("projectPath e document sono obbligatori.", "projectPath and document are required.") });
+            try { return Ok(MdExplorer.Services.AgentRun.WorkflowSettings.Read(projectPath, document, _metadata.GetAgentCity(projectPath)?.OwnershipDoc)); }
+            catch (InvalidOperationException ex) { return BadRequest(new { error = ex.Message }); }
+            catch (IOException ex) { return BadRequest(new { error = ex.Message }); }
+        }
+
+        /// <summary>Lega un parametro di un passo: lo scrive nel <c>*.workflow.json</c> e torna il workflow aggiornato.</summary>
+        [HttpPost("settings/input")]
+        public IActionResult SetInput([FromBody] SetInputRequest body)
+        {
+            if (string.IsNullOrWhiteSpace(body?.ProjectPath) || string.IsNullOrWhiteSpace(body.Document))
+                return BadRequest(new { error = UiText.Say("projectPath e document sono obbligatori.", "projectPath and document are required.") });
+            try
+            {
+                MdExplorer.Services.AgentRun.WorkflowSettings.SetInput(body.ProjectPath, body.Document, body.Step, body.Input, body.Kind, body.Value, body.Label);
+                return Ok(MdExplorer.Services.AgentRun.WorkflowSettings.Read(body.ProjectPath, body.Document, _metadata.GetAgentCity(body.ProjectPath)?.OwnershipDoc));
+            }
+            catch (InvalidOperationException ex) { return BadRequest(new { error = ex.Message }); }
+        }
+
+        /// <summary>Aggiunge, cambia o toglie una variabile iniziale del workflow.</summary>
+        [HttpPost("settings/variable")]
+        public IActionResult SetVariable([FromBody] SetVariableRequest body)
+        {
+            if (string.IsNullOrWhiteSpace(body?.ProjectPath) || string.IsNullOrWhiteSpace(body.Document))
+                return BadRequest(new { error = UiText.Say("projectPath e document sono obbligatori.", "projectPath and document are required.") });
+            try
+            {
+                MdExplorer.Services.AgentRun.WorkflowSettings.SetInitialVariable(body.ProjectPath, body.Document, body.Name, body.Description, body.Remove);
+                return Ok(MdExplorer.Services.AgentRun.WorkflowSettings.Read(body.ProjectPath, body.Document, _metadata.GetAgentCity(body.ProjectPath)?.OwnershipDoc));
+            }
+            catch (InvalidOperationException ex) { return BadRequest(new { error = ex.Message }); }
+        }
+
+        public class SetInputRequest
+        {
+            public string? ProjectPath { get; set; }
+            public string? Document { get; set; }
+            public string? Step { get; set; }
+            public string? Input { get; set; }
+            /// <summary>name, variable, text, from, ask-required, ask-optional, none.</summary>
+            public string? Kind { get; set; }
+            public string? Value { get; set; }
+            public string? Label { get; set; }
+        }
+
+        public class SetVariableRequest
+        {
+            public string? ProjectPath { get; set; }
+            public string? Document { get; set; }
+            public string? Name { get; set; }
+            public string? Description { get; set; }
+            public bool Remove { get; set; }
+        }
+
         public class StartWorkflowRequest
         {
             public string? ProjectPath { get; set; }

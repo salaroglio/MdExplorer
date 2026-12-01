@@ -1,0 +1,278 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using System.Text.Json;
+using System.Text.Json.Nodes;
+using MdExplorer.Features.Agents.Workflow;
+using MdExplorer.Features.Services;
+
+namespace MdExplorer.Services.AgentRun
+{
+    /// <summary>
+    /// Le impostazioni di un workflow (sprint 2026-12-01-Il-Workflow-Al-Centro, D6): le sue variabili e, passo per passo, da
+    /// dove riceve il valore ogni parametro dell'agente. È la pagina in cui si fanno i <b>legami</b>, e ciò che si sceglie
+    /// finisce nel <c>*.workflow.json</c>. Funziona anche su un workflow che ha errori: è qui che li si corregge.
+    /// </summary>
+    public static class WorkflowSettings
+    {
+        public sealed class View
+        {
+            public string Document { get; init; }
+            public string JsonPath { get; init; }
+            public string Title { get; init; }
+            public int Version { get; init; }
+            public bool Valid { get; init; }
+            public List<VariableView> Variables { get; init; } = new();
+            public List<StepView> Steps { get; init; } = new();
+            public List<IssueView> Issues { get; init; } = new();
+        }
+
+        public sealed class VariableView
+        {
+            public string Name { get; init; }
+            public string Description { get; init; }
+            /// <summary><c>launch</c>, <c>&lt;passo&gt;</c> o <c>&lt;passo&gt;.&lt;pulsante&gt;</c>; null in un workflow v3.</summary>
+            public string From { get; init; }
+            /// <summary>Data all'avvio del workflow: è una variabile iniziale.</summary>
+            public bool Initial { get; init; }
+        }
+
+        public sealed class StepView
+        {
+            public string Id { get; init; }
+            public string Label { get; init; }
+            public string Agent { get; init; }
+            public string Person { get; init; }
+            /// <summary>Parte con l'avvio del workflow.</summary>
+            public bool First { get; init; }
+            /// <summary>Perché i parametri non si conoscono (scheda che manca, senza prompt…); null se ci sono.</summary>
+            public string Problem { get; init; }
+            public List<ParameterView> Parameters { get; init; } = new();
+            /// <summary>Le uscite dei passi che vengono prima, come <c>passo.uscita</c>: ciò che un parametro può ricevere.</summary>
+            public List<string> Outputs { get; init; } = new();
+        }
+
+        public sealed class ParameterView
+        {
+            public string Id { get; init; }
+            public string Description { get; init; }
+            /// <summary><c>name</c> (per nome), <c>variable</c>, <c>text</c>, <c>from</c>, <c>ask-required</c>, <c>ask-optional</c>, <c>none</c>.</summary>
+            public string Kind { get; init; }
+            /// <summary>La variabile, il testo, o le uscite separate da virgola.</summary>
+            public string Value { get; init; }
+            /// <summary>Entry point: che cosa chiedere al responsabile.</summary>
+            public string Label { get; init; }
+        }
+
+        public sealed class IssueView
+        {
+            public string Severity { get; init; }
+            public string Path { get; init; }
+            public string Message { get; init; }
+            public string Fix { get; init; }
+        }
+
+        public const string KindName = "name", KindVariable = "variable", KindText = "text", KindFrom = "from",
+                            KindAskRequired = "ask-required", KindAskOptional = "ask-optional", KindNone = "none";
+
+        private static readonly JsonSerializerOptions Write = new()
+        {
+            WriteIndented = true,
+            Encoder = System.Text.Encodings.Web.JavaScriptEncoder.UnsafeRelaxedJsonEscaping,
+        };
+
+        /// <summary>Il workflow com'è adesso: variabili, passi con i parametri e i loro legami, e ciò che il controllo dice.</summary>
+        public static View Read(string projectPath, string document, string ownershipDoc)
+        {
+            var jsonPath = WorkflowDocument.JsonPathOf(projectPath, document);
+            var text = File.ReadAllText(Full(projectPath, jsonPath));
+            var check = WorkflowFile.Read(projectPath, text, ownershipDoc);
+            var wf = check.Descriptor;
+            JsonObject raw = null;
+            try { raw = JsonNode.Parse(text) as JsonObject; } catch (JsonException) { /* lo dice il controllo */ }
+
+            var view = new View
+            {
+                Document = document.Trim().Replace('\\', '/').TrimStart('/'),
+                JsonPath = jsonPath,
+                Title = wf?.Title,
+                Version = wf?.Version ?? 0,
+                Valid = check.IsValid,
+                Issues = check.Issues.Where(i => i.Severity != WorkflowSeverity.Info).Select(i => new IssueView
+                {
+                    Severity = i.Severity == WorkflowSeverity.Error ? "error" : "warning", Path = i.Path, Message = i.Message, Fix = i.Fix,
+                }).ToList(),
+            };
+            if (wf == null) return view;
+
+            foreach (var (name, description) in wf.Variables)
+            {
+                var origin = wf.Origins.TryGetValue(name, out var o) ? o : null;
+                view.Variables.Add(new VariableView { Name = name, Description = description, From = origin?.ToString(), Initial = origin?.Kind == WorkflowVariableOriginKind.Launch });
+            }
+
+            var rawSteps = (raw?["steps"] as JsonArray)?.OfType<JsonObject>().ToList() ?? new List<JsonObject>();
+            foreach (var step in wf.Steps.Where(s => s.Id != null))
+            {
+                var rawInputs = rawSteps.FirstOrDefault(s => (string)s["id"] == step.Id)?["inputs"] as JsonObject;
+                string problem = null;
+                var parameters = new List<ParameterView>();
+                if (!step.IsPerson)
+                {
+                    var card = wf.Cards != null && step.Agent != null && wf.Cards.Agents.TryGetValue(step.Agent, out var c) ? c : null;
+                    var skill = card == null ? null : step.Skill != null ? card.Skill(step.Skill) : card.Skills.Count == 1 ? card.Skills[0] : null;
+                    if (card == null)
+                        problem = wf.Cards != null && wf.Cards.Problems.TryGetValue(step.Agent ?? "", out var why) ? why
+                            : UiText.Say($"la scheda di '{step.Agent}' non è stata letta: correggi prima gli errori qui sotto.", $"the card of '{step.Agent}' was not read: fix the errors below first.");
+                    else if (card.SingleJob && card.Prompt == null)
+                        problem = UiText.Say($"'{step.Agent}' non ha ancora il suo prompt: senza, non ha parametri da collegare.", $"'{step.Agent}' has no prompt yet: without it, it has no parameters to link.");
+                    else if (skill == null)
+                        problem = UiText.Say($"la scheda di '{step.Agent}' ha più lavori: un agente fa un lavoro solo.", $"the card of '{step.Agent}' has several jobs: an agent does one job.");
+                    else
+                        foreach (var input in skill.Inputs ?? new List<Features.Yaml.Models.AgentCardInput>())
+                            parameters.Add(Parameter(wf, input.Id, input.Description, rawInputs?[input.Id]));
+                }
+                view.Steps.Add(new StepView
+                {
+                    Id = step.Id, Label = step.Label, Agent = step.Agent, Person = step.Person,
+                    First = step.Trigger?.Kind == WorkflowTriggerKind.Launch, Problem = problem, Parameters = parameters,
+                    Outputs = Before(wf, step.Id).SelectMany(s => s.Outputs.Where(o => o.Id != null).Select(o => s.Id + "." + o.Id)).ToList(),
+                });
+            }
+            return view;
+        }
+
+        private static ParameterView Parameter(WorkflowDescriptor wf, string id, string description, JsonNode raw)
+        {
+            string kind, value = null, label = null;
+            if (raw == null)
+                kind = wf.Version >= 4 && wf.Variables.ContainsKey(id) ? KindName : KindNone;
+            else if (raw is JsonValue v && v.TryGetValue<string>(out var text))
+            {
+                var single = WorkflowParser.Placeholder.Match(text);
+                if (single.Success && single.Value == text.Trim()) { kind = KindVariable; value = single.Groups[1].Value; }
+                else { kind = KindText; value = text; }
+            }
+            else if (raw is JsonObject o && o["ask"] != null)
+            {
+                kind = (string)o["ask"] == WorkflowInput.AskOptional ? KindAskOptional : KindAskRequired;
+                label = (string)o["label"];
+            }
+            else if (raw is JsonObject f && f["from"] != null)
+            {
+                kind = KindFrom;
+                value = f["from"] is JsonArray list ? string.Join(", ", list.Select(x => (string)x)) : (string)f["from"];
+            }
+            else kind = KindNone;
+            return new ParameterView { Id = id, Description = description, Kind = kind, Value = value, Label = label };
+        }
+
+        /// <summary>I passi che vengono prima di <paramref name="stepId"/>, seguendo i trigger.</summary>
+        private static List<WorkflowStep> Before(WorkflowDescriptor wf, string stepId)
+        {
+            var seen = new HashSet<string>(StringComparer.Ordinal);
+            var queue = new Queue<string>(new[] { stepId });
+            while (queue.Count > 0)
+                foreach (var source in wf.Step(queue.Dequeue())?.Trigger?.Sources ?? Enumerable.Empty<string>())
+                    if (source != null && source != stepId && seen.Add(source)) queue.Enqueue(source);
+            return wf.Steps.Where(s => s.Id != null && seen.Contains(s.Id)).ToList();
+        }
+
+        /// <summary>
+        /// Scrive nel <c>*.workflow.json</c> da dove riceve il valore un parametro di un passo. <paramref name="kind"/> come in
+        /// <see cref="ParameterView.Kind"/>; «per nome» e «non collegato» tolgono la riga.
+        /// </summary>
+        public static void SetInput(string projectPath, string document, string stepId, string inputId, string kind, string value, string label)
+        {
+            Edit(projectPath, document, root =>
+            {
+                var step = (root["steps"] as JsonArray)?.OfType<JsonObject>().FirstOrDefault(s => (string)s["id"] == stepId)
+                    ?? throw new InvalidOperationException(UiText.Say($"Il passo '{stepId}' non c'è nel workflow.", $"Step '{stepId}' is not in the workflow."));
+                if (string.IsNullOrWhiteSpace(inputId))
+                    throw new InvalidOperationException(UiText.Say("Manca il nome del parametro.", "The parameter name is missing."));
+                var inputs = step["inputs"] as JsonObject;
+                JsonNode node;
+                switch (kind)
+                {
+                    case KindName:
+                    case KindNone:
+                        node = null;
+                        break;
+                    case KindVariable:
+                        if (string.IsNullOrWhiteSpace(value)) throw new InvalidOperationException(UiText.Say("Scegli la variabile.", "Choose the variable."));
+                        node = JsonValue.Create("{" + value.Trim().Trim('{', '}') + "}");
+                        break;
+                    case KindText:
+                        if (string.IsNullOrWhiteSpace(value)) throw new InvalidOperationException(UiText.Say("Scrivi il testo.", "Write the text."));
+                        node = JsonValue.Create(value.Trim());
+                        break;
+                    case KindFrom:
+                        var outputs = (value ?? "").Split(',').Select(x => x.Trim()).Where(x => x.Length > 0).ToList();
+                        if (outputs.Count == 0) throw new InvalidOperationException(UiText.Say("Scegli il documento di un passo precedente.", "Choose the document of an earlier step."));
+                        node = new JsonObject { ["from"] = outputs.Count == 1 ? JsonValue.Create(outputs[0]) : new JsonArray(outputs.Select(x => (JsonNode)JsonValue.Create(x)).ToArray()) };
+                        break;
+                    case KindAskRequired:
+                    case KindAskOptional:
+                        var ask = new JsonObject { ["ask"] = kind == KindAskRequired ? WorkflowInput.AskRequired : WorkflowInput.AskOptional };
+                        if (!string.IsNullOrWhiteSpace(label)) ask["label"] = label.Trim();
+                        node = ask;
+                        break;
+                    default:
+                        throw new InvalidOperationException(UiText.Say($"'{kind}' non è un modo di collegare un parametro.", $"'{kind}' is not a way to link a parameter."));
+                }
+                if (node == null)
+                {
+                    inputs?.Remove(inputId);
+                    if (inputs != null && inputs.Count == 0) step.Remove("inputs");
+                    return;
+                }
+                if (inputs == null) step["inputs"] = inputs = new JsonObject();
+                inputs[inputId] = node;
+            });
+        }
+
+        /// <summary>
+        /// Aggiunge o cambia una <b>variabile iniziale</b> (data all'avvio del workflow), o la toglie. Le variabili dei pulsanti
+        /// e quelle calcolate dagli agenti nascono dalle schede e dai passi: si cambiano lì (o con MarkAgent).
+        /// </summary>
+        public static void SetInitialVariable(string projectPath, string document, string name, string description, bool remove)
+        {
+            Edit(projectPath, document, root =>
+            {
+                if ((int?)root["mde_workflow"] < 4)
+                    throw new InvalidOperationException(UiText.Say("Il workflow è in versione 3: prima va portato alla 4 (lo propone il controllo, lo applica MarkAgent).", "The workflow is version 3: convert it to version 4 first (the check proposes it, MarkAgent applies it)."));
+                var key = (name ?? "").Trim();
+                if (!System.Text.RegularExpressions.Regex.IsMatch(key, "^[a-z][a-z0-9_]*$"))
+                    throw new InvalidOperationException(UiText.Say($"'{key}' non è un nome di variabile: minuscole, cifre e '_', comincia con una lettera.", $"'{key}' is not a variable name: lowercase letters, digits and '_', starting with a letter."));
+                var variables = root["variables"] as JsonObject;
+                if (remove)
+                {
+                    variables?.Remove(key);
+                    return;
+                }
+                if (string.IsNullOrWhiteSpace(description))
+                    throw new InvalidOperationException(UiText.Say("Scrivi che cos'è la variabile.", "Write what the variable is."));
+                if (variables == null) root["variables"] = variables = new JsonObject();
+                if (variables[key] is JsonObject existing && (string)existing["from"] is { } from && from != "launch")
+                    throw new InvalidOperationException(UiText.Say($"{{{key}}} viene da «{from}», non dall'avvio: non è una variabile iniziale.", $"{{{key}}} comes from «{from}», not from the start: it is not an initial variable."));
+                variables[key] = new JsonObject { ["description"] = description.Trim(), ["from"] = "launch" };
+            });
+        }
+
+        private static void Edit(string projectPath, string document, Action<JsonObject> change)
+        {
+            var file = Full(projectPath, WorkflowDocument.JsonPathOf(projectPath, document));
+            JsonObject root;
+            try { root = JsonNode.Parse(File.ReadAllText(file)) as JsonObject; }
+            catch (JsonException ex) { throw new InvalidOperationException(UiText.Say($"Il workflow non è JSON valido ({ex.Message}): correggilo prima a mano o con MarkAgent.", $"The workflow is not valid JSON ({ex.Message}): fix it first by hand or with MarkAgent.")); }
+            if (root == null)
+                throw new InvalidOperationException(UiText.Say("Il workflow non è un oggetto JSON.", "The workflow is not a JSON object."));
+            change(root);
+            File.WriteAllText(file, root.ToJsonString(Write) + "\n");
+        }
+
+        private static string Full(string projectPath, string relative)
+            => Path.Combine(projectPath, relative.Replace('/', Path.DirectorySeparatorChar));
+    }
+}

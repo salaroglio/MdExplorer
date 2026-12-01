@@ -46,6 +46,8 @@ namespace MdExplorer.Features.Agents
             var values = new Dictionary<string, string>();
             foreach (var input in action.Inputs)
                 values[input.Id] = input.Text ?? (input.Files.Count > 0 ? string.Join(", ", input.Files.Select(f => f.Path))
+                    // Un entry point obbligatorio ancora da dare: lo vede solo il responsabile, nell'anteprima prima di avviare.
+                    : input.Pending && input.Ask == Workflow.WorkflowInput.AskRequired ? Say($"‹{input.Id}: da indicare all'avvio›", $"‹{input.Id}: to give when starting›")
                     : Say("(non indicato)", "(not given)"));
             var text = new StringBuilder((it ? AssignmentIt : AssignmentEn) + "\n\n"
                 + MdExplorer.Features.Execution.AgentPromptComposer.Substitute(action.Prompt, values).Trim());

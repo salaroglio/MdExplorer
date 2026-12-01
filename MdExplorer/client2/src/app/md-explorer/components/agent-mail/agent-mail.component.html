@@ -6,6 +6,10 @@
     <span class="bar-project">{{ projectName }}</span>
     <span class="bar-archive" *ngIf="showArchive">{{ 'AGENT_MAIL.ARCHIVE_VIEW' | translate }}</span>
     <span class="flexExpand"></span>
+    <button mat-button class="btn-workflow-settings" *ngIf="!showArchive && workflowDocuments.length > 0" (click)="openWorkflowSettings()"
+            [matTooltip]="'AGENT_MAIL.WORKFLOW_SETTINGS_TIP' | translate">
+      <mat-icon>tune</mat-icon> {{ 'AGENT_MAIL.WORKFLOW_SETTINGS' | translate }}
+    </button>
     <button mat-stroked-button color="primary" class="btn-start-workflow" *ngIf="!showArchive && startable.length > 0" (click)="openStartWorkflow()"
             [matTooltip]="'AGENT_MAIL.WORKFLOW_START_TIP' | translate">
       <mat-icon>play_circle</mat-icon> {{ 'AGENT_MAIL.WORKFLOW_START' | translate }}
@@ -43,7 +47,7 @@
     <p class="detail-hint">{{ 'AGENT_MAIL.WORKFLOW_START_HINT' | translate: { steps: workflowToStart?.firstSteps?.join(', ') } }}</p>
     <div class="reply-label" *ngIf="workflowToStart?.variables?.length">{{ 'AGENT_MAIL.WORKFLOW_START_VALUES' | translate }}</div>
     <div class="start-workflow__value" *ngFor="let v of workflowToStart?.variables">
-      <label class="reply-label" [for]="'wf-value-' + v.name"><code>{{ v.name }}</code> <span *ngIf="v.description">— {{ v.description }}</span></label>
+      <label class="reply-label" [for]="'wf-value-' + v.name"><code>{{ v.name }}</code><span *ngIf="v.description">&nbsp;— {{ v.description }}</span></label>
       <textarea class="reply-text" rows="2" [id]="'wf-value-' + v.name" [(ngModel)]="workflowValues[v.name]" [disabled]="startingBusy" spellcheck="false"></textarea>
     </div>
     <div class="decide">

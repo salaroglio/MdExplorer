@@ -155,5 +155,44 @@ namespace MdExplorer.IntegrationTests
             Assert.AreEqual(2, ctx.Runner.Calls, "il passo del tecnico è partito senza «Avvia»");
             Assert.IsNull(ctx.Messages().Single(x => x.ToAgent == "tecnico").DeferredReason);
         }
+
+        /// <summary>Le impostazioni del workflow: i legami dei parametri si vedono e si cambiano, e finiscono nel JSON.</summary>
+        [TestMethod]
+        public async Task Show_and_change_in_the_workflow_settings_where_each_parameter_gets_its_value()
+        {
+            using var ctx = new AgentCityContext();
+            var path = Setup(ctx, "impostazioni");
+            var q = "?projectPath=" + Uri.EscapeDataString(path) + "&document=workflow.md";
+
+            var (status, view) = await ctx.GetJson("/api/A2A/workflow/settings" + q);
+            Assert.AreEqual(HttpStatusCode.OK, status);
+            Assert.IsTrue(view.RootElement.GetProperty("valid").GetBoolean());
+            CollectionAssert.AreEqual(new[] { "iniziativa:True", "documenti:True" },
+                view.RootElement.GetProperty("variables").EnumerateArray().Select(v => v.GetProperty("name").GetString() + ":" + v.GetProperty("initial").GetBoolean()).ToArray());
+            string Kinds(System.Text.Json.JsonDocument d, int step) => string.Join(" ", d.RootElement.GetProperty("steps")[step].GetProperty("parameters").EnumerateArray()
+                .Select(p => p.GetProperty("id").GetString() + "=" + p.GetProperty("kind").GetString()));
+            Assert.AreEqual("iniziativa=name documenti=name taglio=ask-required nota=ask-optional", Kinds(view, 0));
+
+            // «nota» da entry point a testo fisso; «documenti» da «per nome» a entry point: il JSON li riceve.
+            var (s1, b1) = await ctx.PostJson("/api/A2A/workflow/settings/input", Json(new { projectPath = path, document = "workflow.md", step = "perimetro", input = "nota", kind = "text", value = "nessuna nota" }));
+            Assert.AreEqual(HttpStatusCode.OK, s1, b1);
+            var (s2, b2) = await ctx.PostJson("/api/A2A/workflow/settings/input", Json(new { projectPath = path, document = "workflow.md", step = "perimetro", input = "documenti", kind = "ask-required", label = "Quali documenti" }));
+            Assert.AreEqual(HttpStatusCode.OK, s2, b2);
+            var json = File.ReadAllText(Path.Combine(path, "prova.workflow.json"));
+            StringAssert.Contains(json, "\"nota\": \"nessuna nota\"");
+            StringAssert.Contains(json, "\"label\": \"Quali documenti\"");
+            (_, view) = await ctx.GetJson("/api/A2A/workflow/settings" + q);
+            Assert.AreEqual("iniziativa=name documenti=ask-required taglio=ask-required nota=text", Kinds(view, 0));
+            // {documenti} ora non la usa nessuno: il controllo lo dice, nelle impostazioni.
+            Assert.IsTrue(view.RootElement.GetProperty("issues").EnumerateArray().Any(i => i.GetProperty("path").GetString() == "variables.documenti"));
+
+            // Una variabile iniziale in più, e poi tolta.
+            var (s3, b3) = await ctx.PostJson("/api/A2A/workflow/settings/variable", Json(new { projectPath = path, document = "workflow.md", name = "release", description = "La release" }));
+            Assert.AreEqual(HttpStatusCode.OK, s3, b3);
+            StringAssert.Contains(File.ReadAllText(Path.Combine(path, "prova.workflow.json")), "\"release\"");
+            var (s4, b4) = await ctx.PostJson("/api/A2A/workflow/settings/variable", Json(new { projectPath = path, document = "workflow.md", name = "release", remove = true }));
+            Assert.AreEqual(HttpStatusCode.OK, s4, b4);
+            Assert.IsFalse(File.ReadAllText(Path.Combine(path, "prova.workflow.json")).Contains("\"release\""));
+        }
     }
 }

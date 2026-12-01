@@ -12,6 +12,7 @@ import { EMPTY, forkJoin, of, Subscription } from 'rxjs';
 import { catchError, finalize, switchMap } from 'rxjs/operators';
 
 import { MailboxMessage, MailboxService, MailReply, AwaitedWork, ToStartAssignment, ReplyTarget, MailRound, MemFact, StartableWorkflow } from '../../services/mailbox.service';
+import { WorkflowSettingsDialogComponent } from '../workflow-settings-dialog/workflow-settings-dialog.component';
 import { AgentLaunchDialogComponent } from '../agent-launch-dialog/agent-launch-dialog.component';
 import { AgentReviewService, MailArtifact, MergeRequest } from '../../services/agent-review.service';
 import { FederationRequest, FederationService } from '../../services/federation.service';
@@ -603,11 +604,28 @@ export class AgentMailComponent implements OnInit, OnDestroy {
   workflowToStart: StartableWorkflow | null = null;
   workflowValues: { [name: string]: string } = {};
 
+  /** I documenti dei workflow del progetto: quelli che si possono configurare, anche con errori. */
+  workflowDocuments: string[] = [];
+
   private loadStartable(): void {
     this.mailbox.startableWorkflows(this.data?.projectPath || '').subscribe({
       next: r => { this.startable = r.workflows || []; },
       error: () => { this.startable = []; },
     });
+    this.mailbox.workflowDocuments(this.data?.projectPath || '').subscribe({
+      next: r => { this.workflowDocuments = r.documents || []; },
+      error: () => { this.workflowDocuments = []; },
+    });
+  }
+
+  /** Le impostazioni dei workflow: variabili iniziali e legami dei parametri degli agenti. */
+  openWorkflowSettings(): void {
+    this.dialog.open(WorkflowSettingsDialogComponent, {
+      width: '900px',
+      maxWidth: '96vw',
+      maxHeight: '92vh',
+      data: { projectPath: this.data?.projectPath || '', document: this.workflowToStart?.document },
+    }).afterClosed().subscribe(() => this.reload());
   }
 
   openStartWorkflow(): void {

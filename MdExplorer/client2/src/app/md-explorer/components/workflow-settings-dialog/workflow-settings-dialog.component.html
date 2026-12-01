@@ -1,0 +1,125 @@
+<h2 mat-dialog-title>
+  <mat-icon class="title-icon">account_tree</mat-icon>
+  {{ 'WORKFLOW_SETTINGS.TITLE' | translate }}<span *ngIf="view?.title"> — {{ view?.title }}</span>
+</h2>
+
+<mat-dialog-content class="wf-settings">
+  <div class="wf-row" *ngIf="documents.length > 1">
+    <label class="wf-label" for="wf-document">{{ 'WORKFLOW_SETTINGS.DOCUMENT' | translate }}</label>
+    <select id="wf-document" class="wf-select" [(ngModel)]="document" (ngModelChange)="load()" [disabled]="loading">
+      <option *ngFor="let d of documents" [ngValue]="d">{{ d }}</option>
+    </select>
+  </div>
+  <p class="wf-empty" *ngIf="!documents.length && !loading">{{ 'WORKFLOW_SETTINGS.NO_WORKFLOWS' | translate }}</p>
+
+  <div *ngIf="error" class="wf-error"><mat-icon>error_outline</mat-icon> {{ error }}</div>
+  <mat-progress-bar *ngIf="loading" mode="indeterminate"></mat-progress-bar>
+
+  <ng-container *ngIf="view as v">
+    <p class="wf-file">{{ 'WORKFLOW_SETTINGS.FILE' | translate: { file: v.jsonPath } }}</p>
+
+    <!-- Le variabili: quelle iniziali le dà chi avvia il workflow; le altre arrivano da un pulsante o le calcola un agente. -->
+    <section class="wf-card">
+      <header class="wf-card__head"><mat-icon>data_object</mat-icon> {{ 'WORKFLOW_SETTINGS.VARIABLES' | translate }}</header>
+      <p class="wf-hint">{{ 'WORKFLOW_SETTINGS.VARIABLES_HINT' | translate }}</p>
+      <div class="wf-variable" *ngFor="let x of v.variables">
+        <code class="wf-name">{{ x.name }}</code>
+        <span class="wf-badge" [class.wf-badge--initial]="x.initial">{{ origin(x.from) }}</span>
+        <span class="wf-description">{{ x.description }}</span>
+        <button mat-icon-button *ngIf="x.initial" (click)="removeVariable(x.name)" [disabled]="savingVariable"
+                [matTooltip]="'WORKFLOW_SETTINGS.VARIABLE_REMOVE' | translate" [attr.aria-label]="'WORKFLOW_SETTINGS.VARIABLE_REMOVE' | translate">
+          <mat-icon>delete_outline</mat-icon>
+        </button>
+      </div>
+      <p class="wf-empty" *ngIf="!v.variables.length">{{ 'WORKFLOW_SETTINGS.NO_VARIABLES' | translate }}</p>
+      <div class="wf-add" *ngIf="v.version >= 4">
+        <div class="wf-add__field">
+          <label class="wf-label" for="wf-new-name">{{ 'WORKFLOW_SETTINGS.NEW_NAME' | translate }}</label>
+          <input id="wf-new-name" class="wf-input" [(ngModel)]="newName" [disabled]="savingVariable" autocomplete="off" spellcheck="false"
+                 [placeholder]="'WORKFLOW_SETTINGS.NEW_NAME_PLACEHOLDER' | translate" />
+        </div>
+        <div class="wf-add__field wf-add__field--wide">
+          <label class="wf-label" for="wf-new-description">{{ 'WORKFLOW_SETTINGS.NEW_DESCRIPTION' | translate }}</label>
+          <input id="wf-new-description" class="wf-input" [(ngModel)]="newDescription" [disabled]="savingVariable" autocomplete="off" />
+        </div>
+        <button mat-stroked-button color="primary" (click)="addVariable()" [disabled]="savingVariable || !newName.trim() || !newDescription.trim()">
+          <mat-icon>add</mat-icon> {{ 'WORKFLOW_SETTINGS.ADD_VARIABLE' | translate }}
+        </button>
+      </div>
+      <p class="wf-hint" *ngIf="v.version < 4">{{ 'WORKFLOW_SETTINGS.VERSION_3' | translate }}</p>
+    </section>
+
+    <!-- I passi: per ogni parametro dell'agente, da dove riceve il valore. -->
+    <section class="wf-card" *ngFor="let s of v.steps; trackBy: trackById">
+      <header class="wf-card__head">
+        <mat-icon>{{ s.person ? 'person' : 'smart_toy' }}</mat-icon>
+        <span>{{ s.label }}</span>
+        <span class="wf-who">{{ s.agent || s.person }}</span>
+        <span class="wf-badge wf-badge--initial" *ngIf="s.first">{{ 'WORKFLOW_SETTINGS.FIRST_STEP' | translate }}</span>
+      </header>
+      <p class="wf-hint" *ngIf="s.person">{{ 'WORKFLOW_SETTINGS.PERSON_STEP' | translate }}</p>
+      <p class="wf-problem" *ngIf="s.problem"><mat-icon>warning</mat-icon> {{ s.problem }}</p>
+      <p class="wf-hint" *ngIf="!s.person && !s.problem && !rows[s.id]?.length">{{ 'WORKFLOW_SETTINGS.NO_PARAMETERS' | translate }}</p>
+
+      <div class="wf-parameter" *ngFor="let r of rows[s.id]; trackBy: trackByRow" [class.wf-parameter--missing]="r.parameter.kind === 'none'">
+        <div class="wf-parameter__head">
+          <code class="wf-name">{{ r.parameter.id }}</code>
+          <span class="wf-description">{{ r.parameter.description }}</span>
+        </div>
+        <div class="wf-parameter__link">
+          <label class="wf-label" [for]="'wf-kind-' + s.id + '-' + r.parameter.id">{{ 'WORKFLOW_SETTINGS.GETS' | translate }}</label>
+          <select class="wf-select" [id]="'wf-kind-' + s.id + '-' + r.parameter.id" [(ngModel)]="r.kind" (ngModelChange)="kindChanged(r)" [disabled]="r.saving">
+            <option value="name" *ngIf="canLinkByName(r)">{{ 'WORKFLOW_SETTINGS.KIND_NAME' | translate: { name: r.parameter.id } }}</option>
+            <option value="variable">{{ 'WORKFLOW_SETTINGS.KIND_VARIABLE' | translate }}</option>
+            <option value="from">{{ 'WORKFLOW_SETTINGS.KIND_FROM' | translate }}</option>
+            <option value="text">{{ 'WORKFLOW_SETTINGS.KIND_TEXT' | translate }}</option>
+            <option value="ask-required">{{ 'WORKFLOW_SETTINGS.KIND_ASK_REQUIRED' | translate }}</option>
+            <option value="ask-optional">{{ 'WORKFLOW_SETTINGS.KIND_ASK_OPTIONAL' | translate }}</option>
+            <option value="none">{{ 'WORKFLOW_SETTINGS.KIND_NONE' | translate }}</option>
+          </select>
+
+          <select class="wf-select" *ngIf="r.kind === 'variable'" [(ngModel)]="r.value" [disabled]="r.saving"
+                  [attr.aria-label]="'WORKFLOW_SETTINGS.KIND_VARIABLE' | translate">
+            <option *ngFor="let x of v.variables" [value]="x.name">{{ x.name }}</option>
+          </select>
+          <ng-container *ngIf="r.kind === 'from'">
+            <select class="wf-select" *ngIf="s.outputs.length && !r.value.includes(',')" [(ngModel)]="r.value" [disabled]="r.saving"
+                    [attr.aria-label]="'WORKFLOW_SETTINGS.KIND_FROM' | translate">
+              <option *ngFor="let o of s.outputs" [value]="o">{{ o }}</option>
+            </select>
+            <input class="wf-input" *ngIf="!s.outputs.length || r.value.includes(',')" [(ngModel)]="r.value" [disabled]="r.saving"
+                   [placeholder]="'WORKFLOW_SETTINGS.FROM_PLACEHOLDER' | translate" autocomplete="off" spellcheck="false" />
+          </ng-container>
+          <input class="wf-input" *ngIf="r.kind === 'text'" [(ngModel)]="r.value" [disabled]="r.saving"
+                 [placeholder]="'WORKFLOW_SETTINGS.TEXT_PLACEHOLDER' | translate" autocomplete="off" />
+          <input class="wf-input" *ngIf="r.kind === 'ask-required' || r.kind === 'ask-optional'" [(ngModel)]="r.label" [disabled]="r.saving"
+                 [placeholder]="'WORKFLOW_SETTINGS.ASK_PLACEHOLDER' | translate" autocomplete="off" />
+
+          <button mat-stroked-button color="primary" class="wf-save" *ngIf="changed(r)" (click)="save(r)" [disabled]="r.saving">
+            <mat-icon>save</mat-icon> {{ 'WORKFLOW_SETTINGS.SAVE' | translate }}
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Il controllo: ciò che non va, e che cosa fare. -->
+    <section class="wf-card" [class.wf-card--ok]="v.valid && !v.issues.length">
+      <header class="wf-card__head">
+        <mat-icon>{{ v.valid ? 'task_alt' : 'error_outline' }}</mat-icon>
+        {{ (v.valid ? 'WORKFLOW_SETTINGS.CHECK_OK' : 'WORKFLOW_SETTINGS.CHECK_ERRORS') | translate }}
+      </header>
+      <div class="wf-issue" *ngFor="let i of v.issues" [class.wf-issue--error]="i.severity === 'error'">
+        <mat-icon>{{ i.severity === 'error' ? 'error' : 'warning' }}</mat-icon>
+        <div>
+          <div><code *ngIf="i.path">{{ i.path }}</code> {{ i.message }}</div>
+          <div class="wf-fix" *ngIf="i.fix">{{ 'WORKFLOW_SETTINGS.FIX' | translate }} {{ i.fix }}</div>
+        </div>
+      </div>
+    </section>
+  </ng-container>
+</mat-dialog-content>
+
+<mat-dialog-actions align="end">
+  <button mat-button (click)="load()" [disabled]="loading || !document"><mat-icon>refresh</mat-icon> {{ 'WORKFLOW_SETTINGS.RELOAD' | translate }}</button>
+  <button mat-raised-button color="primary" (click)="close()">{{ 'COMMON.CLOSE' | translate }}</button>
+</mat-dialog-actions>

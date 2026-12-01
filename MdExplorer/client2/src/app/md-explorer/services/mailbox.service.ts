@@ -56,6 +56,40 @@ export interface ToStartAssignment {
   autoStart?: boolean;
 }
 
+/** Un parametro di un agente in un passo, con il suo legame: da dove riceve il valore. */
+export interface WorkflowSettingsParameter {
+  id: string;
+  description?: string | null;
+  /** name (per nome), variable, text, from, ask-required, ask-optional, none. */
+  kind: string;
+  value?: string | null;
+  label?: string | null;
+}
+
+export interface WorkflowSettingsStep {
+  id: string;
+  label: string;
+  agent?: string | null;
+  person?: string | null;
+  first: boolean;
+  problem?: string | null;
+  parameters: WorkflowSettingsParameter[];
+  /** Le uscite dei passi prima, come «passo.uscita». */
+  outputs: string[];
+}
+
+/** Un workflow nelle sue impostazioni: variabili, passi con i legami, e ciò che il controllo dice. */
+export interface WorkflowSettingsView {
+  document: string;
+  jsonPath: string;
+  title?: string | null;
+  version: number;
+  valid: boolean;
+  variables: { name: string; description?: string | null; from?: string | null; initial: boolean }[];
+  steps: WorkflowSettingsStep[];
+  issues: { severity: string; path?: string | null; message: string; fix?: string | null }[];
+}
+
 /** Un workflow che si può avviare, con le sue variabili iniziali. */
 export interface StartableWorkflow {
   document: string;
@@ -213,6 +247,27 @@ export class MailboxService {
   startableWorkflows(projectPath: string): Observable<{ workflows: StartableWorkflow[] }> {
     const params = new HttpParams().set('projectPath', projectPath);
     return this.http.get<{ workflows: StartableWorkflow[] }>('/api/A2A/workflow/startable', { params });
+  }
+
+  /** I documenti dei workflow del progetto (anche quelli con errori: è nelle impostazioni che si correggono). */
+  workflowDocuments(projectPath: string): Observable<{ documents: string[] }> {
+    const params = new HttpParams().set('projectPath', projectPath);
+    return this.http.get<{ documents: string[] }>('/api/A2A/workflow/settings/list', { params });
+  }
+
+  workflowSettings(projectPath: string, document: string): Observable<WorkflowSettingsView> {
+    const params = new HttpParams().set('projectPath', projectPath).set('document', document);
+    return this.http.get<WorkflowSettingsView>('/api/A2A/workflow/settings', { params });
+  }
+
+  /** Lega un parametro di un passo; torna il workflow aggiornato. */
+  setWorkflowInput(projectPath: string, document: string, step: string, input: string, kind: string, value: string, label: string): Observable<WorkflowSettingsView> {
+    return this.http.post<WorkflowSettingsView>('/api/A2A/workflow/settings/input', { projectPath, document, step, input, kind, value, label });
+  }
+
+  /** Aggiunge, cambia o toglie una variabile iniziale; torna il workflow aggiornato. */
+  setWorkflowVariable(projectPath: string, document: string, name: string, description: string, remove: boolean): Observable<WorkflowSettingsView> {
+    return this.http.post<WorkflowSettingsView>('/api/A2A/workflow/settings/variable', { projectPath, document, name, description, remove });
   }
 
   /** Avvia un workflow con le sue variabili iniziali: apre un giro. */
