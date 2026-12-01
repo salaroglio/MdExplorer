@@ -987,11 +987,27 @@ namespace MdExplorer.Services.AgentRun
             if (message?.WorkflowRound == null) return;
             var step = WorkflowFor(message.ProjectPath, message.WorkflowRound)?.Step(message.WorkflowStep);
             if (step == null) return;
-            Locked(message.ProjectPath, () => Write(message.ProjectPath, message.WorkflowRound, step, new RoundEvent
+            var wf = WorkflowFor(message.ProjectPath, message.WorkflowRound);
+            var written = Locked(message.ProjectPath, () =>
             {
-                Type = RoundEventType.Declined, At = DateTime.UtcNow, By = Me(message.ProjectPath),
-                Round = message.WorkflowRoundNo ?? 1, Attempt = message.WorkflowAttempt ?? 1, Note = reason,
-            }, $"giro {message.WorkflowRound}: «{step.Label}» non avviato"));
+                // Un incarico «da avviare» rimasto nella posta per un passo che intanto è andato avanti (consegnato,
+                // approvato): rifiutarlo chiude solo quell'incarico. Scritto nel registro, il «non avviato» copriva
+                // l'approvazione e il giro mostrava il passo come rifiutato (01/12/2026).
+                var status = WorkflowScheduler.Views(wf, RoundLedger.Load(_store.Root(message.ProjectPath), message.WorkflowRound))[step.Id].Status;
+                if (status != StepStatus.Held)
+                {
+                    _logger.LogWarning("[Workflow] giro {Round}: «{Step}» è già {Status}: il rifiuto dell'incarico {Id} non va nel registro",
+                        message.WorkflowRound, step.Label, status, message.Id);
+                    return false;
+                }
+                Write(message.ProjectPath, message.WorkflowRound, step, new RoundEvent
+                {
+                    Type = RoundEventType.Declined, At = DateTime.UtcNow, By = Me(message.ProjectPath),
+                    Round = message.WorkflowRoundNo ?? 1, Attempt = message.WorkflowAttempt ?? 1, Note = reason,
+                }, $"giro {message.WorkflowRound}: «{step.Label}» non avviato");
+                return true;
+            });
+            if (!written) return;
             // Un passo facoltativo scartato lascia partire chi lo aspetta (R7 della valutazione del 07/11).
             if (step.Optional) Evaluate(message.ProjectPath, message.WorkflowRound);
         }
