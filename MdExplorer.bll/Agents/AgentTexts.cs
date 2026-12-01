@@ -45,7 +45,9 @@ namespace MdExplorer.Features.Agents
             string Say(string i, string e) => it ? i : e;
             var values = new Dictionary<string, string>();
             foreach (var input in action.Inputs)
-                values[input.Id] = input.Text ?? (input.Files.Count > 0 ? string.Join(", ", input.Files.Select(f => f.Path))
+                // Più documenti (una variabile «files») stanno nel giro uno per riga: nel prompt diventano un elenco in linea.
+                values[input.Id] = (input.Text == null ? null : string.Join(", ", input.Text.Split('\n').Select(x => x.Trim()).Where(x => x.Length > 0)))
+                    ?? (input.Files.Count > 0 ? string.Join(", ", input.Files.Select(f => f.Path))
                     // Un entry point obbligatorio ancora da dare: lo vede solo il responsabile, nell'anteprima prima di avviare.
                     : input.Pending && input.Ask == Workflow.WorkflowInput.AskRequired ? Say($"‹{input.Id}: da indicare all'avvio›", $"‹{input.Id}: to give when starting›")
                     : Say("(non indicato)", "(not given)"));

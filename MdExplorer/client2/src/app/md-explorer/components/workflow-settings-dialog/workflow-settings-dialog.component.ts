@@ -124,6 +124,17 @@ export class WorkflowSettingsDialogComponent implements OnInit {
     });
   }
 
+  /** Che cosa si scrive in una variabile iniziale: testo, un documento, una cartella, più documenti ('' = ricavato). */
+  setType(x: { name: string; description?: string | null }, type: string): void {
+    if (this.savingVariable) return;
+    this.savingVariable = true;
+    this.error = null;
+    this.mailbox.setWorkflowVariable(this.data.projectPath, this.document, x.name, x.description || x.name, false, type).subscribe({
+      next: v => { this.savingVariable = false; this.show(v); },
+      error: err => this.fail(err),
+    });
+  }
+
   removeVariable(name: string): void {
     if (this.savingVariable) return;
     this.savingVariable = true;

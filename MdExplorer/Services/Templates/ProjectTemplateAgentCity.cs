@@ -32,9 +32,9 @@ namespace MdExplorer.Services.Templates
         private const string AgentCityResources = "MdExplorer.Service.agent-city/";
 
         public static AgentCityStarter AgentCityStarterFor(string language) => language == "it"
-            ? new AgentCityStarter("it", "citta/", "citta/workflows/ciao.md", "citta/guida/",
+            ? new AgentCityStarter("it", "citta/", "citta/workflows/ciao.workflow.md", "citta/guida/",
                 "Responsabile della città", "prova la città con il giro «Ciao mondo» e ne risponde", "citta-ciao")
-            : new AgentCityStarter("en", "agent-city/", "agent-city/workflows/hello.md", "agent-city/guide/",
+            : new AgentCityStarter("en", "agent-city/", "agent-city/workflows/hello.workflow.md", "agent-city/guide/",
                 "City owner", "tries the city with the «Hello world» round and answers for it", "city-hello");
 
         /// <summary>

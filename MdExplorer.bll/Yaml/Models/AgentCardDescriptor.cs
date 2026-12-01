@@ -146,6 +146,12 @@ namespace MdExplorer.Features.Yaml.Models
     {
         public string Id { get; set; }
         public string Description { get; set; }
+        /// <summary>
+        /// Che cosa si scrive nel parametro, quando è un percorso (dal <c>type:</c> del parametro del prompt, 01/12/2026):
+        /// <c>file</c>, <c>dir</c>, <c>out-file</c>; null = un testo. Dice alla finestra quale selettore offrire.
+        /// </summary>
+        [YamlMember(DefaultValuesHandling = DefaultValuesHandling.OmitNull)]
+        public string Type { get; set; }
     }
 
     /// <summary>Un documento fisso che il lavoro legge; <c>section</c> = il titolo del capitolo, se ne legge uno solo.</summary>

@@ -27,7 +27,7 @@ ogni passaggio resta scritto in git. Questa guida spiega come.
 1. [Com'è fatta la città](01-com-e-fatta-la-citta.md): agenti, persone, posta, fiducia, giri e registro dei giri.
 2. [Ruoli e responsabilità](02-ruoli-e-responsabilita.md): il documento che dice chi risponde di quale ruolo e di quali
    agenti.
-3. [Il primo giro](03-il-primo-giro.md): passo per passo con il workflow «Ciao mondo» che trovi in `citta/workflows/ciao.md`.
+3. [Il primo giro](03-il-primo-giro.md): passo per passo con il workflow «Ciao mondo» che trovi in `citta/workflows/ciao.workflow.md`.
 4. [Scrivere un workflow](04-scrivere-un-workflow.md): come si disegna un lavoro che passa di mano, e come lo si scrive
    con il MarkAgent.
 5. [Mettere in piedi la ISO 9001 con i workflow](iso-9001/README.md): un sistema qualità visto come un insieme di

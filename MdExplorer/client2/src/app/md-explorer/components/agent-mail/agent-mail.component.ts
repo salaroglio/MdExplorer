@@ -13,6 +13,7 @@ import { catchError, finalize, switchMap } from 'rxjs/operators';
 
 import { MailboxMessage, MailboxService, MailReply, AwaitedWork, ToStartAssignment, ReplyTarget, MailRound, MemFact, StartableWorkflow } from '../../services/mailbox.service';
 import { WorkflowSettingsDialogComponent } from '../workflow-settings-dialog/workflow-settings-dialog.component';
+import { WorkflowStartDialogComponent } from '../workflow-start-dialog/workflow-start-dialog.component';
 import { AgentLaunchDialogComponent } from '../agent-launch-dialog/agent-launch-dialog.component';
 import { AgentReviewService, MailArtifact, MergeRequest } from '../../services/agent-review.service';
 import { FederationRequest, FederationService } from '../../services/federation.service';
@@ -599,11 +600,6 @@ export class AgentMailComponent implements OnInit, OnDestroy {
 
   /** I workflow del progetto che si possono avviare (01/12/2026: si avvia il workflow, non un agente). */
   startable: StartableWorkflow[] = [];
-  startingWorkflow = false;
-  startingBusy = false;
-  workflowToStart: StartableWorkflow | null = null;
-  workflowValues: { [name: string]: string } = {};
-
   /** I documenti dei workflow del progetto: quelli che si possono configurare, anche con errori. */
   workflowDocuments: string[] = [];
 
@@ -619,43 +615,32 @@ export class AgentMailComponent implements OnInit, OnDestroy {
   }
 
   /** Le impostazioni dei workflow: variabili iniziali e legami dei parametri degli agenti. */
-  openWorkflowSettings(): void {
+  openWorkflowSettings(document?: string): void {
     this.dialog.open(WorkflowSettingsDialogComponent, {
       width: '900px',
       maxWidth: '96vw',
       maxHeight: '92vh',
-      data: { projectPath: this.data?.projectPath || '', document: this.workflowToStart?.document },
+      data: { projectPath: this.data?.projectPath || '', document },
     }).afterClosed().subscribe(() => this.reload());
   }
 
-  openStartWorkflow(): void {
-    this.startingWorkflow = true;
-    this.pickWorkflow(this.startable[0] || null);
-  }
-
-  pickWorkflow(w: StartableWorkflow | null): void {
-    this.workflowToStart = w;
-    this.workflowValues = {};
-  }
-
-  /** Le variabili iniziali servono tutte. */
-  canStartWorkflow(): boolean {
-    return !!this.workflowToStart && this.workflowToStart.variables.every(v => (this.workflowValues[v.name] || '').trim().length > 0);
-  }
-
-  startWorkflow(): void {
-    const w = this.workflowToStart;
-    if (!w || this.startingBusy) return;
-    this.startingBusy = true;
-    this.mailbox.startWorkflow(this.data?.projectPath || '', w.document, this.workflowValues).subscribe({
-      next: () => {
-        this.startingBusy = false;
-        this.startingWorkflow = false;
-        this.snackBar.open(this.translate.instant('AGENT_MAIL.WORKFLOW_STARTED', { name: w.title }), 'OK', { duration: 5000 });
+  /**
+   * «Avvia un workflow»: la finestra con le sue variabili iniziali, la stessa che apre l'icona accanto al documento del
+   * workflow nell'albero.
+   */
+  openStartWorkflow(document?: string): void {
+    this.dialog.open(WorkflowStartDialogComponent, {
+      width: '760px',
+      maxWidth: '96vw',
+      maxHeight: '92vh',
+      data: { projectPath: this.data?.projectPath || '', document },
+    }).afterClosed().subscribe(res => {
+      if (res?.settings) { this.openWorkflowSettings(res.document); return; }
+      if (res?.started) {
+        this.snackBar.open(this.translate.instant('AGENT_MAIL.WORKFLOW_STARTED', { name: res.title }), 'OK', { duration: 5000 });
         this.expectingUntil = Date.now() + 10 * 60 * 1000;
-        this.reload();
-      },
-      error: (err) => { this.startingBusy = false; this.showError(err); },
+      }
+      this.reload();
     });
   }
 

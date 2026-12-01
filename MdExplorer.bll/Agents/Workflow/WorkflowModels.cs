@@ -22,6 +22,14 @@ namespace MdExplorer.Features.Agents.Workflow
         /// deduce (<see cref="WorkflowVariableSources"/>).
         /// </summary>
         public Dictionary<string, WorkflowVariableOrigin> Origins { get; } = new(StringComparer.Ordinal);
+        /// <summary>
+        /// Che cosa si scrive in una variabile (<c>variables.&lt;nome&gt;.type</c>, 01/12/2026): <c>text</c>, <c>file</c>,
+        /// <c>dir</c>, <c>files</c> (più documenti, in ordine). Solo quelle dichiarate: per le altre il tipo si ricava dal
+        /// parametro dell'agente con lo stesso nome (<see cref="WorkflowVariableSources.TypeOf"/>).
+        /// </summary>
+        public Dictionary<string, string> VariableTypes { get; } = new(StringComparer.Ordinal);
+
+        public static readonly string[] VariableTypeNames = { "text", "file", "dir", "files" };
         public List<WorkflowStep> Steps { get; } = new();
         public List<WorkflowLoop> Loops { get; } = new();
         /// <summary>

@@ -3,7 +3,7 @@ name: mde-workflow
 description: Plan and change an agents' workflow for MdExplorer's agent city - the `*.workflow.json` that MdExplorer executes as a scheduler (which steps there are, which agent job or which person does each one, what starts it, what it receives, which values the round carries and where each comes from, who approves it, which steps repeat), together with the interfaces of the agent cards it connects (inputs, reads, outputs, computed values, buttons) and the markdown document that draws it. It follows MdExplorer's method - the workflow first, then the agents - and guides the user through it. Use when the user asks to design, describe, review, change or fix how the people and the agents of a project work together, to create the agents of a process, to add, remove or rewire an input, an output or a value of an agent, or when CheckWorkflow reports problems.
 mde:
   origin: mdexplorer
-  version: 12
+  version: 13
   updatePolicy: replace
 ---
 
@@ -31,7 +31,7 @@ with the procedure below.
 |---|---|---|
 | `.agent.md` (the **interface** and the **prompt**) | an agent does **one job**: its prompt with its `<parameters>` (what it **receives**), and in `a2a:` what it **reads** (`reads`), **delivers** (`outputs`), **computes** for the round (`values`) and which **buttons** it offers (`replies`) | MdExplorer, the person who trusts the agent |
 | `<name>.workflow.json` | **the process and the links**: the round's variables and where each comes from, which job or which person does each step, what starts it, where each input comes from, who approves | MdExplorer, you |
-| `workflow.md` (any name) | `mde_type: workflow`, a short text and the diagram MdExplorer draws from the two | people |
+| `<name>.workflow.md` | the workflow's **document**: `mde_type: workflow`, a short text and the diagram MdExplorer draws from the two. Named like its JSON (`offers.workflow.md` + `offers.workflow.json`), as an agent is `<name>.agent.md`: the tree shows the start icon next to it | people |
 | `responsabilita.md` | `mde_type: ownership`: the **roles** (column `Ruolo`), their people and agents | MdExplorer, people |
 
 ### Where things go: the city's folder
@@ -42,7 +42,7 @@ ones). Everything of the city lives there:
 | Where | What |
 |---|---|
 | `<city>/agenti/` (`agents/` in English) | the agent cards, `*.agent.md` |
-| `<city>/workflows/` | each workflow's document (`<name>.md`) and file (`<name>.workflow.json`), and **next to them** the folders where its agents deliver (`<city>/workflows/<name>/…`) |
+| `<city>/workflows/` | each workflow's document (`<name>.workflow.md`) and file (`<name>.workflow.json`), and **next to them** the folders where its agents deliver (`<city>/workflows/<name>/…`) |
 | `<city>/responsabilita.md` (`responsibilities.md`) | the responsibilities document; `agentCity.ownershipDoc` says where it is |
 
 A project whose city was turned on before has no `agentCity.folder`: keep its files where they are, and follow the paths
@@ -210,7 +210,7 @@ an outcome of a person's step.
 
 | `from` | Means | Who gives the value |
 |---|---|---|
-| `"launch"` | given at launch | whoever launches, in the launch window («Workflow values»); an agent parameter with the same name is written once and fills it |
+| `"launch"` | an **initial variable** | whoever starts the workflow, in its start window. Add `"type"`: `text` (default), `file`, `dir` or `files` (several documents, in order) to say what is written; without it the type is the one of the agents' parameter with the same name (`type: dir` in its prompt) |
 | `"<step>.<button>"` | carried by a **button**: a reply of that step's agent card, or an **outcome** of that person's step | whoever presses it |
 | `"<step>"` | **computed** by that step's agent | the agent, with `SetRoundValue`; it counts once the step is finished (approved, if it delivers files) |
 

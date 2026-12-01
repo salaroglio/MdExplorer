@@ -69,6 +69,7 @@ import { MarkSearchComponent } from './components/mark-search/mark-search.compon
 import { AgentLaunchDialogComponent } from './components/agent-launch-dialog/agent-launch-dialog.component';
 import { AgentTurnDiaryDialogComponent } from './components/agent-turn-diary-dialog/agent-turn-diary-dialog.component';
 import { WorkflowSettingsDialogComponent } from './components/workflow-settings-dialog/workflow-settings-dialog.component';
+import { WorkflowStartDialogComponent } from './components/workflow-start-dialog/workflow-start-dialog.component';
 import { AgentScheduleDialogComponent } from './components/agent-schedule-dialog/agent-schedule-dialog.component';
 import { AgentRegistryDialogComponent } from './components/agent-registry-dialog/agent-registry-dialog.component';
 import { AgentTrustDialogComponent } from './components/agent-trust-dialog/agent-trust-dialog.component';
@@ -159,6 +160,7 @@ const routes: Routes = [
     AgentLaunchDialogComponent,
     AgentTurnDiaryDialogComponent,
     WorkflowSettingsDialogComponent,
+    WorkflowStartDialogComponent,
     AgentScheduleDialogComponent,
     AgentRegistryDialogComponent,
     AgentTrustDialogComponent,

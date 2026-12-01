@@ -64,7 +64,7 @@ namespace MdExplorer.Controllers.A2A
                 workflows = _executor.Startable(projectPath).Select(w => new
                 {
                     document = w.Document, title = w.Title, description = w.Description, firstSteps = w.FirstSteps,
-                    variables = w.Variables.Select(v => new { name = v.Name, description = v.Description }).ToList(),
+                    variables = w.Variables.Select(v => new { name = v.Name, description = v.Description, type = v.Type }).ToList(),
                 }).ToList(),
             });
         }
@@ -123,7 +123,7 @@ namespace MdExplorer.Controllers.A2A
                 return BadRequest(new { error = UiText.Say("projectPath e document sono obbligatori.", "projectPath and document are required.") });
             try
             {
-                MdExplorer.Services.AgentRun.WorkflowSettings.SetInitialVariable(body.ProjectPath, body.Document, body.Name, body.Description, body.Remove);
+                MdExplorer.Services.AgentRun.WorkflowSettings.SetInitialVariable(body.ProjectPath, body.Document, body.Name, body.Description, body.Remove, body.Type);
                 return Ok(MdExplorer.Services.AgentRun.WorkflowSettings.Read(body.ProjectPath, body.Document, _metadata.GetAgentCity(body.ProjectPath)?.OwnershipDoc));
             }
             catch (InvalidOperationException ex) { return BadRequest(new { error = ex.Message }); }
@@ -147,6 +147,8 @@ namespace MdExplorer.Controllers.A2A
             public string? Document { get; set; }
             public string? Name { get; set; }
             public string? Description { get; set; }
+            /// <summary>text, file, dir, files; vuoto = non dichiarato (si ricava dai parametri degli agenti).</summary>
+            public string? Type { get; set; }
             public bool Remove { get; set; }
         }
 

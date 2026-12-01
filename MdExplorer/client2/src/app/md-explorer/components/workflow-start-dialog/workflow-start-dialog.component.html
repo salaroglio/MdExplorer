@@ -1,0 +1,75 @@
+<h2 mat-dialog-title>
+  <mat-icon class="title-icon">play_circle</mat-icon>
+  {{ 'WORKFLOW_START.TITLE' | translate }}<span *ngIf="workflow"> — {{ workflow.title }}</span>
+</h2>
+
+<mat-dialog-content class="wf-start">
+  <mat-progress-bar *ngIf="loading" mode="indeterminate"></mat-progress-bar>
+  <div *ngIf="error" class="wf-error"><mat-icon>error_outline</mat-icon> {{ error }}</div>
+
+  <!-- Il documento chiesto non si può avviare: ha errori, o il progetto non lo conosce come workflow. -->
+  <div *ngIf="notStartable && !loading" class="wf-blocked">
+    <p><mat-icon>warning</mat-icon> {{ 'WORKFLOW_START.NOT_STARTABLE' | translate: { document: data.document } }}</p>
+    <button mat-stroked-button color="primary" (click)="openSettings()">
+      <mat-icon>tune</mat-icon> {{ 'WORKFLOW_START.OPEN_SETTINGS' | translate }}
+    </button>
+  </div>
+  <p class="wf-empty" *ngIf="!loading && !notStartable && !workflows.length">{{ 'WORKFLOW_START.NONE' | translate }}</p>
+
+  <ng-container *ngIf="workflow as w">
+    <div class="wf-field" *ngIf="workflows.length > 1 && !data.document">
+      <label class="wf-name" for="wf-start-which">{{ 'WORKFLOW_START.WHICH' | translate }}</label>
+      <select id="wf-start-which" class="wf-select" [ngModel]="workflow" (ngModelChange)="pick($event)" [disabled]="busy">
+        <option *ngFor="let x of workflows" [ngValue]="x">{{ x.title }}</option>
+      </select>
+    </div>
+    <p class="wf-hint" *ngIf="w.description">{{ w.description }}</p>
+    <p class="wf-hint">{{ 'WORKFLOW_START.HINT' | translate: { steps: w.firstSteps.join(', ') } }}</p>
+
+    <p class="wf-section" *ngIf="w.variables.length">{{ 'WORKFLOW_START.VALUES' | translate }}</p>
+    <p class="wf-hint" *ngIf="!w.variables.length">{{ 'WORKFLOW_START.NO_VALUES' | translate }}</p>
+
+    <!-- Una variabile: il nome, sotto che cos'è, sotto il campo del suo tipo. -->
+    <div class="wf-field" *ngFor="let v of w.variables; trackBy: trackByName">
+      <label class="wf-name" [for]="'wf-start-' + v.name"><code>{{ v.name }}</code></label>
+      <div class="wf-description" *ngIf="v.description">{{ v.description }}</div>
+
+      <textarea *ngIf="v.type !== 'file' && v.type !== 'dir' && v.type !== 'files'" class="wf-input" rows="2" [id]="'wf-start-' + v.name"
+                [(ngModel)]="values[v.name]" [disabled]="busy" spellcheck="false"></textarea>
+
+      <div class="wf-path" *ngIf="v.type === 'file' || v.type === 'dir'">
+        <input class="wf-input" [id]="'wf-start-' + v.name" [(ngModel)]="values[v.name]" [disabled]="busy" autocomplete="off" spellcheck="false"
+               [placeholder]="(v.type === 'dir' ? 'WORKFLOW_START.DIR_PLACEHOLDER' : 'WORKFLOW_START.FILE_PLACEHOLDER') | translate" />
+        <button mat-stroked-button type="button" (click)="choosePath(v.name, v.type === 'dir')" [disabled]="busy">
+          <mat-icon>{{ v.type === 'dir' ? 'folder_open' : 'attach_file' }}</mat-icon>
+          {{ (v.type === 'dir' ? 'WORKFLOW_START.PICK_DIR' : 'WORKFLOW_START.PICK_FILE') | translate }}
+        </button>
+      </div>
+
+      <div class="wf-list" *ngIf="v.type === 'files'">
+        <ol class="wf-list__items" *ngIf="lists[v.name]?.length">
+          <li *ngFor="let path of lists[v.name]; let i = index; trackBy: trackByIndex">
+            <span class="wf-list__path">{{ path }}</span>
+            <button mat-icon-button type="button" (click)="move(v.name, i, -1)" [disabled]="busy || i === 0"
+                    [matTooltip]="'WORKFLOW_START.MOVE_UP' | translate" [attr.aria-label]="'WORKFLOW_START.MOVE_UP' | translate"><mat-icon>arrow_upward</mat-icon></button>
+            <button mat-icon-button type="button" (click)="move(v.name, i, 1)" [disabled]="busy || i === lists[v.name].length - 1"
+                    [matTooltip]="'WORKFLOW_START.MOVE_DOWN' | translate" [attr.aria-label]="'WORKFLOW_START.MOVE_DOWN' | translate"><mat-icon>arrow_downward</mat-icon></button>
+            <button mat-icon-button type="button" (click)="remove(v.name, i)" [disabled]="busy"
+                    [matTooltip]="'WORKFLOW_START.REMOVE' | translate" [attr.aria-label]="'WORKFLOW_START.REMOVE' | translate"><mat-icon>close</mat-icon></button>
+          </li>
+        </ol>
+        <p class="wf-empty" *ngIf="!lists[v.name]?.length">{{ 'WORKFLOW_START.NO_DOCUMENTS' | translate }}</p>
+        <button mat-stroked-button type="button" [id]="'wf-start-' + v.name" (click)="addDocuments(v.name)" [disabled]="busy">
+          <mat-icon>note_add</mat-icon> {{ 'WORKFLOW_START.ADD_DOCUMENTS' | translate }}
+        </button>
+      </div>
+    </div>
+  </ng-container>
+</mat-dialog-content>
+
+<mat-dialog-actions align="end">
+  <button mat-button (click)="cancel()" [disabled]="busy">{{ 'COMMON.CANCEL' | translate }}</button>
+  <button mat-raised-button color="primary" class="btn-confirm-start-workflow" (click)="start()" [disabled]="!canStart()">
+    <mat-icon>play_arrow</mat-icon> {{ 'WORKFLOW_START.START' | translate }}
+  </button>
+</mat-dialog-actions>

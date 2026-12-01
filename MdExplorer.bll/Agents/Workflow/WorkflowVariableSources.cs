@@ -35,6 +35,27 @@ namespace MdExplorer.Features.Agents.Workflow
         {
             public string Name { get; init; }
             public string Description { get; init; }
+            /// <summary><c>text</c>, <c>file</c>, <c>dir</c> o <c>files</c>: quale campo offrire a chi avvia (01/12/2026).</summary>
+            public string Type { get; init; } = "text";
+        }
+
+        /// <summary>
+        /// Che cosa si scrive in una variabile: il tipo dichiarato nel workflow, oppure quello del parametro di un agente
+        /// con lo stesso nome (<c>type: dir</c> nel suo prompt → una cartella), oppure un testo. Dichiarato una volta sola.
+        /// </summary>
+        public static string TypeOf(WorkflowDescriptor wf, string name)
+        {
+            if (wf.VariableTypes.TryGetValue(name, out var declared)) return declared;
+            if (wf.Cards != null)
+                foreach (var step in wf.Steps.Where(s => s.Agent != null && wf.Cards.Agents.ContainsKey(s.Agent)))
+                {
+                    var card = wf.Cards.Agents[step.Agent];
+                    var skill = step.Skill != null ? card.Skill(step.Skill) : card.Skills.Count == 1 ? card.Skills[0] : null;
+                    var type = skill?.Inputs?.FirstOrDefault(i => i.Id == name)?.Type;
+                    if (type == "dir") return "dir";
+                    if (type == "file" || type == "out-file") return "file";
+                }
+            return "text";
         }
 
         /// <summary>Un passo che usa una variabile che non può arrivargli.</summary>
@@ -57,11 +78,11 @@ namespace MdExplorer.Features.Agents.Workflow
             if (wf == null || !wf.Steps.Any(s => s.Trigger?.Kind == WorkflowTriggerKind.Launch)) return Array.Empty<LaunchVariable>();
             if (wf.Version >= 4)
                 return wf.Variables.Where(kv => wf.Origins.TryGetValue(kv.Key, out var o) && o.Kind == WorkflowVariableOriginKind.Launch)
-                    .Select(kv => new LaunchVariable { Name = kv.Key, Description = kv.Value })
+                    .Select(kv => new LaunchVariable { Name = kv.Key, Description = kv.Value, Type = TypeOf(wf, kv.Key) })
                     .ToList();
             var byButton = CarriedByButtons(wf);
             return wf.Variables.Where(kv => !byButton.ContainsKey(kv.Key))
-                .Select(kv => new LaunchVariable { Name = kv.Key, Description = kv.Value })
+                .Select(kv => new LaunchVariable { Name = kv.Key, Description = kv.Value, Type = TypeOf(wf, kv.Key) })
                 .ToList();
         }
 

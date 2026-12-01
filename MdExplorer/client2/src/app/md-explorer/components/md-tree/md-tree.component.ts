@@ -43,12 +43,14 @@ import { ProjectSettingsService } from '../../../projects/services/project-setti
 import { ShowFileSystemComponent } from '../../../commons/components/show-file-system/show-file-system.component';
 import { ShowFileMetadata } from '../../../commons/components/show-file-system/show-file-metadata';
 import { InstallWizardDialogComponent, InstallWizardData } from '../dialogs/install-wizard/install-wizard.component';
+import { WorkflowStartDialogComponent } from '../workflow-start-dialog/workflow-start-dialog.component';
+import { WorkflowSettingsDialogComponent } from '../workflow-settings-dialog/workflow-settings-dialog.component';
 import { AgentLaunchDialogComponent } from '../agent-launch-dialog/agent-launch-dialog.component';
 import { AgentScheduleDialogComponent } from '../agent-schedule-dialog/agent-schedule-dialog.component';
 import { AppStoreService } from '../../services/app-store.service';
 import { BulkExportProgressService } from '../../services/bulk-export-progress.service';
 import { FileEventsService } from '../../services/file-events.service';
-import { HttpClient } from '@angular/common/http';
+import { HttpClient, HttpParams } from '@angular/common/http';
 import { TranslateService } from '@ngx-translate/core';
 import { MarkAssistantService } from '../../../mark-assistant/mark-assistant.service';
 
@@ -434,7 +436,7 @@ export class MdTreeComponent implements OnInit, AfterViewInit, OnDestroy {
       filter((path): path is string => !!path),
       distinctUntilChanged(),
       takeUntil(this.destroy$),
-    ).subscribe(path => { this.loadCodeRootNodes(path); this.remindUnlinkedCodeRoots(path); });
+    ).subscribe(path => { this.loadCodeRootNodes(path); this.remindUnlinkedCodeRoots(path); this.loadWorkflowDocs(path); });
 
     // Subscribe to P2P availability
     this.p2pService.isAvailable$.pipe(takeUntil(this.destroy$)).subscribe(available => {
@@ -1147,6 +1149,56 @@ export class MdTreeComponent implements OnInit, AfterViewInit, OnDestroy {
     const folderFullPath = lastSeg ? lastSeg.fullPath : node.fullPath;
     const folderName = lastSeg ? lastSeg.name : node.name;
     this.markAssistant.launchFolderActions({ folderFullPath, folderName });
+  }
+
+  /** I documenti registrati come workflow del progetto (agentCity.workflowDocs), in minuscolo con «/». */
+  private workflowDocs = new Set<string>();
+
+  private loadWorkflowDocs(projectPath: string): void {
+    const params = new HttpParams().set('projectPath', projectPath);
+    this.http.get<{ documents: string[] }>('/api/A2A/workflow/settings/list', { params }).subscribe({
+      next: r => { this.workflowDocs = new Set((r.documents || []).map(d => this.asDocKey(d))); this.changeDetectorRef.markForCheck(); },
+      error: () => { this.workflowDocs = new Set<string>(); },
+    });
+  }
+
+  private asDocKey(path: string): string {
+    return (path || '').replace(/\\/g, '/').replace(/^\/+/, '').toLowerCase();
+  }
+
+  /** Il percorso del documento dalla radice del progetto, con «/». */
+  private projectRelative(node: MdFile): string {
+    const root = (this.projectsService.currentProjects$.value?.path || '').replace(/\\/g, '/').replace(/\/+$/, '');
+    const full = (node.fullPath || '').replace(/\\/g, '/');
+    return full.toLowerCase().startsWith(root.toLowerCase() + '/') ? full.substring(root.length + 1) : (node.relativePath || '').replace(/\\/g, '/').replace(/^\/+/, '');
+  }
+
+  /**
+   * Il documento di un workflow (sprint 2026-12-01-Il-Workflow-Al-Centro): si chiama <nome>.workflow.md, come un agente
+   * si chiama <nome>.agent.md; vale anche un documento già registrato fra i workflow del progetto con un altro nome.
+   */
+  isWorkflowDoc(node: MdFile): boolean {
+    if (!node || (node.type !== 'mdFile' && node.type !== 'mdFileTimer')) return false;
+    return /\.workflow\.md$/i.test(node.name || '') || (this.workflowDocs.size > 0 && this.workflowDocs.has(this.asDocKey(this.projectRelative(node))));
+  }
+
+  /** L'icona accanto al documento del workflow: apre la finestra di avvio, con le sue variabili iniziali. */
+  openWorkflowStart(node: MdFile, event: MouseEvent) {
+    event.stopPropagation();
+    const projectPath = this.projectsService.currentProjects$.value?.path || '';
+    const document = this.projectRelative(node);
+    this.dialog.open(WorkflowStartDialogComponent, {
+      width: '760px', maxWidth: '96vw', maxHeight: '92vh',
+      data: { projectPath, document },
+    }).afterClosed().subscribe(res => {
+      if (res?.settings) {
+        this.dialog.open(WorkflowSettingsDialogComponent, { width: '900px', maxWidth: '96vw', maxHeight: '92vh', data: { projectPath, document } })
+          .afterClosed().subscribe(() => this.loadWorkflowDocs(projectPath));
+        return;
+      }
+      if (res?.started)
+        this.snackBar.open(this.translate.instant('MD_TREE.WORKFLOW_STARTED', { name: res.title }), 'OK', { duration: 6000 });
+    });
   }
 
   /** A test written in markdown (sprint 2026-09-26-Test-E2E-Da-Markdown): recognised by its name. */

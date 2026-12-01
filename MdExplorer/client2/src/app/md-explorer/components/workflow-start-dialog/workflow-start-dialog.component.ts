@@ -1,0 +1,157 @@
+import { Component, Inject, OnInit } from '@angular/core';
+import {
+  MAT_LEGACY_DIALOG_DATA as MAT_DIALOG_DATA, MatLegacyDialog as MatDialog, MatLegacyDialogRef as MatDialogRef,
+} from '@angular/material/legacy-dialog';
+import { TranslateService } from '@ngx-translate/core';
+import { firstValueFrom } from 'rxjs';
+import { MailboxService, StartableWorkflow } from '../../services/mailbox.service';
+import { ShowFileSystemComponent } from '../../../commons/components/show-file-system/show-file-system.component';
+import { ShowFileMetadata } from '../../../commons/components/show-file-system/show-file-metadata';
+
+export interface WorkflowStartDialogData {
+  projectPath: string;
+  /** Il documento del workflow da proporre per primo (dall'albero: quello su cui si è fatto clic). */
+  document?: string;
+}
+
+/**
+ * Avviare un workflow (sprint 2026-12-01-Il-Workflow-Al-Centro, D1): si avvia il workflow, non un agente. La finestra
+ * chiede le sue variabili iniziali, ognuna col campo del suo tipo: un testo, un documento, una cartella, o più documenti
+ * in ordine. Si apre dalla posta degli agenti e dall'icona accanto al documento del workflow, nell'albero.
+ */
+@Component({
+  selector: 'app-workflow-start-dialog',
+  templateUrl: './workflow-start-dialog.component.html',
+  styleUrls: ['./workflow-start-dialog.component.scss'],
+})
+export class WorkflowStartDialogComponent implements OnInit {
+  workflows: StartableWorkflow[] = [];
+  workflow: StartableWorkflow | null = null;
+  /** I valori di testo, file e cartella, per variabile. */
+  values: { [name: string]: string } = {};
+  /** I documenti scelti per le variabili «più documenti», in ordine. */
+  lists: { [name: string]: string[] } = {};
+  loading = true;
+  busy = false;
+  error: string | null = null;
+  /** Il documento chiesto non è tra i workflow che si possono avviare (ha errori, o non è registrato). */
+  notStartable = false;
+
+  constructor(
+    @Inject(MAT_DIALOG_DATA) public data: WorkflowStartDialogData,
+    private dialogRef: MatDialogRef<WorkflowStartDialogComponent>,
+    private dialog: MatDialog,
+    private mailbox: MailboxService,
+    private translate: TranslateService,
+  ) {}
+
+  ngOnInit(): void {
+    this.mailbox.startableWorkflows(this.data.projectPath).subscribe({
+      next: r => {
+        this.loading = false;
+        this.workflows = r.workflows || [];
+        const wanted = this.data.document ? this.same(this.data.document) : null;
+        const found = wanted ? this.workflows.find(w => this.same(w.document) === wanted) : null;
+        this.notStartable = !!wanted && !found;
+        this.pick(found || (wanted ? null : this.workflows[0]) || null);
+      },
+      error: err => { this.loading = false; this.error = err?.error?.error || err?.message || String(err); },
+    });
+  }
+
+  private same(path: string): string {
+    return (path || '').replace(/\\/g, '/').replace(/^\/+/, '').toLowerCase();
+  }
+
+  pick(w: StartableWorkflow | null): void {
+    this.workflow = w;
+    this.values = {};
+    this.lists = {};
+    for (const v of w?.variables || []) if (v.type === 'files') this.lists[v.name] = [];
+  }
+
+  /** Un percorso scelto col selettore, scritto dalla radice del progetto con «/». */
+  private relative(path: string): string {
+    const root = this.data.projectPath.replace(/\\/g, '/').replace(/\/+$/, '');
+    const full = (path || '').replace(/\\/g, '/');
+    return full.toLowerCase().startsWith(root.toLowerCase() + '/') ? full.substring(root.length + 1) : full;
+  }
+
+  private async choose(folder: boolean): Promise<string | null> {
+    const meta = new ShowFileMetadata();
+    meta.start = 'root';
+    meta.title = this.translate.instant(folder ? 'AGENT_LAUNCH.PICK_FOLDER' : 'AGENT_LAUNCH.PICK_FILE');
+    meta.typeOfSelection = folder ? 'Folders' : 'FoldersAndFiles';
+    meta.buttonText = this.translate.instant('COMMON.SELECT');
+    const result = await firstValueFrom(this.dialog.open(ShowFileSystemComponent, { width: '900px', height: '700px', data: meta }).afterClosed());
+    return result?.data ? this.relative(result.data) : null;
+  }
+
+  async choosePath(name: string, folder: boolean): Promise<void> {
+    const path = await this.choose(folder);
+    if (path) this.values[name] = path;
+  }
+
+  /**
+   * Aggiunge documenti in fondo alla lista (ognuno una volta sola): il selettore, in selezione multipla, ne rende
+   * quanti se ne spuntano, nell'ordine in cui si sono scelti.
+   */
+  async addDocuments(name: string): Promise<void> {
+    const meta = new ShowFileMetadata();
+    meta.start = 'root';
+    meta.title = this.translate.instant('WORKFLOW_START.PICK_DOCUMENTS');
+    meta.typeOfSelection = 'FoldersAndFiles';
+    meta.allowMultipleSelection = true;
+    meta.buttonText = this.translate.instant('COMMON.SELECT');
+    const result = await firstValueFrom(this.dialog.open(ShowFileSystemComponent, { width: '900px', height: '700px', data: meta }).afterClosed());
+    const chosen: string[] = Array.isArray(result?.data) ? result.data : result?.data ? [result.data] : [];
+    const list = [...this.lists[name]];
+    for (const path of chosen.map(x => this.relative(x))) if (!list.includes(path)) list.push(path);
+    this.lists[name] = list;
+  }
+
+  move(name: string, index: number, by: number): void {
+    const list = [...this.lists[name]];
+    const to = index + by;
+    if (to < 0 || to >= list.length) return;
+    [list[index], list[to]] = [list[to], list[index]];
+    this.lists[name] = list;
+  }
+
+  remove(name: string, index: number): void {
+    this.lists[name] = this.lists[name].filter((_, i) => i !== index);
+  }
+
+  /** Il valore di una variabile come va nel giro: più documenti = un percorso per riga, in ordine. */
+  private valueOf(v: { name: string; type?: string }): string {
+    return v.type === 'files' ? (this.lists[v.name] || []).join('\n') : (this.values[v.name] || '').trim();
+  }
+
+  /** Le variabili iniziali servono tutte. */
+  canStart(): boolean {
+    return !!this.workflow && !this.busy && this.workflow.variables.every(v => this.valueOf(v).length > 0);
+  }
+
+  start(): void {
+    const w = this.workflow;
+    if (!w || !this.canStart()) return;
+    this.busy = true;
+    this.error = null;
+    const values: { [name: string]: string } = {};
+    for (const v of w.variables) values[v.name] = this.valueOf(v);
+    this.mailbox.startWorkflow(this.data.projectPath, w.document, values).subscribe({
+      next: r => this.dialogRef.close({ started: true, round: r.round, title: w.title }),
+      error: err => { this.busy = false; this.error = err?.error?.error || err?.message || String(err); },
+    });
+  }
+
+  /** «Apri le impostazioni»: chi ha chiamato la finestra le apre, sul documento chiesto. */
+  openSettings(): void {
+    this.dialogRef.close({ settings: true, document: this.data.document });
+  }
+
+  trackByName(_: number, v: { name: string }): string { return v.name; }
+  trackByIndex(i: number): number { return i; }
+
+  cancel(): void { this.dialogRef.close(); }
+}

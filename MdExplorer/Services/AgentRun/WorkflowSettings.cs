@@ -36,6 +36,10 @@ namespace MdExplorer.Services.AgentRun
             public string From { get; init; }
             /// <summary>Data all'avvio del workflow: è una variabile iniziale.</summary>
             public bool Initial { get; init; }
+            /// <summary>text, file, dir, files: il tipo che vale (dichiarato, o ricavato dai parametri degli agenti).</summary>
+            public string Type { get; init; }
+            /// <summary>Il tipo è scritto nel workflow (altrimenti è ricavato).</summary>
+            public bool TypeDeclared { get; init; }
         }
 
         public sealed class StepView
@@ -109,7 +113,8 @@ namespace MdExplorer.Services.AgentRun
             foreach (var (name, description) in wf.Variables)
             {
                 var origin = wf.Origins.TryGetValue(name, out var o) ? o : null;
-                view.Variables.Add(new VariableView { Name = name, Description = description, From = origin?.ToString(), Initial = origin?.Kind == WorkflowVariableOriginKind.Launch });
+                view.Variables.Add(new VariableView { Name = name, Description = description, From = origin?.ToString(), Initial = origin?.Kind == WorkflowVariableOriginKind.Launch,
+                    Type = WorkflowVariableSources.TypeOf(wf, name), TypeDeclared = wf.VariableTypes.ContainsKey(name) });
             }
 
             var rawSteps = (raw?["steps"] as JsonArray)?.OfType<JsonObject>().ToList() ?? new List<JsonObject>();
@@ -236,7 +241,7 @@ namespace MdExplorer.Services.AgentRun
         /// Aggiunge o cambia una <b>variabile iniziale</b> (data all'avvio del workflow), o la toglie. Le variabili dei pulsanti
         /// e quelle calcolate dagli agenti nascono dalle schede e dai passi: si cambiano lì (o con MarkAgent).
         /// </summary>
-        public static void SetInitialVariable(string projectPath, string document, string name, string description, bool remove)
+        public static void SetInitialVariable(string projectPath, string document, string name, string description, bool remove, string type = null)
         {
             Edit(projectPath, document, root =>
             {
@@ -256,7 +261,12 @@ namespace MdExplorer.Services.AgentRun
                 if (variables == null) root["variables"] = variables = new JsonObject();
                 if (variables[key] is JsonObject existing && (string)existing["from"] is { } from && from != "launch")
                     throw new InvalidOperationException(UiText.Say($"{{{key}}} viene da «{from}», non dall'avvio: non è una variabile iniziale.", $"{{{key}}} comes from «{from}», not from the start: it is not an initial variable."));
-                variables[key] = new JsonObject { ["description"] = description.Trim(), ["from"] = "launch" };
+                var kind = string.IsNullOrWhiteSpace(type) ? null : type.Trim();
+                if (kind != null && !WorkflowDescriptor.VariableTypeNames.Contains(kind))
+                    throw new InvalidOperationException(UiText.Say($"'{kind}' non è un tipo di variabile: text, file, dir o files.", $"'{kind}' is not a variable type: text, file, dir or files."));
+                var node = new JsonObject { ["description"] = description.Trim(), ["from"] = "launch" };
+                if (kind != null) node["type"] = kind;
+                variables[key] = node;
             });
         }
 

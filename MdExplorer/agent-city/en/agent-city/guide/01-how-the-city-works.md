@@ -21,7 +21,7 @@ When you turn the city on, MdExplorer creates its folder, `agent-city/`, with ev
 | Where | What |
 |---|---|
 | `agent-city/agents/` | the agents' cards (`*.agent.md`) |
-| `agent-city/workflows/` | the workflows: the document (`*.md`), the file MdExplorer runs (`*.workflow.json`) and, next to them, the folders where their agents deliver |
+| `agent-city/workflows/` | the workflows: the document (`*.workflow.md`), the file MdExplorer runs (`*.workflow.json`) and, next to them, the folders where their agents deliver |
 | `agent-city/responsibilities.md` | the responsibilities document: who answers for which role and which agents |
 
 The method is always the same: the workflow first, then the agents (see [Writing a workflow](04-writing-a-workflow.md)).

@@ -7,7 +7,7 @@ title: The first round
 ## TL;DR
 
 The quickest way to understand the city is to run it once. The city brought the «Hello world» workflow into the project
-(`agent-city/workflows/hello.md`): a single step, where the agent `city-hello` writes «hello world» in
+(`agent-city/workflows/hello.workflow.md`): a single step, where the agent `city-hello` writes «hello world» in
 `agent-city/workflows/hello/hello-world.md` and you approve the delivery.
 
 - First take the role «City owner» and trust the agent.
@@ -18,7 +18,7 @@ The quickest way to understand the city is to run it once. The city brought the 
 
 | File | What it is |
 |---|---|
-| `agent-city/workflows/hello.md` | the workflow document, with the drawing of the round |
+| `agent-city/workflows/hello.workflow.md` | the workflow document, with the drawing of the round |
 | `agent-city/workflows/hello.workflow.json` | the workflow itself, which MdExplorer runs |
 | `agent-city/agents/city-hello.agent.md` | the card of the example agent |
 | `agent-city/workflows/hello/` | the folder where the agent delivers |
@@ -68,6 +68,6 @@ list: you find it in the «Archive».
 ## And then
 
 Once the round works, the «Hello world» workflow has done its job: you can remove it from the project settings («Remove
-this workflow») and delete its files (`agent-city/workflows/hello.md`, `agent-city/workflows/hello.workflow.json`, the card
+this workflow») and delete its files (`agent-city/workflows/hello.workflow.md`, `agent-city/workflows/hello.workflow.json`, the card
 `agent-city/agents/city-hello.agent.md` and the folder `agent-city/workflows/hello/`), leaving this guide where it is. Then write
 your own: [Writing a workflow](04-writing-a-workflow.md).

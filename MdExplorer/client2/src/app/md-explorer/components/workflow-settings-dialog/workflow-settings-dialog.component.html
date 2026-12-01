@@ -26,6 +26,14 @@
         <code class="wf-name">{{ x.name }}</code>
         <span class="wf-badge" [class.wf-badge--initial]="x.initial">{{ origin(x.from) }}</span>
         <span class="wf-description">{{ x.description }}</span>
+        <select class="wf-select" *ngIf="x.initial" [ngModel]="x.typeDeclared ? x.type : ''" (ngModelChange)="setType(x, $event)" [disabled]="savingVariable"
+                [attr.aria-label]="'WORKFLOW_SETTINGS.TYPE' | translate" [matTooltip]="'WORKFLOW_SETTINGS.TYPE_TIP' | translate">
+          <option value="">{{ 'WORKFLOW_SETTINGS.TYPE_AUTO' | translate: { type: ('WORKFLOW_SETTINGS.TYPE_' + (x.type || 'text')) | translate } }}</option>
+          <option value="text">{{ 'WORKFLOW_SETTINGS.TYPE_text' | translate }}</option>
+          <option value="file">{{ 'WORKFLOW_SETTINGS.TYPE_file' | translate }}</option>
+          <option value="dir">{{ 'WORKFLOW_SETTINGS.TYPE_dir' | translate }}</option>
+          <option value="files">{{ 'WORKFLOW_SETTINGS.TYPE_files' | translate }}</option>
+        </select>
         <button mat-icon-button *ngIf="x.initial" (click)="removeVariable(x.name)" [disabled]="savingVariable"
                 [matTooltip]="'WORKFLOW_SETTINGS.VARIABLE_REMOVE' | translate" [attr.aria-label]="'WORKFLOW_SETTINGS.VARIABLE_REMOVE' | translate">
           <mat-icon>delete_outline</mat-icon>

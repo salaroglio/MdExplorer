@@ -21,7 +21,7 @@ Quando accendi la città, MdExplorer crea la sua cartella, `citta/`, con dentro 
 | Dove | Che cosa |
 |---|---|
 | `citta/agenti/` | le schede degli agenti (`*.agent.md`) |
-| `citta/workflows/` | i workflow: il documento (`*.md`), il file che MdExplorer esegue (`*.workflow.json`) e, accanto, le cartelle dove i loro agenti consegnano |
+| `citta/workflows/` | i workflow: il documento (`*.workflow.md`), il file che MdExplorer esegue (`*.workflow.json`) e, accanto, le cartelle dove i loro agenti consegnano |
 | `citta/responsabilita.md` | il documento delle responsabilità: chi risponde di quale ruolo e di quali agenti |
 
 Il metodo è sempre lo stesso: prima il workflow, poi gli agenti (vedi [Scrivere un workflow](04-scrivere-un-workflow.md)).

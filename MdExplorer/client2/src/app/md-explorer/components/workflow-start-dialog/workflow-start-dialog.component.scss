@@ -1,0 +1,36 @@
+// Avviare un workflow: una variabile per blocco — nome, descrizione, campo.
+.title-icon { vertical-align: middle; margin-right: 6px; }
+.wf-start { min-width: 0; }
+.wf-hint { font-size: 13px; opacity: 0.75; margin: 0 0 8px; }
+.wf-section { font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.04em; opacity: 0.7; margin: 14px 0 4px; }
+.wf-empty { font-size: 13px; opacity: 0.7; font-style: italic; margin: 4px 0; }
+.wf-error, .wf-blocked p {
+  display: flex; align-items: center; gap: 6px; font-size: 13px; margin: 0 0 8px;
+  color: var(--mat-sys-error, #b3261e);
+  mat-icon { font-size: 18px; width: 18px; height: 18px; flex: none; }
+}
+
+.wf-field {
+  padding: 10px 0;
+  border-top: 1px solid var(--mat-sys-outline-variant, rgba(128, 128, 128, 0.25));
+}
+.wf-name { display: block; font-weight: 600; font-size: 14px; }
+.wf-name code { font-size: 14px; }
+.wf-description { font-size: 13px; line-height: 1.4; opacity: 0.8; margin: 2px 0 6px; }
+
+.wf-input, .wf-select {
+  font: inherit; font-size: 13px; padding: 6px 8px; border-radius: 4px; box-sizing: border-box; width: 100%;
+  border: 1px solid var(--mat-sys-outline, rgba(128, 128, 128, 0.6));
+  background: transparent; color: inherit;
+}
+.wf-select option { color: initial; }
+textarea.wf-input { resize: vertical; margin-top: 4px; }
+
+.wf-path { display: flex; gap: 8px; align-items: center; margin-top: 4px; }
+.wf-path .wf-input { flex: 1; min-width: 0; }
+.wf-path button { flex: none; }
+
+.wf-list__items { margin: 4px 0 6px; padding-left: 22px; }
+.wf-list__items li { font-size: 13px; }
+.wf-list__items li > * { vertical-align: middle; }
+.wf-list__path { display: inline-block; min-width: 200px; max-width: calc(100% - 140px); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

@@ -85,7 +85,7 @@ export interface WorkflowSettingsView {
   title?: string | null;
   version: number;
   valid: boolean;
-  variables: { name: string; description?: string | null; from?: string | null; initial: boolean }[];
+  variables: { name: string; description?: string | null; from?: string | null; initial: boolean; type?: string; typeDeclared?: boolean }[];
   steps: WorkflowSettingsStep[];
   issues: { severity: string; path?: string | null; message: string; fix?: string | null }[];
 }
@@ -96,7 +96,8 @@ export interface StartableWorkflow {
   title: string;
   description?: string | null;
   firstSteps: string[];
-  variables: { name: string; description?: string | null }[];
+  /** `type`: text, file, dir, files (più documenti, in ordine). */
+  variables: { name: string; description?: string | null; type?: string }[];
 }
 
 /** Una persona che risponde di un agente. */
@@ -266,8 +267,8 @@ export class MailboxService {
   }
 
   /** Aggiunge, cambia o toglie una variabile iniziale; torna il workflow aggiornato. */
-  setWorkflowVariable(projectPath: string, document: string, name: string, description: string, remove: boolean): Observable<WorkflowSettingsView> {
-    return this.http.post<WorkflowSettingsView>('/api/A2A/workflow/settings/variable', { projectPath, document, name, description, remove });
+  setWorkflowVariable(projectPath: string, document: string, name: string, description: string, remove: boolean, type?: string): Observable<WorkflowSettingsView> {
+    return this.http.post<WorkflowSettingsView>('/api/A2A/workflow/settings/variable', { projectPath, document, name, description, remove, type: type || null });
   }
 
   /** Avvia un workflow con le sue variabili iniziali: apre un giro. */

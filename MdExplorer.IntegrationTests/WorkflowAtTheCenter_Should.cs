@@ -116,6 +116,32 @@ namespace MdExplorer.IntegrationTests
         }
 
         [TestMethod]
+        public async Task Say_what_is_written_in_each_initial_variable_declared_or_taken_from_the_agents_parameter()
+        {
+            using var ctx = new AgentCityContext();
+            var path = Setup(ctx, "tipi-delle-variabili");
+            var q = "?projectPath=" + Uri.EscapeDataString(path);
+            string[] Types(System.Text.Json.JsonDocument d) => d.RootElement.GetProperty("workflows")[0].GetProperty("variables").EnumerateArray()
+                .Select(v => v.GetProperty("name").GetString() + "=" + v.GetProperty("type").GetString()).ToArray();
+
+            // Non dichiarato: «documenti» è una cartella perché lo dice il parametro dell'agente (type: dir); il resto è testo.
+            var (_, startable) = await ctx.GetJson("/api/A2A/workflow/startable" + q);
+            CollectionAssert.AreEqual(new[] { "iniziativa=text", "documenti=dir" }, Types(startable));
+
+            // Dichiarato dalle impostazioni: finisce nel JSON del workflow e vince.
+            var (status, body) = await ctx.PostJson("/api/A2A/workflow/settings/variable", Json(new { projectPath = path, document = "workflow.md", name = "documenti", description = "I documenti guida", type = "files" }));
+            Assert.AreEqual(HttpStatusCode.OK, status, body);
+            StringAssert.Contains(File.ReadAllText(Path.Combine(path, "prova.workflow.json")), "\"type\": \"files\"");
+            (_, startable) = await ctx.GetJson("/api/A2A/workflow/startable" + q);
+            CollectionAssert.AreEqual(new[] { "iniziativa=text", "documenti=files" }, Types(startable));
+
+            // Un tipo che non esiste si rifiuta, dicendo quali ci sono.
+            (status, body) = await ctx.PostJson("/api/A2A/workflow/settings/variable", Json(new { projectPath = path, document = "workflow.md", name = "documenti", description = "I documenti guida", type = "elenco" }));
+            Assert.AreEqual(HttpStatusCode.BadRequest, status, body);
+            StringAssert.Contains(body, "text, file, dir");
+        }
+
+        [TestMethod]
         public async Task Open_no_round_when_an_agent_is_launched_by_hand()
         {
             using var ctx = new AgentCityContext();

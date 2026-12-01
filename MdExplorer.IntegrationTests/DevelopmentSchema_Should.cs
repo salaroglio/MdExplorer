@@ -222,6 +222,7 @@ namespace MdExplorer.IntegrationTests
             [4] = "c556a0455337ae518c7781784379ffed8f1e785b8200153130f0a66898871431",   // il gruppo seeds, i semi del grafo del codice (F3b, 10/11)
             [5] = "d2c76ee96623d4bda27f6aeff7ddda86b30b5cd8c6ea0b120db095ee26c935e0",   // codex fra i valori di harness.target (sprint 2026-11-28-Motore-Codex)
             [6] = "885e7e006911ae8baaa679eca3e1b757b27daa42b57432180fa3f2a0f5a3fbed",   // agentCity.folder e le schede con i valori calcolati (sprint 2026-11-30-Metodo-Workflow-E-Variabili)
+            [7] = "521d6d6a06233ed7a0dd69684768b7233874b623d7a659d324dc12177bf9062d",   // il tipo delle variabili del workflow (01/12/2026): il file non cambia, cambia un formato della città
         };
 
         private static string SnapshotText(int version)

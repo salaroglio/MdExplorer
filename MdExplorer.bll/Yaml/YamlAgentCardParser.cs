@@ -123,7 +123,7 @@ namespace MdExplorer.Features.Yaml
             result.SingleJob = true;
             var inputs = result.Prompt == null ? new List<AgentCardInput>()
                 : MdExplorer.Features.Execution.ParameterExtractor.Extract(result.Prompt, "markdown")
-                    .Select(p => new AgentCardInput { Id = InputId(p.Name), Description = p.Description }).ToList();
+                    .Select(p => new AgentCardInput { Id = InputId(p.Name), Description = p.Description, Type = p.Picker }).ToList();
             card.Skills = new List<AgentCardSkill>
             {
                 new AgentCardSkill

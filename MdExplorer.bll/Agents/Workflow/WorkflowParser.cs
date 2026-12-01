@@ -34,7 +34,7 @@ namespace MdExplorer.Features.Agents.Workflow
         private static readonly string[] TopKeys = { "mde_workflow", "title", "description", "variables", "steps", "loops" };
         private static readonly string[] StepKeys = { "id", "agent", "skill", "person", "title", "trigger", "start", "brief", "task", "inputs", "values", "outcomes", "produces", "approval", "optional" };
         private static readonly string[] AgentOnly = { "skill", "start", "brief", "approval", "optional", "values" };
-        private static readonly string[] VariableKeys = { "description", "from" };
+        private static readonly string[] VariableKeys = { "description", "from", "type" };
         private static readonly string[] PersonOnly = { "task", "outcomes", "produces" };
         private static readonly string[] OutcomeKeys = { "id", "label", "values" };
         private static readonly string[] PersonOutputKeys = { "id", "path", "note" };
@@ -648,6 +648,13 @@ namespace MdExplorer.Features.Agents.Workflow
             var description = RequiredString(r, p.Value, "description", path + ".description");
             var from = RequiredString(r, p.Value, "from", path + ".from");
             if (description != null) wf.Variables[p.Name] = description.Trim();
+            var type = OptionalString(r, p.Value, "type", path + ".type");
+            if (type != null)
+            {
+                if (WorkflowDescriptor.VariableTypeNames.Contains(type.Trim())) wf.VariableTypes[p.Name] = type.Trim();
+                else Error(r, path + ".type", UiText.Say($"'{type}' non è un tipo di variabile.", $"'{type}' is not a variable type."),
+                    UiText.Say("text (un testo), file (un documento), dir (una cartella) o files (più documenti, in ordine)", "text, file (one document), dir (a folder) or files (several documents, in order)"));
+            }
             if (from == null) return;
             from = from.Trim();
             if (from == "launch")
