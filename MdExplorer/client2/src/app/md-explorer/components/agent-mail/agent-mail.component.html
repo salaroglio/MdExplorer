@@ -141,6 +141,23 @@
               </button>
             </div>
           </div>
+          <!-- Un passo non riuscito: il motivo in evidenza, prima di tutto il resto. -->
+          <div class="round-problem" *ngFor="let w of problemSteps(selected.round)">
+            <mat-icon>error</mat-icon>
+            <div>
+              <div class="round-problem__title">{{ 'AGENT_MAIL.ROUND_PROBLEM' | translate: { step: w.label, state: (('AGENT_MAIL.AWAITED_' + w.state) | translate) } }}</div>
+              <div class="round-problem__text">{{ w.note }}</div>
+            </div>
+          </div>
+          <ng-container *ngIf="selected.round.namedValues?.length">
+            <div class="reply-label">{{ 'AGENT_MAIL.ROUND_VALUES' | translate }}</div>
+            <dl class="round-values">
+              <ng-container *ngFor="let v of selected.round.namedValues">
+                <dt><code>{{ v.name }}</code></dt>
+                <dd>{{ v.value }}</dd>
+              </ng-container>
+            </dl>
+          </ng-container>
           <div class="reply-label">{{ 'AGENT_MAIL.ROUND_STEPS' | translate }}</div>
           <div class="round-steps">
             <div class="round-step" *ngFor="let w of selected.round.steps" [ngClass]="'awaited-' + w.state" [title]="w.note || ''">

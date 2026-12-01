@@ -2751,6 +2751,8 @@
     "ROUND_FINISHED": "concluso: {{done}} su {{total}} passi",
     "ROUND_STOPPED": "fermo: {{done}} su {{total}} passi, gli altri aspettano un passo da far ripartire",
     "ROUND_HINT": "Il giro {{id}}, avviato da {{who}}. I passi li fa partire il workflow; qui vedi a che punto sono e i messaggi che gli agenti ti hanno scritto lungo il giro.",
+    "ROUND_PROBLEM": "«{{step}}» {{state}}",
+    "ROUND_VALUES": "Valori del workflow",
     "ROUND_STEPS": "I passi",
     "ROUND_MESSAGES": "I messaggi del giro ({{count}})",
     "ROUND_NO_MESSAGES": "Nessun messaggio, finora.",

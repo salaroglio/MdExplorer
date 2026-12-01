@@ -279,7 +279,9 @@ namespace MdExplorer.Services.AgentRun
                 .FirstOrDefault(e => e.IsCitizen && string.Equals(e.Name, snapshot.ToAgent, StringComparison.OrdinalIgnoreCase));
             if (entry == null)
             {
-                MarkFailed(messageId, MdExplorer.Features.Services.UiText.Say($"Destinatario '{snapshot.ToAgent}' non più cittadino/trusted alla consegna.", $"Recipient '{snapshot.ToAgent}' was no longer a citizen/trusted at delivery."));
+                MarkFailed(messageId, MdExplorer.Features.Services.UiText.Say(
+                    $"L'agente «{snapshot.ToAgent}» non è più nella città degli agenti di questo progetto: la sua scheda manca o non è valida. Che cosa fare: controlla la scheda nel pannello «Città degli agenti», poi fai ripartire il lavoro.",
+                    $"The agent «{snapshot.ToAgent}» is no longer in this project's agent city: its card is missing or not valid. What to do: check the card in the «City of agents» panel, then restart the work."));
                 return;
             }
 
@@ -313,7 +315,9 @@ namespace MdExplorer.Services.AgentRun
 
             if (!entry.Trusted)
             {
-                MarkFailed(messageId, MdExplorer.Features.Services.UiText.Say($"Destinatario '{snapshot.ToAgent}' non più cittadino/trusted alla consegna.", $"Recipient '{snapshot.ToAgent}' was no longer a citizen/trusted at delivery."));
+                MarkFailed(messageId, MdExplorer.Features.Services.UiText.Say(
+                    $"L'agente «{snapshot.ToAgent}» non è fidato su questo computer, quindi non ha lavorato. Che cosa fare: nel pannello «Città degli agenti» premi «Concedi trust» e poi «Mi fido» per questo agente, poi fai ripartire il lavoro.",
+                    $"The agent «{snapshot.ToAgent}» is not trusted on this computer, so it did not work. What to do: in the «City of agents» panel press «Trust» and then «I trust it» for this agent, then restart the work."));
                 return;
             }
 

@@ -2751,6 +2751,8 @@
     "ROUND_FINISHED": "finished: {{done}} of {{total}} steps",
     "ROUND_STOPPED": "stopped: {{done}} of {{total}} steps, the others wait for a step to be restarted",
     "ROUND_HINT": "Round {{id}}, started by {{who}}. The workflow starts the steps; here you see where they are and the messages the agents wrote to you along the round.",
+    "ROUND_PROBLEM": "«{{step}}» {{state}}",
+    "ROUND_VALUES": "Workflow values",
     "ROUND_STEPS": "The steps",
     "ROUND_MESSAGES": "The round's messages ({{count}})",
     "ROUND_NO_MESSAGES": "No messages so far.",

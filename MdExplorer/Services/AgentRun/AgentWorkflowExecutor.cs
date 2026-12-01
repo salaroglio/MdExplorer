@@ -216,6 +216,8 @@ namespace MdExplorer.Services.AgentRun
         public string Title { get; init; }
         /// <summary>I valori del giro (il bando: «NC-2027-014»), nell'ordine delle variabili del workflow.</summary>
         public IReadOnlyList<string> Values { get; init; } = Array.Empty<string>();
+        /// <summary>I valori del giro col loro nome, nell'ordine delle variabili del workflow: la posta li mostra uno per riga.</summary>
+        public IReadOnlyList<KeyValuePair<string, string>> NamedValues { get; init; } = Array.Empty<KeyValuePair<string, string>>();
         public DateTime StartedAt { get; init; }
         public string StartedBy { get; init; }
         /// <summary>L'ultimo evento del giro: per ordinare e per dire «aggiornato».</summary>
@@ -1320,6 +1322,8 @@ namespace MdExplorer.Services.AgentRun
                 result.Add(new RoundSummary
                 {
                     Id = id, Title = rwf.Title, StartedAt = round.Header.StartedAt, StartedBy = round.Header.StartedBy,
+                    NamedValues = rwf.Variables.Keys.Where(n => variables.TryGetValue(n, out var v) && !string.IsNullOrWhiteSpace(v))
+                        .Select(n => new KeyValuePair<string, string>(n, variables[n])).ToList(),
                     Values = rwf.Variables.Keys.Where(variables.ContainsKey).Select(k => variables[k]).ToList(),
                     LastActivityAt = events.Count > 0 ? events.Max(e => e.At) : round.Header.StartedAt,
                     Steps = steps,

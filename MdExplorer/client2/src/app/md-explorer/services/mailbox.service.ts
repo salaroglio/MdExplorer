@@ -147,6 +147,8 @@ export interface MailRound {
   title: string;
   /** I valori del giro (il bando). */
   values: string[];
+  /** I valori del giro col loro nome, nell'ordine delle variabili del workflow. */
+  namedValues?: { name: string; value: string }[];
   startedAt: string;
   startedBy?: string | null;
   lastActivityAt: string;

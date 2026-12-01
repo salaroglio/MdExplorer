@@ -263,7 +263,7 @@ export class AgentMailComponent implements OnInit, OnDestroy {
     for (const r of [...this.rounds].sort((x, y) => Number(x.finished) - Number(y.finished) || (y.lastActivityAt || '').localeCompare(x.lastActivityAt || ''))) {
       const msgs = inRound.get(r.id) || [];
       const item: MailItem = {
-        kind: 'round', id: r.id, when: r.lastActivityAt, from: [r.title, ...r.values].join(' · '),
+        kind: 'round', id: r.id, when: r.lastActivityAt, from: [r.title, ...(r.values || []).slice(0, 1)].join(' · '),
         preview: this.translate.instant(this.roundStateKey(r), { done: r.stepsDone, total: r.stepsTotal, who: r.cancelledBy || '?' }),
         unread: msgs.some(m => m.unread), round: r, roundMessages: msgs,
       };
@@ -647,6 +647,11 @@ export class AgentMailComponent implements OnInit, OnDestroy {
   /** «Annulla il giro» aperto, con il motivo scritto (facoltativo). */
   cancellingRound = false;
   cancelRoundNote = '';
+
+  /** I passi non riusciti o rifiutati che dicono perché: il motivo va in evidenza in cima al giro. */
+  problemSteps(round: MailRound): MailRound['steps'] {
+    return (round?.steps || []).filter(s => !!s.note && ['failed', 'rejected', 'declined'].includes(s.state));
+  }
 
   /** La chiave del testo dello stato di un giro: annullato, concluso, fermo, in corso. */
   roundStateKey(r: { cancelled?: boolean; finished: boolean; stopped?: boolean }): string {

@@ -211,7 +211,7 @@ namespace MdExplorer.Controllers.A2A
                 rounds = _executor.Rounds(projectPath).Select(r => new
                 {
                     archived = archived.Contains(r.Id),
-                    id = r.Id, title = r.Title, values = r.Values, startedAt = r.StartedAt, startedBy = r.StartedBy,
+                    id = r.Id, title = r.Title, values = r.Values, namedValues = r.NamedValues.Select(v => new { name = v.Key, value = v.Value }), startedAt = r.StartedAt, startedBy = r.StartedBy,
                     lastActivityAt = r.LastActivityAt, finished = r.Finished, stopped = r.Stopped, stepsDone = r.StepsDone, stepsTotal = r.StepsTotal,
                     // Annullamento (30/11/2026): senza canCancel la posta non mostra «Annulla il giro» a chi l'ha avviato.
                     cancelled = r.Cancelled, cancelledBy = r.CancelledBy, cancelNote = r.CancelNote, canCancel = r.CanCancel,

@@ -247,3 +247,21 @@
   border: 1px solid var(--mde-border-color, rgba(0, 0, 0, 0.12));
   .consolidate-fact { display: flex; gap: 8px; align-items: flex-start; font-size: 13px; margin: 6px 0; }
 }
+
+// Il motivo di un passo non riuscito, in evidenza in cima al giro.
+.detail.round .round-problem {
+  display: flex; gap: 10px; align-items: flex-start; max-width: 900px; margin: 10px 0; padding: 10px 14px; border-radius: 8px;
+  background: rgba(217, 48, 37, 0.10); border-left: 4px solid #d93025;
+  mat-icon { color: #d93025; flex: none; }
+  &__title { font-weight: 600; font-size: 14px; }
+  &__text { font-size: 13px; line-height: 1.45; margin-top: 2px; white-space: pre-wrap; }
+}
+// I valori del giro: un nome e il suo valore per riga.
+.detail.round .round-values {
+  display: grid; grid-template-columns: max-content 1fr; gap: 4px 14px; max-width: 900px; margin: 4px 0 12px; font-size: 13px;
+  dt { font-weight: 600; }
+  dd { margin: 0; line-height: 1.4; white-space: pre-wrap; overflow-wrap: anywhere; }
+}
+// La testata del giro: con un titolo lungo i pulsanti non si schiacciano, vanno a capo.
+.detail.round .detail-head { flex-wrap: wrap; row-gap: 6px; }
+.detail.round .detail-head button { flex: none; }
