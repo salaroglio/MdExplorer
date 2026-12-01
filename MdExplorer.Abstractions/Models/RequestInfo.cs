@@ -49,11 +49,5 @@ namespace MdExplorer.Abstractions.Models
         /// </summary>
         public bool StaticExport { get; set; }
 
-        /// <summary>
-        /// The workflow diagram lists the agent's skills one by one instead of the single collapsed row (01/12/2026).
-        /// Set by the document view when the reader clicked that row; exports never set it.
-        /// </summary>
-        public bool ExpandWorkflowSkills { get; set; }
-
     }
 }

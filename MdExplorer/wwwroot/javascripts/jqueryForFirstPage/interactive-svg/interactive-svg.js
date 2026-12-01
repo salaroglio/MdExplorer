@@ -973,13 +973,13 @@ var InteractiveSvg = (function() {
         svg.querySelectorAll(SEL_BOXES).forEach(function(box) {
             box.addEventListener('click', function(e) {
                 e.stopPropagation();
-                // La riga «▸ N skill» del workflow: apre o richiude la lista (vedi navigation-history.js). Il link non
-                // è un indirizzo: senza preventDefault il browser lo seguirebbe e annullerebbe il ricaricamento.
+                // La riga «▸ N skill» del workflow: apre o richiude il riquadro con l'elenco. Il link non è un
+                // indirizzo: senza preventDefault il browser proverebbe a seguirlo.
                 var toggle = e.target && e.target.closest && e.target.closest('a');
                 if (toggle && (toggle.getAttribute('href') || toggle.getAttribute('xlink:href') || '').indexOf('mdeview:workflow-skills') === 0
                         && window.mdeToggleWorkflowSkills) {
                     e.preventDefault();
-                    window.mdeToggleWorkflowSkills();
+                    window.mdeToggleWorkflowSkills(toggle);
                     return;
                 }
                 // Un riquadro con un link «mde:» (i diagrammi che MdExplorer genera, come il workflow degli agenti) apre
@@ -1208,4 +1208,80 @@ var InteractiveSvg = (function() {
         getLegend: getLegend
     };
 
+})();
+
+/**
+ * La riga «▸ N skill dell'agente» nel diagramma di un workflow (link «mdeview:workflow-skills/<elenco>»): un clic apre
+ * un riquadro con le skill sopra il diagramma, un altro lo richiude. Il diagramma non si ridisegna e la pagina non si
+ * ricarica: il riquadro può coprire ciò che ha sotto, e si chiude anche con Esc o con un clic altrove.
+ */
+(function () {
+    var open = null;   // { anchor, panel }
+
+    function label(anchor, opened) {
+        var text = anchor.querySelector('text') || anchor;
+        text.textContent = (text.textContent || '').replace(/^[▸▾]/, opened ? '▾' : '▸');
+    }
+
+    function close() {
+        if (!open) return;
+        label(open.anchor, false);
+        if (open.panel.parentNode) open.panel.parentNode.removeChild(open.panel);
+        open = null;
+    }
+
+    function skillsOf(anchor) {
+        var href = anchor.getAttribute('href') || anchor.getAttribute('xlink:href') || '';
+        var data = href.substring('mdeview:workflow-skills/'.length).split('?')[0].replace(/-/g, '+').replace(/_/g, '/');
+        while (data.length % 4) data += '=';
+        var bytes = Uint8Array.from(atob(data), function (c) { return c.charCodeAt(0); });
+        return JSON.parse(new TextDecoder('utf-8').decode(bytes));
+    }
+
+    window.mdeToggleWorkflowSkills = function (anchor) {
+        if (!anchor) return;
+        var same = open && open.anchor === anchor;
+        close();
+        if (same) return;
+
+        var skills;
+        try { skills = skillsOf(anchor); } catch (e) { console.warn('[MdExplorer] elenco delle skill illeggibile', e); return; }
+
+        var panel = document.createElement('div');
+        panel.className = 'mde-wf-skills-panel';
+        panel.style.cssText = 'position:absolute;z-index:1000;max-width:460px;padding:8px 12px;border-radius:8px;' +
+            'background:#fff;color:#202124;border:1px solid #9aa0a6;box-shadow:0 4px 14px rgba(0,0,0,.25);' +
+            'font:13px/1.5 Roboto,Verdana,sans-serif;';
+        skills.forEach(function (skill) {
+            var row = document.createElement('div');
+            var link = document.createElement('a');
+            link.setAttribute('href', 'mde:' + skill.p);
+            link.textContent = skill.n;
+            link.style.cssText = 'color:#1a73e8;font-weight:500;text-decoration:none;';
+            row.appendChild(link);
+            if (skill.t) {
+                var note = document.createElement('span');
+                note.textContent = ' — ' + skill.t;
+                note.style.cssText = 'color:#5f6368;font-style:italic;';
+                row.appendChild(note);
+            }
+            panel.appendChild(row);
+        });
+        var at = anchor.getBoundingClientRect();
+        panel.style.left = Math.max(8, at.left + (window.scrollX || 0)) + 'px';
+        panel.style.top = (at.bottom + (window.scrollY || 0) + 6) + 'px';
+        document.body.appendChild(panel);
+        label(anchor, true);
+        open = { anchor: anchor, panel: panel };
+    };
+
+    document.addEventListener('keydown', function (e) { if (e.key === 'Escape') close(); });
+    // Un clic altrove chiude; uno dentro il riquadro no (apre la skill), e quello sulla riga lo gestisce chi l'ha aperta.
+    document.addEventListener('click', function (e) {
+        if (!open) return;
+        if (open.panel.contains(e.target) || open.anchor.contains(e.target)) return;
+        close();
+    });
+    // Zoom o spostamento del diagramma: il riquadro non seguirebbe la riga.
+    document.addEventListener('wheel', function (e) { if (open && e.target.closest && e.target.closest('svg')) close(); }, { passive: true });
 })();

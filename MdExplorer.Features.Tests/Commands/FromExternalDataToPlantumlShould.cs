@@ -468,10 +468,10 @@ a2a:
         }
 
         [TestMethod]
-        public void KeepTheAgentsSkillsInOneRowThatAClickOpens()
+        public void KeepTheAgentsSkillsInOneRowThatCarriesTheirList()
         {
             // 01/12/2026: sette skill per passo nascondevano i due documenti che contano. Le skill sono affare dell'agente:
-            // nel diagramma stanno in una riga, che la vista apre e richiude (RequestInfo.ExpandWorkflowSkills).
+            // nel diagramma stanno in una riga; la vista apre il loro elenco in un riquadro sopra il disegno.
             Italian();
             WriteGara();
             var card = Path.Combine(_projectRoot, ".github", "agents", "account-manager.agent.md");
@@ -482,16 +482,22 @@ a2a:
                 "\n        - { path: .github/skills/mde-doc/SKILL.md, note: il formato }\n        - { path: .github/skills/acme-bandi/SKILL.md }"));
             var command = new FromExternalDataToPlantuml(NullLogger<FromExternalDataToPlantuml>.Instance, new GaraOwnership());
 
-            var closed = command.TransformInNewMDFromMD("```plantuml(@workflow, ./gara.workflow.json)\n```", RequestForDocsFolder());
-            Assert.IsFalse(closed.Contains("mde-plantuml-include-error"), closed);
-            AssertContains(closed, "[[mdeview:workflow-skills{Mostra le skill: mde-doc, acme-bandi} ▸ 2 skill dell'agente]]");
-            Assert.IsFalse(closed.Contains("mde:.github/skills/"), "chiuse: le skill non si elencano");
-            AssertContains(closed, "[[mde:docs/registro-bandi.md registro-bandi.md]]");
+            var drawn = command.TransformInNewMDFromMD("```plantuml(@workflow, ./gara.workflow.json)\n```", RequestForDocsFolder());
+            Assert.IsFalse(drawn.Contains("mde-plantuml-include-error"), drawn);
+            Assert.IsFalse(drawn.Contains("mde:.github/skills/"), "le skill non si elencano nel diagramma");
+            AssertContains(drawn, "[[mde:docs/registro-bandi.md registro-bandi.md]]");
 
-            var request = RequestForDocsFolder();
-            request.ExpandWorkflowSkills = true;
-            var open = command.TransformInNewMDFromMD("```plantuml(@workflow, ./gara.workflow.json)\n```", request);
-            AssertContains(open, "▾ 2 skill dell'agente]]\\n  [[mde:.github/skills/mde-doc/SKILL.md mde-doc]] <size:10><i>— il formato</i></size>\\n  [[mde:.github/skills/acme-bandi/SKILL.md acme-bandi]]");
+            // La riga porta l'elenco per il riquadro che la vista apre: percorso, nome e nota di ogni skill.
+            var row = System.Text.RegularExpressions.Regex.Match(drawn, @"\[\[mdeview:workflow-skills/([A-Za-z0-9_-]+)\{Mostra le skill: mde-doc, acme-bandi\} ▸ 2 skill dell'agente\]\]");
+            Assert.IsTrue(row.Success, drawn);
+            var data = row.Groups[1].Value.Replace('-', '+').Replace('_', '/');
+            data = data.PadRight(data.Length + (4 - data.Length % 4) % 4, '=');
+            using var skills = System.Text.Json.JsonDocument.Parse(System.Text.Encoding.UTF8.GetString(Convert.FromBase64String(data)));
+            Assert.AreEqual(2, skills.RootElement.GetArrayLength());
+            Assert.AreEqual(".github/skills/mde-doc/SKILL.md", skills.RootElement[0].GetProperty("p").GetString());
+            Assert.AreEqual("mde-doc", skills.RootElement[0].GetProperty("n").GetString());
+            Assert.AreEqual("il formato", skills.RootElement[0].GetProperty("t").GetString());
+            Assert.AreEqual("acme-bandi", skills.RootElement[1].GetProperty("n").GetString());
         }
 
         [TestMethod]

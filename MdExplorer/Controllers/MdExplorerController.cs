@@ -1172,8 +1172,6 @@ namespace MdExplorer.Controllers
                 ReadOnly = readOnly,   // Fase 7h: i comandi non scrivono su disco né cambiano cwd
                 StaticExport = staticExport,
                 GenerateMissingDiagrams = generateDiagrams,
-                // Il lettore ha aperto la lista delle skill nel diagramma del workflow (clic sulla riga «▸ N skill»).
-                ExpandWorkflowSkills = !staticExport && Request.Query["wfSkills"] == "1",
             };
             var isPlantuml = false;
             if (readText.Contains("```plantuml"))

@@ -21,10 +21,17 @@ namespace MdExplorer.Features.Agents.Workflow
         public const string LinkScheme = "mde:";
 
         /// <summary>
-        /// Il link della riga «N skill» nel riquadro di ciò che un passo legge: la vista del documento lo intercetta e
-        /// ridisegna il diagramma con le skill aperte o chiuse (01/12/2026). Non è un file del progetto.
+        /// Il link della riga «N skill» nel riquadro di ciò che un passo legge (01/12/2026): non è un file del progetto. Dopo
+        /// la barra porta l'elenco delle skill (JSON in base64 per URL: <c>p</c> percorso, <c>n</c> nome, <c>t</c> nota);
+        /// la vista del documento lo intercetta e apre un riquadro con l'elenco sopra il diagramma, senza ridisegnarlo.
         /// </summary>
-        public const string SkillsToggleLink = "mdeview:workflow-skills";
+        public const string SkillsToggleLink = "mdeview:workflow-skills/";
+
+        private static string SkillsPayload(IEnumerable<WorkflowRead> skills)
+        {
+            var json = System.Text.Json.JsonSerializer.Serialize(skills.Select(r => new { p = r.Path.Replace('\\', '/').TrimStart('/'), n = SkillName(r.Path), t = r.Note ?? "" }));
+            return Convert.ToBase64String(Encoding.UTF8.GetBytes(json)).TrimEnd('=').Replace('+', '-').Replace('/', '_');
+        }
 
         /// <summary>Una skill del motore: un SKILL.md nella cartella delle skill. Affare dell'agente, non del workflow.</summary>
         public static bool IsSkill(string path) =>
@@ -74,7 +81,7 @@ namespace MdExplorer.Features.Agents.Workflow
         /// dalla radice. Null = solo il nome del file.
         /// </param>
         public static string Render(WorkflowDescriptor wf, Func<string, string> cardPath, Func<string, bool> artifactExists = null,
-            Func<string, string> roleOf = null, string folder = null, bool expandSkills = false)
+            Func<string, string> roleOf = null, string folder = null)
         {
             if (wf == null) throw new ArgumentNullException(nameof(wf));
             cardPath ??= _ => null;
@@ -142,7 +149,8 @@ namespace MdExplorer.Features.Agents.Workflow
                         var note = string.IsNullOrWhiteSpace(r.Note) ? "" : $" <size:10><i>— {Text(r.Note)}</i></size>";
                         return $"[[{LinkScheme}{r.Path.Replace('\\', '/').TrimStart('/')} {LinkText(name)}]]{note}";
                     }
-                    // Le skill del motore sono affare dell'agente: stanno in una riga sola, che un clic apre e richiude.
+                    // Le skill del motore sono affare dell'agente: stanno in una riga sola; un clic apre il loro elenco in un
+                    // riquadro sopra il diagramma (lo fa la vista: interactive-svg.js), senza ridisegnare niente.
                     // I documenti veri (un manuale, una norma) restano per esteso.
                     var skills = s.Reads.Where(r => IsSkill(r.Path)).ToList();
                     var lines = s.Reads.Where(r => !IsSkill(r.Path))
@@ -150,9 +158,8 @@ namespace MdExplorer.Features.Agents.Workflow
                     if (skills.Count > 0)
                     {
                         var count = skills.Count == 1 ? Say("1 skill dell'agente", "1 skill of the agent") : Say($"{skills.Count} skill dell'agente", $"{skills.Count} skills of the agent");
-                        var tip = expandSkills ? Say("Chiudi la lista delle skill", "Close the list of skills") : Say("Mostra le skill: ", "Show the skills: ") + string.Join(", ", skills.Select(r => SkillName(r.Path)));
-                        lines.Add($"[[{SkillsToggleLink}{{{LinkText(tip).Replace("{", "(").Replace("}", ")")}}} {(expandSkills ? "▾" : "▸")} {count}]]");
-                        if (expandSkills) lines.AddRange(skills.Select(r => "  " + Line(r, SkillName(r.Path))));
+                        var tip = Say("Mostra le skill: ", "Show the skills: ") + string.Join(", ", skills.Select(r => SkillName(r.Path)));
+                        lines.Add($"[[{SkillsToggleLink}{SkillsPayload(skills)}{{{LinkText(tip).Replace("{", "(").Replace("}", ")")}}} ▸ {count}]]");
                     }
                     sb.AppendLine($"file \"{string.Join("\\n", lines)}\" <<input>> as {ReadNode(s.Id)}");
                 }
