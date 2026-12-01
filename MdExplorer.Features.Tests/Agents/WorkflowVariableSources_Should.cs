@@ -155,7 +155,7 @@ namespace MdExplorer.Features.Tests.Agents
         {
             var wf = GaraV3.Bound(LaunchOnly, Cards());
 
-            StringAssert.Contains(WorkflowVariableSources.HowToProvide(wf, new[] { "documenti" }), "Rilancia «Delimitare»");
+            StringAssert.Contains(WorkflowVariableSources.HowToProvide(wf, new[] { "documenti" }), "avvia di nuovo il workflow");
             Assert.IsNull(WorkflowVariableSources.HowToProvide(wf, Array.Empty<string>()));
         }
 

@@ -1566,7 +1566,7 @@ namespace MdExplorer.Services.AgentRun
                         if (_told.TryAdd($"{projectPath}|{roundId}|{s.Id}|owner|{owners[s.Id].Problem}", 0))
                         {
                             _logger.LogWarning("[Workflow] giro {Round}: {Problem}", roundId, owners[s.Id].Problem);
-                            TellUser(projectPath, s.Agent ?? MdExplorer.Features.Agents.AgentTexts.PersonStepSender, MdExplorer.Features.Agents.AgentTexts.Pick(_language.Current,
+                            TellUserOnce(projectPath, s.Agent ?? MdExplorer.Features.Agents.AgentTexts.PersonStepSender, MdExplorer.Features.Agents.AgentTexts.Pick(_language.Current,
                                 $"Il giro {roundId} è fermo: {owners[s.Id].Problem}", $"Round {roundId} is stopped: {owners[s.Id].Problem}"));
                         }
                     foreach (var action in actions)
@@ -1593,7 +1593,7 @@ namespace MdExplorer.Services.AgentRun
                     var how = action.Missing.Count > 0
                         ? MdExplorer.Features.Agents.Workflow.WorkflowVariableSources.HowToProvide(WorkflowFor(projectPath, roundId), action.Missing)
                         : null;
-                    TellUser(projectPath, step.Agent ?? MdExplorer.Features.Agents.AgentTexts.PersonStepSender, MdExplorer.Features.Agents.AgentTexts.Pick(_language.Current,
+                    TellUserOnce(projectPath, step.Agent ?? MdExplorer.Features.Agents.AgentTexts.PersonStepSender, MdExplorer.Features.Agents.AgentTexts.Pick(_language.Current,
                         $"Il giro {roundId} è fermo: {action.Reason}" + (how != null ? $" Che cosa fare: {how}." : ""),
                         $"Round {roundId} is stopped: {action.Reason}" + (how != null ? $" What to do: {how}." : "")));
                 }
@@ -1919,6 +1919,27 @@ namespace MdExplorer.Services.AgentRun
         {
             try { return _identity.ResolveEmail(projectPath); }
             catch { return null; }
+        }
+
+        /// <summary>
+        /// Un avviso «il giro è fermo» si dà una volta sola: se lo stesso testo dallo stesso mittente è già nella posta del
+        /// progetto non si ripete. La memoria di ciò che si è detto (<c>_told</c>) si azzera a ogni avvio di MDE, e un giro
+        /// fermo ridiceva la stessa cosa a ogni riavvio, anche da archiviato (01/12/2026).
+        /// </summary>
+        private void TellUserOnce(string projectPath, string agent, string body)
+        {
+            try
+            {
+                using var scope = _scopeFactory.CreateScope();
+                var db = scope.ServiceProvider.GetRequiredService<IUserSettingsDB>();
+                db.BeginTransaction();
+                var told = db.GetDal<AgentMessage>().GetList().ToList().Any(m => m.FromAgent == agent && m.ToAgent == ConversationHopGuard.UserRecipient
+                                                                              && m.Body == body && AgentPathComparer.Equals(m.ProjectPath, projectPath));
+                db.Commit();
+                if (told) return;
+            }
+            catch (Exception ex) { _logger.LogWarning(ex, "[Workflow] non so se l'avviso è già stato dato: lo do"); }
+            TellUser(projectPath, agent, body);
         }
 
         private void TellUser(string projectPath, string agent, string body)

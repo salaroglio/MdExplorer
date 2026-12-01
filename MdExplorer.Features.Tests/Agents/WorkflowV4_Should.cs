@@ -357,7 +357,7 @@ a2a:
             var (wf, _) = Bind(Workflow);
 
             StringAssert.Contains(WorkflowVariableSources.HowToProvide(wf, new[] { "rischio" }), "li calcola «rischi»");
-            StringAssert.Contains(WorkflowVariableSources.HowToProvide(wf, new[] { "iniziativa" }), "Rilancia «Delimitare»");
+            StringAssert.Contains(WorkflowVariableSources.HowToProvide(wf, new[] { "iniziativa" }), "avvia di nuovo il workflow");
         }
 
         [TestMethod]

@@ -255,8 +255,8 @@ namespace MdExplorer.Features.Agents.Workflow
                     $"they are computed by «{string.Join("», «", computedBy)}»: the step finished without delivering them. Restart it");
             if (launch != null && names.All(atLaunch.Contains))
                 return UiText.Say(
-                    $"questi valori si danno al lancio: il giro è stato aperto senza. Rilancia «{launch.Label}» e compilali nella sezione «Valori del workflow» della finestra di lancio (o nei parametri dell'agente con lo stesso nome)",
-                    $"these values are given at launch: the round was opened without them. Launch «{launch.Label}» again and fill them in the «Workflow values» section of the launch window (or in the agent's parameters with the same name)");
+                    "questi valori si danno all'avvio del workflow: il giro è stato aperto senza. Annulla il giro («Annulla il giro», nella posta degli agenti) e avvia di nuovo il workflow compilando i valori iniziali",
+                    "these values are given when the workflow starts: the round was opened without them. Cancel the round («Cancel the round», in the agents' mail) and start the workflow again, filling in the initial values");
             return UiText.Say(
                 "arrivano dai pulsanti di un passo precedente: controlla che il pulsante sia stato premuto e che porti questi valori",
                 "they come from the buttons of an earlier step: check that the button was pressed and that it carries these values");

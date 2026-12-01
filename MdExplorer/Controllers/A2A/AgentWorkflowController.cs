@@ -213,6 +213,8 @@ namespace MdExplorer.Controllers.A2A
                     archived = archived.Contains(r.Id),
                     id = r.Id, title = r.Title, values = r.Values, startedAt = r.StartedAt, startedBy = r.StartedBy,
                     lastActivityAt = r.LastActivityAt, finished = r.Finished, stopped = r.Stopped, stepsDone = r.StepsDone, stepsTotal = r.StepsTotal,
+                    // Annullamento (30/11/2026): senza canCancel la posta non mostra «Annulla il giro» a chi l'ha avviato.
+                    cancelled = r.Cancelled, cancelledBy = r.CancelledBy, cancelNote = r.CancelNote, canCancel = r.CanCancel,
                     runs = r.Runs,
                     steps = r.Steps.Select(p => new { messageId = p.Id, step = p.Step, label = p.Label, agent = p.Agent, person = p.Person, owner = p.Owner, state = p.State, note = p.Note, silent = p.Silent, canTake = p.CanTake }),
                 }),

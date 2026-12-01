@@ -116,7 +116,7 @@
             <span class="head-kind">{{ roundStateKey(selected.round) | translate: { done: selected.round.stepsDone, total: selected.round.stepsTotal, who: selected.round.cancelledBy || '?' } }}</span>
             <span class="flexExpand"></span>
             <span class="head-when">{{ selected.round.startedAt | date:'medium' }}</span>
-            <button mat-stroked-button color="warn" class="btn-cancel-round" *ngIf="!showArchive && selected.round.canCancel && !cancellingRound"
+            <button mat-stroked-button color="warn" class="btn-cancel-round" *ngIf="selected.round.canCancel && !cancellingRound"
                     (click)="cancellingRound = true; cancelRoundNote = ''" [matTooltip]="'AGENT_MAIL.ROUND_CANCEL_TIP' | translate">
               <mat-icon>cancel</mat-icon> {{ 'AGENT_MAIL.ROUND_CANCEL' | translate }}
             </button>
@@ -130,7 +130,7 @@
           </div>
           <p class="detail-hint">{{ 'AGENT_MAIL.ROUND_HINT' | translate: { who: selected.round.startedBy || '?', id: selected.round.id } }}</p>
           <p class="detail-hint" *ngIf="selected.round.cancelled && selected.round.cancelNote">{{ 'AGENT_MAIL.ROUND_CANCEL_NOTE' | translate: { note: selected.round.cancelNote } }}</p>
-          <div class="decline-form" *ngIf="cancellingRound && !showArchive">
+          <div class="decline-form" *ngIf="cancellingRound">
             <label class="reply-label" for="round-cancel-note">{{ 'AGENT_MAIL.ROUND_CANCEL_LABEL' | translate }}</label>
             <textarea id="round-cancel-note" class="reply-text" rows="2" [(ngModel)]="cancelRoundNote"
                       [placeholder]="'AGENT_MAIL.ROUND_CANCEL_PLACEHOLDER' | translate"></textarea>

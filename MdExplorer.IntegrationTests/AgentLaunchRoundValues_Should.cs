@@ -132,7 +132,17 @@ namespace MdExplorer.IntegrationTests
             var held = (await ctx.WaitForMessages(m => m.Any(x => x.ToAgent == "tecnico" && x.WorkflowRound != null))).Single(x => x.ToAgent == "tecnico");
             var cancel = "/api/A2A/mailbox/rounds/" + held.WorkflowRound + "/cancel?projectPath=" + Uri.EscapeDataString(path);
 
+            // La posta mostra «Annulla il giro» solo se l'elenco dei giri dice che lo puoi annullare (01/12/2026: il
+            // servizio lo calcolava ma non lo mandava, e il pulsante non compariva a nessuno).
+            async Task<System.Text.Json.JsonElement> Listed()
+            {
+                var (_, rounds) = await ctx.GetJson("/api/A2A/workflow/rounds?projectPath=" + Uri.EscapeDataString(path));
+                return rounds.RootElement.GetProperty("rounds").EnumerateArray().Single(r => r.GetProperty("id").GetString() == held.WorkflowRound).Clone();
+            }
+            Assert.IsTrue((await Listed()).GetProperty("canCancel").GetBoolean(), "chi l'ha lanciato lo può annullare");
+
             ctx.SetGitEmail(path, "altro@test.local");
+            Assert.IsFalse((await Listed()).GetProperty("canCancel").GetBoolean(), "un altro no");
             (status, body) = await ctx.PostJson(cancel, "{\"note\":\"non tocca a me\"}");
             Assert.AreEqual(HttpStatusCode.Forbidden, status, body);
             StringAssert.Contains(body, "io@test.local", "dice chi lo può annullare");
@@ -140,6 +150,11 @@ namespace MdExplorer.IntegrationTests
             ctx.SetGitEmail(path, "io@test.local");
             (status, body) = await ctx.PostJson(cancel, "{\"note\":\"lanciato per sbaglio\"}");
             Assert.AreEqual(HttpStatusCode.OK, status, body);
+
+            var listed = await Listed();
+            Assert.IsTrue(listed.GetProperty("cancelled").GetBoolean());
+            Assert.IsFalse(listed.GetProperty("canCancel").GetBoolean(), "annullato: non si annulla due volte");
+            Assert.AreEqual("lanciato per sbaglio", listed.GetProperty("cancelNote").GetString());
 
             var after = ctx.Messages().Single(x => x.Id == held.Id);
             Assert.AreEqual(AgentMessage.StateEnum.Failed, after.State, "l'incarico da avviare esce dalla posta");
