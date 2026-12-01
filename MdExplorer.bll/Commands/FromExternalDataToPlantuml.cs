@@ -214,7 +214,8 @@ namespace MdExplorer.Features.Commands
                 agent => wf.Cards.Agents.TryGetValue(agent, out var card) ? card.Path : null,
                 produced => File.Exists(Path.Combine(root, produced.Replace('/', Path.DirectorySeparatorChar))),
                 agent => MdExplorer.Features.Agents.AgentOwnerRule.RoleOf(ownership, agent),
-                folder == "." ? "" : folder);
+                folder == "." ? "" : folder,
+                expandSkills: requestInfo.ExpandWorkflowSkills);
             // Il workflow si disegna dall'alto in basso: una direzione scritta nel blocco si toglie, e il log lo dice.
             var trimmedDirectives = WorkflowPlantuml.WithoutDirection(extraDirectives, out var removed).Trim('\r', '\n', ' ', '\t');
             if (removed.Count > 0)

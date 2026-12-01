@@ -198,6 +198,12 @@ function initializeConnectionIdForLinks() {
 
         // «mde:percorso» (i diagrammi generati da MdExplorer, per esempio il workflow degli agenti): un file del
         // progetto, dalla radice. Lo apre Angular, come un clic nell'albero, invece di navigare l'iframe.
+        if (href.indexOf('mdeview:workflow-skills') === 0) {
+            e.preventDefault();
+            e.stopPropagation();
+            window.mdeToggleWorkflowSkills();
+            return;
+        }
         if (href.indexOf('mde:') === 0) {
             e.preventDefault();
             e.stopPropagation();
@@ -517,3 +523,24 @@ $(document).ready(function() {
     initializeConnectionIdForLinks();
     initializeP2PLinkHandling();
 });
+
+/**
+ * La riga «▸ N skill» nel diagramma di un workflow (link «mdeview:workflow-skills»): ricarica il documento con la lista
+ * delle skill aperta, o di nuovo chiusa. Il diagramma lo ridisegna il servizio, perché aprire la lista sposta tutto il
+ * resto; la posizione nella pagina si conserva.
+ */
+window.mdeToggleWorkflowSkills = window.mdeToggleWorkflowSkills || function () {
+    var url = new URL(window.location.href);
+    if (url.searchParams.get('wfSkills') === '1') url.searchParams.delete('wfSkills');
+    else url.searchParams.set('wfSkills', '1');
+    try { sessionStorage.setItem('mdeWfSkillsScroll', JSON.stringify({ path: url.pathname, y: window.scrollY || document.documentElement.scrollTop || 0 })); } catch (e) { /* senza memoria: si torna in cima */ }
+    window.location.replace(url.toString());
+};
+(function restoreScrollAfterSkillsToggle() {
+    var saved = null;
+    try { saved = JSON.parse(sessionStorage.getItem('mdeWfSkillsScroll') || 'null'); sessionStorage.removeItem('mdeWfSkillsScroll'); } catch (e) { saved = null; }
+    if (!saved || saved.path !== window.location.pathname) return;
+    var back = function () { window.scrollTo(0, saved.y); };
+    // I diagrammi arrivano dopo il testo e allungano la pagina: si riprova finché la pagina è ferma.
+    window.addEventListener('load', function () { back(); setTimeout(back, 300); setTimeout(back, 1000); });
+})();

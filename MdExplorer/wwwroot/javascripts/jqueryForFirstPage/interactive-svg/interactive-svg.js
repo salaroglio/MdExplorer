@@ -973,6 +973,15 @@ var InteractiveSvg = (function() {
         svg.querySelectorAll(SEL_BOXES).forEach(function(box) {
             box.addEventListener('click', function(e) {
                 e.stopPropagation();
+                // La riga «▸ N skill» del workflow: apre o richiude la lista (vedi navigation-history.js). Il link non
+                // è un indirizzo: senza preventDefault il browser lo seguirebbe e annullerebbe il ricaricamento.
+                var toggle = e.target && e.target.closest && e.target.closest('a');
+                if (toggle && (toggle.getAttribute('href') || toggle.getAttribute('xlink:href') || '').indexOf('mdeview:workflow-skills') === 0
+                        && window.mdeToggleWorkflowSkills) {
+                    e.preventDefault();
+                    window.mdeToggleWorkflowSkills();
+                    return;
+                }
                 // Un riquadro con un link «mde:» (i diagrammi che MdExplorer genera, come il workflow degli agenti) apre
                 // il suo file: è ciò che il link promette. Gli altri riquadri evidenziano i collegamenti, come sempre.
                 if (openProjectLink(e.target, box)) return;

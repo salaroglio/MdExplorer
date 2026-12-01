@@ -468,6 +468,33 @@ a2a:
         }
 
         [TestMethod]
+        public void KeepTheAgentsSkillsInOneRowThatAClickOpens()
+        {
+            // 01/12/2026: sette skill per passo nascondevano i due documenti che contano. Le skill sono affare dell'agente:
+            // nel diagramma stanno in una riga, che la vista apre e richiude (RequestInfo.ExpandWorkflowSkills).
+            Italian();
+            WriteGara();
+            var card = Path.Combine(_projectRoot, ".github", "agents", "account-manager.agent.md");
+            var registry = "        - { path: docs/registro-bandi.md, note: i bandi già visti }";
+            var text = File.ReadAllText(card);
+            Assert.IsTrue(text.Contains(registry), "la scheda del test è cambiata");
+            File.WriteAllText(card, text.Replace(registry, registry +
+                "\n        - { path: .github/skills/mde-doc/SKILL.md, note: il formato }\n        - { path: .github/skills/acme-bandi/SKILL.md }"));
+            var command = new FromExternalDataToPlantuml(NullLogger<FromExternalDataToPlantuml>.Instance, new GaraOwnership());
+
+            var closed = command.TransformInNewMDFromMD("```plantuml(@workflow, ./gara.workflow.json)\n```", RequestForDocsFolder());
+            Assert.IsFalse(closed.Contains("mde-plantuml-include-error"), closed);
+            AssertContains(closed, "[[mdeview:workflow-skills{Mostra le skill: mde-doc, acme-bandi} ▸ 2 skill dell'agente]]");
+            Assert.IsFalse(closed.Contains("mde:.github/skills/"), "chiuse: le skill non si elencano");
+            AssertContains(closed, "[[mde:docs/registro-bandi.md registro-bandi.md]]");
+
+            var request = RequestForDocsFolder();
+            request.ExpandWorkflowSkills = true;
+            var open = command.TransformInNewMDFromMD("```plantuml(@workflow, ./gara.workflow.json)\n```", request);
+            AssertContains(open, "▾ 2 skill dell'agente]]\\n  [[mde:.github/skills/mde-doc/SKILL.md mde-doc]] <size:10><i>— il formato</i></size>\\n  [[mde:.github/skills/acme-bandi/SKILL.md acme-bandi]]");
+        }
+
+        [TestMethod]
         public void DrawTheRolesTheDocumentsTheButtonsAndThePersonStepsOfTheGara()
         {
             Italian();
