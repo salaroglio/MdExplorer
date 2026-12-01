@@ -25,9 +25,10 @@ namespace MdExplorer.Features.Configuration
         /// sprint 2026-11-30-Metodo-Workflow-E-Variabili): un formato condiviso della città è cambiato, e un MDE con lo
         /// schema 5 spegne la città e chiede di aggiornare invece di bloccarsi su schede che non capisce;
         /// 7 = il tipo delle variabili del workflow (<c>variables.&lt;nome&gt;.type</c>, 01/12/2026): stesse voci del file, ma
-        /// un MDE con lo schema 6 rifiuterebbe il workflow per la voce che non conosce.
+        /// un MDE con lo schema 6 rifiuterebbe il workflow per la voce che non conosce;
+        /// 8 = il valore proposto delle variabili iniziali (<c>variables.&lt;nome&gt;.default</c>, 01/12/2026), per lo stesso motivo.
         /// </summary>
-        public const int Current = 7;
+        public const int Current = 8;
 
         /// <summary>Le istantanee incorporate, dalla 1 a <see cref="Current"/>.</summary>
         public static IReadOnlyList<SchemaSnapshot> All => _all.Value;

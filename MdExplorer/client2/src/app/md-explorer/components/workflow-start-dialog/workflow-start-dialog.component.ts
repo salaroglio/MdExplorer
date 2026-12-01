@@ -67,7 +67,21 @@ export class WorkflowStartDialogComponent implements OnInit {
     this.workflow = w;
     this.values = {};
     this.lists = {};
-    for (const v of w?.variables || []) if (v.type === 'files') this.lists[v.name] = [];
+    // La finestra si apre già compilata con i valori proposti del workflow.
+    for (const v of w?.variables || []) {
+      const proposed = (v.default || '').trim();
+      if (v.type === 'files') this.lists[v.name] = proposed ? proposed.split('\n').map(x => x.trim()).filter(x => x.length > 0) : [];
+      else if (proposed) this.values[v.name] = proposed;
+    }
+    this.remember = false;
+  }
+
+  /** «Ricorda questi valori nel workflow»: diventano quelli proposti ai prossimi avvii, per tutti. */
+  remember = false;
+
+  /** Qualche variabile ha già il suo valore proposto. */
+  hasProposed(): boolean {
+    return !!this.workflow?.variables.some(v => !!v.default);
   }
 
   /** Un percorso scelto col selettore, scritto dalla radice del progetto con «/». */
@@ -139,7 +153,7 @@ export class WorkflowStartDialogComponent implements OnInit {
     this.error = null;
     const values: { [name: string]: string } = {};
     for (const v of w.variables) values[v.name] = this.valueOf(v);
-    this.mailbox.startWorkflow(this.data.projectPath, w.document, values).subscribe({
+    this.mailbox.startWorkflow(this.data.projectPath, w.document, values, this.remember).subscribe({
       next: r => this.dialogRef.close({ started: true, round: r.round, title: w.title }),
       error: err => { this.busy = false; this.error = err?.error?.error || err?.message || String(err); },
     });

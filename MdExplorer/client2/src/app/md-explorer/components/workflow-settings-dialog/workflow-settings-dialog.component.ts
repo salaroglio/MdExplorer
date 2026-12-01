@@ -135,6 +135,17 @@ export class WorkflowSettingsDialogComponent implements OnInit {
     });
   }
 
+  /** Il valore proposto di una variabile iniziale (vuoto = nessuno): si salva quando si esce dal campo. */
+  setDefault(x: { name: string; default?: string | null }, value: string): void {
+    if (this.savingVariable || (value || '').trim() === (x.default || '').trim()) return;
+    this.savingVariable = true;
+    this.error = null;
+    this.mailbox.setWorkflowDefaults(this.data.projectPath, this.document, { [x.name]: value || '' }).subscribe({
+      next: v => { this.savingVariable = false; this.show(v); },
+      error: err => this.fail(err),
+    });
+  }
+
   removeVariable(name: string): void {
     if (this.savingVariable) return;
     this.savingVariable = true;

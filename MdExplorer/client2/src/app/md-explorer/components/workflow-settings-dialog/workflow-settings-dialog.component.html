@@ -22,7 +22,8 @@
     <section class="wf-card">
       <header class="wf-card__head"><mat-icon>data_object</mat-icon> {{ 'WORKFLOW_SETTINGS.VARIABLES' | translate }}</header>
       <p class="wf-hint">{{ 'WORKFLOW_SETTINGS.VARIABLES_HINT' | translate }}</p>
-      <div class="wf-variable" *ngFor="let x of v.variables">
+      <ng-container *ngFor="let x of v.variables">
+      <div class="wf-variable">
         <code class="wf-name">{{ x.name }}</code>
         <span class="wf-badge" [class.wf-badge--initial]="x.initial">{{ origin(x.from) }}</span>
         <span class="wf-description">{{ x.description }}</span>
@@ -39,6 +40,14 @@
           <mat-icon>delete_outline</mat-icon>
         </button>
       </div>
+      <!-- Il valore proposto: la finestra di avvio si apre già compilata con questo. -->
+      <div class="wf-default" *ngIf="x.initial">
+        <label class="wf-label" [for]="'wf-default-' + x.name">{{ 'WORKFLOW_SETTINGS.DEFAULT' | translate }}</label>
+        <textarea class="wf-input" [id]="'wf-default-' + x.name" [rows]="x.type === 'files' ? 3 : 1" [value]="x.default || ''" [disabled]="savingVariable" spellcheck="false"
+                  [placeholder]="(x.type === 'files' ? 'WORKFLOW_SETTINGS.DEFAULT_FILES' : 'WORKFLOW_SETTINGS.DEFAULT_NONE') | translate"
+                  (change)="setDefault(x, $any($event.target).value)"></textarea>
+      </div>
+      </ng-container>
       <p class="wf-empty" *ngIf="!v.variables.length">{{ 'WORKFLOW_SETTINGS.NO_VARIABLES' | translate }}</p>
       <div class="wf-add" *ngIf="v.version >= 4">
         <div class="wf-add__field">

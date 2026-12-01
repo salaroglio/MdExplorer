@@ -91,6 +91,7 @@ namespace MdExplorer.IntegrationTests
             [5] = "d415107d2c0c4165",   // nemmeno con il 5 (codex): misurato il 30/11 sul codice di prima dello sprint del metodo
             [6] = "a7b114d2b000c7de",   // schede con i valori calcolati (30/11) e «il workflow al centro» (01/12): variabili iniziali nel giro, entry point, prompt nella scheda
             [7] = "07c21a79390e6f78",   // il tipo delle variabili del workflow e dei parametri (testo, documento, cartella, più documenti), 01/12
+            [8] = "07c21a79390e6f78",   // i tipi non cambiano: lo schema 8 aggiunge la voce «default» delle variabili del workflow, che un MDE indietro rifiuterebbe
         };
 
         private static readonly Type[] Shared =

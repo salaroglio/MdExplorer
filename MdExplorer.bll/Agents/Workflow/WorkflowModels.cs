@@ -30,6 +30,13 @@ namespace MdExplorer.Features.Agents.Workflow
         public Dictionary<string, string> VariableTypes { get; } = new(StringComparer.Ordinal);
 
         public static readonly string[] VariableTypeNames = { "text", "file", "dir", "files" };
+
+        /// <summary>
+        /// Il valore proposto di una variabile iniziale (<c>variables.&lt;nome&gt;.default</c>, 01/12/2026): la finestra di
+        /// avvio si apre già compilata con questo, e chi avvia lo cambia se serve. Sta nel workflow, quindi in git: vale
+        /// per tutti. Più documenti = un percorso per riga.
+        /// </summary>
+        public Dictionary<string, string> VariableDefaults { get; } = new(StringComparer.Ordinal);
         public List<WorkflowStep> Steps { get; } = new();
         public List<WorkflowLoop> Loops { get; } = new();
         /// <summary>

@@ -2604,6 +2604,9 @@
   },
   "WORKFLOW_START": {
     "TITLE": "Avvia un workflow",
+    "PROPOSED_HINT": "I campi già compilati sono i valori proposti dal workflow: cambiali se serve.",
+    "REMEMBER": "Ricorda questi valori nel workflow",
+    "REMEMBER_TIP": "I valori diventano quelli proposti ai prossimi avvii, per tutti: si scrivono nel file del workflow.",
     "WHICH": "Quale workflow",
     "NONE": "Nessun workflow del progetto si può avviare: controllali nelle impostazioni dei workflow.",
     "NOT_STARTABLE": "«{{document}}» non si può avviare: ha errori, o il progetto non lo ha tra i suoi workflow.",
@@ -2625,6 +2628,9 @@
   },
   "WORKFLOW_SETTINGS": {
     "TITLE": "Impostazioni del workflow",
+    "DEFAULT": "Valore proposto",
+    "DEFAULT_NONE": "nessuno: lo scrive chi avvia",
+    "DEFAULT_FILES": "un percorso per riga, nell'ordine",
     "TYPE": "Che cosa si scrive",
     "TYPE_TIP": "Che cosa scrive chi avvia il workflow: decide il campo della finestra di avvio.",
     "TYPE_AUTO": "come gli agenti ({{type}})",

@@ -27,6 +27,7 @@
     <p class="wf-hint">{{ 'WORKFLOW_START.HINT' | translate: { steps: w.firstSteps.join(', ') } }}</p>
 
     <p class="wf-section" *ngIf="w.variables.length">{{ 'WORKFLOW_START.VALUES' | translate }}</p>
+    <p class="wf-hint" *ngIf="hasProposed()">{{ 'WORKFLOW_START.PROPOSED_HINT' | translate }}</p>
     <p class="wf-hint" *ngIf="!w.variables.length">{{ 'WORKFLOW_START.NO_VALUES' | translate }}</p>
 
     <!-- Una variabile: il nome, sotto che cos'è, sotto il campo del suo tipo. -->
@@ -64,6 +65,10 @@
         </button>
       </div>
     </div>
+    <mat-checkbox *ngIf="w.variables.length" class="wf-remember" [(ngModel)]="remember" [disabled]="busy" color="primary"
+                  [matTooltip]="'WORKFLOW_START.REMEMBER_TIP' | translate">
+      {{ 'WORKFLOW_START.REMEMBER' | translate }}
+    </mat-checkbox>
   </ng-container>
 </mat-dialog-content>
 

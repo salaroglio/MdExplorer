@@ -142,6 +142,37 @@ namespace MdExplorer.IntegrationTests
         }
 
         [TestMethod]
+        public async Task Remember_the_values_given_at_the_start_as_the_ones_the_workflow_proposes()
+        {
+            using var ctx = new AgentCityContext();
+            var path = Setup(ctx, "valori-proposti");
+            var q = "?projectPath=" + Uri.EscapeDataString(path);
+            string[] Proposed(System.Text.Json.JsonDocument d) => d.RootElement.GetProperty("workflows")[0].GetProperty("variables").EnumerateArray()
+                .Select(v => v.GetProperty("name").GetString() + "=" + (v.GetProperty("default").ValueKind == System.Text.Json.JsonValueKind.Null ? "" : v.GetProperty("default").GetString())).ToArray();
+
+            var (_, startable) = await ctx.GetJson("/api/A2A/workflow/startable" + q);
+            CollectionAssert.AreEqual(new[] { "iniziativa=", "documenti=" }, Proposed(startable));
+
+            // Avvio con «ricorda»: il giro parte e i valori restano nel workflow.
+            var (status, body) = await ctx.PostJson("/api/A2A/workflow/start", Json(new { projectPath = path, workflow = "workflow.md", remember = true, values = new { iniziativa = "Acme", documenti = "docs/guida" } }));
+            Assert.AreEqual(HttpStatusCode.OK, status, body);
+            (_, startable) = await ctx.GetJson("/api/A2A/workflow/startable" + q);
+            CollectionAssert.AreEqual(new[] { "iniziativa=Acme", "documenti=docs/guida" }, Proposed(startable));
+
+            // Dalle impostazioni: uno si cambia, uno vuoto si toglie; cambiare il tipo non lo perde.
+            (status, body) = await ctx.PostJson("/api/A2A/workflow/settings/defaults", Json(new { projectPath = path, workflow = "workflow.md", values = new { iniziativa = "", documenti = "docs" } }));
+            Assert.AreEqual(HttpStatusCode.OK, status, body);
+            (status, body) = await ctx.PostJson("/api/A2A/workflow/settings/variable", Json(new { projectPath = path, document = "workflow.md", name = "documenti", description = "I documenti guida", type = "dir" }));
+            Assert.AreEqual(HttpStatusCode.OK, status, body);
+            (_, startable) = await ctx.GetJson("/api/A2A/workflow/startable" + q);
+            CollectionAssert.AreEqual(new[] { "iniziativa=", "documenti=docs" }, Proposed(startable));
+
+            // Una variabile che non è iniziale non ha un valore proposto.
+            (status, body) = await ctx.PostJson("/api/A2A/workflow/settings/defaults", Json(new { projectPath = path, workflow = "workflow.md", values = new { inesistente = "x" } }));
+            Assert.AreEqual(HttpStatusCode.BadRequest, status, body);
+        }
+
+        [TestMethod]
         public async Task Open_no_round_when_an_agent_is_launched_by_hand()
         {
             using var ctx = new AgentCityContext();

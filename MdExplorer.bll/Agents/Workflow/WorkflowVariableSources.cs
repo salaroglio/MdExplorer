@@ -37,6 +37,8 @@ namespace MdExplorer.Features.Agents.Workflow
             public string Description { get; init; }
             /// <summary><c>text</c>, <c>file</c>, <c>dir</c> o <c>files</c>: quale campo offrire a chi avvia (01/12/2026).</summary>
             public string Type { get; init; } = "text";
+            /// <summary>Il valore proposto, scritto nel workflow; null = nessuno.</summary>
+            public string Default { get; init; }
         }
 
         /// <summary>
@@ -78,11 +80,11 @@ namespace MdExplorer.Features.Agents.Workflow
             if (wf == null || !wf.Steps.Any(s => s.Trigger?.Kind == WorkflowTriggerKind.Launch)) return Array.Empty<LaunchVariable>();
             if (wf.Version >= 4)
                 return wf.Variables.Where(kv => wf.Origins.TryGetValue(kv.Key, out var o) && o.Kind == WorkflowVariableOriginKind.Launch)
-                    .Select(kv => new LaunchVariable { Name = kv.Key, Description = kv.Value, Type = TypeOf(wf, kv.Key) })
+                    .Select(kv => new LaunchVariable { Name = kv.Key, Description = kv.Value, Type = TypeOf(wf, kv.Key), Default = wf.VariableDefaults.TryGetValue(kv.Key, out var proposed) ? proposed : null })
                     .ToList();
             var byButton = CarriedByButtons(wf);
             return wf.Variables.Where(kv => !byButton.ContainsKey(kv.Key))
-                .Select(kv => new LaunchVariable { Name = kv.Key, Description = kv.Value, Type = TypeOf(wf, kv.Key) })
+                .Select(kv => new LaunchVariable { Name = kv.Key, Description = kv.Value, Type = TypeOf(wf, kv.Key), Default = wf.VariableDefaults.TryGetValue(kv.Key, out var proposed) ? proposed : null })
                 .ToList();
         }
 

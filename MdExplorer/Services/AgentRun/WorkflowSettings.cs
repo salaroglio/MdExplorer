@@ -40,6 +40,8 @@ namespace MdExplorer.Services.AgentRun
             public string Type { get; init; }
             /// <summary>Il tipo è scritto nel workflow (altrimenti è ricavato).</summary>
             public bool TypeDeclared { get; init; }
+            /// <summary>Il valore proposto all'avvio (solo variabili iniziali); null = nessuno.</summary>
+            public string Default { get; init; }
         }
 
         public sealed class StepView
@@ -114,7 +116,8 @@ namespace MdExplorer.Services.AgentRun
             {
                 var origin = wf.Origins.TryGetValue(name, out var o) ? o : null;
                 view.Variables.Add(new VariableView { Name = name, Description = description, From = origin?.ToString(), Initial = origin?.Kind == WorkflowVariableOriginKind.Launch,
-                    Type = WorkflowVariableSources.TypeOf(wf, name), TypeDeclared = wf.VariableTypes.ContainsKey(name) });
+                    Type = WorkflowVariableSources.TypeOf(wf, name), TypeDeclared = wf.VariableTypes.ContainsKey(name),
+                    Default = wf.VariableDefaults.TryGetValue(name, out var proposed) ? proposed : null });
             }
 
             var rawSteps = (raw?["steps"] as JsonArray)?.OfType<JsonObject>().ToList() ?? new List<JsonObject>();
@@ -266,7 +269,29 @@ namespace MdExplorer.Services.AgentRun
                     throw new InvalidOperationException(UiText.Say($"'{kind}' non è un tipo di variabile: text, file, dir o files.", $"'{kind}' is not a variable type: text, file, dir or files."));
                 var node = new JsonObject { ["description"] = description.Trim(), ["from"] = "launch" };
                 if (kind != null) node["type"] = kind;
+                // Il valore proposto resta: qui si cambiano descrizione e tipo.
+                if ((variables[key] as JsonObject)?["default"] is JsonValue kept) node["default"] = kept.DeepClone();
                 variables[key] = node;
+            });
+        }
+
+        /// <summary>
+        /// I valori proposti delle variabili iniziali: quelli dati si scrivono nel workflow (<c>default</c>), uno vuoto si
+        /// toglie; le variabili non nominate restano come sono. Solo variabili iniziali che esistono.
+        /// </summary>
+        public static void SetDefaults(string projectPath, string document, IDictionary<string, string> values)
+        {
+            if (values == null || values.Count == 0) return;
+            Edit(projectPath, document, root =>
+            {
+                var variables = root["variables"] as JsonObject;
+                foreach (var (name, value) in values)
+                {
+                    if (variables?[name] is not JsonObject variable || (string)variable["from"] != "launch")
+                        throw new InvalidOperationException(UiText.Say($"{{{name}}} non è una variabile iniziale di questo workflow: non ha un valore proposto.", $"{{{name}}} is not an initial variable of this workflow: it has no proposed value."));
+                    if (string.IsNullOrWhiteSpace(value)) variable.Remove("default");
+                    else variable["default"] = value.Trim();
+                }
             });
         }
 

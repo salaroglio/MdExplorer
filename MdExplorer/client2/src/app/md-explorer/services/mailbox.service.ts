@@ -85,7 +85,7 @@ export interface WorkflowSettingsView {
   title?: string | null;
   version: number;
   valid: boolean;
-  variables: { name: string; description?: string | null; from?: string | null; initial: boolean; type?: string; typeDeclared?: boolean }[];
+  variables: { name: string; description?: string | null; from?: string | null; initial: boolean; type?: string; typeDeclared?: boolean; default?: string | null }[];
   steps: WorkflowSettingsStep[];
   issues: { severity: string; path?: string | null; message: string; fix?: string | null }[];
 }
@@ -97,7 +97,7 @@ export interface StartableWorkflow {
   description?: string | null;
   firstSteps: string[];
   /** `type`: text, file, dir, files (più documenti, in ordine). */
-  variables: { name: string; description?: string | null; type?: string }[];
+  variables: { name: string; description?: string | null; type?: string; default?: string | null }[];
 }
 
 /** Una persona che risponde di un agente. */
@@ -272,8 +272,14 @@ export class MailboxService {
   }
 
   /** Avvia un workflow con le sue variabili iniziali: apre un giro. */
-  startWorkflow(projectPath: string, workflow: string, values: { [name: string]: string }): Observable<{ started: boolean; round: string }> {
-    return this.http.post<{ started: boolean; round: string }>('/api/A2A/workflow/start', { projectPath, workflow, values });
+  /** `remember`: i valori dati diventano quelli proposti del workflow per i prossimi avvii. */
+  startWorkflow(projectPath: string, workflow: string, values: { [name: string]: string }, remember = false): Observable<{ started: boolean; round: string }> {
+    return this.http.post<{ started: boolean; round: string }>('/api/A2A/workflow/start', { projectPath, workflow, values, remember });
+  }
+
+  /** I valori proposti delle variabili iniziali, scritti nel workflow (vuoto = tolto). */
+  setWorkflowDefaults(projectPath: string, document: string, values: { [name: string]: string }): Observable<WorkflowSettingsView> {
+    return this.http.post<WorkflowSettingsView>('/api/A2A/workflow/settings/defaults', { projectPath, workflow: document, values });
   }
 
   startAssignment(messageId: string, body: { note?: string; provider?: string; model?: string; entries?: { [id: string]: string }; autoStart?: boolean }): Observable<{ messageId: string; toAgent: string }> {

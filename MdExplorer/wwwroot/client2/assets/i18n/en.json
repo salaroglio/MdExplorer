@@ -2604,6 +2604,9 @@
   },
   "WORKFLOW_START": {
     "TITLE": "Start a workflow",
+    "PROPOSED_HINT": "The fields already filled in are the values the workflow proposes: change them if needed.",
+    "REMEMBER": "Remember these values in the workflow",
+    "REMEMBER_TIP": "The values become the ones proposed at the next starts, for everybody: they are written in the workflow's file.",
     "WHICH": "Which workflow",
     "NONE": "No workflow of the project can be started: check them in the workflow settings.",
     "NOT_STARTABLE": "«{{document}}» cannot be started: it has errors, or the project does not list it among its workflows.",
@@ -2625,6 +2628,9 @@
   },
   "WORKFLOW_SETTINGS": {
     "TITLE": "Workflow settings",
+    "DEFAULT": "Proposed value",
+    "DEFAULT_NONE": "none: whoever starts writes it",
+    "DEFAULT_FILES": "one path per line, in order",
     "TYPE": "What is written",
     "TYPE_TIP": "What whoever starts the workflow writes: it decides the field in the start window.",
     "TYPE_AUTO": "as the agents ({{type}})",

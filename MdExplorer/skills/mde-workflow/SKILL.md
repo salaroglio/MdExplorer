@@ -3,7 +3,7 @@ name: mde-workflow
 description: Plan and change an agents' workflow for MdExplorer's agent city - the `*.workflow.json` that MdExplorer executes as a scheduler (which steps there are, which agent job or which person does each one, what starts it, what it receives, which values the round carries and where each comes from, who approves it, which steps repeat), together with the interfaces of the agent cards it connects (inputs, reads, outputs, computed values, buttons) and the markdown document that draws it. It follows MdExplorer's method - the workflow first, then the agents - and guides the user through it. Use when the user asks to design, describe, review, change or fix how the people and the agents of a project work together, to create the agents of a process, to add, remove or rewire an input, an output or a value of an agent, or when CheckWorkflow reports problems.
 mde:
   origin: mdexplorer
-  version: 13
+  version: 14
   updatePolicy: replace
 ---
 
@@ -210,7 +210,7 @@ an outcome of a person's step.
 
 | `from` | Means | Who gives the value |
 |---|---|---|
-| `"launch"` | an **initial variable** | whoever starts the workflow, in its start window. Add `"type"`: `text` (default), `file`, `dir` or `files` (several documents, in order) to say what is written; without it the type is the one of the agents' parameter with the same name (`type: dir` in its prompt) |
+| `"launch"` | an **initial variable** | whoever starts the workflow, in its start window. Add `"type"`: `text` (default), `file`, `dir` or `files` (several documents, in order) to say what is written; without it the type is the one of the agents' parameter with the same name (`type: dir` in its prompt). Add `"default"`: the value the start window proposes, already filled in (several documents: one path per line) |
 | `"<step>.<button>"` | carried by a **button**: a reply of that step's agent card, or an **outcome** of that person's step | whoever presses it |
 | `"<step>"` | **computed** by that step's agent | the agent, with `SetRoundValue`; it counts once the step is finished (approved, if it delivers files) |
 

@@ -64,7 +64,7 @@ namespace MdExplorer.Controllers.A2A
                 workflows = _executor.Startable(projectPath).Select(w => new
                 {
                     document = w.Document, title = w.Title, description = w.Description, firstSteps = w.FirstSteps,
-                    variables = w.Variables.Select(v => new { name = v.Name, description = v.Description, type = v.Type }).ToList(),
+                    variables = w.Variables.Select(v => new { name = v.Name, description = v.Description, type = v.Type, @default = v.Default }).ToList(),
                 }).ToList(),
             });
         }
@@ -75,7 +75,14 @@ namespace MdExplorer.Controllers.A2A
         {
             if (string.IsNullOrWhiteSpace(body?.ProjectPath) || string.IsNullOrWhiteSpace(body.Workflow))
                 return BadRequest(new { error = UiText.Say("projectPath e workflow sono obbligatori.", "projectPath and workflow are required.") });
-            try { return Ok(new { started = true, round = _executor.StartWorkflow(body.ProjectPath, body.Workflow, body.Values) }); }
+            try
+            {
+                var round = _executor.StartWorkflow(body.ProjectPath, body.Workflow, body.Values);
+                // «Ricorda questi valori nel workflow»: il giro è partito, i valori diventano quelli proposti la prossima volta.
+                if (body.Remember && body.Values != null)
+                    MdExplorer.Services.AgentRun.WorkflowSettings.SetDefaults(body.ProjectPath, body.Workflow, body.Values);
+                return Ok(new { started = true, round });
+            }
             catch (InvalidOperationException ex) { return BadRequest(new { error = ex.Message }); }
         }
 
@@ -129,6 +136,20 @@ namespace MdExplorer.Controllers.A2A
             catch (InvalidOperationException ex) { return BadRequest(new { error = ex.Message }); }
         }
 
+        /// <summary>I valori proposti delle variabili iniziali: scritti nel workflow, vuoto = tolto.</summary>
+        [HttpPost("settings/defaults")]
+        public IActionResult SetDefaults([FromBody] StartWorkflowRequest body)
+        {
+            if (string.IsNullOrWhiteSpace(body?.ProjectPath) || string.IsNullOrWhiteSpace(body.Workflow))
+                return BadRequest(new { error = UiText.Say("projectPath e workflow sono obbligatori.", "projectPath and workflow are required.") });
+            try
+            {
+                MdExplorer.Services.AgentRun.WorkflowSettings.SetDefaults(body.ProjectPath, body.Workflow, body.Values);
+                return Ok(MdExplorer.Services.AgentRun.WorkflowSettings.Read(body.ProjectPath, body.Workflow, _metadata.GetAgentCity(body.ProjectPath)?.OwnershipDoc));
+            }
+            catch (InvalidOperationException ex) { return BadRequest(new { error = ex.Message }); }
+        }
+
         public class SetInputRequest
         {
             public string? ProjectPath { get; set; }
@@ -158,6 +179,8 @@ namespace MdExplorer.Controllers.A2A
             /// <summary>Il documento del workflow, dalla radice del progetto (come in <c>agentCity.workflowDocs</c>).</summary>
             public string? Workflow { get; set; }
             public System.Collections.Generic.Dictionary<string, string>? Values { get; set; }
+            /// <summary>Scrive i valori nel workflow come valori proposti per i prossimi avvii.</summary>
+            public bool Remember { get; set; }
         }
 
         public class RoundValueRequest
