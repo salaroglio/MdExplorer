@@ -12,6 +12,32 @@
     </p>
     <label class="field-label">{{ 'AGENT_LAUNCH.INCOMING_BODY' | translate: { from: incoming.fromAgent } }}</label>
     <div class="incoming-body">{{ incoming.body }}</div>
+    <!-- Gli entry point del passo: i valori che dà il responsabile avviandolo (obbligatori o facoltativi). -->
+    <section *ngIf="incoming.entries?.length" class="params-card">
+      <header class="params-card__header">
+        <mat-icon>login</mat-icon>
+        <span class="params-card__title">{{ 'AGENT_LAUNCH.ENTRIES_HEADER' | translate }}</span>
+        <span class="params-card__count">{{ incoming.entries.length }}</span>
+      </header>
+      <div class="param-item" *ngFor="let e of incoming.entries" data-kind="text">
+        <mat-icon class="param-item__kind" aria-hidden="true">text_fields</mat-icon>
+        <div class="param-item__body">
+          <label class="param-item__head" [for]="'agent-entry-' + e.id">
+            <code class="param-item__name">{{ e.id }}</code>
+            <span class="param-item__shared" *ngIf="e.required">{{ 'AGENT_LAUNCH.ENTRY_REQUIRED' | translate }}</span>
+            <span class="param-item__description">{{ e.label }}</span>
+          </label>
+          <div class="param-item__input-row">
+            <textarea class="param-item__input" rows="2" [id]="'agent-entry-' + e.id" [(ngModel)]="entryValues[e.id]"
+                      [disabled]="isLaunching" spellcheck="false"></textarea>
+          </div>
+        </div>
+      </div>
+    </section>
+    <mat-checkbox class="auto-start" [(ngModel)]="autoStart" [disabled]="isLaunching"
+                  [matTooltip]="'AGENT_LAUNCH.AUTO_START_TIP' | translate">
+      {{ 'AGENT_LAUNCH.AUTO_START' | translate: { agent: data.agentName } }}
+    </mat-checkbox>
     <label class="field-label" for="agent-incoming-note">{{ 'AGENT_LAUNCH.INCOMING_NOTE' | translate }}</label>
     <mat-form-field appearance="outline" class="full-width">
       <textarea id="agent-incoming-note" matInput [(ngModel)]="prompt" rows="4" cdkFocusInitial

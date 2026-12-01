@@ -34,6 +34,61 @@ namespace MdExplorer.Features.Agents
         /// risolti (i file con il commit approvato), le uscite da consegnare, il brief del workflow, il giro e il passo.
         /// </summary>
         /// <summary>
+        /// L'incarico di un agente «un lavoro, un prompt» (sprint 2026-12-01-Il-Workflow-Al-Centro, D5): il SUO prompt, con i
+        /// parametri riempiti dal workflow (variabili del giro, file dei passi prima, entry point del responsabile), poi il
+        /// contesto del giro: da dove vengono i file, che cosa consegna, quali valori calcola, giro e passo. È lo stesso prompt
+        /// con cui l'agente lavora quando lo lancia una persona: cambia solo chi riempie i parametri.
+        /// </summary>
+        private static string PromptAssignment(string lang, SchedulerAction action, string roundId)
+        {
+            var it = IsItalian(lang);
+            string Say(string i, string e) => it ? i : e;
+            var values = new Dictionary<string, string>();
+            foreach (var input in action.Inputs)
+                values[input.Id] = input.Text ?? (input.Files.Count > 0 ? string.Join(", ", input.Files.Select(f => f.Path))
+                    : Say("(non indicato)", "(not given)"));
+            var text = new StringBuilder((it ? AssignmentIt : AssignmentEn) + "\n\n"
+                + MdExplorer.Features.Execution.AgentPromptComposer.Substitute(action.Prompt, values).Trim());
+
+            var files = action.Inputs.Where(i => i.Files.Count > 0).ToList();
+            if (files.Count > 0)
+            {
+                text.Append(Say("\n\nI file che ricevi:", "\n\nThe files you receive:"));
+                foreach (var input in files)
+                    foreach (var f in input.Files)
+                        text.Append($"\n- {f.Path} — " + Say($"uscita «{f.Output}» di «{f.StepLabel}», approvata", $"output «{f.Output}» of «{f.StepLabel}», approved")
+                                    + (f.Commit == null ? "" : Say($" nel commit {f.Commit}", $" in commit {f.Commit}")));
+            }
+
+            if (action.Outputs.Count > 0)
+            {
+                text.Append(Say("\n\nConsegni:", "\n\nYou deliver:"));
+                foreach (var o in action.Outputs)
+                {
+                    var verb = o.Action switch
+                    {
+                        "updates" => Say("aggiorni", "you update"),
+                        "downloads" => Say("scarichi", "you download"),
+                        _ => Say("scrivi", "you write"),
+                    };
+                    text.Append($"\n- {o.Id}: {o.Path} ({verb})"
+                        + (o.Path.Contains('*') ? Say("; il «*» del nome lo completi tu", "; you fill in the «*» of the name") : "")
+                        + (string.IsNullOrWhiteSpace(o.Note) ? "" : " — " + o.Note.Trim()));
+                }
+            }
+
+            text.Append(ValuesToDeliver(lang, action.Values));
+
+            if (!string.IsNullOrWhiteSpace(action.Brief))
+                text.Append(Say("\n\nIndicazioni del workflow: ", "\n\nWorkflow notes: ") + action.Brief.Trim());
+
+            text.Append(Say($"\n\nGiro {roundId}, passo «{action.Step.Label}»", $"\n\nRound {roundId}, step «{action.Step.Label}»"));
+            if (action.Round > 1) text.Append(Say($", giro {action.Round}", $", round {action.Round}"));
+            if (action.Attempt > 1) text.Append(Say($", tentativo {action.Attempt}", $", attempt {action.Attempt}"));
+            return text.Append('.').ToString();
+        }
+
+        /// <summary>
         /// I valori che il lavoro calcola per il giro (v4, metodo del 30/11/2026): come consegnarli, uno per chiamata, prima di
         /// finire. Vuoto se non ce ne sono.
         /// </summary>
@@ -54,6 +109,7 @@ namespace MdExplorer.Features.Agents
             var it = IsItalian(lang);
             string Say(string i, string e) => it ? i : e;
             var description = (action.SkillDescription ?? "").Trim().TrimEnd('.');
+            if (action.Prompt != null) return PromptAssignment(lang, action, roundId);
             var text = new StringBuilder((it ? AssignmentIt : AssignmentEn) + " "
                 + Say($"Lavoro «{action.Skill}» della tua scheda", $"Job «{action.Skill}» of your card")
                 + (description.Length > 0 ? ": " + description : "") + ".");

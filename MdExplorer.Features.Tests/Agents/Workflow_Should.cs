@@ -90,7 +90,8 @@ namespace MdExplorer.Features.Tests.Agents
         {
             var r = ParseGaraWith(@"""start"": ""manual""", @"""strat"": ""manual""");
             AssertError(r, "steps[0].strat", "unknown key 'strat'");
-            AssertError(r, "steps[0].start", "'start' is missing");
+            // «start» non è più obbligatorio (01/12/2026: chi avvia lo sceglie il responsabile): resta solo il refuso.
+            Assert.AreEqual(1, r.Issues.Count(i => i.Severity == WorkflowSeverity.Error), string.Join("\n", r.Issues));
         }
 
         [TestMethod]
@@ -115,7 +116,13 @@ namespace MdExplorer.Features.Tests.Agents
             AssertError(ParseGaraWith(@"""person"": ""Account manager"",", ""), "steps[5]", "does not say who does it");
             AssertError(ParseGaraWith(@"""person"": ""Account manager"",", @"""person"": ""Account manager"", ""agent"": ""account-manager"","),
                 "steps[5]", "not both");
-            AssertError(ParseGaraWith(@"""skill"": ""cerca-bandi"",", ""), "steps[0].skill", "'skill' is missing");
+            // Senza «skill» il passo nomina solo l'agente (un agente, un lavoro, 01/12/2026): la lettura lo accetta, e
+            // l'unione con le schede rifiuta una scheda di prima che ha più lavori.
+            var noSkill = ParseGaraWith(@"""skill"": ""cerca-bandi"",", "");
+            Assert.IsTrue(noSkill.IsValid, string.Join("\n", noSkill.Issues));
+            var issue = WorkflowBinder.Bind(noSkill.Descriptor, GaraV3.CardSet()).Single(i => i.Severity == WorkflowSeverity.Error);
+            Assert.AreEqual("steps[0].agent", issue.Path);
+            StringAssert.Contains(issue.Message, "2");
         }
 
         [TestMethod]

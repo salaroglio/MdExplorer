@@ -3,7 +3,7 @@ name: mde-workflow
 description: Plan and change an agents' workflow for MdExplorer's agent city - the `*.workflow.json` that MdExplorer executes as a scheduler (which steps there are, which agent job or which person does each one, what starts it, what it receives, which values the round carries and where each comes from, who approves it, which steps repeat), together with the interfaces of the agent cards it connects (inputs, reads, outputs, computed values, buttons) and the markdown document that draws it. It follows MdExplorer's method - the workflow first, then the agents - and guides the user through it. Use when the user asks to design, describe, review, change or fix how the people and the agents of a project work together, to create the agents of a process, to add, remove or rewire an input, an output or a value of an agent, or when CheckWorkflow reports problems.
 mde:
   origin: mdexplorer
-  version: 11
+  version: 12
   updatePolicy: replace
 ---
 
@@ -29,7 +29,7 @@ with the procedure below.
 
 | File | What it says | Who reads it |
 |---|---|---|
-| `.agent.md` → `a2a.skills[]` (the **interface**) | what each job of the agent **receives** (`inputs`), **reads** (`reads`), **delivers** (`outputs`), **computes** for the round (`values`) and which **buttons** it may offer (`replies`) | MdExplorer, the person who trusts the agent |
+| `.agent.md` (the **interface** and the **prompt**) | an agent does **one job**: its prompt with its `<parameters>` (what it **receives**), and in `a2a:` what it **reads** (`reads`), **delivers** (`outputs`), **computes** for the round (`values`) and which **buttons** it offers (`replies`) | MdExplorer, the person who trusts the agent |
 | `<name>.workflow.json` | **the process and the links**: the round's variables and where each comes from, which job or which person does each step, what starts it, where each input comes from, who approves | MdExplorer, you |
 | `workflow.md` (any name) | `mde_type: workflow`, a short text and the diagram MdExplorer draws from the two | people |
 | `responsabilita.md` | `mde_type: ownership`: the **roles** (column `Ruolo`), their people and agents | MdExplorer, people |
@@ -55,8 +55,12 @@ The rule of the split:
 - **The workflow joins the dots.** It says which output goes into which input, which button starts what, who approves,
   and which variable each computed value fills. **The same name joins by itself**: an input or a computed value named
   like a variable is linked to it without writing it; you write a link only where the names differ.
-- **MdExplorer writes the assignment** from both: the job's description, its inputs resolved (texts, and the approved
-  files of earlier steps with their commit), what to deliver. The agent receives it as `[ASSIGNMENT]` / `[INCARICO]`.
+- **MdExplorer fills the agent's prompt**: the assignment is the agent's own prompt with its parameters filled by the
+  workflow's links (variables of the round, approved files of earlier steps, values the owner gives when starting the
+  step), then what to deliver. The agent receives it as `[ASSIGNMENT]` / `[INCARICO]`.
+- **The workflow is what you start.** A person starts the workflow from «Start a workflow» in the agents' mail and gives
+  its **initial variables**; the first steps then go to their owners. Launching an agent by hand is a plain launch: it
+  starts no round.
 
 ## What MdExplorer does with it
 
@@ -70,18 +74,19 @@ agentCity:
     - ddd/workflow.md
 ```
 
-- **An agent's step** starts when its trigger happens. MdExplorer sends the agent the assignment: `[ASSIGNMENT] Job «x» of
-  your card: <description>.`, then **Inputs** (each one with its text, or the files with «output X of «step», approved in
+- **An agent's step** is ready when its trigger happens. MdExplorer sends the agent the assignment: `[ASSIGNMENT]`, then
+  **the agent's prompt with the parameters filled**, **The files you receive** (with «output X of «step», approved in
   commit …»), **You deliver** (each output with its verb: you write / you update / you download), **Values to compute**
   (each value of the job, to deliver with `SetRoundValue`), **Workflow notes** (the `brief`, if any), round, step and
-  attempt. On an Italian interface the same text is in Italian and starts with
-  `[INCARICO]`.
+  attempt. On an Italian interface the same text is in Italian and starts with `[INCARICO]`.
 - An input that has no file yet (the source step is not approved, or a `*` output was not delivered in this round) **holds
   the step** with the reason. With `"wait": "any"` a source that did not finish is skipped: that is wanted.
 - **A computed value** the agent did not deliver: the step fails and says which; if the agent delivered its files,
   MdExplorer rejects the delivery with that reason, and «Restart» sends the agent back to work with it.
-- **`ask-owner`**: the step waits in its owner's mail as "To start"; the owner starts it from the launch screen or declines
-  it with a reason.
+- **Who starts a step is the owner's choice, not the workflow's.** A ready step waits in the mail of its agent's owner
+  as "To start": the owner starts it from the launch screen — where they write the step's **entry points** — or declines
+  it with a reason. The owner can tick «from now on start the steps of this agent automatically»: then the steps of that
+  agent start by themselves, except one with a required entry point still to give.
 - **A skipped step** (declined, or discarded from the agent's queue) stops the steps that wait for it, unless it is
   `"optional": true`: then it counts as passed and they start. An optional step that **fails** still stops them: an error
   is looked at, not skipped. A skipped step gives no file: an input that takes its outputs gets those of the other steps,
@@ -94,19 +99,15 @@ agentCity:
   has that role, **from their own computer**. A rejection is restarted by the agent's owner, because the agent works on
   their computer.
 - **A team** (the same role on several rows of `responsabilita.md`): who presses the button that starts the step chooses
-  the person; otherwise the first of the team who already acted on the steps it comes from; otherwise MdExplorer asks. It
-  never picks at random.
+  the person; otherwise the first who already acted on the steps it comes from; otherwise MdExplorer asks.
 - A message between agents that the workflow does not describe is **refused**: hand-overs are the workflow's.
 - **Loops are yours.** With no loop, "Restart" after a rejection is always possible; with a loop, MdExplorer does exactly
   what it says.
 - **A round keeps what it was born with**: it saves the workflow and the cards' interfaces when it starts. A change made
   now applies to the **next** round.
 - A workflow with errors stops the hand-overs and says so.
-- **Several workflows** in one project (the tender and another process) work side by side: each round knows its
-  workflow and goes on with it. They must go together: the same document or the same `*.workflow.json` listed twice is an
-  error, and **an agent opens the rounds of one workflow only** — two workflows with a `launch` for the same agent are
-  refused, because launching it would not say which round to open. Hand-overs between agents follow all the listed
-  workflows: a message is allowed if one of them describes it.
+- **Several workflows** in one project work side by side: each round knows its workflow. The same document or the same
+  `*.workflow.json` listed twice is an error. Hand-overs between agents follow all the listed workflows.
 
 ## The method: the workflow first, then the agents
 
@@ -119,45 +120,62 @@ write the agent and note in the workflow's document that its links are still to 
 |---|---|---|---|
 | 1 | **The process** | the document (`workflow.md`) and the steps of `*.workflow.json`: who launches, the steps in order, who does each one (a job of an agent, or a role), what each delivers, who approves, what repeats | What must come out at the end? Who launches it? Which steps, in which order, which side by side? Who decides, who approves? What is redone after a rejection, at most how many times? Can a step be skipped (`optional`)? |
 | 2 | **The round's variables** | `variables`, each with its `description` and where it comes **from** | What does the round carry from step to step? Who knows it at the start (`launch`)? Who decides it with a button or an outcome? Which agent computes it? |
-| 3 | **The interfaces of the cards** | `a2a.skills[]` of each agent: `inputs`, `values`, `outputs`, `reads`, `replies`. For a **new** agent, use **the variables' names**: the links are made by name, nothing to write | For each step: what does it receive, what does it compute, what does it deliver, which fixed documents does it read? |
+| 3 | **The interfaces of the cards** | for each agent (one job each): its **prompt with its parameters**, and `values`, `outputs`, `reads`, `replies` in `a2a:`. For a **new** agent, name the parameters like **the variables**: the links are made by name, nothing to write | For each step: what does it receive, what does it compute, what does it deliver, which fixed documents does it read? |
 | 4 | **The body of the agents** | how each agent does its job (the `mde-agent` skill) | How is this job done? With which rules, which sources? |
 | 5 | **Check and try** | `CheckWorkflow` until `valid: true`; then trust the agents and run a round | — |
 
 - **Reusing an agent that already exists** is phase 3: its interface keeps its own names; write in the workflow only the
   links whose names differ (`inputs`, `values`).
 - **The people and their roles** come from `responsabilita.md`: read it in phase 1. A person's step and an approval name
-  a **role**, never a person. When a step's agent works for a different person than the one who triggered it, its
-  `start` is almost always `ask-owner`.
+  a **role**, never a person.
 - If you cannot ask, decide, write the decision in the document's text, and tell the user.
 
-## The interface in the card (`a2a.skills[]`)
+## The interface in the card (one agent, one job)
 
-```yaml
+````markdown
+---
 a2a:
   name: technical-lead
-  skills:
-    - id: technical-sheet
-      description: Writes the technical feasibility sheet of a tender
-      inputs:
-        - { id: code, description: the tender's code }
-        - { id: tender, description: the tender document }
-        - { id: criterion, description: the evaluation criterion that is yours }
-      values:
-        - { id: feasibility, description: "feasible, feasible with conditions, or not feasible" }
-      reads:
-        - { path: tender/company-profile.md, section: Technical, note: our solutions }
-      outputs:
-        - { id: sheet, path: tender/sheets/technical.md, note: technical feasibility }
-      replies: []
+  role: Technical lead's assistant
+  summary: "Writes the technical feasibility sheet of a tender. Writes only in tender/sheets/."
+  values:
+    - { id: feasibility, description: "feasible, feasible with conditions, or not feasible" }
+  reads:
+    - { path: tender/company-profile.md, section: Technical, note: our solutions }
+  outputs:
+    - { id: sheet, path: tender/sheets/technical.md, note: technical feasibility }
   replies: []
+---
+(the body: how the agent works)
+
+<!-- mde:prompt-template:start -->
+## Prompt template
+
+# Technical sheet of a tender
+
+## Parameters
+
+```params
+# @param CODE — the tender's code
+# @param TENDER — the tender document, type: file
+# @param CRITERION — the evaluation criterion that is yours
 ```
+
+## Task
+
+Write the technical feasibility sheet of tender <code> from <tender>, for the criterion <criterion>.
+<!-- mde:prompt-template:end -->
+````
 
 | Key | Value |
 |---|---|
-| `inputs[]` | `{ id, description }`: what the job receives in the assignment. The workflow gives each one a value. |
+| the prompt's parameters | what the agent **receives**: each `# @param NAME` of its prompt is an input, known in the workflow as the name in lower case with `_` (`SOURCE_DOC` → `source_doc`). The workflow gives each one a value. A card with no prompt cannot be a step: `CheckWorkflow` says so. Details in `mde-agent`. |
 | `reads[]` | `{ path, section?, note? }`: fixed documents of the project the job reads; `section` = the title of the one chapter it reads. Checked and drawn, not written in the assignment. |
 | `outputs[]` | `{ id, path, note?, action? }`; `action` = `writes` (default), `updates`, `downloads`; `*` allowed in the file name (`search-*.md`). |
-| `values[]` | `{ id, description }`: what the job **computes** for the round (a verdict, a code, a level). The agent delivers each one to MdExplorer during its turn (the assignment tells it how, with the `SetRoundValue` tool); the step does not finish without them. The description is required, and an id is never also an input's. |
+| `values[]` | `{ id, description }`: what the job **computes** for the round (a verdict, a code, a level). The agent delivers each one to MdExplorer during its turn (the assignment tells it how, with the `SetRoundValue` tool); the step does not finish without them. The description is required, and an id is never also a parameter's. |
+
+There is no `skills:` list: an agent does one job, and a step names the agent. (A card with `skills:` is the older form:
+it is still read, and its step names the job with `"skill"`; when you touch it, split it into one agent per job.)
 | `replies` (in the skill) | the ids of the buttons this job may offer (declared in `a2a.replies`). |
 | `a2a.replies[].values` | the values a button carries: they become the round's variables. |
 
@@ -165,7 +183,7 @@ A value is computed **without a person** (`values`); a value **a person chooses*
 an outcome of a person's step.
 
 - Paths from the project's root, `/` as separator.
-- **Every key not listed is an error** (with its path: `a2a.skills[1].outputs[0].colour`).
+- **Every key not listed is an error** (with its path: `a2a.outputs[0].colour`).
 - **Quote any value with a comma or a colon**: `note: "the five criteria, with their source"`. Inside `{ … }` a comma ends
   the value, and the card is refused.
 - Everything is inside `a2a:`: changing an interface **resets the trust** of the agent. That is wanted: the person sees
@@ -209,11 +227,9 @@ Keys are English, values are free. **Every key that is not listed here is an err
 |---|---|---|
 | `id` | yes | kebab-case, unique in the file |
 | `agent` | yes | the agent's name (`a2a.name`) |
-| `skill` | yes | the job of its card that this step does (`a2a.skills[].id`) |
 | `title` | no | the label in the diagram ("Technical sheet"); without it, the `id` |
 | `trigger` | yes | what starts it: **exactly one** of the forms below |
-| `start` | yes | who starts it: `manual`, `ask-owner`, `auto` |
-| `inputs` | when the job has inputs | one value for each input of the job **whose name is not a variable's** (below) |
+| `inputs` | when the agent has parameters | one link for each parameter of the agent's prompt **whose name is not a variable's** (below) |
 | `values` | when names differ | `{ "<value of the job>": "<variable>" }`: which variable each computed value fills. A value named like a variable whose `from` is this step is linked by itself: do not write it |
 | `brief` | no | only what the job's description and inputs do not already say, with `{variables}` |
 | `approval` | no | `{ "by": "<role>" }`: that role approves instead of the agent's owner. The job must have outputs. |
@@ -230,7 +246,8 @@ Keys are English, values are free. **Every key that is not listed here is an err
 | `inputs` | no | what the person receives: texts or outputs of earlier steps, like an agent's inputs |
 | `produces` | no | `[ { "id", "path", "note"? } ]`: documents the person writes; checked before the outcome is recorded |
 
-A person's step has no `agent`, `skill`, `start`, `brief`, `approval` or `optional`.
+A person's step has no `agent`, `brief`, `approval` or `optional`. No step has `start`: who starts a step is its owner's
+choice (above). (`"start"` and `"skill"` are the older form, still read.)
 
 ### Inputs
 
@@ -239,30 +256,37 @@ A person's step has no `agent`, `skill`, `start`, `brief`, `approval` or `option
   "tender": "{tender_doc}",
   "criterion": "2 — competence",
   "sheets": { "from": ["technical.sheet", "legal.sheet"] },
-  "summary": { "from": "summary.summary" }
+  "summary": { "from": "summary.summary" },
+  "focus": { "ask": "required", "label": "What this round must focus on" },
+  "note": { "ask": "optional" }
 }
 ```
+
+Each parameter of the agent's prompt gets its value from **one** of four places:
 
 - **An input named like a variable receives it by itself**: do not write `"code": "{code}"`. `CheckWorkflow` shows each
   such link as `info`, so it is never a silent coincidence. If the same name means two different things, rename one.
 - **A string** is a text, with `{variables}`. A fixed text can contain a dot, so it is never read as a reference.
+- **An object `{ "ask": "required" | "optional", "label"? }`** is an **entry point**: the owner of the agent writes the
+  value when starting the step. `required`: the step does not start without it (not even with automatic start);
+  `optional`: it may stay empty. `label` is what to ask; without it, the parameter's description.
 - **An object `{ "from": … }`** is the approved output(s) of earlier steps, as `"<step>.<output>"`. The step must depend on
   them (through its trigger, directly or further up). For an output with `*`, the input gets the file **delivered in this
   round**, not the pattern.
 
 ### Triggers
 
-| Form | Means | `start` |
-|---|---|---|
-| `{ "launch": true }` | a person launches the agent by hand | `manual` |
-| `{ "reply": "<id>", "to": "<step id>" }` | a person presses a button under that step: a reply of the agent's card, or an **outcome** of a person's step | `ask-owner`, `auto` |
-| `{ "after": ["<step id>", …], "wait": "all" \| "any" }` | those steps are finished | `ask-owner`, `auto` |
+| Form | Means |
+|---|---|
+| `{ "launch": true }` | the step is ready **when the workflow is started** (a person starts the workflow and gives its initial variables) |
+| `{ "reply": "<id>", "to": "<step id>" }` | a person presses a button under that step: a reply of the agent's card, or an **outcome** of a person's step |
+| `{ "after": ["<step id>", …], "wait": "all" \| "any" }` | those steps are finished |
 
 - **Finished** means: approved, for an agent's step with outputs; done, for an agent without outputs; an outcome pressed,
   for a person's step.
 - `after` with more than one step is **a wait**: `all` (default) starts at the last one, `any` at the first.
 - `reply` to an agent: the button is declared in that agent's card and proposed by the job of the `to` step
-  (`skills[].replies`). Every value it carries (its `values`, and `{name}` in its texts) is declared in `variables`, with
+  (`a2a.replies`). Every value it carries (its `values`, and `{name}` in its texts) is declared in `variables`, with
   `"from": "<that step>.<that button>"`.
 
 ### Loops (`loops[]`)
@@ -324,14 +348,12 @@ A `mde_workflow: 3` file still works as before, and `CheckWorkflow` gives it **o
 3. Check again. Tell the user that open rounds keep version 3, and that every computer must have an MdExplorer that knows
    version 4 (an older one refuses the file and says to update).
 
-A `mde_workflow: 2` or `1` file is an error that explains its conversion.
-
 ## Rules that make a plan right
 
 1. **One step per turn of work, not per agent.** The same agent can appear in many steps, with different jobs.
 2. **Everything starts from a launch.** Every step must be reachable from a `"launch": true` through the triggers.
 3. **No step points backwards.** Repetitions are loops, not triggers that go back.
-4. **`ask-owner` between people.** Use `auto` only when the same person already decided, or when the user asked for it.
+4. **The owner starts its steps.** The workflow does not say who starts a step: each owner authorizes, or chooses automatic start.
 5. **Folders and documents exist.** Every folder of an output exists (with a `README.md`); every `reads` exists, with its
    chapter; every role exists in `responsabilita.md`.
 6. **Cards do not route.** A card that tells its agent to write to a colleague will see that message refused: make it a
@@ -414,17 +436,17 @@ contract sheet; the summary waits for both; the account manager decides.
     "feasibility": { "description": "the technical verdict: feasible, with conditions, or not", "from": "technical" }
   },
   "steps": [
-    { "id": "search", "agent": "account-manager", "skill": "search-calls", "title": "Search the calls",
-      "trigger": { "launch": true }, "start": "manual" },
-    { "id": "technical", "agent": "technical-lead", "skill": "technical-sheet", "title": "Technical sheet",
-      "trigger": { "reply": "start-round", "to": "search" }, "start": "ask-owner",
+    { "id": "search", "agent": "call-searcher", "title": "Search the calls",
+      "trigger": { "launch": true } },
+    { "id": "technical", "agent": "technical-lead", "title": "Technical sheet",
+      "trigger": { "reply": "start-round", "to": "search" },
       "inputs": { "criterion": "2 — competence" } },
-    { "id": "legal", "agent": "legal-lead", "skill": "contract-sheet", "title": "Contract sheet",
-      "trigger": { "reply": "start-round", "to": "search" }, "start": "ask-owner",
+    { "id": "legal", "agent": "legal-lead", "title": "Contract sheet",
+      "trigger": { "reply": "start-round", "to": "search" },
       "approval": { "by": "Management" },
       "inputs": { "criterion": "4 — contract risk" } },
-    { "id": "summary", "agent": "account-manager", "skill": "tender-summary", "title": "Summary to decide",
-      "trigger": { "after": ["technical", "legal"], "wait": "all" }, "start": "auto",
+    { "id": "summary", "agent": "tender-summarizer", "title": "Summary to decide",
+      "trigger": { "after": ["technical", "legal"], "wait": "all" },
       "inputs": { "sheets": { "from": ["technical.sheet", "legal.sheet"] } } },
     { "id": "decision", "person": "Account manager", "title": "Decide whether to bid",
       "trigger": { "after": ["summary"] },
@@ -436,17 +458,18 @@ contract sheet; the summary waits for both; the account manager decides.
 }
 ```
 
-The `start-round` button is declared in the account manager's card, proposed by its `search-calls` job, with
-`values: [code, tender, research]`. The jobs' inputs `code`, `tender` and `research` are linked **by name**; only
-`criterion` and `sheets` are written. The technical lead's job declares `values: - { id: feasibility, … }`: its agent
-delivers it, and the decision receives it. The project's demo has the round in Italian: `citta-degli-agenti/gara/`.
+Each agent does one job, so the account manager's two jobs are **two agents**: `call-searcher` and `tender-summarizer`
+(same owner). The `start-round` button is declared in the searcher's card with `values: [code, tender, research]`. The
+prompts' parameters `CODE`, `TENDER` and `RESEARCH` are linked **by name**; only `criterion` and `sheets` are written.
+The technical lead's card declares `values: - { id: feasibility, … }`: its agent delivers it, and the decision receives
+it. A person starts this workflow from «Start a workflow»: it has no initial variable, so nothing is asked. The project's demo has the round in Italian: `citta-degli-agenti/gara/`.
 
 ## Checklist before handing it over
 
 - [ ] You followed the method: process, variables, interfaces, bodies, check — and told the user which phase you are in.
-- [ ] `mde_workflow: 4`, a `title`, at least one step with `"launch": true` and `"start": "manual"`.
-- [ ] Every agent step has `agent` + `skill`, and the job exists in the card; every person step has `person` (a role),
-      `task`, `outcomes`.
+- [ ] `mde_workflow: 4`, a `title`, at least one step with `"launch": true` (it starts with the workflow).
+- [ ] Every agent does one job and has its prompt; no step has `skill` or `start`.
+- [ ] Every agent step has `agent`, and its card exists; every person step has `person` (a role), `task`, `outcomes`.
 - [ ] Every input of every job gets exactly one value (by name or written); every `from` names an output of a step this
       one depends on.
 - [ ] Every variable has its `description` and one `from`; every computed value fills a variable; every value arrives
@@ -468,9 +491,9 @@ delivers it, and the decision receives it. The project's demo has the round in I
 - Do not put in `brief` what an input already carries; do not list input files in it.
 - Do not write a link the name already makes (`"code": "{code}"`, `"values": { "x": "x" }`).
 - Do not start with the agents when the process is not written: their interfaces come from it.
-- Do not add keys that are not in the vocabulary ("notes", "color", "owner"): they are errors. Explanations go in the
-  document.
+- Do not add keys that are not in the vocabulary ("notes", "color"): they are errors.
 - Do not name a person in `person` or `approval.by`: name the role.
 - Do not add a limit nobody asked for: a loop's `max` is the user's decision.
-- Do not make a step `auto` to "save a click" when another person is responsible for its agent.
+- Do not write `start` or `skill` in a step: the owner chooses how its steps start, and an agent has one job.
+- Do not put two jobs in one agent: make two agents.
 - Do not hide a repetition in the triggers (A after B, B after A): it is refused; write a loop.

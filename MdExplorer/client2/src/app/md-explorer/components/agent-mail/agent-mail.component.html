@@ -6,6 +6,10 @@
     <span class="bar-project">{{ projectName }}</span>
     <span class="bar-archive" *ngIf="showArchive">{{ 'AGENT_MAIL.ARCHIVE_VIEW' | translate }}</span>
     <span class="flexExpand"></span>
+    <button mat-stroked-button color="primary" class="btn-start-workflow" *ngIf="!showArchive && startable.length > 0" (click)="openStartWorkflow()"
+            [matTooltip]="'AGENT_MAIL.WORKFLOW_START_TIP' | translate">
+      <mat-icon>play_circle</mat-icon> {{ 'AGENT_MAIL.WORKFLOW_START' | translate }}
+    </button>
     <button mat-button class="btn-archive-all" *ngIf="!showArchive && readToArchive.length > 0" (click)="archiveRead()" [disabled]="loading"
             [matTooltip]="'AGENT_MAIL.ARCHIVE_READ_TIP' | translate">
       <mat-icon>inventory_2</mat-icon> {{ 'AGENT_MAIL.ARCHIVE_READ' | translate: { count: readToArchive.length } }}
@@ -23,6 +27,32 @@
   </header>
 
   <div *ngIf="error" class="mail-error"><mat-icon>error_outline</mat-icon> {{ error }}</div>
+
+  <!-- Avviare un workflow (01/12/2026): si avvia il workflow, non un agente; qui si danno le sue variabili iniziali. -->
+  <section class="start-workflow" *ngIf="startingWorkflow">
+    <div class="start-workflow__head">
+      <mat-icon>play_circle</mat-icon>
+      <span class="start-workflow__title">{{ 'AGENT_MAIL.WORKFLOW_START' | translate }}</span>
+      <select class="pass-select start-workflow__select" [(ngModel)]="workflowToStart" (ngModelChange)="pickWorkflow($event)"
+              [disabled]="startingBusy" *ngIf="startable.length > 1" [attr.aria-label]="'AGENT_MAIL.WORKFLOW_START' | translate">
+        <option *ngFor="let w of startable" [ngValue]="w">{{ w.title }}</option>
+      </select>
+      <span class="start-workflow__name" *ngIf="startable.length === 1">{{ workflowToStart?.title }}</span>
+    </div>
+    <p class="detail-hint" *ngIf="workflowToStart?.description">{{ workflowToStart?.description }}</p>
+    <p class="detail-hint">{{ 'AGENT_MAIL.WORKFLOW_START_HINT' | translate: { steps: workflowToStart?.firstSteps?.join(', ') } }}</p>
+    <div class="reply-label" *ngIf="workflowToStart?.variables?.length">{{ 'AGENT_MAIL.WORKFLOW_START_VALUES' | translate }}</div>
+    <div class="start-workflow__value" *ngFor="let v of workflowToStart?.variables">
+      <label class="reply-label" [for]="'wf-value-' + v.name"><code>{{ v.name }}</code> <span *ngIf="v.description">— {{ v.description }}</span></label>
+      <textarea class="reply-text" rows="2" [id]="'wf-value-' + v.name" [(ngModel)]="workflowValues[v.name]" [disabled]="startingBusy" spellcheck="false"></textarea>
+    </div>
+    <div class="decide">
+      <button mat-button (click)="startingWorkflow = false" [disabled]="startingBusy">{{ 'COMMON.CANCEL' | translate }}</button>
+      <button mat-raised-button color="primary" class="btn-confirm-start-workflow" [disabled]="startingBusy || !canStartWorkflow()" (click)="startWorkflow()">
+        <mat-icon>play_arrow</mat-icon> {{ 'AGENT_MAIL.WORKFLOW_START_CONFIRM' | translate }}
+      </button>
+    </div>
+  </section>
 
   <div class="mail-body">
 

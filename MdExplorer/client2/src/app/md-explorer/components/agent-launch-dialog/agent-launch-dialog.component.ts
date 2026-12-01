@@ -29,7 +29,13 @@ export interface AgentLaunchDialogData {
    * Un incarico ricevuto da un altro agente, che il workflow fa avviare al responsabile (start: ask-owner). La
    * schermata lo mostra così com'è; chi avvia aggiunge solo le sue indicazioni, e sceglie motore e modello.
    */
-  incoming?: { messageId: string; fromAgent: string; body: string; step?: string | null };
+  incoming?: {
+    messageId: string; fromAgent: string; body: string; step?: string | null;
+    /** Gli entry point del passo: i valori che il responsabile dà avviandolo (01/12/2026). */
+    entries?: { id: string; label: string; required: boolean; value?: string | null }[];
+    /** La scelta del responsabile: i passi di questo agente partono da soli. */
+    autoStart?: boolean;
+  };
 }
 
 /**
@@ -252,7 +258,11 @@ export class AgentLaunchDialogComponent implements OnInit {
     private mailbox: MailboxService,
   ) {
     // Un incarico ricevuto non ha bozza né modello: il testo è quello dell'altro agente, il campo è per le indicazioni.
-    if (data.incoming) return;
+    if (data.incoming) {
+      for (const e of data.incoming.entries || []) this.entryValues[e.id] = e.value || '';
+      this.autoStart = !!data.incoming.autoStart;
+      return;
+    }
     // Se il lancio apre il giro di un workflow, i valori del giro si chiedono qui: senza, i passi dopo restano fermi.
     this.agentLaunchService.roundValues(data.projectPath, data.agentFilePath).subscribe({
       next: plan => {
@@ -261,37 +271,57 @@ export class AgentLaunchDialogComponent implements OnInit {
       },
       error: err => this.aiError = err?.error?.error || err?.message || String(err),
     });
-    // Precedence: the per-user local draft (UserDB) wins; if there is none, seed from
-    // the shared template stored inside the .agent.md (travels with git).
-    this.agentScheduleService.getDraft(data.projectPath, data.agentFilePath).subscribe({
-      next: (r) => {
-        if (r.draft?.prompt && !this.prompt) {
-          this.applyNormalized(r.draft.prompt);
-          try {
-            this.paramValues = JSON.parse(r.draft.parameterValuesJson || '{}') || {};
-          } catch {
-            this.paramValues = {};
-          }
-          this.detectParams();
-        } else if (!this.prompt) {
-          this.seedFromTemplate();
-        }
-      },
-      error: () => { this.seedFromTemplate(); },
+    // Il prompt è dell'agente (sprint 2026-12-01-Il-Workflow-Al-Centro, D4): sta nella scheda, in git, uguale per tutti.
+    // Della bozza locale restano solo i VALORI dei parametri (percorsi di questa macchina). Una scheda che non ha ancora
+    // il suo prompt parte dalla bozza di prima, e al lancio il prompt si salva nella scheda.
+    this.agentScheduleService.getTemplate(data.agentFilePath).subscribe({
+      next: (t) => this.seed(t.template || null),
+      error: () => this.seed(null),
     });
   }
 
-  /** Seeds the dialog from the shared template in the .agent.md when no local draft exists. */
-  private seedFromTemplate(): void {
-    this.agentScheduleService.getTemplate(this.data.agentFilePath).subscribe({
+  /** Il prompt com'è nella scheda quando la finestra si apre; null se la scheda non ne ha ancora uno. */
+  cardPrompt: string | null = null;
+
+  private seed(template: string | null): void {
+    this.cardPrompt = template;
+    this.agentScheduleService.getDraft(this.data.projectPath, this.data.agentFilePath).subscribe({
       next: (r) => {
-        if (r.template && !this.prompt) {
-          this.applyNormalized(r.template);
-          this.detectParams();
+        if (this.prompt) return;
+        const text = template || r.draft?.prompt || '';
+        if (!text) return;
+        this.applyNormalized(text);
+        try {
+          this.paramValues = JSON.parse(r.draft?.parameterValuesJson || '{}') || {};
+        } catch {
+          this.paramValues = {};
         }
+        this.detectParams();
       },
-      error: () => { /* template is optional */ },
+      error: () => {
+        if (template && !this.prompt) { this.applyNormalized(template); this.detectParams(); }
+      },
     });
+  }
+
+  /** Il prompt è cambiato rispetto alla scheda: al lancio si salva lì, perché l'agente ne ha uno solo. */
+  private savePromptInCard(): void {
+    const full = this.composeFull();
+    if (!full.trim() || full.trim() === (this.cardPrompt || '').trim()) return;
+    this.agentScheduleService.saveTemplate(this.data.agentFilePath, full).subscribe({
+      next: () => { this.cardPrompt = full; },
+      error: () => { /* il lancio è già partito: il prompt resta nella bozza, e si risalva al prossimo */ },
+    });
+  }
+
+  /** Gli entry point del passo da avviare, per ingresso. */
+  entryValues: { [id: string]: string } = {};
+  /** «D'ora in poi i passi di questo agente partono da soli». */
+  autoStart = false;
+
+  /** Manca un entry point obbligatorio: il passo non si può avviare. */
+  missingEntry(): boolean {
+    return (this.data.incoming?.entries || []).some(e => e.required && !(this.entryValues[e.id] || '').trim());
   }
 
   private saveDraft(): void {
@@ -486,6 +516,7 @@ export class AgentLaunchDialogComponent implements OnInit {
           this.isLaunching = false;
           if (response.success) {
             this.saveDraft();
+            this.savePromptInCard();
             this.snackBar.open(
               this.translate.instant('AGENT_LAUNCH.STARTED', { agent: this.data.agentName }),
               undefined,
@@ -520,6 +551,8 @@ export class AgentLaunchDialogComponent implements OnInit {
             note: this.prompt.trim() || undefined,
             provider: this.engineChoice || undefined,
             model: this.modelText.trim() || undefined,
+            entries: this.data.incoming?.entries?.length ? this.entryValues : undefined,
+            autoStart: this.autoStart !== !!this.data.incoming?.autoStart ? this.autoStart : undefined,
           })
         : EMPTY),
       finalize(() => { this.isLaunching = false; }),
@@ -570,7 +603,7 @@ export class AgentLaunchDialogComponent implements OnInit {
   }
 
   canLaunch(): boolean {
-    if (this.data.incoming) return !this.isLaunching;
+    if (this.data.incoming) return !this.isLaunching && !this.missingEntry();
     if (!this.prompt || !this.prompt.trim() || this.isNormalizing || this.isLaunching) {
       return false;
     }

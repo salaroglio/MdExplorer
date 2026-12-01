@@ -33,6 +33,19 @@ namespace MdExplorer.Features.Yaml.Models
         public bool IsValid { get; set; }
 
         /// <summary>
+        /// La scheda è nella forma «un agente, un lavoro» (01/12/2026): niente <c>skills[]</c>; il suo unico lavoro è in
+        /// <see cref="AgentCardDescriptor.Skills"/> (ricomposto dalla lettura, con il nome dell'agente), e i suoi ingressi
+        /// sono i parametri del <see cref="Prompt"/>.
+        /// </summary>
+        public bool SingleJob { get; set; }
+
+        /// <summary>
+        /// Il prompt dell'agente (la sezione «## Prompt template» della scheda), o null se non c'è. È il modo in cui l'agente
+        /// lavora: lo riempie chi lo lancia a mano, o il workflow con i suoi legami.
+        /// </summary>
+        public string Prompt { get; set; }
+
+        /// <summary>
         /// Motivo fail-loud dell'esclusione quando un blocco <c>a2a:</c> dichiarato
         /// è malformato o invalido. Null quando <see cref="IsValid"/> è true.
         /// </summary>

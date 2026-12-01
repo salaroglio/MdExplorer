@@ -61,6 +61,11 @@ namespace MdExplorer.Features.Agents.Workflow.Scheduler
         /// </summary>
         [JsonPropertyName("values")] public Dictionary<string, string> Values { get; set; }
         /// <summary>
+        /// <see cref="RoundEventType.Started"/>: gli <b>entry point</b> del passo, cioè i valori che il responsabile ha dato
+        /// avviandolo (01/12/2026), per ingresso. Sono del passo, non variabili del giro; un rifacimento li riusa.
+        /// </summary>
+        [JsonPropertyName("inputs")] public Dictionary<string, string> Inputs { get; set; }
+        /// <summary>
         /// <see cref="RoundEventType.Replied"/>: a chi va ogni passo che il pulsante fa partire (id del passo → email), quando
         /// il suo agente ha più responsabili e chi preme ha scelto (W22).
         /// </summary>
@@ -112,6 +117,12 @@ namespace MdExplorer.Features.Agents.Workflow.Scheduler
         [JsonPropertyName("workflow")] public string Workflow { get; set; }
         [JsonPropertyName("started_at")] public DateTime StartedAt { get; set; }
         [JsonPropertyName("started_by")] public string StartedBy { get; set; }
+        /// <summary>
+        /// Le <b>variabili iniziali</b> del workflow, date da chi lo avvia (sprint 2026-12-01-Il-Workflow-Al-Centro, D1). Non
+        /// null (anche vuoto) dice che il giro è nato dall'avvio del workflow: i suoi passi di lancio partono con lui. Null
+        /// per un giro aperto, come prima, lanciando a mano l'agente del primo passo.
+        /// </summary>
+        [JsonPropertyName("values")] public Dictionary<string, string> Values { get; set; }
     }
 
     /// <summary>
@@ -138,6 +149,13 @@ namespace MdExplorer.Features.Agents.Workflow.Scheduler
 
         public StepRecord Record(string stepId) => Steps.TryGetValue(stepId, out var r) ? r : null;
 
+        /// <summary>Il giro è nato dall'avvio del workflow (01/12/2026), non dal lancio a mano di un agente.</summary>
+        public bool StartedFromWorkflow => Header?.Values != null;
+
+        /// <summary>Gli entry point dati l'ultima volta che il passo è stato avviato; null se non ne ha.</summary>
+        public IReadOnlyDictionary<string, string> EntriesOf(string stepId)
+            => EventsOf(stepId).LastOrDefault(e => e.Type == RoundEventType.Started && e.Inputs != null)?.Inputs;
+
         /// <summary>L'evento chiude il passo: una conclusione, o una consegna approvata (stesso giro e tentativo).</summary>
         private static bool Finishes(StepRecord record, RoundEvent e)
             => e.Type == RoundEventType.Done
@@ -155,6 +173,9 @@ namespace MdExplorer.Features.Agents.Workflow.Scheduler
             get
             {
                 var values = new Dictionary<string, string>(StringComparer.Ordinal);
+                // Le variabili iniziali, date all'avvio del workflow, vengono prima di tutto.
+                foreach (var kv in Header?.Values ?? new Dictionary<string, string>())
+                    values.TryAdd(kv.Key, kv.Value);
                 foreach (var e in Steps.Values.SelectMany(s => s.Events)
                                               .Where(e => (e.Type == RoundEventType.Replied || e.Type == RoundEventType.Started) && e.Values != null)
                                               .OrderBy(e => e.Type == RoundEventType.Started ? 0 : 1)

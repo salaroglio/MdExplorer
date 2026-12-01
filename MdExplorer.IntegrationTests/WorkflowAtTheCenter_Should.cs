@@ -1,0 +1,159 @@
+using System;
+using System.IO;
+using System.Linq;
+using System.Net;
+using System.Threading.Tasks;
+using MdExplorer.Abstractions.Entities.UserDB;
+using MdExplorer.Features.Agents.Workflow.Scheduler;
+using MdExplorer.IntegrationTests.Infrastructure;
+using MdExplorer.Services;
+using MdExplorer.Services.AgentRun;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.VisualStudio.TestTools.UnitTesting;
+
+namespace MdExplorer.IntegrationTests
+{
+    /// <summary>
+    /// Il workflow al centro (sprint 2026-12-01): si avvia il workflow con le sue variabili iniziali; un agente fa un lavoro
+    /// solo e lavora col suo prompt, che il workflow riempie (variabili, entry point del responsabile); il lancio a mano di
+    /// un agente non apre giri; il responsabile può scegliere l'avvio automatico.
+    /// </summary>
+    [TestClass]
+    public class WorkflowAtTheCenter_Should
+    {
+        private const string Workflow = @"{
+  ""mde_workflow"": 4, ""title"": ""Collaudo"",
+  ""variables"": {
+    ""iniziativa"": { ""description"": ""L'iniziativa da collaudare"", ""from"": ""launch"" },
+    ""documenti"":  { ""description"": ""I documenti guida"", ""from"": ""launch"" }
+  },
+  ""steps"": [
+    { ""id"": ""perimetro"", ""agent"": ""capo"", ""title"": ""Delimitare"", ""trigger"": { ""launch"": true },
+      ""inputs"": { ""taglio"": { ""ask"": ""required"", ""label"": ""Quale taglio dare al perimetro"" }, ""nota"": { ""ask"": ""optional"" } } },
+    { ""id"": ""rischi"", ""agent"": ""tecnico"", ""title"": ""Rischi"", ""trigger"": { ""after"": [""perimetro""] } }
+  ]
+}";
+
+        private static string Prompt(string title, string parameters, string task) =>
+            "\n<!-- mde:prompt-template:start -->\n## Prompt template\n\n# " + title + "\n\n## Parameters\n\n```params\n" + parameters + "```\n\n## Task\n\n" + task + "\n<!-- mde:prompt-template:end -->\n";
+
+        private static string Setup(AgentCityContext ctx, string name)
+        {
+            var (_, path) = ctx.SeedProject(name);
+            ctx.SetGitEmail(path, "io@test.local");
+            var meta = ctx.Factory.Services.GetRequiredService<IProjectMetadataService>();
+            meta.SetAgentCity(path, new MdExplorer.Service.Models.AgentCityConfig { Enabled = true, UseAgentWorktrees = false });
+            // Un agente, un lavoro: niente skills; gli ingressi sono i parametri del prompt.
+            ctx.WriteLlmCitizen(path, "capo", "Chi delimita", new[] { "user" });
+            ctx.WriteLlmCitizen(path, "tecnico", "Chi valuta", new[] { "user" });
+            File.AppendAllText(Path.Combine(path, "capo.agent.md"), Prompt("Delimita il collaudo",
+                "# @param INIZIATIVA — l'iniziativa\n# @param DOCUMENTI — i documenti guida, type: dir\n# @param TAGLIO — il taglio del perimetro\n# @param NOTA — una nota\n",
+                "Delimita il collaudo di <iniziativa> leggendo <documenti>, con taglio <taglio>. Nota: <nota>."));
+            File.AppendAllText(Path.Combine(path, "tecnico.agent.md"), Prompt("Valuta i rischi",
+                "# @param INIZIATIVA — l'iniziativa\n", "Valuta i rischi di <iniziativa>."));
+            ctx.IndexAgentFiles(path);
+            ctx.Trust(path, "capo");
+            ctx.Trust(path, "tecnico");
+            ctx.OwnAgents(path, "capo", "tecnico");
+            File.WriteAllText(Path.Combine(path, "workflow.md"), "---\nmde_type: workflow\nworkflow: prova.workflow.json\n---\n# Prova\n");
+            File.WriteAllText(Path.Combine(path, "prova.workflow.json"), Workflow);
+            var city = meta.GetAgentCity(path);
+            city.WorkflowDocs = new System.Collections.Generic.List<string> { "workflow.md" };
+            meta.SetAgentCity(path, city);
+            ctx.Runner.Behavior = (_, __) => Task.FromResult("ok");
+            return path;
+        }
+
+        private static string Json(object o) => System.Text.Json.JsonSerializer.Serialize(o);
+
+        [TestMethod]
+        public async Task Start_the_workflow_with_its_initial_values_and_fill_the_agents_prompt()
+        {
+            using var ctx = new AgentCityContext();
+            var path = Setup(ctx, "workflow-al-centro");
+            var q = "?projectPath=" + Uri.EscapeDataString(path);
+
+            // Si avvia il workflow: la sua finestra chiede le variabili iniziali, e solo quelle.
+            var (_, startable) = await ctx.GetJson("/api/A2A/workflow/startable" + q);
+            var wf = startable.RootElement.GetProperty("workflows")[0];
+            Assert.AreEqual("workflow.md", wf.GetProperty("document").GetString());
+            CollectionAssert.AreEqual(new[] { "iniziativa", "documenti" }, wf.GetProperty("variables").EnumerateArray().Select(v => v.GetProperty("name").GetString()).ToArray());
+
+            var (status, body) = await ctx.PostJson("/api/A2A/workflow/start", Json(new { projectPath = path, workflow = "workflow.md", values = new { iniziativa = "Acme" } }));
+            Assert.AreEqual(HttpStatusCode.BadRequest, status, body);
+            StringAssert.Contains(body, "{documenti}");
+
+            (status, body) = await ctx.PostJson("/api/A2A/workflow/start", Json(new { projectPath = path, workflow = "workflow.md", values = new { iniziativa = " Acme ", documenti = "docs/guida" } }));
+            Assert.AreEqual(HttpStatusCode.OK, status, body);
+
+            // Il primo passo tocca al responsabile: «da avviare», con i suoi entry point.
+            var held = (await ctx.WaitForMessages(m => m.Any(x => x.ToAgent == "capo" && x.WorkflowRound != null))).Single(x => x.ToAgent == "capo");
+            Assert.AreEqual(AgentMessage.DeferredReasonEnum.AwaitingOwner, held.DeferredReason);
+            Assert.AreEqual(0, ctx.Runner.Calls, "nessun agente è partito da solo");
+            var (_, inbox) = await ctx.GetJson("/api/A2A/mailbox/inbox" + q);
+            var entries = inbox.RootElement.GetProperty("toStart")[0].GetProperty("entries").EnumerateArray().ToList();
+            Assert.AreEqual("taglio|Quale taglio dare al perimetro|True", $"{entries[0].GetProperty("id").GetString()}|{entries[0].GetProperty("label").GetString()}|{entries[0].GetProperty("required").GetBoolean()}");
+            Assert.AreEqual("nota|una nota|False", $"{entries[1].GetProperty("id").GetString()}|{entries[1].GetProperty("label").GetString()}|{entries[1].GetProperty("required").GetBoolean()}");
+
+            // Senza l'entry point obbligatorio non parte.
+            (status, body) = await ctx.PostJson($"/api/A2A/mailbox/to-start/{held.Id}/start", "{}");
+            Assert.AreEqual(HttpStatusCode.BadRequest, status, body);
+            StringAssert.Contains(body, "Quale taglio dare al perimetro");
+
+            (status, body) = await ctx.PostJson($"/api/A2A/mailbox/to-start/{held.Id}/start", Json(new { entries = new { taglio = "funzionale" } }));
+            Assert.AreEqual(HttpStatusCode.OK, status, body);
+
+            // L'agente lavora col SUO prompt, riempito dal workflow: variabili per nome, entry point del responsabile.
+            var next = (await ctx.WaitForMessages(m => m.Any(x => x.ToAgent == "tecnico" && x.WorkflowRound != null))).Single(x => x.ToAgent == "tecnico");
+            var started = ctx.Messages().Single(x => x.Id == held.Id);
+            StringAssert.Contains(started.Body, "Delimita il collaudo di Acme leggendo docs/guida, con taglio funzionale.");
+            Assert.IsFalse(started.Body.Contains("@param"), "la dichiarazione dei parametri non va all'agente");
+            StringAssert.Contains(next.Body, "Valuta i rischi di Acme.");
+
+            var round = RoundLedger.Load(ctx.Factory.Services.GetRequiredService<IRoundStore>().Root(path), held.WorkflowRound);
+            Assert.AreEqual("Acme", round.Header.Values["iniziativa"]);
+            Assert.AreEqual("funzionale", round.EventsOf("perimetro").Single(e => e.Type == RoundEventType.Started).Inputs["taglio"]);
+        }
+
+        [TestMethod]
+        public async Task Open_no_round_when_an_agent_is_launched_by_hand()
+        {
+            using var ctx = new AgentCityContext();
+            var path = Setup(ctx, "lancio-a-mano");
+
+            var (status, body) = await ctx.PostJson("/api/AgentPrompts/launch", Json(new
+            {
+                projectPath = path, agentFilePath = Path.Combine(path, "capo.agent.md"), prompt = "fai una prova", useWorktree = false,
+            }));
+            Assert.AreEqual(HttpStatusCode.OK, status, body);
+            for (var i = 0; i < 50 && ctx.Runner.Calls == 0; i++) await Task.Delay(100);
+
+            Assert.AreEqual(1, ctx.Runner.Calls, "l'agente ha lavorato");
+            await Task.Delay(500);
+            Assert.AreEqual(0, ctx.Factory.Services.GetRequiredService<IAgentWorkflowExecutor>().Rounds(path).Count, "il lancio a mano non fa partire niente");
+        }
+
+        [TestMethod]
+        public async Task Start_by_itself_the_steps_of_an_agent_whose_owner_chose_so_unless_an_entry_point_is_missing()
+        {
+            using var ctx = new AgentCityContext();
+            var path = Setup(ctx, "avvio-automatico");
+            foreach (var agent in new[] { "capo", "tecnico" })
+                await ctx.PostJson("/api/A2A/mailbox/to-start/auto", Json(new { projectPath = path, agent, enabled = true }));
+
+            var (status, body) = await ctx.PostJson("/api/A2A/workflow/start", Json(new { projectPath = path, workflow = "workflow.md", values = new { iniziativa = "Acme", documenti = "docs" } }));
+            Assert.AreEqual(HttpStatusCode.OK, status, body);
+
+            // «capo» ha un entry point obbligatorio: resta da avviare anche con l'avvio automatico.
+            var held = (await ctx.WaitForMessages(m => m.Any(x => x.ToAgent == "capo" && x.WorkflowRound != null))).Single(x => x.ToAgent == "capo");
+            Assert.AreEqual(AgentMessage.DeferredReasonEnum.AwaitingOwner, held.DeferredReason);
+            (status, body) = await ctx.PostJson($"/api/A2A/mailbox/to-start/{held.Id}/start", Json(new { entries = new { taglio = "funzionale" } }));
+            Assert.AreEqual(HttpStatusCode.OK, status, body);
+
+            // «tecnico» non ne ha: parte da solo.
+            for (var i = 0; i < 100 && ctx.Runner.Calls < 2; i++) await Task.Delay(100);
+            Assert.AreEqual(2, ctx.Runner.Calls, "il passo del tecnico è partito senza «Avvia»");
+            Assert.IsNull(ctx.Messages().Single(x => x.ToAgent == "tecnico").DeferredReason);
+        }
+    }
+}

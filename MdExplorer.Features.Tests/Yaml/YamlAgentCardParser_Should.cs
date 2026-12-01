@@ -134,7 +134,10 @@ corpo";
             Assert.IsTrue(result.IsCitizen);
             Assert.AreEqual("reindexer", result.Card.Name);
             Assert.IsNull(result.Card.MaxHops);
-            Assert.AreEqual(0, result.Card.Skills.Count);
+            // «Un agente, un lavoro» (01/12/2026): una scheda senza skills ha il suo unico lavoro, con il suo nome.
+            Assert.IsTrue(result.SingleJob);
+            Assert.AreEqual("reindexer", result.Card.Skills.Single().Id);
+            Assert.IsNull(result.Prompt, "non ha ancora il suo prompt");
             Assert.AreEqual(0, result.Card.AcceptsMessagesFrom.Count);
         }
 

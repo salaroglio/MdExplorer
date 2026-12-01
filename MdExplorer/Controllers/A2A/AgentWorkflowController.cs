@@ -50,6 +50,43 @@ namespace MdExplorer.Controllers.A2A
             catch (InvalidOperationException ex) { return BadRequest(new { error = ex.Message }); }
         }
 
+        /// <summary>
+        /// I workflow del progetto che si possono avviare, con le variabili iniziali da chiedere (sprint
+        /// 2026-12-01-Il-Workflow-Al-Centro, D1): si avvia il workflow, non un agente.
+        /// </summary>
+        [HttpGet("startable")]
+        public IActionResult Startable([FromQuery] string? projectPath)
+        {
+            if (string.IsNullOrWhiteSpace(projectPath))
+                return BadRequest(new { error = UiText.Say("projectPath è obbligatorio.", "projectPath is required.") });
+            return Ok(new
+            {
+                workflows = _executor.Startable(projectPath).Select(w => new
+                {
+                    document = w.Document, title = w.Title, description = w.Description, firstSteps = w.FirstSteps,
+                    variables = w.Variables.Select(v => new { name = v.Name, description = v.Description }).ToList(),
+                }).ToList(),
+            });
+        }
+
+        /// <summary>Avvia un workflow: apre un giro con le variabili iniziali; i primi passi toccano ai loro responsabili.</summary>
+        [HttpPost("start")]
+        public IActionResult Start([FromBody] StartWorkflowRequest body)
+        {
+            if (string.IsNullOrWhiteSpace(body?.ProjectPath) || string.IsNullOrWhiteSpace(body.Workflow))
+                return BadRequest(new { error = UiText.Say("projectPath e workflow sono obbligatori.", "projectPath and workflow are required.") });
+            try { return Ok(new { started = true, round = _executor.StartWorkflow(body.ProjectPath, body.Workflow, body.Values) }); }
+            catch (InvalidOperationException ex) { return BadRequest(new { error = ex.Message }); }
+        }
+
+        public class StartWorkflowRequest
+        {
+            public string? ProjectPath { get; set; }
+            /// <summary>Il documento del workflow, dalla radice del progetto (come in <c>agentCity.workflowDocs</c>).</summary>
+            public string? Workflow { get; set; }
+            public System.Collections.Generic.Dictionary<string, string>? Values { get; set; }
+        }
+
         public class RoundValueRequest
         {
             public string? Name { get; set; }

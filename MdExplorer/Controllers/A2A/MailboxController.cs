@@ -598,15 +598,41 @@ namespace MdExplorer.Controllers.A2A
                     return BadRequest(new { error = UiText.Say($"Motore '{request.Provider}' sconosciuto: claude, copilot, opencode oppure codex.", $"Unknown engine '{request.Provider}': claude, copilot, opencode or codex.") });
                 provider = MdExplorer.Utilities.MarkAgentEngines.IdOf(engine);
             }
+            // Gli entry point: l'incarico è il prompt dell'agente riempito anche con quelli; uno obbligatorio che manca ferma l'avvio.
+            _session.BeginTransaction();
+            var held = _session.GetDal<AgentMessage>().GetList().FirstOrDefault(m => m.Id == messageId);
+            _session.Commit();
+            string body = null;
+            if (held != null)
+            {
+                try { body = _workflow.StartBody(held, request?.Entries); }
+                catch (InvalidOperationException ex) { return BadRequest(new { error = ex.Message }); }
+                if (request?.AutoStart != null)
+                    _workflow.SetAutoStart(held.ProjectPath, held.ToAgent, request.AutoStart.Value);
+            }
             return UpdateAwaiting(messageId, m =>
             {
+                if (body != null) m.Body = body;
                 m.OwnerStartedAt = DateTime.UtcNow;
                 m.OwnerNote = string.IsNullOrWhiteSpace(request?.Note) ? null : request.Note.Trim();
                 m.StartProvider = provider;
                 m.StartModel = string.IsNullOrWhiteSpace(request?.Model) ? null : request.Model.Trim();
                 m.DeferredReason = null;
                 m.NextAttemptAt = null;
-            }, "avviato", m => _workflow.OnOwnerStarted(m));
+            }, "avviato", m => _workflow.OnOwnerStarted(m, request?.Entries));
+        }
+
+        /// <summary>
+        /// La scelta del responsabile (D7/D9): i passi di questo suo agente partono da soli, senza «Avvia». Sta nel suo MDE,
+        /// non nel workflow. Un entry point obbligatorio senza valore ferma comunque il passo.
+        /// </summary>
+        [HttpPost("to-start/auto")]
+        public IActionResult SetAutoStart([FromBody] AutoStartRequest request)
+        {
+            if (string.IsNullOrWhiteSpace(request?.ProjectPath) || string.IsNullOrWhiteSpace(request.Agent))
+                return BadRequest(new { error = UiText.Say("projectPath e agent sono obbligatori.", "projectPath and agent are required.") });
+            _workflow.SetAutoStart(request.ProjectPath, request.Agent, request.Enabled);
+            return Ok(new { agent = request.Agent, autoStart = request.Enabled });
         }
 
         /// <summary>
@@ -820,6 +846,10 @@ namespace MdExplorer.Controllers.A2A
                 agentFilePath = agent?.AgentFilePath,
                 // A chi lo si può passare: chi risponde dello stesso agente con te (W22).
                 passTo = m.WorkflowRound == null ? new List<object>() : TeamMates(m),
+                // Gli entry point del passo: che cosa il responsabile deve (o può) scrivere prima di avviarlo (01/12/2026).
+                entries = _workflow.EntryPoints(m).Select(e => new { id = e.Id, label = e.Label, required = e.Required, value = e.Value }).ToList(),
+                // La sua scelta: i passi di questo agente partono da soli (D7).
+                autoStart = _workflow.AutoStart(m.ProjectPath, m.ToAgent),
             };
         }
 
@@ -1230,6 +1260,17 @@ namespace MdExplorer.Controllers.A2A
         /// <summary>claude, copilot, opencode, codex; vuoto = quello della scheda o del progetto.</summary>
         public string? Provider { get; set; }
         public string? Model { get; set; }
+        /// <summary>Gli entry point del passo, per ingresso (01/12/2026): quelli obbligatori servono tutti.</summary>
+        public Dictionary<string, string>? Entries { get; set; }
+        /// <summary>«D'ora in poi i passi di questo agente partono da soli»: la scelta del responsabile; null = non toccarla.</summary>
+        public bool? AutoStart { get; set; }
+    }
+
+    public class AutoStartRequest
+    {
+        public string? ProjectPath { get; set; }
+        public string? Agent { get; set; }
+        public bool Enabled { get; set; }
     }
 
     public class DeclineAssignmentRequest

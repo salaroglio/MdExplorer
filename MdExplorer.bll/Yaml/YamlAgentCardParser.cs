@@ -90,11 +90,59 @@ namespace MdExplorer.Features.Yaml
 
             var declares = (Tools: root?.ContainsKey("tools") == true, Runtime: root?.ContainsKey("runtime") == true);
             var result = Read(wrapper, declaresA2a);
+            if (result.IsValid && result.Card != null)
+            {
+                var jobError = OneJob(result, markdown);
+                if (jobError != null) return Invalid(jobError);
+            }
             result.DeclaresTools = declares.Tools;
             result.DeclaresRuntime = declares.Runtime;
             if (runtimeError != null) result.CardError = runtimeError;
             return result;
         }
+
+        /// <summary>
+        /// «Un agente, un lavoro» (sprint 2026-12-01-Il-Workflow-Al-Centro): una scheda senza <c>skills[]</c> ha un lavoro
+        /// solo, il suo. Gli ingressi sono i parametri del suo prompt (dichiarati una volta, nel blocco <c>## Parameters</c>);
+        /// documenti letti, uscite e valori calcolati stanno a livello di <c>a2a:</c>; propone tutti i suoi pulsanti. Il lavoro
+        /// si ricompone qui come unico elemento di <c>Skills</c>, con il nome dell'agente: chi legge la scheda (workflow,
+        /// registro, carta A2A) trova sempre una lista. La forma di prima, con <c>skills[]</c>, si legge ancora.
+        /// </summary>
+        private static string OneJob(AgentCardParseResult result, string markdown)
+        {
+            static string Say(string it, string en) => MdExplorer.Features.Services.UiText.Say(it, en);
+            var card = result.Card;
+            result.Prompt = MdExplorer.Features.Execution.AgentPromptComposer.ExtractPromptTemplate(markdown);
+            var atCardLevel = card.Reads != null || card.Outputs != null || card.Values != null;
+            if (card.Skills.Count > 0)
+                return atCardLevel
+                    ? Say("La scheda ha sia 'skills' sia 'reads'/'outputs'/'values' a livello di a2a: un agente fa un lavoro solo, togli 'skills'.",
+                          "The card has both 'skills' and 'reads'/'outputs'/'values' at the a2a level: an agent does one job, remove 'skills'.")
+                    : null;
+
+            result.SingleJob = true;
+            var inputs = result.Prompt == null ? new List<AgentCardInput>()
+                : MdExplorer.Features.Execution.ParameterExtractor.Extract(result.Prompt, "markdown")
+                    .Select(p => new AgentCardInput { Id = InputId(p.Name), Description = p.Description }).ToList();
+            card.Skills = new List<AgentCardSkill>
+            {
+                new AgentCardSkill
+                {
+                    Id = card.Name,
+                    Description = card.Summary ?? card.Role,
+                    Inputs = inputs.Count > 0 ? inputs : null,
+                    Reads = card.Reads, Outputs = card.Outputs, Values = card.Values,
+                    Replies = (card.Replies ?? new List<AgentCardReply>()).Select(r => r?.Id).Where(id => id != null).ToList(),
+                },
+            };
+            return ValidateInterfaces(card);
+        }
+
+        /// <summary>
+        /// Il nome di un ingresso dal nome di un parametro del prompt: minuscolo, con '_' (<c>SOURCE_DOC</c> e
+        /// <c>&lt;source-doc&gt;</c> → <c>source_doc</c>), cioè scritto come una variabile del workflow: lo stesso nome collega.
+        /// </summary>
+        public static string InputId(string parameterName) => (parameterName ?? "").Trim().ToLowerInvariant().Replace('-', '_');
 
         private AgentCardParseResult Read(A2aFrontmatterWrapper wrapper, bool declaresA2a)
         {

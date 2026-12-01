@@ -50,6 +50,19 @@ export interface ToStartAssignment {
   agentFilePath?: string | null;
   /** A chi lo si può passare: chi risponde dello stesso agente con te (un team). */
   passTo?: TeamMember[];
+  /** Gli entry point del passo: i valori che il responsabile dà avviandolo (01/12/2026). */
+  entries?: { id: string; label: string; required: boolean; value?: string | null }[];
+  /** La scelta del responsabile: i passi di questo agente partono da soli. */
+  autoStart?: boolean;
+}
+
+/** Un workflow che si può avviare, con le sue variabili iniziali. */
+export interface StartableWorkflow {
+  document: string;
+  title: string;
+  description?: string | null;
+  firstSteps: string[];
+  variables: { name: string; description?: string | null }[];
 }
 
 /** Una persona che risponde di un agente. */
@@ -196,7 +209,18 @@ export class MailboxService {
   }
 
   /** Avvia un incarico in attesa del responsabile, con le sue indicazioni e il motore e il modello scelti. */
-  startAssignment(messageId: string, body: { note?: string; provider?: string; model?: string }): Observable<{ messageId: string; toAgent: string }> {
+  /** I workflow del progetto che si possono avviare (si avvia il workflow, non un agente). */
+  startableWorkflows(projectPath: string): Observable<{ workflows: StartableWorkflow[] }> {
+    const params = new HttpParams().set('projectPath', projectPath);
+    return this.http.get<{ workflows: StartableWorkflow[] }>('/api/A2A/workflow/startable', { params });
+  }
+
+  /** Avvia un workflow con le sue variabili iniziali: apre un giro. */
+  startWorkflow(projectPath: string, workflow: string, values: { [name: string]: string }): Observable<{ started: boolean; round: string }> {
+    return this.http.post<{ started: boolean; round: string }>('/api/A2A/workflow/start', { projectPath, workflow, values });
+  }
+
+  startAssignment(messageId: string, body: { note?: string; provider?: string; model?: string; entries?: { [id: string]: string }; autoStart?: boolean }): Observable<{ messageId: string; toAgent: string }> {
     return this.http.post<{ messageId: string; toAgent: string }>(`/api/A2A/mailbox/to-start/${messageId}/start`, body);
   }
 

@@ -74,6 +74,8 @@ namespace MdExplorer.Features.Agents.Workflow
                     Path = found,
                     Skills = parsed.Card.Skills?.ToList() ?? new List<AgentCardSkill>(),
                     Replies = parsed.Card.Replies?.ToList() ?? new List<AgentCardReply>(),
+                    SingleJob = parsed.SingleJob,
+                    Prompt = parsed.SingleJob ? parsed.Prompt : null,
                 };
             }
             return set;
@@ -124,6 +126,14 @@ namespace MdExplorer.Features.Agents.Workflow
         public string Path { get; set; }
         public List<AgentCardSkill> Skills { get; set; } = new();
         public List<AgentCardReply> Replies { get; set; } = new();
+        /// <summary>«Un agente, un lavoro» (01/12/2026): la scheda non ha <c>skills[]</c>; il suo lavoro è l'unico di <see cref="Skills"/>.</summary>
+        public bool SingleJob { get; set; }
+        /// <summary>
+        /// Il prompt dell'agente con i suoi <c>&lt;parametri&gt;</c> (solo per una scheda <see cref="SingleJob"/>): quando il
+        /// workflow avvia l'agente, l'incarico è questo prompt con i parametri riempiti. Sta nella copia che il giro salva:
+        /// un prompt cambiato a giro aperto non cambia il giro.
+        /// </summary>
+        public string Prompt { get; set; }
 
         public AgentCardSkill Skill(string id) => Skills.FirstOrDefault(s => s.Id == id);
         public AgentCardReply Reply(string id) => Replies.FirstOrDefault(r => string.Equals(r.Id, id, StringComparison.OrdinalIgnoreCase));
@@ -154,7 +164,24 @@ namespace MdExplorer.Features.Agents.Workflow
                         : UiText.Say($"la scheda di '{step.Agent}' non è stata letta.", $"the card of '{step.Agent}' was not read.")));
                     continue;
                 }
-                if (step.Skill == null) continue;
+                // «Un agente, un lavoro»: il passo nomina l'agente, e il lavoro è il suo. Una scheda di prima, con più lavori,
+                // vuole ancora «skill».
+                if (step.Skill == null)
+                {
+                    if (card.Skills.Count != 1)
+                    {
+                        issues.Add(Error($"{path}.agent", UiText.Say($"la scheda di '{step.Agent}' ({card.Path}) ha {card.Skills.Count} lavori: un agente fa un lavoro solo.", $"the card of '{step.Agent}' ({card.Path}) has {card.Skills.Count} jobs: an agent does one job."),
+                            UiText.Say("dividi la scheda in un agente per lavoro (senza 'skills', con il suo prompt); per una scheda di prima indica \"skill\" nel passo", "split the card into one agent per job (without 'skills', with its prompt); for an older card name the \"skill\" in the step")));
+                        continue;
+                    }
+                    step.Skill = card.Skills[0].Id;
+                }
+                if (card.SingleJob && card.Prompt == null)
+                {
+                    issues.Add(Error($"{path}.agent", UiText.Say($"la scheda di '{step.Agent}' ({card.Path}) non ha il suo prompt: è il modo in cui l'agente lavora, e il workflow riempie i suoi parametri.", $"the card of '{step.Agent}' ({card.Path}) has no prompt: it is how the agent works, and the workflow fills its parameters."),
+                        UiText.Say("scrivi il prompt dell'agente (sezione «## Prompt template» in fondo alla scheda, con «## Parameters» e i <parametri>): skill mde-agent", "write the agent's prompt (section «## Prompt template» at the end of the card, with «## Parameters» and the <parameters>): skill mde-agent")));
+                    continue;
+                }
                 var skill = card.Skill(step.Skill);
                 if (skill == null)
                 {

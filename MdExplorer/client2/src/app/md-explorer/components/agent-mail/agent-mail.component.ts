@@ -11,7 +11,7 @@ import { TranslateService } from '@ngx-translate/core';
 import { EMPTY, forkJoin, of, Subscription } from 'rxjs';
 import { catchError, finalize, switchMap } from 'rxjs/operators';
 
-import { MailboxMessage, MailboxService, MailReply, AwaitedWork, ToStartAssignment, ReplyTarget, MailRound, MemFact } from '../../services/mailbox.service';
+import { MailboxMessage, MailboxService, MailReply, AwaitedWork, ToStartAssignment, ReplyTarget, MailRound, MemFact, StartableWorkflow } from '../../services/mailbox.service';
 import { AgentLaunchDialogComponent } from '../agent-launch-dialog/agent-launch-dialog.component';
 import { AgentReviewService, MailArtifact, MergeRequest } from '../../services/agent-review.service';
 import { FederationRequest, FederationService } from '../../services/federation.service';
@@ -141,6 +141,7 @@ export class AgentMailComponent implements OnInit, OnDestroy {
 
   reload(): void {
     const projectPath = this.data?.projectPath || '';
+    this.loadStartable();
     this.loading = true;
     this.error = null;
     forkJoin({
@@ -364,7 +365,7 @@ export class AgentMailComponent implements OnInit, OnDestroy {
         projectPath: this.data?.projectPath || '',
         agentFilePath: a.agentFilePath,
         agentName: a.toAgent,
-        incoming: { messageId: a.id, fromAgent: this.requester(a), body: a.body, step: a.step },
+        incoming: { messageId: a.id, fromAgent: this.requester(a), body: a.body, step: a.step, entries: a.entries || [], autoStart: !!a.autoStart },
       },
     }).afterClosed().subscribe(res => {
       if (res?.started) this.expectingUntil = Date.now() + 10 * 60 * 1000;
@@ -592,6 +593,51 @@ export class AgentMailComponent implements OnInit, OnDestroy {
     this.mailbox.archiveMany(this.readToArchive).subscribe({
       next: () => this.reload(),
       error: (err) => this.showError(err),
+    });
+  }
+
+  /** I workflow del progetto che si possono avviare (01/12/2026: si avvia il workflow, non un agente). */
+  startable: StartableWorkflow[] = [];
+  startingWorkflow = false;
+  startingBusy = false;
+  workflowToStart: StartableWorkflow | null = null;
+  workflowValues: { [name: string]: string } = {};
+
+  private loadStartable(): void {
+    this.mailbox.startableWorkflows(this.data?.projectPath || '').subscribe({
+      next: r => { this.startable = r.workflows || []; },
+      error: () => { this.startable = []; },
+    });
+  }
+
+  openStartWorkflow(): void {
+    this.startingWorkflow = true;
+    this.pickWorkflow(this.startable[0] || null);
+  }
+
+  pickWorkflow(w: StartableWorkflow | null): void {
+    this.workflowToStart = w;
+    this.workflowValues = {};
+  }
+
+  /** Le variabili iniziali servono tutte. */
+  canStartWorkflow(): boolean {
+    return !!this.workflowToStart && this.workflowToStart.variables.every(v => (this.workflowValues[v.name] || '').trim().length > 0);
+  }
+
+  startWorkflow(): void {
+    const w = this.workflowToStart;
+    if (!w || this.startingBusy) return;
+    this.startingBusy = true;
+    this.mailbox.startWorkflow(this.data?.projectPath || '', w.document, this.workflowValues).subscribe({
+      next: () => {
+        this.startingBusy = false;
+        this.startingWorkflow = false;
+        this.snackBar.open(this.translate.instant('AGENT_MAIL.WORKFLOW_STARTED', { name: w.title }), 'OK', { duration: 5000 });
+        this.expectingUntil = Date.now() + 10 * 60 * 1000;
+        this.reload();
+      },
+      error: (err) => { this.startingBusy = false; this.showError(err); },
     });
   }
 

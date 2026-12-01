@@ -1,9 +1,9 @@
 ---
 name: mde-agent
-description: Author a `.agent.md` agent card for MdExplorer's agent city. Use when the user asks to create, review or fix an agent - name, role, summary, tools, its jobs with what each one receives, reads, computes and delivers, the buttons it offers, and the instructions it follows. The card is what the person reads before trusting the agent, so the summary and the tools must agree. How the work passes between agents and people is the `mde-workflow` skill's.
+description: Author a `.agent.md` agent card for MdExplorer's agent city. Use when the user asks to create, review or fix an agent - name, role, summary, tools, its one job with its prompt and parameters, what it reads, computes and delivers, the buttons it offers, and the instructions it follows. The card is what the person reads before trusting the agent, so the summary and the tools must agree. How the work passes between agents and people is the `mde-workflow` skill's.
 mde:
   origin: mdexplorer
-  version: 12
+  version: 13
   updatePolicy: replace
 ---
 
@@ -19,9 +19,14 @@ file alone.
 
 # Writing an agent card (`.agent.md`)
 
-> **The card and the workflow.** The card says *how this agent does its jobs*, and declares for each job its
-> **interface**: what it receives (`inputs`), what it reads (`reads`), what it delivers (`outputs`), what it computes for
-> the round (`values`), which buttons it may offer (`replies`). *How the work passes between people and their agents* — who starts each agent, where each input comes
+> **One agent, one job, one prompt.** An agent does **one** job. Its **prompt** — the section «## Prompt template» at the
+> end of the card, with its `<parameters>` — is the way it works, the same for everybody: a person who launches it fills
+> the parameters in the launch window, a workflow fills them with its links. There is no personal draft of the prompt:
+> it is customised **only through the values of its parameters**. An agent with two jobs is **two agents**.
+>
+> **The card and the workflow.** The card says *how this agent does its job*, and declares its
+> **interface**: what it receives (the **parameters of its prompt**), what it reads (`reads`), what it delivers
+> (`outputs`), what it computes for the round (`values`), which buttons it may offer (`replies`). *How the work passes between people and their agents* — who starts each agent, where each input comes
 > from, who approves, who decides — belongs to the project's workflow, a `*.workflow.json`. The **`mde-workflow` skill
 > owns the pair** (workflow + interfaces) and its change procedure: when you add, rename or remove an input or an output,
 > follow it and run `CheckWorkflow`. **A card never names another agent or person**: not in the interface, not in a
@@ -45,8 +50,9 @@ they are (usually the harness folder: `.github/agents/`, `.opencode/agents/` or 
 1. **Whose agent is it?** One agent works for one person: it produces, the person judges, and the person decides what
    goes to the next step. Name the person (or role) in `role`.
 2. **What does it read and what does it write?** The agent reads **its own** document(s) and produces **its own** output.
-3. **Its jobs.** For each one: what it receives, which fixed documents it reads, what it computes, what it delivers. Who
-   sends it the work and who gets its work next are the workflow's (see `mde-workflow`), not the card's.
+3. **Its job — one.** What it receives (the parameters), which fixed documents it reads, what it computes, what it
+   delivers. If the user describes two jobs, propose two agents. Who sends it the work and who gets its work next are the
+   workflow's (see `mde-workflow`), not the card's.
 4. **Which engine?** If the user wants a specific one, `runtime:` says so; otherwise the project's choice applies.
 
 ## The header
@@ -59,17 +65,10 @@ a2a:
   name: contabile
   role: Administrative lead's assistant
   summary: "Reads the tender and writes a sheet with the economic points (amounts, penalties, payments) for the administrative lead. Writes only in sheets/."
-  skills:
-    - id: economic-sheet
-      description: Writes the economic sheet of a tender
-      inputs:
-        - { id: code, description: the tender's code }
-        - { id: tender, description: the tender document }
-      reads:
-        - { path: tender/company-profile.md, section: Payments, note: "the terms we accept, and those we negotiate" }
-      outputs:
-        - { id: sheet, path: tender/sheets/economic.md, note: "amounts, penalties and payments" }
-      replies: []
+  reads:
+    - { path: tender/company-profile.md, section: Payments, note: "the terms we accept, and those we negotiate" }
+  outputs:
+    - { id: sheet, path: tender/sheets/economic.md, note: "amounts, penalties and payments" }
   replies: []
   accepts_messages_from: [user]
   max_hops: 6
@@ -79,6 +78,42 @@ mde: {origin: user, version: 1}
 ---
 ```
 
+### The prompt — how the agent works
+
+After the body, at the very end of the file, the card has **its prompt**, between two markers MdExplorer manages:
+
+````markdown
+<!-- mde:prompt-template:start -->
+## Prompt template
+
+# Economic sheet of a tender
+
+## Parameters
+
+```params
+# @param CODE — the tender's code
+# @param TENDER — the tender document, type: file
+```
+
+## Task
+
+Write the economic sheet of tender <code> from the document <tender>: amounts, penalties, payments.
+<!-- mde:prompt-template:end -->
+````
+
+- It follows the `mde-prompt-for-agents` convention: a title, `## Parameters` with one `# @param NAME — description`
+  line per parameter (`type: file | dir | out-file`, `default:` when useful), `## Task` that names each parameter **only**
+  as `<name>`. Every declared parameter appears in the task, and every `<placeholder>` is declared.
+- **The parameters are the agent's inputs**, declared once, here. In a workflow each one is known by its name in lower
+  case with `_` (`@param SOURCE_DOC` → `source_doc`): **give a parameter the name of the workflow's variable it
+  receives** (`INIZIATIVA` for `{iniziativa}`) and the link is made by itself.
+- When a workflow starts the agent, the assignment **is this prompt with the parameters filled** (then what to deliver,
+  the values to compute, round and step). Without its prompt an agent cannot be a step of a workflow: `CheckWorkflow`
+  refuses it and says so.
+- The prompt is **the request** («do X on <documents> for <initiative>»); the body is **how** the agent works (rules,
+  format, what to do when something goes wrong). Changing the prompt does not reset the trust.
+- The launch window shows these parameters and nothing else to write: to change the prompt, change the card.
+
 ### `a2a:` — the part the person trusts
 
 | Key | What to write |
@@ -86,21 +121,20 @@ mde: {origin: user, version: 1}
 | `name` | kebab-case, unique in the project. Not `user`, `shared`, `external`; no `@`. It is the agent's address. |
 | `role` | Who it works for, in a few words. |
 | `summary` | **What it does, in plain language, at most 500 characters.** See below. |
-| `skills` | The agent's **jobs**: `id`, a one-line `description`, and the job's interface (below). A workflow step names one job. |
+| `reads`, `outputs`, `values` | The **interface** of the agent's one job (below), at this level. No `skills:` — that was the older form with several jobs, still read; an agent with two jobs becomes two cards. |
 | `accepts_messages_from` | Who may write to it: agent names, `user`, or `["*"]`. Empty = nobody (default-deny). The person (`user`) is always allowed. |
 | `max_hops` | Cap on messages in one conversation (default is fine; the hard cap is 16). |
 | `replies` | **What the person can answer** to the agent's message. Each one becomes a button under the message. See below. An agent that never asks the person anything writes `replies: []`. |
 | `on_approval_notify` | Only for a project **without a workflow**: agents the person can pass the work to when approving. With a workflow, leave it out: the workflow starts the next steps. |
 
-### The interface of a job (`skills[]`)
+### The interface of the agent (at the `a2a:` level)
 
 | Key | What to write |
 |---|---|
-| `inputs[]` | `{ id, description }`: what the job receives in its assignment. The description says **what it is** ("the tender document"), never who sends it. |
+| the prompt's parameters | what the agent receives: declared in the prompt's `## Parameters` (above), **not** in the header. The description says **what it is** ("the tender document"), never who sends it. |
 | `reads[]` | `{ path, section?, note? }`: fixed documents of the project the job reads; `section` = the title of the one chapter it reads. MdExplorer checks they exist and draws them. |
 | `outputs[]` | `{ id, path, note?, action? }`: what the job delivers. `action`: `writes` (default), `updates` (an existing file), `downloads` (a file a program fetches). `*` in the file name for a file whose name the agent completes (`search-*.md`). |
 | `values[]` | `{ id, description }`: what the job **computes** for the round, without a person (a verdict, a code, a level). The description says what it is and its possible values. Required description; never the id of an input. A value **a person chooses** is a button instead (`a2a.replies[].values`). |
-| `replies` | the ids of the buttons (from `a2a.replies`) this job may offer under its message. |
 
 - Paths from the project's root, `/` as separator. The output folders must exist.
 - **Every key not listed here is an error**, with its path: the card is not loaded until it is fixed.
@@ -193,13 +227,17 @@ the buttons, a free reply waits until the artifact of that message is approved.
 When the workflow starts a step, MdExplorer writes the assignment from the card's interface and the workflow:
 
 ```text
-[ASSIGNMENT] Job «technical-sheet» of your card: Writes the technical feasibility sheet of a tender.
+[ASSIGNMENT]
 
-Inputs:
-- code (the tender's code): NC-2027-014
-- tender (the tender document):
-  - tender/documents/NC-2027-014-tender.md — output «tender» of «Search the calls», approved in commit 3f2a…
-- criterion (the evaluation criterion that is yours): 2 — competence
+# Technical sheet of a tender
+
+## Task
+
+Write the technical feasibility sheet of tender NC-2027-014 from the document
+tender/documents/NC-2027-014-tender.md, for the criterion 2 — competence.
+
+The files you receive:
+- tender/documents/NC-2027-014-tender.md — output «tender» of «Search the calls», approved in commit 3f2a…
 
 You deliver:
 - sheet: tender/sheets/technical.md (you write) — technical feasibility
@@ -207,19 +245,18 @@ You deliver:
 Values to compute: deliver them to MdExplorer with the SetRoundValue tool (one value per call) before you finish. …:
 - feasibility: feasible, feasible with conditions, or not feasible
 
-Workflow notes: <the step's brief, if any>
-
-Round 2026-10-17-tender-ab12cd, step «Technical sheet»
+Round 2026-12-01-tender-ab12cd, step «Technical sheet».
 ```
 
-On an Italian interface the same text is in Italian (`Ingressi`, `Consegni`, `Valori da calcolare`, `Indicazioni del
-workflow`). The body's case
-for it says: **find the job** by its id; **use the inputs as given** (the files at those paths, the texts as they are) —
+It is **the agent's own prompt with the parameters filled** by the workflow (a variable of the round, the files of an
+earlier step, a value the owner gave when starting the step), followed by the context of the round. On an Italian
+interface the same text is in Italian (`[INCARICO]`, `I file che ricevi`, `Consegni`, `Valori da calcolare`). The body's
+case for it says: **do what the task says, with the values as given** (the files at those paths, the texts as they are) —
 do not look for other versions; **deliver exactly the outputs listed**, at those paths (for a `*`, complete the name as
 section 3 says); **deliver every value listed** with `SetRoundValue` (a refusal names the right values: correct and call
-again); then the message to `user`. Without its values the step does not finish. A second attempt (after a rejection) says `attempt 2` and ends, after a
-`---` line, with "The work you did on this assignment was REJECTED…" and the person's reason: redo the work taking it into
-account.
+again); then the message to `user`. Without its values the step does not finish. A second attempt (after a rejection)
+says `attempt 2` and ends, after a `---` line, with "The work you did on this assignment was REJECTED…" and the person's
+reason: redo the work taking it into account.
 
 ### `tools:` — the least that works
 

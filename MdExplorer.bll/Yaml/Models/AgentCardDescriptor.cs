@@ -21,6 +21,19 @@ namespace MdExplorer.Features.Yaml.Models
         public IList<AgentCardSkill> Skills { get; set; } = new List<AgentCardSkill>();
 
         /// <summary>
+        /// «Un agente, un lavoro» (sprint 2026-12-01-Il-Workflow-Al-Centro, D3): l'interfaccia dell'agente a livello di
+        /// <c>a2a:</c>, al posto di <c>skills[]</c>. I documenti fissi che legge.
+        /// </summary>
+        [YamlMember(DefaultValuesHandling = DefaultValuesHandling.OmitNull)]
+        public IList<AgentCardRead> Reads { get; set; }
+        /// <summary>I documenti che consegna (forma «un agente, un lavoro»).</summary>
+        [YamlMember(DefaultValuesHandling = DefaultValuesHandling.OmitNull)]
+        public IList<AgentCardOutput> Outputs { get; set; }
+        /// <summary>I valori che calcola per il giro (forma «un agente, un lavoro»).</summary>
+        [YamlMember(DefaultValuesHandling = DefaultValuesHandling.OmitNull)]
+        public IList<AgentCardValue> Values { get; set; }
+
+        /// <summary>
         /// Whitelist dei mittenti ammessi (<c>a2a.accepts_messages_from</c>).
         /// <c>["*"]</c> = chiunque nel progetto.
         /// </summary>

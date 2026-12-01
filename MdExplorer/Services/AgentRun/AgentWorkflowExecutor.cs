@@ -105,8 +105,38 @@ namespace MdExplorer.Services.AgentRun
         /// </summary>
         void TakeOver(string projectPath, string roundId, string stepId);
 
-        /// <summary>Il responsabile ha avviato un passo «da avviare».</summary>
-        void OnOwnerStarted(AgentMessage message);
+        /// <summary>
+        /// Il responsabile ha avviato un passo «da avviare». <paramref name="entries"/>: gli entry point che ha compilato
+        /// (01/12/2026); restano nel registro, nell'evento di avvio.
+        /// </summary>
+        void OnOwnerStarted(AgentMessage message, IReadOnlyDictionary<string, string> entries = null);
+
+        /// <summary>
+        /// I workflow del progetto che si possono avviare (sprint 2026-12-01-Il-Workflow-Al-Centro, D1): hanno almeno un passo
+        /// che parte con l'avvio del workflow. Per ognuno le variabili iniziali da chiedere.
+        /// </summary>
+        IReadOnlyList<StartableWorkflow> Startable(string projectPath);
+
+        /// <summary>
+        /// Avvia un workflow: apre un giro con le variabili iniziali, e i passi di lancio toccano ai loro responsabili (o
+        /// partono da soli, se l'hanno scelto). Torna l'id del giro. Throws <see cref="InvalidOperationException"/>, con che
+        /// cosa fare, se il workflow non si può avviare o manca un valore.
+        /// </summary>
+        string StartWorkflow(string projectPath, string workflowDocument, IReadOnlyDictionary<string, string> values);
+
+        /// <summary>Gli entry point di un passo «da avviare»: che cosa il responsabile deve (o può) scrivere prima di avviarlo.</summary>
+        IReadOnlyList<EntryPoint> EntryPoints(AgentMessage held);
+
+        /// <summary>
+        /// L'incarico di un passo «da avviare» con gli entry point compilati: il prompt dell'agente riempito anche con quelli.
+        /// Null se il passo non ne ha (l'incarico resta com'è). Throws <see cref="InvalidOperationException"/> se manca un
+        /// entry point obbligatorio.
+        /// </summary>
+        string StartBody(AgentMessage held, IReadOnlyDictionary<string, string> entries);
+
+        /// <summary>Il responsabile ha scelto l'avvio automatico dei passi di questo agente (D7/D9: una scelta sua, nel suo MDE).</summary>
+        bool AutoStart(string projectPath, string agent);
+        void SetAutoStart(string projectPath, string agent, bool enabled);
 
         /// <summary>Il responsabile non ha avviato un passo «da avviare».</summary>
         void OnOwnerDeclined(AgentMessage message, string reason);
@@ -153,6 +183,29 @@ namespace MdExplorer.Services.AgentRun
         /// che cosa manca ancora; throws <see cref="InvalidOperationException"/> con che cosa fare se il valore non va.
         /// </summary>
         string SetRoundValue(MdExplorer.Features.Agents.RunTokenClaims claims, string name, string value);
+    }
+
+    /// <summary>Un workflow che si può avviare, con le sue variabili iniziali.</summary>
+    public sealed class StartableWorkflow
+    {
+        /// <summary>Il documento del workflow, dalla radice del progetto: è il suo nome per chi lo avvia.</summary>
+        public string Document { get; init; }
+        public string Title { get; init; }
+        public string Description { get; init; }
+        public IReadOnlyList<MdExplorer.Features.Agents.Workflow.WorkflowVariableSources.LaunchVariable> Variables { get; init; }
+        /// <summary>I passi che partono con l'avvio, con il loro agente.</summary>
+        public IReadOnlyList<string> FirstSteps { get; init; }
+    }
+
+    /// <summary>Un entry point di un passo: un valore che dà il responsabile avviandolo.</summary>
+    public sealed class EntryPoint
+    {
+        public string Id { get; init; }
+        /// <summary>Che cosa chiedere: l'etichetta scritta nel workflow, o la descrizione del parametro.</summary>
+        public string Label { get; init; }
+        public bool Required { get; init; }
+        /// <summary>Il valore dato la volta prima (un rifacimento lo ripropone).</summary>
+        public string Value { get; init; }
     }
 
     /// <summary>Un giro, visto dalla posta.</summary>
@@ -292,18 +345,21 @@ namespace MdExplorer.Services.AgentRun
 
         public MdExplorer.Features.Agents.Workflow.WorkflowLaunchPlan LaunchPlan(string projectPath, string agentName)
         {
-            var opener = Workflows(projectPath)?.FirstOrDefault(w => w.Descriptor.Steps.Any(s => Same(s.Agent, agentName) && s.Trigger?.Kind == WorkflowTriggerKind.Launch));
+            // Solo per i workflow di prima: in quelli nuovi il lancio a mano non apre giri (D2), quindi non ha niente da chiedere.
+            var opener = Workflows(projectPath)?.FirstOrDefault(w => w.Descriptor.Steps.Any(s => OpensByLaunch(s, agentName)));
             return opener == null ? null : MdExplorer.Features.Agents.Workflow.WorkflowLaunchPlan.For(opener.Descriptor, agentName);
         }
 
         public string OnLaunched(string projectPath, string agentName, string runId, IReadOnlyDictionary<string, string> values = null)
         {
             // Un agente apre i giri di un workflow solo (lo controlla la lettura dell'elenco): quello che ha il suo lancio.
-            var opener = Workflows(projectPath)?.FirstOrDefault(w => w.Descriptor.Steps.Any(s => Same(s.Agent, agentName) && s.Trigger?.Kind == WorkflowTriggerKind.Launch));
+            // Solo i workflow di prima (passo di lancio con «start: manual»): in quelli nuovi il giro si apre avviando il
+            // workflow, e il lancio a mano di un agente non fa partire niente (sprint 2026-12-01-Il-Workflow-Al-Centro, D2).
+            var opener = Workflows(projectPath)?.FirstOrDefault(w => w.Descriptor.Steps.Any(s => OpensByLaunch(s, agentName)));
             if (opener == null) return null;
             var wf = opener.Descriptor;
             var jsonPath = opener.JsonPath;
-            var launch = wf.Steps.First(s => Same(s.Agent, agentName) && s.Trigger?.Kind == WorkflowTriggerKind.Launch);
+            var launch = wf.Steps.First(s => OpensByLaunch(s, agentName));
             if (!_store.IsAvailable(projectPath))
             {
                 // Il registro dei giri vive in git: senza, il giro non si apre, e lo si dice invece di farlo sparire.
@@ -765,7 +821,147 @@ namespace MdExplorer.Services.AgentRun
             return round.Cancelled != null || WorkflowScheduler.View(wf, round, step).Status != StepStatus.Asked;
         }
 
-        public void OnOwnerStarted(AgentMessage message)
+        /// <summary>Un passo di lancio di prima: lanciare a mano il suo agente apre un giro.</summary>
+        private static bool OpensByLaunch(WorkflowStep s, string agentName)
+            => Same(s.Agent, agentName) && s.Trigger?.Kind == WorkflowTriggerKind.Launch && !s.OwnerDecides;
+
+        public IReadOnlyList<StartableWorkflow> Startable(string projectPath)
+        {
+            var set = Workflows(projectPath);
+            if (set == null || !_store.IsAvailable(projectPath)) return Array.Empty<StartableWorkflow>();
+            return set.Where(w => w.Descriptor.Steps.Any(s => s.Trigger?.Kind == WorkflowTriggerKind.Launch))
+                .Select(w => new StartableWorkflow
+                {
+                    Document = w.Document, Title = w.Descriptor.Title, Description = w.Descriptor.Description,
+                    Variables = MdExplorer.Features.Agents.Workflow.WorkflowVariableSources.AskedAtLaunch(w.Descriptor),
+                    FirstSteps = w.Descriptor.Steps.Where(s => s.Trigger?.Kind == WorkflowTriggerKind.Launch)
+                        .Select(s => s.Label + " (" + (s.Agent ?? s.Person) + ")").ToList(),
+                }).ToList();
+        }
+
+        public string StartWorkflow(string projectPath, string workflowDocument, IReadOnlyDictionary<string, string> values)
+        {
+            string Say(string it, string en) => MdExplorer.Features.Services.UiText.Say(it, en);
+            if (!_store.IsAvailable(projectPath))
+                throw new InvalidOperationException(Say("Il progetto non è un repository git: il registro dei giri vive in git, e il workflow non si può avviare.",
+                                                        "The project is not a git repository: the round log lives in git, and the workflow cannot be started."));
+            var set = Workflows(projectPath)
+                ?? throw new InvalidOperationException(Say("I workflow del progetto non si leggono: controllali (CheckWorkflow) prima di avviarne uno.",
+                                                           "The project's workflows cannot be read: check them (CheckWorkflow) before starting one."));
+            var doc = (workflowDocument ?? "").Trim().Replace('\\', '/').TrimStart('/');
+            var chosen = set.FirstOrDefault(w => string.Equals(w.Document, doc, StringComparison.OrdinalIgnoreCase))
+                ?? throw new InvalidOperationException(Say($"'{workflowDocument}' non è tra i workflow del progetto.", $"'{workflowDocument}' is not among the project's workflows."));
+            var wf = chosen.Descriptor;
+            if (!wf.Steps.Any(s => s.Trigger?.Kind == WorkflowTriggerKind.Launch))
+                throw new InvalidOperationException(Say($"«{wf.Title}» non ha un passo che parte con l'avvio (\"trigger\": {{ \"launch\": true }}).",
+                                                        $"«{wf.Title}» has no step that starts with the workflow (\"trigger\": {{ \"launch\": true }})."));
+
+            // Le variabili iniziali: tutte, e solo quelle (le altre le portano i pulsanti o le calcolano gli agenti).
+            var asked = MdExplorer.Features.Agents.Workflow.WorkflowVariableSources.AskedAtLaunch(wf);
+            var kept = new Dictionary<string, string>(StringComparer.Ordinal);
+            foreach (var v in asked)
+                if (values != null && values.TryGetValue(v.Name, out var x) && !string.IsNullOrWhiteSpace(x)) kept[v.Name] = x.Trim();
+            var missing = asked.Where(v => !kept.ContainsKey(v.Name)).Select(v => "{" + v.Name + "}").ToList();
+            if (missing.Count > 0)
+                throw new InvalidOperationException(Say($"Per avviare «{wf.Title}» {(missing.Count == 1 ? "manca il valore iniziale" : "mancano i valori iniziali")} {string.Join(", ", missing)}.",
+                                                        $"To start «{wf.Title}» the initial value{(missing.Count == 1 ? "" : "s")} {string.Join(", ", missing)} {(missing.Count == 1 ? "is" : "are")} missing."));
+
+            var id = Locked(projectPath, () =>
+            {
+                var now = DateTime.UtcNow;
+                var roundId = RoundLedger.NewRoundId(chosen.JsonPath, now);
+                RoundLedger.Open(_store.Root(projectPath), new RoundHeader { Id = roundId, Workflow = chosen.JsonPath, StartedAt = now, StartedBy = Me(projectPath), Values = kept });
+                SnapshotWorkflow(projectPath, roundId, chosen.JsonPath, wf);
+                CommitAndPublish(projectPath, roundId, $"giro {roundId}: «{wf.Title}» avviato");
+                _logger.LogInformation("[Workflow] giro {Round} aperto: workflow «{Title}» avviato da {Me}", roundId, wf.Title, Me(projectPath));
+                return roundId;
+            });
+            // I passi che partono con l'avvio: quelli dei miei agenti adesso, gli altri sul computer di chi ne risponde.
+            Evaluate(projectPath, id);
+            return id;
+        }
+
+        public IReadOnlyList<EntryPoint> EntryPoints(AgentMessage held)
+        {
+            if (held?.WorkflowRound == null) return Array.Empty<EntryPoint>();
+            try
+            {
+                var wf = WorkflowFor(held.ProjectPath, held.WorkflowRound);
+                var step = wf?.Step(held.WorkflowStep);
+                if (step == null || !step.Inputs.Values.Any(i => i.Ask != null)) return Array.Empty<EntryPoint>();
+                var round = RoundLedger.Load(_store.Root(held.ProjectPath), held.WorkflowRound);
+                var before = round.EntriesOf(step.Id);
+                var skill = wf.Cards?.Agents.TryGetValue(step.Agent, out var card) == true ? card.Skill(step.Skill) : null;
+                return step.Inputs.Where(kv => kv.Value.Ask != null).Select(kv => new EntryPoint
+                {
+                    Id = kv.Key,
+                    Label = !string.IsNullOrWhiteSpace(kv.Value.Label) ? kv.Value.Label
+                        : skill?.Inputs?.FirstOrDefault(i => i.Id == kv.Key)?.Description ?? kv.Key,
+                    Required = kv.Value.Ask == WorkflowInput.AskRequired,
+                    Value = before != null && before.TryGetValue(kv.Key, out var v) ? v : null,
+                }).ToList();
+            }
+            catch (Exception ex)
+            {
+                _logger.LogWarning(ex, "[Workflow] entry point del passo '{Step}' del giro {Round} non letti", held.WorkflowStep, held.WorkflowRound);
+                return Array.Empty<EntryPoint>();
+            }
+        }
+
+        public string StartBody(AgentMessage held, IReadOnlyDictionary<string, string> entries)
+        {
+            if (held?.WorkflowRound == null) return null;
+            var wf = WorkflowFor(held.ProjectPath, held.WorkflowRound);
+            var step = wf?.Step(held.WorkflowStep);
+            if (step == null || !step.Inputs.Values.Any(i => i.Ask != null)) return null;
+            var round = RoundLedger.Load(_store.Root(held.ProjectPath), held.WorkflowRound);
+            var action = WorkflowScheduler.Resume(wf, round, step, entries);
+            if (action.Kind == SchedulerActionKind.Blocked) throw new InvalidOperationException(action.Reason);
+            var missing = action.MissingEntries;
+            if (missing.Count > 0)
+                throw new InvalidOperationException(MdExplorer.Features.Services.UiText.Say(
+                    $"Per avviare «{step.Label}» {(missing.Count == 1 ? "manca" : "mancano")}: {string.Join(", ", missing.Select(m => m.Label ?? m.Description ?? m.Id))}.",
+                    $"To start «{step.Label}» {(missing.Count == 1 ? "this is" : "these are")} missing: {string.Join(", ", missing.Select(m => m.Label ?? m.Description ?? m.Id))}."));
+            return MdExplorer.Features.Agents.AgentTexts.Assignment(_language.Current, action, held.WorkflowRound);
+        }
+
+        private static string AutoStartKey(string projectPath, string agent)
+            => "AgentAutoStart|" + (agent ?? "").Trim().ToLowerInvariant() + "|" + System.IO.Path.GetFullPath(projectPath ?? ".").TrimEnd(System.IO.Path.DirectorySeparatorChar);
+
+        public bool AutoStart(string projectPath, string agent)
+        {
+            try
+            {
+                var key = AutoStartKey(projectPath, agent);
+                using var scope = _scopeFactory.CreateScope();
+                var db = scope.ServiceProvider.GetRequiredService<IUserSettingsDB>();
+                db.BeginTransaction();
+                var on = db.GetDal<Setting>().GetList().FirstOrDefault(x => x.Name == key)?.ValueInt == 1;
+                db.Commit();
+                return on;
+            }
+            catch (Exception ex)
+            {
+                _logger.LogWarning(ex, "[Workflow] scelta di avvio automatico di '{Agent}' non letta: lo avvia il responsabile", agent);
+                return false;
+            }
+        }
+
+        public void SetAutoStart(string projectPath, string agent, bool enabled)
+        {
+            var key = AutoStartKey(projectPath, agent);
+            using var scope = _scopeFactory.CreateScope();
+            var db = scope.ServiceProvider.GetRequiredService<IUserSettingsDB>();
+            db.BeginTransaction();
+            var dal = db.GetDal<Setting>();
+            var row = dal.GetList().FirstOrDefault(x => x.Name == key) ?? new Setting { Name = key };
+            row.ValueInt = enabled ? 1 : 0;
+            dal.Save(row);
+            db.Commit();
+            _logger.LogInformation("[Workflow] avvio automatico dei passi di '{Agent}' = {Enabled}", agent, enabled);
+        }
+
+        public void OnOwnerStarted(AgentMessage message, IReadOnlyDictionary<string, string> entries = null)
         {
             if (message?.WorkflowRound == null) return;
             var step = WorkflowFor(message.ProjectPath, message.WorkflowRound)?.Step(message.WorkflowStep);
@@ -777,6 +973,8 @@ namespace MdExplorer.Services.AgentRun
                 Type = RoundEventType.Started, At = DateTime.UtcNow, By = Me(message.ProjectPath),
                 Round = message.WorkflowRoundNo ?? 1, Attempt = message.WorkflowAttempt ?? 1,
                 Note = message.OwnerNote, Engine = message.StartProvider, Model = message.StartModel,
+                Inputs = entries == null ? null : entries.Where(kv => step.Inputs.TryGetValue(kv.Key, out var i) && i.Ask != null && !string.IsNullOrWhiteSpace(kv.Value))
+                    .ToDictionary(kv => kv.Key, kv => kv.Value.Trim(), StringComparer.Ordinal) is { Count: > 0 } given ? given : null,
             }, $"giro {message.WorkflowRound}: «{step.Label}» avviato dal responsabile"));
         }
 
@@ -1407,7 +1605,14 @@ namespace MdExplorer.Services.AgentRun
                 return;
             }
 
+            // Il responsabile può aver scelto l'avvio automatico dei passi di questo agente (D7): allora parte da solo, a meno
+            // che manchi un entry point obbligatorio, che solo lui può dare.
             var hold = action.Kind == SchedulerActionKind.Hold;
+            if (hold && action.MissingEntries.Count == 0 && AutoStart(projectPath, step.Agent))
+            {
+                hold = false;
+                _logger.LogInformation("[Workflow] giro {Round}: «{Step}» parte da solo, per scelta del responsabile di '{Agent}'", roundId, step.Label, step.Agent);
+            }
             var result = _mailbox.Enqueue(new EnqueueRequest
             {
                 ProjectPath = projectPath,

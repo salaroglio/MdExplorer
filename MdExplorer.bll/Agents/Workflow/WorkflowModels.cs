@@ -59,6 +59,13 @@ namespace MdExplorer.Features.Agents.Workflow
         /// <summary>Passo di un agente: chi lo avvia. Il passo di una persona aspetta lei, non si avvia.</summary>
         public WorkflowStart Start { get; set; }
         /// <summary>
+        /// Il workflow non scrive <c>start</c> (sprint 2026-12-01-Il-Workflow-Al-Centro, D7): il passo lo autorizza il
+        /// responsabile del suo agente, che può anche sceglierne l'avvio automatico. <see cref="Start"/> vale allora
+        /// <see cref="WorkflowStart.AskOwner"/>. Un passo di lancio così parte quando si avvia il workflow, non col lancio a
+        /// mano dell'agente.
+        /// </summary>
+        public bool OwnerDecides { get; set; }
+        /// <summary>
         /// Passo di un agente, facoltativo: ciò che l'incarico aggiunge alla descrizione del lavoro e ai suoi ingressi, con
         /// le variabili del giro (<c>{codice}</c>).
         /// </summary>
@@ -113,6 +120,16 @@ namespace MdExplorer.Features.Agents.Workflow
         /// Non scritto nel workflow: l'ingresso ha il nome di una variabile del giro e la riceve (v4). Il controllo lo mostra.
         /// </summary>
         public bool Implicit { get; set; }
+        /// <summary>
+        /// Un <b>entry point</b> (01/12/2026): il valore lo dà il responsabile quando avvia il passo. <c>required</c> o
+        /// <c>optional</c>; null se l'ingresso è un testo o viene da uscite.
+        /// </summary>
+        public string Ask { get; set; }
+        /// <summary>Entry point: che cosa chiedere al responsabile (facoltativo: senza, la descrizione del parametro).</summary>
+        public string Label { get; set; }
+
+        public const string AskRequired = "required";
+        public const string AskOptional = "optional";
     }
 
     public enum WorkflowVariableOriginKind

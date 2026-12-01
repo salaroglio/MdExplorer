@@ -247,3 +247,18 @@
   border: 1px solid var(--mde-border-color, rgba(0, 0, 0, 0.12));
   .consolidate-fact { display: flex; gap: 8px; align-items: flex-start; font-size: 13px; margin: 6px 0; }
 }
+
+// Avviare un workflow: le sue variabili iniziali, prima dell'elenco.
+.start-workflow {
+  margin: 8px 16px;
+  padding: 12px 16px;
+  border: 1px solid var(--mat-sys-outline-variant, rgba(128, 128, 128, 0.4));
+  border-radius: 8px;
+
+  &__head { display: flex; align-items: center; gap: 8px; margin-bottom: 4px; }
+  &__title { font-weight: 600; }
+  &__name { opacity: 0.85; }
+  &__select { max-width: 60%; }
+  &__value { margin-top: 8px; }
+  &__value textarea { width: 100%; box-sizing: border-box; }
+}

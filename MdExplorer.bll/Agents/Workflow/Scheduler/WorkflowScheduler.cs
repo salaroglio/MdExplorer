@@ -60,6 +60,12 @@ namespace MdExplorer.Features.Agents.Workflow.Scheduler
         /// <summary>Il testo con le variabili del giro sostituite; null se l'ingresso riceve file.</summary>
         public string Text { get; set; }
         public List<AssignmentFile> Files { get; } = new();
+        /// <summary>Un entry point (<c>required</c>/<c>optional</c>): il valore lo dà il responsabile avviando il passo.</summary>
+        public string Ask { get; set; }
+        /// <summary>Entry point: che cosa chiedere al responsabile.</summary>
+        public string Label { get; set; }
+        /// <summary>Entry point che non ha ancora un valore.</summary>
+        public bool Pending => Ask != null && Text == null;
     }
 
     /// <summary>Un file che un ingresso riceve: l'uscita approvata di un passo, nella versione approvata.</summary>
@@ -109,6 +115,13 @@ namespace MdExplorer.Features.Agents.Workflow.Scheduler
         /// con la loro descrizione dalla scheda. Il passo non finisce senza.
         /// </summary>
         public IReadOnlyList<Yaml.Models.AgentCardValue> Values { get; set; } = Array.Empty<Yaml.Models.AgentCardValue>();
+        /// <summary>
+        /// Il prompt dell'agente (scheda «un agente, un lavoro», 01/12/2026): l'incarico è questo prompt con i parametri
+        /// riempiti dagli <see cref="Inputs"/>. Null per una scheda di prima: l'incarico lo compone MDE.
+        /// </summary>
+        public string Prompt { get; set; }
+        /// <summary>Gli entry point obbligatori che non hanno ancora un valore: il passo non parte senza.</summary>
+        public IReadOnlyList<AssignmentInput> MissingEntries => Inputs.Where(i => i.Pending && i.Ask == WorkflowInput.AskRequired).ToList();
         /// <summary>Per un rifacimento: il motivo del rifiuto, che l'agente riceve.</summary>
         public string ReworkNote { get; set; }
         /// <summary><see cref="SchedulerActionKind.Blocked"/>: le variabili del giro che mancano (per dire come darle).</summary>
@@ -216,8 +229,9 @@ namespace MdExplorer.Features.Agents.Workflow.Scheduler
                         actions.Add(BeginPerson(wf, step, views, variables));
                     continue;
                 }
-                // Un lancio lo fa la persona: lo schedulatore non apre i giri, li prosegue.
-                if (step.Trigger.Kind == WorkflowTriggerKind.Launch) continue;
+                // Un lancio a mano lo fa la persona: lo schedulatore non apre i giri, li prosegue. In un giro nato dall'avvio
+                // del workflow (01/12/2026) i passi di lancio partono con lui, come gli altri.
+                if (step.Trigger.Kind == WorkflowTriggerKind.Launch && !round.StartedFromWorkflow) continue;
 
                 switch (view.Status)
                 {
@@ -246,7 +260,7 @@ namespace MdExplorer.Features.Agents.Workflow.Scheduler
                             break;
                         }
                         // Un rifacimento automatico parte e basta: chi lo avvia l'ha già deciso scrivendo restart: auto.
-                        var rework = Begin(wf, step, views, variables, view.Round, view.Attempt + 1, view.Last?.Note);
+                        var rework = Begin(wf, step, views, variables, view.Round, view.Attempt + 1, view.Last?.Note, round.EntriesOf(step.Id));
                         if (rework.Kind == SchedulerActionKind.Hold) rework.Kind = SchedulerActionKind.Start;
                         actions.Add(rework);
                         break;
@@ -318,6 +332,8 @@ namespace MdExplorer.Features.Agents.Workflow.Scheduler
                         var before = t.After.Select(id => wf.Steps.FirstOrDefault(s => s.Id == id)).ToList();
                         bool Can(WorkflowStep b) => b != null && CanStillFinish(wf, round, views, b, visiting);
                         return t.Wait == WorkflowWait.Any ? before.Any(Can) : before.All(Can);
+                    case WorkflowTriggerKind.Launch:
+                        return round.StartedFromWorkflow;   // parte con l'avvio del workflow: può ancora finire
                     default:
                         return false;
                 }
@@ -349,6 +365,9 @@ namespace MdExplorer.Features.Agents.Workflow.Scheduler
                 case WorkflowTriggerKind.After:
                     var finished = t.After.Select(a => views.TryGetValue(a, out var v) && Passed(v)).ToList();
                     return t.Wait == WorkflowWait.Any ? finished.Any(f => f) : finished.All(f => f);
+                case WorkflowTriggerKind.Launch:
+                    // Parte quando si avvia il workflow: il giro nato così l'ha già fatto succedere (01/12/2026).
+                    return round.StartedFromWorkflow;
                 default:
                     return false;
             }
@@ -358,13 +377,13 @@ namespace MdExplorer.Features.Agents.Workflow.Scheduler
         /// Un passo «da avviare» che passa a un altro computer (una delega, W17): lo stesso incarico che lo schedulatore aveva
         /// preparato, ricostruito dal registro (brief con le variabili del giro, file dei passi da cui parte, motivo di un rifiuto).
         /// </summary>
-        public static SchedulerAction Resume(WorkflowDescriptor wf, RoundState round, WorkflowStep step)
+        public static SchedulerAction Resume(WorkflowDescriptor wf, RoundState round, WorkflowStep step, IReadOnlyDictionary<string, string> entries = null)
         {
             var views = Views(wf, round);
             var v = views[step.Id];
             if (v.Status != StepStatus.Held)
                 throw new InvalidOperationException(UiText.Say($"«{step.Label}» non è «da avviare» ({v.Status}): non c'è niente da riprendere.", $"«{step.Label}» is not «to start» ({v.Status}): there is nothing to resume."));
-            var action = Begin(wf, step, views, round.Variables, v.Round, v.Attempt, v.Last?.Note);
+            var action = Begin(wf, step, views, round.Variables, v.Round, v.Attempt, v.Last?.Note, entries ?? round.EntriesOf(step.Id));
             if (action.Kind == SchedulerActionKind.Start) action.Kind = SchedulerActionKind.Hold;   // era «da avviare»: lo resta
             return action;
         }
@@ -387,7 +406,7 @@ namespace MdExplorer.Features.Agents.Workflow.Scheduler
         {
             var views = Views(wf, round);
             var v = views[step.Id];
-            var action = Begin(wf, step, views, round.Variables, v.Round, v.Attempt + 1, note);
+            var action = Begin(wf, step, views, round.Variables, v.Round, v.Attempt + 1, note, round.EntriesOf(step.Id));
             if (action.Kind == SchedulerActionKind.Blocked) throw new InvalidOperationException(action.Reason);
             action.Kind = SchedulerActionKind.Start;   // chi preme «Fai ripartire» l'ha già avviato
             return action;
@@ -400,7 +419,8 @@ namespace MdExplorer.Features.Agents.Workflow.Scheduler
         /// riceve «{codice}» tra parentesi, o un ingresso vuoto, lavorerebbe sul niente.
         /// </summary>
         private static SchedulerAction Begin(WorkflowDescriptor wf, WorkflowStep step, IReadOnlyDictionary<string, StepView> views,
-            IReadOnlyDictionary<string, string> variables, int round, int attempt, string reworkNote)
+            IReadOnlyDictionary<string, string> variables, int round, int attempt, string reworkNote,
+            IReadOnlyDictionary<string, string> entries = null)
         {
             var skill = SkillOf(wf, step);
             var missing = new List<string>();
@@ -419,7 +439,14 @@ namespace MdExplorer.Features.Agents.Workflow.Scheduler
                 if (!step.Inputs.TryGetValue(declared.Id, out var value))
                     throw new InvalidOperationException($"step '{step.Id}' has no value for input '{declared.Id}': the workflow was not bound to its cards.");
                 var input = new AssignmentInput { Id = declared.Id, Description = declared.Description };
-                if (value.Text != null) input.Text = Fill(value.Text);
+                if (value.Ask != null)
+                {
+                    // Un entry point: il valore lo dà il responsabile avviando il passo; finché manca, resta in sospeso.
+                    input.Ask = value.Ask;
+                    input.Label = value.Label;
+                    if (entries != null && entries.TryGetValue(declared.Id, out var given) && !string.IsNullOrWhiteSpace(given)) input.Text = given.Trim();
+                }
+                else if (value.Text != null) input.Text = Fill(value.Text);
                 else
                 {
                     var why = FilesOf(wf, step, views, value, input.Files);
@@ -434,10 +461,13 @@ namespace MdExplorer.Features.Agents.Workflow.Scheduler
 
             return new SchedulerAction
             {
-                Kind = step.Start == WorkflowStart.AskOwner ? SchedulerActionKind.Hold : SchedulerActionKind.Start,
+                // Parte da solo solo se il workflow lo dice (auto); altrimenti lo avvia il responsabile. Un passo di lancio di
+                // prima (start: manual), in un giro nato dall'avvio del workflow, aspetta il responsabile come gli altri.
+                Kind = step.Start == WorkflowStart.Auto ? SchedulerActionKind.Start : SchedulerActionKind.Hold,
                 Step = step, Round = round, Attempt = attempt, Skill = skill.Id, SkillDescription = skill.Description,
                 Brief = brief, Inputs = inputs, Outputs = step.Outputs.ToList(), ReworkNote = reworkNote,
                 Values = ValuesOf(skill, step),
+                Prompt = wf.Cards.Agents.TryGetValue(step.Agent, out var card) && card.SingleJob ? card.Prompt : null,
             };
         }
 

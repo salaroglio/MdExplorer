@@ -243,7 +243,8 @@ namespace MdExplorer.Features.Agents.Workflow
                     key == "produces" ? UiText.Say("togli \"produces\" e dichiara le uscite nella scheda", "remove \"produces\" and declare the outputs in the card") : null);
 
             step.Agent = RequiredId(r, e, "agent", path + ".agent");
-            step.Skill = RequiredId(r, e, "skill", path + ".skill");
+            // «Un agente, un lavoro» (01/12/2026): il passo nomina l'agente; «skill» resta per le schede con più lavori.
+            step.Skill = e.TryGetProperty("skill", out _) ? RequiredId(r, e, "skill", path + ".skill") : null;
             step.Brief = OptionalString(r, e, "brief", path + ".brief");
             if (e.TryGetProperty("optional", out var optional))
             {
@@ -251,7 +252,13 @@ namespace MdExplorer.Features.Agents.Workflow
                 else Error(r, path + ".optional", UiText.Say("«optional» è true o false.", "«optional» is true or false."));
             }
 
-            var start = RequiredString(r, e, "start", path + ".start");
+            // Senza «start» il passo lo autorizza il responsabile del suo agente, che può sceglierne l'avvio automatico (D7).
+            var start = e.TryGetProperty("start", out _) ? RequiredString(r, e, "start", path + ".start") : null;
+            if (start == null && !e.TryGetProperty("start", out _))
+            {
+                step.OwnerDecides = true;
+                step.Start = WorkflowStart.AskOwner;
+            }
             switch (start)
             {
                 case null: break;
@@ -363,8 +370,21 @@ namespace MdExplorer.Features.Agents.Workflow
             }
             if (v.ValueKind != JsonValueKind.Object)
             {
-                Error(r, path, UiText.Say("un ingresso è un testo (con le {variabili}) oppure { \"from\": \"passo.uscita\" }.", "an input is a text (with {variables}) or { \"from\": \"step.output\" }."));
+                Error(r, path, UiText.Say("un ingresso è un testo (con le {variabili}), { \"from\": \"passo.uscita\" } oppure un entry point { \"ask\": \"required\" }.", "an input is a text (with {variables}), { \"from\": \"step.output\" } or an entry point { \"ask\": \"required\" }."));
                 return null;
+            }
+            if (v.TryGetProperty("ask", out var ask))
+            {
+                // Un entry point: il valore lo dà il responsabile quando avvia il passo (01/12/2026).
+                UnknownKeys(r, v, path, new[] { "ask", "label" });
+                var kind = ask.ValueKind == JsonValueKind.String ? ask.GetString()?.Trim() : null;
+                if (kind != WorkflowInput.AskRequired && kind != WorkflowInput.AskOptional)
+                {
+                    Error(r, path + ".ask", UiText.Say("un entry point è \"required\" (senza, il passo non parte) o \"optional\".", "an entry point is \"required\" (without it the step does not start) or \"optional\"."),
+                        "{ \"ask\": \"required\" }");
+                    return null;
+                }
+                return new WorkflowInput { Ask = kind, Label = OptionalString(r, v, "label", path + ".label") };
             }
             UnknownKeys(r, v, path, new[] { "from" });
             if (!v.TryGetProperty("from", out var from))
