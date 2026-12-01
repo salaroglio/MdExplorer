@@ -147,6 +147,8 @@ namespace MdExplorer.Services.AgentRun
         /// non più miei escono dalla posta, con il motivo. Poi lo schedulatore fa partire ciò che ora tocca a me.
         /// </summary>
         void Reconcile(string projectPath, bool refresh = true);
+        /// <summary>Allinea il registro dei giri a origin, senza accavallarsi con chi lo sta scrivendo.</summary>
+        void RefreshLedger(string projectPath);
 
         /// <summary>
         /// Perché questa persona non può decidere su un passo di un giro (ne risponde un altro); null se può, o se non è di un
@@ -994,11 +996,13 @@ namespace MdExplorer.Services.AgentRun
             if (step.Optional) Evaluate(message.ProjectPath, message.WorkflowRound);
         }
 
+        public void RefreshLedger(string projectPath) => _store.Refresh(projectPath, work => Locked(projectPath, work));
+
         public void Reconcile(string projectPath, bool refresh = true)
         {
             if (Workflows(projectPath) is not { Count: > 0 } || !_store.IsAvailable(projectPath)) return;
             if (refresh)
-            try { _store.Refresh(projectPath); }
+            try { RefreshLedger(projectPath); }
             catch (Exception ex) { _logger.LogWarning(ex, "[Workflow] il registro dei giri non si è aggiornato da origin: si lavora con quello che c'è"); }
             foreach (var id in RoundLedger.RoundIds(_store.Root(projectPath)))
             {

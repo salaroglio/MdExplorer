@@ -118,7 +118,7 @@ namespace MdExplorer.Services.AgentRun
                 do
                 {
                     _rungAgain.TryRemove(projectPath, out _);
-                    _store.Refresh(projectPath);
+                    _executor.RefreshLedger(projectPath);
                     var key = Fingerprint(projectPath);
                     if (force || !_seen.TryGetValue(projectPath, out var last) || last != key)
                     {

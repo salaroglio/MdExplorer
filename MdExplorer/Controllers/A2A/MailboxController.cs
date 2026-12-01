@@ -710,21 +710,45 @@ namespace MdExplorer.Controllers.A2A
             if (notYours != null)
                 return Conflict(new { error = notYours });
 
+            string NoLongerWaiting() => UiText.Say("Questo incarico non aspetta più di essere avviato: forse l'ha già avviato o rifiutato qualcuno.", "This assignment is no longer waiting to be started: someone may have already started or declined it.");
+            if (peek.State != AgentMessage.StateEnum.Pending || peek.DeferredReason != AgentMessage.DeferredReasonEnum.AwaitingOwner)
+                return Conflict(new { error = NoLongerWaiting() });
+
+            // Un passo di un giro: PRIMA il gesto va nel registro del giro (chi l'ha avviato, con quali indicazioni, o perché
+            // no), POI l'incarico cambia. Al contrario (fino al 01/12/2026) un registro che non si scriveva lasciava partire
+            // l'agente senza che il giro lo sapesse: il passo restava «da avviare» e veniva riproposto, mentre l'agente
+            // lavorava. Ora se il registro non si scrive l'incarico resta com'era, e chi ha premuto lo legge.
+            if (recorded != null)
+            {
+                var intent = new AgentMessage
+                {
+                    Id = peek.Id, ProjectPath = peek.ProjectPath, FromAgent = peek.FromAgent, ToAgent = peek.ToAgent, Body = peek.Body,
+                    WorkflowRound = peek.WorkflowRound, WorkflowStep = peek.WorkflowStep, WorkflowRoundNo = peek.WorkflowRoundNo,
+                    WorkflowAttempt = peek.WorkflowAttempt, State = peek.State, DeferredReason = peek.DeferredReason,
+                };
+                change(intent);
+                try { recorded(intent); }
+                catch (Exception ex)
+                {
+                    _logger.LogError(ex, "[Mailbox] gesto sull'incarico {Id} non registrato nel giro {Round}: l'incarico resta com'era", messageId, peek.WorkflowRound);
+                    return Conflict(new { error = UiText.Say(
+                        $"Il registro del giro non si è aggiornato, quindi l'incarico è rimasto com'era: {ex.Message} Riprova fra qualche secondo.",
+                        $"The round log was not updated, so the assignment stayed as it was: {ex.Message} Try again in a few seconds.") });
+                }
+            }
+
             _session.BeginTransaction();
             var dal = _session.GetDal<AgentMessage>();
             var msg = dal.GetList().FirstOrDefault(m => m.Id == messageId);
             if (msg == null || msg.State != AgentMessage.StateEnum.Pending || msg.DeferredReason != AgentMessage.DeferredReasonEnum.AwaitingOwner)
             {
                 _session.Commit();
-                return Conflict(new { error = UiText.Say("Questo incarico non aspetta più di essere avviato: forse l'ha già avviato o rifiutato qualcuno.", "This assignment is no longer waiting to be started: someone may have already started or declined it.") });
+                return Conflict(new { error = NoLongerWaiting() });
             }
             change(msg);
             dal.Save(msg);
             _session.Commit();
             _logger.LogInformation("[Mailbox] incarico {Id} per '{Agent}' {What} dal responsabile", messageId, msg.ToAgent, what);
-            // Un passo di un giro: il gesto va nel registro del giro (chi l'ha avviato, con quali indicazioni, o perché no).
-            try { recorded?.Invoke(msg); }
-            catch (Exception ex) { _logger.LogError(ex, "[Mailbox] gesto sull'incarico {Id} non registrato nel giro {Round}", messageId, msg.WorkflowRound); }
             return Ok(new { messageId, toAgent = msg.ToAgent, state = what });
         }
 

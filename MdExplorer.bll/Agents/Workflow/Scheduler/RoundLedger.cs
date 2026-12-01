@@ -281,7 +281,17 @@ namespace MdExplorer.Features.Agents.Workflow.Scheduler
         {
             var aside = file + ".scrittura";
             File.WriteAllText(aside, content + "\n", new UTF8Encoding(false));
-            File.Move(aside, file, overwrite: true);
+            // Su Windows lo spostamento fallisce se in quell'istante un altro processo tiene aperto il file (git che
+            // allinea il registro, un antivirus): è questione di millisecondi, quindi si riprova per un paio di secondi.
+            // Finito il tempo l'errore sale: chi ha chiesto la scrittura deve saperlo.
+            for (var attempt = 0; ; attempt++)
+            {
+                try { File.Move(aside, file, overwrite: true); return; }
+                catch (Exception ex) when ((ex is UnauthorizedAccessException || ex is IOException) && attempt < 20)
+                {
+                    System.Threading.Thread.Sleep(100);
+                }
+            }
         }
 
         private static string Relative(string projectRoot, string file)

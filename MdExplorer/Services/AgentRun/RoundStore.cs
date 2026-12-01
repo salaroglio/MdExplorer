@@ -22,7 +22,7 @@ namespace MdExplorer.Services.AgentRun
         string Root(string projectPath);
 
         /// <summary>Scarica le novità del registro da origin (se c'è) e ci si allinea.</summary>
-        void Refresh(string projectPath);
+        void Refresh(string projectPath, Action<Action> exclusive = null);
 
         /// <summary>Committa la cartella del giro sul ramo e la pubblica. Null se fatto; altrimenti cosa non è andato.</summary>
         string Publish(string projectPath, string roundId, string message);
@@ -80,12 +80,19 @@ namespace MdExplorer.Services.AgentRun
             return root;
         }
 
-        public void Refresh(string projectPath)
+        /// <param name="exclusive">
+        /// Esegue l'allineamento dei file del registro da solo rispetto a chi li scrive. Lo scaricamento da origin sta
+        /// fuori (è rete, e tocca solo i riferimenti); il rebase riscrive i file dei giri, e su Windows una scrittura nello
+        /// stesso istante falliva con «Access to the path is denied» (01/12/2026: un passo avviato senza che il giro lo
+        /// sapesse).
+        /// </param>
+        public void Refresh(string projectPath, Action<Action> exclusive = null)
         {
             var root = Root(projectPath);
             if (!HasRemote(projectPath)) return;
             if (!FetchLedger(root)) return;   // il ramo su origin non c'è ancora: nasce con la prima pubblicazione
-            Rebase(root);
+            if (exclusive != null) exclusive(() => Rebase(root));
+            else Rebase(root);
         }
 
         public string Publish(string projectPath, string roundId, string message)
