@@ -1238,6 +1238,7 @@
     "T_CALCULATING": "calculating…",
     "T_RECALCULATING": "Recalculating: the greyed-out values are the previous ones",
     "T_FOLDER_TRIPLES": "{{triples}} triples of the folder out of {{total}} in the database (all projects). Estimate: the {{preallocated}} MB the database reserves anyway (8 MB per file, even empty) are not counted; indexed text weighs in its own way",
+    "T_FOLDER_PROGRESS": "counting the triples: {{done}} of {{total}} scripts",
     "T_FOLDER_ERROR": "Cannot count the triples: {{error}}"
   },
   "RERUN_COPY": {
