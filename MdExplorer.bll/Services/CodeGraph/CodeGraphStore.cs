@@ -34,7 +34,7 @@ namespace MdExplorer.Features.Services.CodeGraph
         /// le sue triple in una transazione sola, poi il caricamento a lotti e la compattazione di <see cref="LoadProjectAsync"/>.
         /// Le altre cartelle e gli altri progetti restano come sono.
         /// </summary>
-        Task<CodeScriptLoadOutcome> ReloadFolderAsync(string projectPath, string folderRelative, CancellationToken ct = default, Action<string, int, int> progress = null);
+        Task<CodeScriptLoadOutcome> ReloadFolderAsync(string projectPath, string folderRelative, CancellationToken ct = default, Action<string, int, int> progress = null, bool compact = true);
         /// <summary>Compatta il dataset del grafo del codice (TDB2 copy-on-write): alla fine di un giro che ha caricato a lotti senza compattare.</summary>
         Task CompactAsync(CancellationToken ct = default);
         /// <summary>Carica (o ricarica, se l'hash è diverso) un singolo script.</summary>
@@ -793,7 +793,7 @@ namespace MdExplorer.Features.Services.CodeGraph
 
         public Task CompactAsync(CancellationToken ct = default) => _fuseki.CompactAsync(CodeOntology.Dataset, ct);
 
-        public async Task<CodeScriptLoadOutcome> ReloadFolderAsync(string projectPath, string folderRelative, CancellationToken ct = default, Action<string, int, int> progress = null)
+        public async Task<CodeScriptLoadOutcome> ReloadFolderAsync(string projectPath, string folderRelative, CancellationToken ct = default, Action<string, int, int> progress = null, bool compact = true)
         {
             if (string.IsNullOrWhiteSpace(folderRelative))
                 throw new ArgumentException(UiText.Say("La ricarica da capo vuole la cartella program: folderRelative è vuoto.", "A full reload needs the program folder: folderRelative is empty."), nameof(folderRelative));
@@ -825,7 +825,7 @@ namespace MdExplorer.Features.Services.CodeGraph
             _logger?.LogInformation("[CodeGraph] '{Project}': cartella '{Folder}' tolta dal grafo ({Scripts} script, lotti da {Batch}) in {Seconds:0.0} s, si ricarica da capo",
                 projectPath, folderRelative, scripts, BatchScripts, (DateTime.UtcNow - started).TotalSeconds);
             // senza stato, gli script della cartella risultano tutti da caricare: lotti e compattazione come all'apertura
-            return await LoadProjectAsync(projectPath, ct, progress: progress);
+            return await LoadProjectAsync(projectPath, ct, compact, progress);
         }
 
         public async Task<CodeScriptResult> LoadScriptAsync(string projectPath, string scriptAbsolutePath, CancellationToken ct = default)

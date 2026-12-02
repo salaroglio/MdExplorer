@@ -5,7 +5,7 @@ import { MatLegacyDialog as MatDialog, MatLegacyDialogRef as MatDialogRef, MAT_L
 import { ShowFileSystemComponent } from '../../../../commons/components/show-file-system/show-file-system.component';
 import { ShowFileMetadata } from '../../../../commons/components/show-file-system/show-file-metadata';
 import { TranslateService } from '@ngx-translate/core';
-import { CodeGraphService, CodeFolderAnalysisOutcome, DescribePreview, DescriptionModelInfo, SourceControlInfo, SourceControlView, FolderWeight, DescriptionRun, DetectedLanguage, OutdatedScripts, LanguageDefinitionProblem, LanguagePackageImported, LanguagePackageExported, ScriptsLoadOutcome } from '../../../services/code-graph.service';
+import { CodeGraphService, CodeFolderAnalysisOutcome, DescribePreview, DescriptionModelInfo, SourceControlInfo, SourceControlView, FolderWeight, DescriptionRun, DetectedLanguage, OutdatedScripts, LanguageDefinitionProblem, LanguagePackageImported, LanguagePackageExported, ScriptsLoadOutcome, FolderReloadOutcome } from '../../../services/code-graph.service';
 import { AiChatService } from '../../../../services/ai-chat.service';
 import { DevelopmentConfigStateService } from '../../../services/development-config-state.service';
 
@@ -336,6 +336,36 @@ export class DevEnvironmentDialogComponent implements OnInit, OnDestroy {
   /** Gli script della cartella ci sono e il grafo non ne ha nessuna tripla: va ricaricato dai file. */
   get graphMissing(): boolean {
     return !this.folderWeightLoading && !this.reloading && this.folderTriples === 0 && (this.preview?.analyzedFiles ?? 0) > 0;
+  }
+
+  /** «Ricarica questa cartella da capo»: prima la conferma (la cartella esce dal grafo mentre si ricarica), poi l'esito. */
+  public folderReloadAsking = false;
+  public folderReloading = false;
+  public folderReloadDone: FolderReloadOutcome | null = null;
+  /** Le triple della cartella prima della ricarica, da mettere accanto a quelle ricontate dopo. */
+  public folderTriplesBeforeReload: number | null = null;
+  get folderTriplesNow(): number | null { return this.folderWeightLoading ? null : this.folderTriples; }
+
+  reloadFolderFromScratch(): void {
+    if (this.folderReloading) { return; }
+    this.folderReloadAsking = false;
+    this.folderReloading = true;
+    this.folderReloadDone = null;
+    this.folderTriplesBeforeReload = this.folderTriples;
+    this.errorMessage = '';
+    this.codeGraph.reloadFolder(this.data.projectRoot, this.data.folderPath).subscribe({
+      next: (o) => {
+        this.folderReloading = false;
+        this.folderReloadDone = o;
+        if (o.failed > 0 && o.firstError) { this.errorMessage = o.firstError; }
+        this.loadPreview(); this.loadSourceControl();
+      },
+      error: (err) => {
+        this.folderReloading = false;
+        this.errorMessage = err?.error?.error || err?.message || this.translate.instant('COMMON.ERROR');
+        this.loadPreview();
+      }
+    });
   }
 
   /** «Ricarica il grafo dai file»: gli script già scritti di tutto il progetto, senza rileggere i sorgenti. */

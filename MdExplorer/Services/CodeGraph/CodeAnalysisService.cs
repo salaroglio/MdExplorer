@@ -113,6 +113,12 @@ namespace MdExplorer.Services.CodeGraph
         /// c'erano tutti). L'avanzamento va al pannello dei lavori in sfondo come quello di un'analisi.
         /// </summary>
         Task<CodeScriptLoadOutcome> LoadScriptsAsync(string projectPath, CancellationToken ct = default);
+        /// <summary>
+        /// «Ricarica questa cartella da capo»: toglie dal grafo una cartella <c>program</c> e la ricarica dagli script già
+        /// scritti, senza leggere i sorgenti; poi compatta sempre, e dice quanto occupa il database prima, dopo la ricarica e
+        /// dopo la compattazione (02/12/2026). <see cref="ArgumentException"/> se la cartella non è <c>program</c>.
+        /// </summary>
+        Task<CodeFolderReloadOutcome> ReloadFolderFromFilesAsync(string projectPath, string folderRelative, CancellationToken ct = default);
         /// <summary>Da quale stato dei sorgenti viene il grafo della cartella (all'ultima scansione) e com'è adesso: la riga «Sorgenti» della finestra.</summary>
         Task<CodeSourceControlView> SourceControlAsync(string projectPath, string folderRelative, CancellationToken ct = default);
         /// <summary>Salva la scelta in <c>.development.yml</c> (voce della cartella, <c>codeGraph.languages</c>). Lista vuota = toglie la voce.</summary>
@@ -158,6 +164,21 @@ namespace MdExplorer.Services.CodeGraph
         /// la prova a secco di un linguaggio non ancora scritto (D42 passo 2). Niente scritto, niente analizzato.
         /// </summary>
         Task<List<CodeLanguageFiles>> FilesOfLanguageAsync(string projectPath, CodeLanguageCatalog catalog, string languageId, CancellationToken ct = default);
+    }
+
+    /// <summary>L'esito di «Ricarica questa cartella da capo»: il caricamento e il database su disco nei tre momenti.</summary>
+    public sealed class CodeFolderReloadOutcome
+    {
+        public string Folder { get; set; }
+        public int Loaded { get; set; }
+        public int Failed { get; set; }
+        public string FirstError { get; set; }
+        /// <summary>MB del database del grafo (dataset del codice, tutti i progetti) prima di toccarlo.</summary>
+        public long DatabaseMbBefore { get; set; }
+        /// <summary>Dopo aver tolto e ricaricato la cartella: TDB2 non riusa lo spazio cancellato, qui è cresciuto.</summary>
+        public long DatabaseMbAfterReload { get; set; }
+        /// <summary>Dopo la compattazione: quello che resta davvero.</summary>
+        public long DatabaseMbAfterCompact { get; set; }
     }
 
     public sealed class CodeScanInProgress
@@ -316,25 +337,80 @@ namespace MdExplorer.Services.CodeGraph
                 ProjectPath = p.ProjectPath, Folder = p.Folder, Reload = p.Reload, StartedAt = p.StartedAt, Phase = p.Phase, Language = p.Language,
                 Done = p.Done, Total = p.Total, PhaseStartedAt = p.PhaseStartedAt, Label = p.Label,
             };
-            _ = p.Reload ? AnnounceReloadAsync(p.ProjectPath, "progress", progress: snapshot) : AnnounceScanAsync(p.ProjectPath, p.Folder, "progress", progress: snapshot);
+            _ = p.Reload ? AnnounceReloadAsync(p.ProjectPath, "progress", progress: snapshot, folder: p.Folder) : AnnounceScanAsync(p.ProjectPath, p.Folder, "progress", progress: snapshot);
         }
 
         /// <summary>La chiave della ricarica fra i lavori in corso: una per progetto, non è una cartella.</summary>
         private const string ReloadKey = "|reload";
 
         /// <summary>Come <see cref="AnnounceScanAsync"/>, per la ricarica dagli script: <c>reload</c> la distingue da un'analisi.</summary>
-        private async Task AnnounceReloadAsync(string projectPath, string phase, CodeScriptLoadOutcome load = null, string error = null, CodeScanInProgress progress = null)
+        private async Task AnnounceReloadAsync(string projectPath, string phase, CodeScriptLoadOutcome load = null, string error = null, CodeScanInProgress progress = null, string folder = "")
         {
             try
             {
                 await _hub.Clients.All.SendAsync("codeScanStatus", new
                 {
-                    projectPath, folder = string.Empty, reload = true, phase,
+                    projectPath, folder, reload = true, phase,
                     loaded = load?.Loaded, removed = load?.Removed, failedScripts = load?.Failed, error,
                     progress,
                 });
             }
             catch (Exception ex) { _logger.LogWarning(ex, "[CodeGraph] SignalR codeScanStatus non inviato"); }
+        }
+
+        /// <summary>MB su disco del dataset del codice, generazioni comprese (non avvia Fuseki).</summary>
+        private long CodeDatabaseMb()
+        {
+            var storage = Microsoft.Extensions.DependencyInjection.ServiceProviderServiceExtensions.GetRequiredService<MdExplorer.Features.Services.Fuseki.IFusekiProcessManager>(_services).Storage();
+            return storage.Datasets.FirstOrDefault(d => d.Name == CodeOntology.Dataset)?.DatabaseMb ?? 0;
+        }
+
+        public async Task<CodeFolderReloadOutcome> ReloadFolderFromFilesAsync(string projectPath, string folderRelative, CancellationToken ct = default)
+        {
+            folderRelative = NormalizeRelative(folderRelative);
+            var scope = await ScopeOfAsync(projectPath, folderRelative, ct);
+            if (!scope.IsProgram)
+                throw new ArgumentException(UiText.Say($"'{folderRelative}' non è una cartella program: la ricarica da capo vale per le cartelle program.",
+                    $"'{folderRelative}' is not a program folder: a full reload applies to program folders."));
+
+            var now = DateTime.UtcNow.ToString("o");
+            var progress = new CodeScanInProgress { ProjectPath = projectPath, Folder = folderRelative, Reload = true, StartedAt = now, Phase = "queued", PhaseStartedAt = now };
+            var key = projectPath + ReloadKey + "|" + folderRelative;
+            _scanning[key] = progress;
+            await AnnounceReloadAsync(projectPath, "started", progress: progress, folder: folderRelative);
+            var outcome = new CodeFolderReloadOutcome { Folder = folderRelative };
+            CodeScriptLoadOutcome load = null;
+            string error = null;
+            var entered = false;
+            try
+            {
+                await _gate.WaitAsync(ct);
+                entered = true;
+                outcome.DatabaseMbBefore = CodeDatabaseMb();
+                Step(progress, CodeGraphStore.StepRemove);
+                // la compattazione la fa questo comando, sempre e dopo aver misurato: non quella a soglia del caricamento
+                load = await _store.ReloadFolderAsync(projectPath, folderRelative, ct, (step, done, total) => Step(progress, step, null, done, total), compact: false);
+                outcome.Loaded = load.Loaded; outcome.Failed = load.Failed; outcome.FirstError = load.FirstError;
+                outcome.DatabaseMbAfterReload = CodeDatabaseMb();
+                await CodeSqlRelinkNotice.SendAsync(_hub, projectPath, load);
+                Step(progress, CodeGraphStore.StepCompact);
+                await _store.CompactAsync(ct);
+                outcome.DatabaseMbAfterCompact = CodeDatabaseMb();
+                _logger.LogInformation("[CodeGraph] '{Project}': cartella '{Folder}' ricaricata da capo dagli script: {Loaded} caricati, {Failed} falliti; database {Before} → {Reloaded} → {Compacted} MB",
+                    projectPath, folderRelative, load.Loaded, load.Failed, outcome.DatabaseMbBefore, outcome.DatabaseMbAfterReload, outcome.DatabaseMbAfterCompact);
+                return outcome;
+            }
+            catch (Exception ex)
+            {
+                error = ex is OperationCanceledException ? UiText.Say("annullata", "cancelled") : ex.Message;
+                throw;
+            }
+            finally
+            {
+                if (entered) _gate.Release();
+                _scanning.TryRemove(key, out _);
+                await AnnounceReloadAsync(projectPath, error == null ? "done" : "failed", load, error, folder: folderRelative);
+            }
         }
 
         public async Task<CodeScriptLoadOutcome> LoadScriptsAsync(string projectPath, CancellationToken ct = default)

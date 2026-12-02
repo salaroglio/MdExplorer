@@ -326,6 +326,23 @@
             {{ 'DEV_ENV.T_FOLDER_PROGRESS' | translate: { done: folderWeightProgress.done, total: folderWeightProgress.total } }}
           </div>
           <div class="sub warn" *ngIf="folderWeightError">{{ 'DEV_ENV.T_FOLDER_ERROR' | translate: { error: folderWeightError } }}</div>
+          <!-- Ricarica da capo della sola cartella, con il database misurato prima, dopo la ricarica e dopo la compattazione (02/12/2026) -->
+          <div class="sub folder-reload" *ngIf="preview && preview.analyzedFiles > 0">
+            <button mat-stroked-button class="folder-reload-button" *ngIf="!folderReloadAsking && !folderReloading" (click)="folderReloadAsking = true"
+                    [disabled]="saving || analyzing || upgrading || describing || reloading">
+              <mat-icon>cached</mat-icon> {{ 'DEV_ENV.FOLDER_RELOAD' | translate }}
+            </button>
+            <ng-container *ngIf="folderReloadAsking">
+              <span class="warn">{{ 'DEV_ENV.FOLDER_RELOAD_ASK' | translate: { files: preview.analyzedFiles } }}</span>
+              <button mat-stroked-button color="warn" class="folder-reload-button" (click)="reloadFolderFromScratch()">{{ 'DEV_ENV.FOLDER_RELOAD_YES' | translate }}</button>
+              <button mat-button class="folder-reload-button" (click)="folderReloadAsking = false">{{ 'COMMON.CANCEL' | translate }}</button>
+            </ng-container>
+            <span *ngIf="folderReloading">{{ 'DEV_ENV.FOLDER_RELOAD_RUNNING' | translate }}</span>
+            <div *ngIf="folderReloadDone as d">
+              {{ 'DEV_ENV.FOLDER_RELOAD_DONE' | translate: { loaded: d.loaded, failed: d.failed, before: d.databaseMbBefore, reloaded: d.databaseMbAfterReload, compacted: d.databaseMbAfterCompact } }}
+              <span *ngIf="folderTriplesBeforeReload !== null && folderTriplesNow !== null">{{ 'DEV_ENV.FOLDER_RELOAD_TRIPLES' | translate: { before: folderTriplesBeforeReload, after: folderTriplesNow } }}</span>
+            </div>
+          </div>
         </td>
       </tr>
     </table>
