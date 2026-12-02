@@ -212,7 +212,7 @@ namespace MdExplorer.Features.Services.CodeGraph
         private async Task<int> RemoveOrphanExternalsCoreAsync(ProjectGraphs g, CancellationToken ct)
         {
             var where = $"GRAPH {g.DataIri} {{ ?x code:kind \"external\" . FILTER NOT EXISTS {{ ?s ?q ?x }} }}";
-            var rows = await RowsAsync($"SELECT (COUNT(DISTINCT ?x) AS ?n) WHERE {{ {where} }}", ct);
+            var rows = await RowsAsync($"SELECT (COUNT(DISTINCT ?x) AS ?n) WHERE {{ {where} }}", LoadReadTimeout, ct);
             var n = rows.Count == 0 ? 0 : int.Parse(SparqlResults.Str(rows[0], "n") ?? "0", System.Globalization.CultureInfo.InvariantCulture);
             if (n == 0) return 0;
             await UpdateAsync(CodeOntology.SparqlPrefixes + $"DELETE {{ GRAPH {g.DataIri} {{ ?x ?p ?o }} }} WHERE {{ GRAPH {g.DataIri} {{ ?x code:kind \"external\" ; ?p ?o . FILTER NOT EXISTS {{ ?s ?q ?x }} }} }}", ct);
@@ -386,13 +386,6 @@ namespace MdExplorer.Features.Services.CodeGraph
                 // vecchio dopo aver caricato il nuovo cancellava anche le triple appena caricate (12/10/2026).
                 var onDiskRel = new HashSet<string>(onDisk.Select(f => CodeGraphPaths.ToProjectRelative(projectPath, f)), StringComparer.Ordinal);
                 var goneScripts = known.Keys.Where(k => !onDiskRel.Contains(k)).ToList();
-                var goneDone = 0;
-                foreach (var gone in goneScripts)
-                {
-                    ct.ThrowIfCancellationRequested();
-                    progress?.Invoke(StepRemove, ++goneDone, goneScripts.Count);
-                    outcome.Results.Add(await RemoveOneAsync(g, gone, ct));
-                }
 
                 // Prima gli ast (i simboli), poi i doc e le regole (che vi si agganciano). Gli script si mandano a Fuseki in lotti:
                 // una richiesta = una transazione TDB2, e TDB2 è copy-on-write: 3.000 transazioni piccole hanno fatto 11 GB
@@ -403,6 +396,7 @@ namespace MdExplorer.Features.Services.CodeGraph
                 // Prima quali vanno davvero a Fuseki: l'impronta uguale a quella caricata si salta. Il pannello conta solo quelli
                 // (13/11/2026, utente: il conteggio su tutti gli script del progetto partiva «da 1500»: i saltati passano in un lampo).
                 var toLoad = new List<(string File, string Rel)>();
+                var unchanged = new List<CodeScriptResult>();
                 foreach (var file in ordered)
                 {
                     ct.ThrowIfCancellationRequested();
@@ -411,9 +405,25 @@ namespace MdExplorer.Features.Services.CodeGraph
                     try { hash = Sha256(File.ReadAllText(file, Encoding.UTF8)); }
                     catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { /* lo rilegge PrepareOne, che dice l'errore */ }
                     if (hash != null && known.TryGetValue(rel, out var previousHash) && string.Equals(hash, previousHash, StringComparison.OrdinalIgnoreCase))
-                        outcome.Results.Add(new CodeScriptResult { ScriptPath = rel, Kind = CodeGraphPaths.KindName(CodeGraphPaths.KindOf(rel)), Skipped = true });
+                        unchanged.Add(new CodeScriptResult { ScriptPath = rel, Kind = CodeGraphPaths.KindName(CodeGraphPaths.KindOf(rel)), Skipped = true });
                     else toLoad.Add((file, rel));
                 }
+
+                // Il ricollegamento dell'SQL parte da che cosa cambia in questo caricamento: il «prima» si chiede al grafo adesso,
+                // finché gli script che escono o cambiano ci sono ancora (02/12/2026).
+                var relink = await BeginSqlRelinkAsync(projectPath, g, known, goneScripts, toLoad.Select(t => t.Rel).ToList(), ct);
+
+                // Script spariti dal disco: via dal grafo PRIMA di caricare i nuovi. I nodi hanno IRI stabili (l'id del
+                // simbolo): uno script rinominato, o un JSON Lines convertito in Turtle, porta gli STESSI nodi; togliere il
+                // vecchio dopo aver caricato il nuovo cancellava anche le triple appena caricate (12/10/2026).
+                var goneDone = 0;
+                foreach (var gone in goneScripts)
+                {
+                    ct.ThrowIfCancellationRequested();
+                    progress?.Invoke(StepRemove, ++goneDone, goneScripts.Count);
+                    outcome.Results.Add(await RemoveOneAsync(g, gone, ct));
+                }
+                outcome.Results.AddRange(unchanged);
                 var batch = new List<(CodeScriptResult Result, string Update)>();
                 var passed = 0;
                 foreach (var (file, rel) in toLoad)
@@ -430,10 +440,15 @@ namespace MdExplorer.Features.Services.CodeGraph
 
                 // Qualcosa è cambiato: le frecce dell'SQL del codice si riallineano ai simboli dei linguaggi database (12/11/2026).
                 // Dopo un pull che porta il PL/SQL analizzato da un collega, o dopo l'estrazione del VB quando il PL/SQL c'è già.
-                if (outcome.Loaded + outcome.Removed > 0)
+                // Un ricollegamento rimasto a metà (o i linguaggi database cambiati) si rifà anche se questa volta non è entrato niente.
+                var somethingChanged = outcome.Loaded + outcome.Removed > 0;
+                if (somethingChanged || relink.Full || relink.Pending)
                 {
                     progress?.Invoke(StepRelinkSql, 0, 0);
-                    await RelinkSqlCoreAsync(projectPath, g, known, outcome, ct);
+                    await RelinkSqlCoreAsync(projectPath, g, known, outcome, relink, ct);
+                }
+                if (somethingChanged)
+                {
                     progress?.Invoke(StepOrphanExternals, 0, 0);
                     outcome.ExternalsRemoved = await RemoveOrphanExternalsCoreAsync(g, ct);
                     await OneSpellingPerExternalCoreAsync(g, ct);
@@ -452,77 +467,279 @@ namespace MdExplorer.Features.Services.CodeGraph
             finally { gate.Release(); }
         }
 
+        // ------------------------------------------------------------------ ricollegamento dell'SQL
+
         /// <summary>
-        /// Il ricollegamento dell'SQL (<see cref="CodeSqlLinker"/>) sugli script già caricati: si chiede al grafo quali script hanno
-        /// frecce verso un nodo esterno dell'SQL che ora ha un simbolo vero, o frecce già ricollegate il cui simbolo è sparito o
-        /// cambiato; si riscrivono solo quelli, e si ricaricano. Gli altri script non si leggono nemmeno.
+        /// Che cosa serve al ricollegamento dell'SQL di un caricamento, raccolto PRIMA che il grafo cambi
+        /// (<see cref="BeginSqlRelinkAsync"/>).
         /// </summary>
-        private async Task RelinkSqlCoreAsync(string projectPath, ProjectGraphs g, IReadOnlyDictionary<string, string> known, CodeScriptLoadOutcome outcome, CancellationToken ct)
+        private sealed class SqlRelinkPlan
         {
-            try
+            /// <summary>Niente da fare: il progetto non ha (e non ha avuto) linguaggi database, o non si riesce a leggerli.</summary>
+            public bool Skip;
+            public List<string> Databases = new();
+            /// <summary>Lo stato da scrivere a ricollegamento riuscito: <c>ok:</c> più i linguaggi database, in ordine.</summary>
+            public string ExpectedState;
+            /// <summary>Un ricollegamento rimasto a metà, o i linguaggi database cambiati: si guarda tutto il grafo.</summary>
+            public bool Full;
+            /// <summary>Questo caricamento ha scritto «in corso» nello stato: va chiuso anche se poi non entra niente.</summary>
+            public bool Pending;
+            /// <summary>I simboli dei linguaggi database negli script che stanno per uscire o cambiare, com'erano.</summary>
+            public List<CodeOwnerMember> Before = new();
+        }
+
+        /// <summary>
+        /// Il tempo delle letture di manutenzione dentro un caricamento (ricollegamento dell'SQL, nodi esterni senza frecce): non
+        /// sono domande brevi, nessuno aspetta la risposta in chat, e le scritture dello stesso caricamento hanno
+        /// <see cref="WriteTimeout"/>. Con i 15 secondi delle domande brevi un grafo grande fermava il caricamento (02/12/2026).
+        /// </summary>
+        private static readonly TimeSpan LoadReadTimeout = TimeSpan.FromMinutes(3);
+        /// <summary>Quanti valori esatti (script, simboli) in una domanda.</summary>
+        private const int SqlRelinkChunk = 200;
+        internal const string SqlRelinkPending = "pending";
+
+        private async Task<string> ReadSqlRelinkStateAsync(ProjectGraphs g, CancellationToken ct)
+        {
+            var rows = await RowsAsync($"SELECT ?v WHERE {{ GRAPH {g.StateIri} {{ {CodeGraphIris.Iri(CodeGraphIris.SqlRelinkState(g.Hash))} code:sqlRelink ?v }} }}", ct);
+            return rows.Count == 0 ? null : SparqlResults.Str(rows[0], "v");
+        }
+
+        private Task WriteSqlRelinkStateAsync(ProjectGraphs g, string value, CancellationToken ct)
+        {
+            var s = CodeGraphIris.Iri(CodeGraphIris.SqlRelinkState(g.Hash));
+            return UpdateAsync($"DELETE WHERE {{ GRAPH {g.StateIri} {{ {s} ?p ?o }} }} ;\nINSERT DATA {{ GRAPH {g.StateIri} {{ {s} code:sqlRelink {CodeGraphIris.Lit(value)} }} }}", ct);
+        }
+
+        /// <summary>A che punto è il ricollegamento dell'SQL del progetto: null (mai servito), <c>ok:…</c> o <see cref="SqlRelinkPending"/>.</summary>
+        internal Task<string> SqlRelinkStateAsync(string projectPath, CancellationToken ct = default) => ReadSqlRelinkStateAsync(GraphsOf(projectPath), ct);
+
+        /// <summary>
+        /// Prima che il caricamento tocchi il grafo: i linguaggi database, lo stato lasciato dall'ultimo ricollegamento, e i simboli
+        /// dei linguaggi database negli script (non di descrizioni) che stanno per uscire o cambiare. Con quel «prima» e il «dopo»
+        /// letto a caricamento fatto, il ricollegamento guarda solo le frecce toccate da ciò che è cambiato (02/12/2026, dal
+        /// cliente: la domanda su tutte le frecce scadeva a 15 secondi a ogni caricamento, anche di sole descrizioni).
+        /// </summary>
+        private async Task<SqlRelinkPlan> BeginSqlRelinkAsync(string projectPath, ProjectGraphs g, IReadOnlyDictionary<string, string> known,
+            IReadOnlyCollection<string> gone, IReadOnlyCollection<string> toLoad, CancellationToken ct)
+        {
+            var plan = new SqlRelinkPlan();
+            try { plan.Databases = CodeLanguageCatalog.ForProject(projectPath).All.Where(l => l.Definition?.Database == true).Select(l => l.Id).OrderBy(id => id, StringComparer.Ordinal).ToList(); }
+            catch (Exception ex)
             {
-                var toExternal = await RowsAsync($"SELECT DISTINCT ?sc ?x ?qn WHERE {{ GRAPH {g.DataIri} {{ ?x code:kind \"external\" ; code:language {CodeGraphIris.Lit(RoslynExtractorBase.SqlLanguage)} ; code:qualifiedName ?qn . " +
-                    "?e a code:Edge ; code:target ?x ; code:fromScript ?sc } }", ct);
-                var relinked = await RowsAsync($"SELECT DISTINCT ?sc ?w ?t WHERE {{ GRAPH {g.DataIri} {{ ?e a code:Edge ; code:written ?w ; code:target ?t ; code:fromScript ?sc . " +
-                    $"FILTER(STRSTARTS(?w, {CodeGraphIris.Lit(CodeSqlLinker.WrittenPrefix)})) }} }}", ct);
-                if (toExternal.Count == 0 && relinked.Count == 0) return;
-
-                List<string> databases;
-                try { databases = CodeLanguageCatalog.ForProject(projectPath).All.Where(l => l.Definition?.Database == true).Select(l => l.Id).ToList(); }
-                catch (Exception ex) { _logger?.LogWarning(ex, "[CodeGraph] '{Project}': linguaggi del progetto illeggibili, niente ricollegamento dell'SQL", projectPath); return; }
-                if (databases.Count == 0 && relinked.Count == 0) return;
-                var resolve = CodeSqlLinker.Resolver(databases.Count == 0 ? new List<CodeOwnerMember>() : await SymbolsOfLanguagesAsync(projectPath, databases, ct));
-
-                var scripts = new SortedSet<string>(StringComparer.Ordinal);
-                foreach (var r in toExternal)
-                {
-                    var id = CodeGraphIris.SymbolId(r["x"]);
-                    var qn = SparqlResults.Str(r, "qn");
-                    var isSql = id == CodeSqlLinker.ExternalId("table", qn ?? "") || id == CodeSqlLinker.ExternalId("symbol", qn ?? "");
-                    if (isSql && resolve(qn) != null) scripts.Add(r["sc"]);
-                }
-                foreach (var r in relinked)
-                {
-                    var (kind, name) = CodeSqlLinker.ParseWritten(SparqlResults.Str(r, "w"));
-                    if (kind == null) continue;
-                    var expected = resolve(name) ?? CodeSqlLinker.ExternalId(kind, name);
-                    if (expected != CodeGraphIris.SymbolId(r["t"])) scripts.Add(r["sc"]);
-                }
-                if (scripts.Count == 0) return;
-
-                var batch = new List<(CodeScriptResult Result, string Update)>();
-                var reload = new CodeScriptLoadOutcome();
-                foreach (var rel in scripts)
-                {
-                    ct.ThrowIfCancellationRequested();
-                    var abs = Path.Combine(projectPath, rel.Replace('/', Path.DirectorySeparatorChar));
-                    if (!File.Exists(abs) || !CodeGraphPaths.IsAstScript(abs)) continue;
-                    var script = CodeScriptTurtle.Read(File.ReadAllText(abs, Encoding.UTF8), rel);
-                    var moved = CodeSqlLinker.Relink(script, resolve);
-                    if (moved == 0 || !CodeScriptWriter.WriteIfChanged(abs, CodeScriptWriter.Serialize(script))) continue;
-                    outcome.SqlRelinked += moved;
-                    outcome.SqlRelinkedScripts.Add(rel);
-                    known.TryGetValue(rel, out var previousHash);
-                    var (result, update) = PrepareOne(g, abs, rel, previousHash);
-                    if (update == null) { if (result.HasError) outcome.Results.Add(result); continue; }
-                    batch.Add((result, update));
-                }
-                await FlushBatchAsync(g, batch, reload, ct);
-                foreach (var failed in reload.Results.Where(r => r.HasError)) outcome.Results.Add(failed);
-                // Un nodo esterno non ha uno script (è condiviso): quello dell'SQL rimasto senza frecce resterebbe nel grafo, e chi
-                // cerca «STORICO_RAPPORTI» troverebbe un nodo isolato accanto alla tabella vera (visto con MarkAgent, 12/11/2026).
-                await UpdateAsync(CodeOntology.SparqlPrefixes +
-                    $"DELETE {{ GRAPH {g.DataIri} {{ ?x ?p ?o }} }} WHERE {{ GRAPH {g.DataIri} {{ ?x code:kind \"external\" ; code:language {CodeGraphIris.Lit(RoslynExtractorBase.SqlLanguage)} ; ?p ?o . " +
-                    "FILTER NOT EXISTS { ?e code:target ?x } FILTER NOT EXISTS { ?s ?r ?x } } }", ct);
-                if (outcome.SqlRelinked > 0)
-                    _logger?.LogInformation("[CodeGraph] '{Project}': {Edges} frecce dell'SQL ricollegate in {Scripts} script ({List})",
-                        projectPath, outcome.SqlRelinked, outcome.SqlRelinkedScripts.Count, string.Join(", ", outcome.SqlRelinkedScripts.Take(5)));
+                _logger?.LogWarning(ex, "[CodeGraph] '{Project}': linguaggi del progetto illeggibili, niente ricollegamento dell'SQL", projectPath);
+                plan.Skip = true;
+                return plan;
             }
-            catch (CodeScriptFormatException ex)
+            plan.ExpectedState = "ok:" + string.Join(",", plan.Databases);
+            var state = await ReadSqlRelinkStateAsync(g, ct);
+            // Nessun linguaggio database, né ora né all'ultimo ricollegamento: nel grafo non ci sono frecce ricollegate, e nessuna
+            // freccia verso un nodo esterno dell'SQL può trovare un simbolo.
+            if (plan.Databases.Count == 0 && (state == null || state == "ok:")) { plan.Skip = true; return plan; }
+
+            // «In corso» rimasto da un caricamento interrotto, o linguaggi database diversi da allora: da ciò che cambia in questo
+            // caricamento non si ricostruisce che cosa manca. Uno stato mai scritto è un grafo tenuto in ordine fin qui.
+            plan.Full = state != null && state != plan.ExpectedState;
+            var touched = gone.Concat(toLoad).Where(rel => !CodeGraphPaths.IsDocScript(rel)).ToList();
+            if (!plan.Full && touched.Count > 0)
             {
-                // uno script che non si rilegge resta com'è: il caricamento l'ha già detto, qui non si aggiunge rumore
-                _logger?.LogWarning("[CodeGraph] '{Project}': ricollegamento dell'SQL saltato: {Error}", projectPath, ex.Message);
+                plan.Before = await DatabaseSymbolsOfScriptsAsync(g, touched.Where(known.ContainsKey).ToList(), plan.Databases, ct);
+                await WriteSqlRelinkStateAsync(g, SqlRelinkPending, ct);
+                plan.Pending = true;
             }
+            else if (state == null) await WriteSqlRelinkStateAsync(g, plan.ExpectedState, ct);
+            return plan;
+        }
+
+        /// <summary>
+        /// I simboli dei linguaggi database che vengono da questi script, o che hanno il contenitore in uno di questi script (il
+        /// tipo del contenitore decide fra specifica e corpo): a blocchi, partendo dai nomi esatti degli script.
+        /// </summary>
+        private async Task<List<CodeOwnerMember>> DatabaseSymbolsOfScriptsAsync(ProjectGraphs g, IReadOnlyList<string> scripts, IReadOnlyCollection<string> databases, CancellationToken ct)
+        {
+            var result = new List<CodeOwnerMember>();
+            if (scripts.Count == 0 || databases.Count == 0) return result;
+            var languages = string.Join(", ", databases.Select(CodeGraphIris.Lit));
+            foreach (var chunk in scripts.Chunk(SqlRelinkChunk))
+            {
+                ct.ThrowIfCancellationRequested();
+                var rows = await RowsAsync(
+                    $"SELECT DISTINCT ?s ?name ?qn ?pk WHERE {{ GRAPH {g.DataIri} {{ VALUES ?sc {{ {string.Join(" ", chunk.Select(CodeGraphIris.Lit))} }} " +
+                    "{ ?s code:fromScript ?sc } UNION { ?owner code:fromScript ?sc . ?s code:parent ?owner } " +
+                    "?s a code:Symbol ; code:language ?lang ; code:kind ?k ; code:name ?name ; code:qualifiedName ?qn . " +
+                    "OPTIONAL { ?s code:parent ?p . ?p code:kind ?pk } " +
+                    $"FILTER(?lang IN ({languages})) FILTER(?k NOT IN (\"external\", \"fragment\", \"module\")) }} }}", LoadReadTimeout, ct);
+                result.AddRange(rows.Select(r => new CodeOwnerMember
+                {
+                    OwnerId = CodeGraphIris.SymbolId(r["s"]), MemberId = CodeGraphIris.SymbolId(r["s"]),
+                    OwnerQualifiedName = SparqlResults.Str(r, "qn"), MemberQualifiedName = SparqlResults.Str(r, "qn"),
+                    OwnerName = SparqlResults.Str(r, "name"), MemberName = SparqlResults.Str(r, "name"), ParentKind = SparqlResults.Str(r, "pk"),
+                }));
+            }
+            return result;
+        }
+
+        /// <summary>
+        /// Il ricollegamento dell'SQL (<see cref="CodeSqlLinker"/>) sugli script già caricati: si trovano gli script con frecce verso
+        /// un nodo esterno dell'SQL che ora ha un simbolo vero, o frecce già ricollegate il cui simbolo è sparito o cambiato; si
+        /// riscrivono solo quelli, e si ricaricano. Quali script, lo dice ciò che è cambiato in questo caricamento
+        /// (<see cref="SqlRelinkChangedAsync"/>); tutto il grafo si guarda solo per rimettere in ordine (<see cref="SqlRelinkAllAsync"/>).
+        /// </summary>
+        private async Task RelinkSqlCoreAsync(string projectPath, ProjectGraphs g, IReadOnlyDictionary<string, string> known, CodeScriptLoadOutcome outcome, SqlRelinkPlan plan, CancellationToken ct)
+        {
+            if (plan.Skip) return;
+            var (scripts, resolve) = plan.Full
+                ? await SqlRelinkAllAsync(projectPath, g, plan.Databases, ct)
+                : await SqlRelinkChangedAsync(projectPath, g, plan, outcome, ct);
+            if (scripts.Count > 0) await ApplySqlRelinkAsync(projectPath, g, known, outcome, scripts, resolve, ct);
+            // Finito: da qui il prossimo caricamento può di nuovo partire solo da ciò che cambia.
+            if (plan.Full || plan.Pending) await WriteSqlRelinkStateAsync(g, plan.ExpectedState, ct);
+        }
+
+        /// <summary>
+        /// Gli script da ricollegare, guardando tutto il grafo: ogni freccia verso un nodo esterno dell'SQL e ogni freccia già
+        /// ricollegata. È la domanda di prima del 02/12/2026; resta per rimettere in ordine dopo un ricollegamento interrotto o un
+        /// cambio dei linguaggi database, e come riferimento nei test (dopo un ricollegamento non deve trovare niente).
+        /// </summary>
+        private async Task<(SortedSet<string> Scripts, Func<string, string> Resolve)> SqlRelinkAllAsync(string projectPath, ProjectGraphs g, IReadOnlyCollection<string> databases, CancellationToken ct)
+        {
+            var scripts = new SortedSet<string>(StringComparer.Ordinal);
+            var toExternal = await RowsAsync($"SELECT DISTINCT ?sc ?x ?qn WHERE {{ GRAPH {g.DataIri} {{ ?x code:kind \"external\" ; code:language {CodeGraphIris.Lit(RoslynExtractorBase.SqlLanguage)} ; code:qualifiedName ?qn . " +
+                "?e a code:Edge ; code:target ?x ; code:fromScript ?sc } }", LoadReadTimeout, ct);
+            var relinked = await RowsAsync($"SELECT DISTINCT ?sc ?w ?t WHERE {{ GRAPH {g.DataIri} {{ ?e a code:Edge ; code:written ?w ; code:target ?t ; code:fromScript ?sc . " +
+                $"FILTER(STRSTARTS(?w, {CodeGraphIris.Lit(CodeSqlLinker.WrittenPrefix)})) }} }}", LoadReadTimeout, ct);
+            if (toExternal.Count == 0 && relinked.Count == 0) return (scripts, null);
+            if (databases.Count == 0 && relinked.Count == 0) return (scripts, null);
+            var resolve = CodeSqlLinker.Resolver(databases.Count == 0 ? new List<CodeOwnerMember>() : await SymbolsOfLanguagesAsync(projectPath, databases, ct));
+
+            foreach (var r in toExternal)
+                if (IsSqlExternal(r["x"], SparqlResults.Str(r, "qn")) && resolve(SparqlResults.Str(r, "qn")) != null) scripts.Add(r["sc"]);
+            foreach (var r in relinked)
+                if (IsStaleSqlLink(r, resolve)) scripts.Add(r["sc"]);
+            return (scripts, resolve);
+        }
+
+        /// <summary>Gli script che il ricollegamento riscriverebbe guardando tutto il grafo: vuoto quando il grafo è in ordine.</summary>
+        internal async Task<IReadOnlyCollection<string>> SqlRelinkOwedAsync(string projectPath, CancellationToken ct = default)
+        {
+            var databases = CodeLanguageCatalog.ForProject(projectPath).All.Where(l => l.Definition?.Database == true).Select(l => l.Id).ToList();
+            return (await SqlRelinkAllAsync(projectPath, GraphsOf(projectPath), databases, ct)).Scripts;
+        }
+
+        private static bool IsSqlExternal(string iri, string qualifiedName)
+        {
+            var id = CodeGraphIris.SymbolId(iri);
+            return id == CodeSqlLinker.ExternalId("table", qualifiedName ?? "") || id == CodeSqlLinker.ExternalId("symbol", qualifiedName ?? "");
+        }
+
+        /// <summary>Una freccia già ricollegata (<c>?w</c> il riferimento scritto, <c>?t</c> il bersaglio) che ora andrebbe altrove.</summary>
+        private static bool IsStaleSqlLink(Dictionary<string, string> row, Func<string, string> resolve)
+        {
+            var (kind, name) = CodeSqlLinker.ParseWritten(SparqlResults.Str(row, "w"));
+            if (kind == null) return false;
+            var expected = resolve(name) ?? CodeSqlLinker.ExternalId(kind, name);
+            return expected != CodeGraphIris.SymbolId(row["t"]);
+        }
+
+        /// <summary>
+        /// Gli script da ricollegare, partendo da ciò che è cambiato in questo caricamento, sempre con valori esatti:
+        /// <list type="bullet">
+        /// <item>uno script di codice appena caricato che porta SQL: si guardano le sue frecce (lo dice lo script stesso);</item>
+        /// <item>un simbolo di un linguaggio database entrato, uscito o cambiato: cambia la risposta solo per i nomi che si cercano
+        /// sotto le sue chiavi (<see cref="CodeSqlLinker.KeysOf"/>), interi o senza lo schema davanti. Si guardano le frecce verso
+        /// i nodi esterni con quei nomi che ora si risolvono, e le frecce già ricollegate verso i simboli usciti o cambiati e verso
+        /// quelli che stanno sotto le stesse chiavi (un secondo simbolo con lo stesso nome rende ambiguo il primo).</item>
+        /// </list>
+        /// Con sole descrizioni non c'è né l'uno né l'altro: nessuna domanda al grafo.
+        /// </summary>
+        private async Task<(SortedSet<string> Scripts, Func<string, string> Resolve)> SqlRelinkChangedAsync(string projectPath, ProjectGraphs g, SqlRelinkPlan plan, CodeScriptLoadOutcome outcome, CancellationToken ct)
+        {
+            var scripts = new SortedSet<string>(outcome.Results.Where(r => r.Loaded && r.TouchesSql).Select(r => r.ScriptPath), StringComparer.Ordinal);
+
+            var loaded = outcome.Results.Where(r => r.Loaded && !CodeGraphPaths.IsDocScript(r.ScriptPath)).Select(r => r.ScriptPath).ToList();
+            var after = await DatabaseSymbolsOfScriptsAsync(g, loaded, plan.Databases, ct);
+            static string Shape(CodeOwnerMember m) => $"{m.MemberId}\n{m.MemberName}\n{m.MemberQualifiedName}\n{m.ParentKind}";
+            var beforeShapes = new HashSet<string>(plan.Before.Select(Shape), StringComparer.Ordinal);
+            var afterShapes = new HashSet<string>(after.Select(Shape), StringComparer.Ordinal);
+            var changed = plan.Before.Where(m => !afterShapes.Contains(Shape(m))).Concat(after.Where(m => !beforeShapes.Contains(Shape(m)))).ToList();
+            if (changed.Count == 0 && scripts.Count == 0) return (scripts, null);
+
+            var all = plan.Databases.Count == 0 ? new List<CodeOwnerMember>() : await SymbolsOfLanguagesAsync(projectPath, plan.Databases, ct);
+            var resolve = CodeSqlLinker.Resolver(all);
+            if (changed.Count == 0) return (scripts, resolve);
+
+            var keys = new HashSet<string>(changed.SelectMany(CodeSqlLinker.KeysOf), StringComparer.OrdinalIgnoreCase);
+            bool Asked(string name)
+            {
+                var n = (name ?? string.Empty).Trim();
+                return keys.Contains(n) || (CodeSqlLinker.WithoutSchema(n) is { } rest && keys.Contains(rest));
+            }
+
+            // frecce verso un nodo esterno dell'SQL che ora ha un simbolo: dai nodi esterni (pochi) alle loro frecce
+            var externals = await RowsAsync($"SELECT ?x ?qn WHERE {{ GRAPH {g.DataIri} {{ ?x code:kind \"external\" ; code:language {CodeGraphIris.Lit(RoslynExtractorBase.SqlLanguage)} ; code:qualifiedName ?qn }} }}", LoadReadTimeout, ct);
+            var found = externals.Where(r => { var qn = SparqlResults.Str(r, "qn"); return Asked(qn) && IsSqlExternal(r["x"], qn) && resolve(qn) != null; })
+                .Select(r => r["x"]).Distinct(StringComparer.Ordinal).ToList();
+            foreach (var chunk in found.Chunk(SqlRelinkChunk))
+            {
+                ct.ThrowIfCancellationRequested();
+                foreach (var r in await RowsAsync($"SELECT DISTINCT ?sc WHERE {{ GRAPH {g.DataIri} {{ VALUES ?x {{ {string.Join(" ", chunk.Select(CodeGraphIris.Iri))} }} " +
+                    "?e a code:Edge ; code:target ?x ; code:fromScript ?sc } }", LoadReadTimeout, ct))
+                    scripts.Add(r["sc"]);
+            }
+
+            // frecce già ricollegate che ora andrebbero altrove: il loro bersaglio è un simbolo uscito o cambiato, oppure uno che
+            // sta sotto una chiave cambiata — anche quella senza lo schema: «GEST.TOTALE» entrato toglie la freccia a «TOTALE»
+            var wider = new HashSet<string>(keys, StringComparer.OrdinalIgnoreCase);
+            foreach (var key in keys) if (CodeSqlLinker.WithoutSchema(key) is { } rest) wider.Add(rest);
+            var targets = new SortedSet<string>(changed.Where(m => m.MemberId != null).Select(m => m.MemberId), StringComparer.Ordinal);
+            foreach (var m in all) if (m.MemberId != null && CodeSqlLinker.KeysOf(m).Any(wider.Contains)) targets.Add(m.MemberId);
+            foreach (var chunk in targets.Chunk(SqlRelinkChunk))
+            {
+                ct.ThrowIfCancellationRequested();
+                foreach (var r in await RowsAsync($"SELECT DISTINCT ?sc ?w ?t WHERE {{ GRAPH {g.DataIri} {{ VALUES ?t {{ {string.Join(" ", chunk.Select(id => CodeGraphIris.Iri(CodeGraphIris.Symbol(id))))} }} " +
+                    "?e a code:Edge ; code:target ?t ; code:written ?w ; code:fromScript ?sc } }", LoadReadTimeout, ct))
+                    if (IsStaleSqlLink(r, resolve)) scripts.Add(r["sc"]);
+            }
+            return (scripts, resolve);
+        }
+
+        /// <summary>Riscrive gli script scelti con le frecce dell'SQL al posto giusto, li ricarica e toglie i nodi esterni dell'SQL rimasti senza frecce.</summary>
+        private async Task ApplySqlRelinkAsync(string projectPath, ProjectGraphs g, IReadOnlyDictionary<string, string> known, CodeScriptLoadOutcome outcome,
+            IReadOnlyCollection<string> scripts, Func<string, string> resolve, CancellationToken ct)
+        {
+            var batch = new List<(CodeScriptResult Result, string Update)>();
+            var reload = new CodeScriptLoadOutcome();
+            foreach (var rel in scripts)
+            {
+                ct.ThrowIfCancellationRequested();
+                var abs = Path.Combine(projectPath, rel.Replace('/', Path.DirectorySeparatorChar));
+                if (!File.Exists(abs) || !CodeGraphPaths.IsAstScript(abs)) continue;
+                CodeScript script;
+                try { script = CodeScriptTurtle.Read(File.ReadAllText(abs, Encoding.UTF8), rel); }
+                catch (CodeScriptFormatException ex)
+                {
+                    // uno script che non si rilegge resta com'è: il caricamento l'ha già detto; gli altri si ricollegano lo stesso
+                    _logger?.LogWarning("[CodeGraph] '{Project}': ricollegamento dell'SQL saltato per uno script: {Error}", projectPath, ex.Message);
+                    continue;
+                }
+                var moved = CodeSqlLinker.Relink(script, resolve);
+                if (moved == 0 || !CodeScriptWriter.WriteIfChanged(abs, CodeScriptWriter.Serialize(script))) continue;
+                outcome.SqlRelinked += moved;
+                outcome.SqlRelinkedScripts.Add(rel);
+                known.TryGetValue(rel, out var previousHash);
+                var (result, update) = PrepareOne(g, abs, rel, previousHash);
+                if (update == null) { if (result.HasError) outcome.Results.Add(result); continue; }
+                batch.Add((result, update));
+            }
+            await FlushBatchAsync(g, batch, reload, ct);
+            foreach (var failed in reload.Results.Where(r => r.HasError)) outcome.Results.Add(failed);
+            // Un nodo esterno non ha uno script (è condiviso): quello dell'SQL rimasto senza frecce resterebbe nel grafo, e chi
+            // cerca «STORICO_RAPPORTI» troverebbe un nodo isolato accanto alla tabella vera (visto con MarkAgent, 12/11/2026).
+            await UpdateAsync(CodeOntology.SparqlPrefixes +
+                $"DELETE {{ GRAPH {g.DataIri} {{ ?x ?p ?o }} }} WHERE {{ GRAPH {g.DataIri} {{ ?x code:kind \"external\" ; code:language {CodeGraphIris.Lit(RoslynExtractorBase.SqlLanguage)} ; ?p ?o . " +
+                "FILTER NOT EXISTS { ?e code:target ?x } FILTER NOT EXISTS { ?s ?r ?x } } }", ct);
+            if (outcome.SqlRelinked > 0)
+                _logger?.LogInformation("[CodeGraph] '{Project}': {Edges} frecce dell'SQL ricollegate in {Scripts} script ({List})",
+                    projectPath, outcome.SqlRelinked, outcome.SqlRelinkedScripts.Count, string.Join(", ", outcome.SqlRelinkedScripts.Take(5)));
         }
 
         public async Task<(long Folder, long Total)> TripleCountsAsync(string projectPath, string folderRelative, CancellationToken ct = default)
@@ -640,6 +857,7 @@ namespace MdExplorer.Features.Services.CodeGraph
                 update += ";\n" + CodeTripleWriter.ScriptStateUpsert(g.State, CodeGraphIris.Script(g.Hash, rel), rel, result.Kind, hash,
                     script.Header.Schema, script.RecordCount, DateTime.UtcNow.ToString("o"));
                 result.RecordCount = script.RecordCount;
+                result.TouchesSql = script.Header.Kind == CodeScriptKind.Ast && CodeSqlLinker.Touches(script);
                 return (result, update);
             }
             catch (CodeScriptFormatException ex)
