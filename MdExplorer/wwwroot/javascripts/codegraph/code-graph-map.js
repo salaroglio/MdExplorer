@@ -40,7 +40,7 @@ const CG_MAP_TEXTS = {
         legend: 'Clic su una parte: i suoi collegamenti con le altre · doppio clic: si entra · Frecce: legami sommati fra le parti (chiamate, tipi usati, ereditarietà, implementazioni, creazioni; senza gli import) · spessore = quanti · tratteggio = per lo più non certi',
         moreTitle: 'Le cartelle raccolte',
         linksLoading: 'Leggo i collegamenti di «{name}»…',
-        linksLoadingBlock: 'Leggo i collegamenti di «{name}»… blocco {n} di {of}',
+        linksLoadingFiles: 'Leggo i collegamenti di «{name}»… {done} di {total} file',
         linksNone: '«{name}» non ha collegamenti con le altre parti di questo livello',
         linksError: 'I collegamenti di «{name}» non si leggono ({status})',
         showLinks: 'Mostra i collegamenti di «{name}»',
@@ -73,7 +73,7 @@ const CG_MAP_TEXTS = {
         legend: 'Click a part: its links with the others · double click: enter · Arrows: links summed between the parts (calls, used types, inheritance, implementations, creations; no imports) · width = how many · dashed = mostly not certain',
         moreTitle: 'The gathered folders',
         linksLoading: 'Reading the links of “{name}”…',
-        linksLoadingBlock: 'Reading the links of “{name}”… block {n} of {of}',
+        linksLoadingFiles: 'Reading the links of “{name}”… {done} of {total} files',
         linksNone: '“{name}” has no links with the other parts of this level',
         linksError: 'The links of “{name}” cannot be read ({status})',
         showLinks: 'Show the links of “{name}”',
@@ -192,6 +192,23 @@ const CG_MAP_TEXTS = {
         return Object.values(best);
     }
 
+    /**
+     * L'avanzamento della lettura, dal primo istante: quanti file della parte sono già stati letti sul totale, che la pagina
+     * conosce da quando ha aperto il livello (è il numero nel riquadro) — nessuna domanda in più al grafo. Misura i file
+     * letti, non il tempo che manca: un blocco di file molto collegati dura più degli altri. Senza argomenti si nasconde.
+     */
+    function setProgress(done, total) {
+        let bar = document.getElementById('cg-progress');
+        if (total === undefined) { if (bar) bar.remove(); return; }
+        if (!bar) {
+            bar = document.createElement('progress');
+            bar.id = 'cg-progress';
+            bar.style.cssText = 'width:140px;height:8px;margin-left:10px;vertical-align:middle';
+            document.getElementById('cg-status').insertAdjacentElement('afterend', bar);
+        }
+        bar.max = Math.max(total, 1); bar.value = Math.min(done, total);
+    }
+
     function addInto(sum, l) {
         const key = l.from + '|' + l.to;
         const known = sum[key] || (sum[key] = { from: l.from, to: l.to, count: 0, byRelation: {}, byConfidence: {} });
@@ -209,11 +226,17 @@ const CG_MAP_TEXTS = {
         selected = g.id;
         const name = labelOf(g);
         const mine = partLinks[g.id] || (partLinks[g.id] = { links: {}, next: 0, blocks: null, state: 'paused' });
-        if (mine.state !== 'paused') { refresh(false); if (mine.state === 'done') setStatus(Object.keys(mine.links).length ? '' : T('linksNone', { name })); return; }
+        // una parte già letta: niente da chiedere; quella che si stava leggendo prima si ferma da sola, e la sua barra va via
+        if (mine.state === 'done') { setProgress(); setStatus(Object.keys(mine.links).length ? '' : T('linksNone', { name })); refresh(false); return; }
+        if (mine.state === 'loading') { refresh(false); return; }
         mine.state = 'loading';
         refresh(false);
+        const total = g.files || 0;
         for (;;) {
-            setStatus(mine.blocks > 1 ? T('linksLoadingBlock', { name, n: mine.next + 1, of: mine.blocks }) : T('linksLoading', { name }));
+            // i blocchi hanno tutti lo stesso numero di file tranne l'ultimo: letti = il totale in proporzione ai blocchi fatti
+            const done = mine.blocks ? Math.min(total, Math.round(total * mine.next / mine.blocks)) : 0;
+            setStatus(total > 0 ? T('linksLoadingFiles', { name, done: nf.format(done), total: nf.format(total) }) : T('linksLoading', { name }));
+            setProgress(done, total);
             const u = new URL('/api/codegraph/map-links', location.origin);
             u.searchParams.set('projectPath', projectPath);
             u.searchParams.set('folder', map.folder || '');
@@ -223,7 +246,7 @@ const CG_MAP_TEXTS = {
             try { res = await fetch(u); if (!res.ok) failed = res.status + ': ' + (await res.text()); } catch (e) { failed = e.message; }
             if (failed !== null) {
                 mine.state = 'paused';
-                if (selected === g.id) { setStatus(T('linksError', { name, status: failed })); refresh(false); }
+                if (selected === g.id) { setProgress(); setStatus(T('linksError', { name, status: failed })); refresh(false); }
                 return;
             }
             const answer = await res.json();
@@ -239,7 +262,7 @@ const CG_MAP_TEXTS = {
         const settle = lastClick.at ? lastClick.at + 500 - Date.now() : 0;
         if (settle > 0) await new Promise(done => setTimeout(done, settle));
         mine.state = 'done';
-        if (selected === g.id) setStatus(Object.keys(mine.links).length ? '' : T('linksNone', { name }));
+        if (selected === g.id) { setProgress(); setStatus(Object.keys(mine.links).length ? '' : T('linksNone', { name })); }
         refresh(true);
     }
 
