@@ -1459,15 +1459,16 @@ namespace MdExplorer.Controllers.CodeGraph
             return Ok(await _store.GetStatusAsync(projectPath, ct));
         });
 
-        /// <summary>POST /api/codegraph/generate {projectPath} — carica gli script cambiati e toglie quelli spariti.</summary>
+        /// <summary>
+        /// POST /api/codegraph/generate {projectPath} — «Ricarica il grafo dai file»: carica gli script cambiati o mancanti e
+        /// toglie quelli spariti, senza leggere i sorgenti. L'avanzamento va al pannello dei lavori in sfondo.
+        /// </summary>
         [HttpPost("generate")]
         public Task<IActionResult> Generate([FromBody] GenerateRequest request, CancellationToken ct) => Guarded(async () =>
         {
             var bad = ValidateProject(request?.ProjectPath);
             if (bad != null) return bad;
-            var outcome = await _store.LoadProjectAsync(request.ProjectPath, ct);
-            _logger.LogInformation("[CodeGraph] generate '{Project}': {Loaded} caricati, {Skipped} invariati, {Removed} tolti, {Failed} falliti",
-                request.ProjectPath, outcome.Loaded, outcome.Skipped, outcome.Removed, outcome.Failed);
+            var outcome = await _analysis.LoadScriptsAsync(request.ProjectPath, ct);
             return Ok(new
             {
                 scriptsFolderMissing = outcome.ScriptsFolderMissing,
@@ -1476,8 +1477,6 @@ namespace MdExplorer.Controllers.CodeGraph
                 removed = outcome.Removed,
                 failed = outcome.Failed,
                 firstError = outcome.FirstError,
-                results = outcome.Results,
-                status = await _store.GetStatusAsync(request.ProjectPath, ct)
             });
         });
 

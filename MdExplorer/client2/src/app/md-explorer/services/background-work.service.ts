@@ -12,6 +12,9 @@ export interface BackgroundRow {
   id: string;
   kind: 'opening' | 'indexing' | 'scan' | 'description';
   folder?: string;
+  /** Una riga 'scan' che è la ricarica del grafo dagli script (tutto il progetto), con gli script caricati alla fine. */
+  reload?: boolean;
+  loaded?: number;
   /** running = lavoro vivo; interrupted = MdExplorer chiuso a metà; stopped = fermata dall'utente; failed; done = appena finita. */
   state: 'running' | 'interrupted' | 'stopped' | 'failed' | 'done';
   /** 0-100, null = durata sconosciuta (barra indeterminata). */
@@ -115,8 +118,13 @@ export class BackgroundWorkService {
     });
     this.serverMessages.codeScanStatus$.subscribe(e => {
       if (!this.mine(e?.projectPath)) { return; }
-      const id = 'scan:' + e.folder;
-      if (e.phase === 'started') {
+      const id = e.reload ? 'reload' : 'scan:' + e.folder;
+      if (e.reload && e.phase === 'failed') {
+        this.upsert({ id, kind: 'scan', reload: true, state: 'failed', percent: null, error: e.error });
+      } else if (e.reload && e.phase === 'done') {
+        this.upsert({ id, kind: 'scan', reload: true, state: 'done', percent: 100, loaded: e.loaded ?? 0 });
+        this.removeLater(id, 6000);
+      } else if (e.phase === 'started') {
         this.upsert(this.scanRow(e.progress ?? { folder: e.folder, startedAt: '' }));
       } else if (e.phase === 'progress') {
         // un avanzamento arrivato dopo la fine (i messaggi non hanno ordine garantito) non riapre la riga
@@ -220,7 +228,7 @@ export class BackgroundWorkService {
       etaMs = Math.max(0, elapsed / done * (total - done));
     }
     return {
-      id: 'scan:' + p.folder, kind: 'scan', folder: p.folder, state: 'running',
+      id: p.reload ? 'reload' : 'scan:' + p.folder, kind: 'scan', folder: p.folder, reload: !!p.reload, state: 'running',
       percent: total > 0 ? Math.round(done * 100 / total) : null,
       index: done, total, etaMs, phase: p.phase ?? 'scanning', language: p.language, label: p.label,
     };

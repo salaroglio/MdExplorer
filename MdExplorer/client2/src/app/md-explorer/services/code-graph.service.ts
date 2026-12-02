@@ -211,8 +211,20 @@ export interface BackgroundWork {
  * A che punto è la scansione di una cartella (13/11/2026): queued (aspetta un'altra analisi), scanning, reading/extracting
  * (per linguaggio), writing, su Fuseki removing/loading/relinking/externals/compacting, poi pageScripts/xmlCatalogs/rules/registrations/report; total 0 = la fase non si conta.
  */
+/** L'esito di una ricarica del grafo dagli script. */
+export interface ScriptsLoadOutcome {
+  scriptsFolderMissing: boolean;
+  loaded: number;
+  skipped: number;
+  removed: number;
+  failed: number;
+  firstError?: string;
+}
+
 export interface ScanProgress {
   folder: string;
+  /** Non un'analisi: la ricarica del grafo dagli script già scritti, per tutto il progetto. */
+  reload?: boolean;
   startedAt: string;
   phase?: 'queued' | 'scanning' | 'reading' | 'extracting' | 'writing' | 'removing' | 'loading' | 'relinking' | 'externals' | 'compacting'
     | 'pageScripts' | 'xmlCatalogs' | 'rules' | 'registrations' | 'report';
@@ -437,8 +449,9 @@ export class CodeGraphService {
     return this.http.post<any>('../api/codegraph/analyze', { projectPath, folderPath });
   }
 
-  generate(projectPath: string): Observable<any> {
-    return this.http.post('../api/codegraph/generate', { projectPath });
+  /** «Ricarica il grafo dai file»: carica in Fuseki gli script già scritti, senza leggere i sorgenti. */
+  generate(projectPath: string): Observable<ScriptsLoadOutcome> {
+    return this.http.post<ScriptsLoadOutcome>('../api/codegraph/generate', { projectPath });
   }
 
   describe(projectPath: string, folderPath: string, connectionId: string, force = false, review = false): Observable<any> {
