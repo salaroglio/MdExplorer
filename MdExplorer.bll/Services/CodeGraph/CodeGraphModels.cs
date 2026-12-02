@@ -143,6 +143,17 @@ namespace MdExplorer.Features.Services.CodeGraph
         public int Symbols { get; set; }
     }
 
+    /// <summary>Le frecce di una parte della mappa, tutte o di un blocco dei suoi file (<see cref="CodeGraphStore.MapFilesPerQuery"/> per blocco).</summary>
+    public sealed class CodeGraphMapPartLinks
+    {
+        public string Part { get; set; }
+        /// <summary>Il blocco chiesto, da zero; null = tutti.</summary>
+        public int? Block { get; set; }
+        /// <summary>In quanti blocchi stanno i file della parte: chi chiede un blocco alla volta sa quando ha finito.</summary>
+        public int Blocks { get; set; }
+        public List<CodeGraphMapLink> Links { get; set; } = new();
+    }
+
     public sealed class CodeGraphMapLink
     {
         public string From { get; set; }

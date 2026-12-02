@@ -1156,16 +1156,25 @@ namespace MdExplorer.Controllers.CodeGraph
         /// <summary>
         /// GET /api/codegraph/map-links?projectPath&amp;folder&amp;part — le frecce di una parte della mappa (l'id del suo gruppo nel
         /// livello di <c>folder</c>) verso le altre parti e dalle altre: le chiede la pagina quando si sceglie una parte. Parte dai
-        /// file della parte, a blocchi: il tempo dipende dalla parte, non dal grafo.
+        /// file della parte, a blocchi: il tempo dipende dalla parte, non dal grafo. Con <c>block</c> (da zero) solo le frecce di
+        /// quel blocco di file, e <c>blocks</c> dice quanti sono: la pagina li chiede uno dopo l'altro e somma.
         /// </summary>
         [HttpGet("map-links")]
-        public Task<IActionResult> MapLinks([FromQuery] string projectPath, [FromQuery] string part, [FromQuery] string folder = "", CancellationToken ct = default) => Guarded(async () =>
+        public Task<IActionResult> MapLinks([FromQuery] string projectPath, [FromQuery] string part, [FromQuery] string folder = "", [FromQuery] int? block = null, CancellationToken ct = default) => Guarded(async () =>
         {
             var bad = ValidateProject(projectPath); if (bad != null) return bad;
             if (string.IsNullOrWhiteSpace(part))
                 return BadRequest(new { error = UiText.Say("part è obbligatorio: l'id di una parte della mappa", "part is required: the id of a part of the map") });
             var programs = (await _analysis.ListProgramsAsync(projectPath, ct)).Select(p => p.Folder).ToList();
-            try { return Ok(new { part, links = await _store.MapPartLinksAsync(projectPath, folder, part, programs, ct) }); }
+            try
+            {
+                if (block is int one)
+                {
+                    var answer = await _store.MapPartLinksBlockAsync(projectPath, folder, part, one, programs, ct);
+                    return Ok(new { part, block = one, blocks = answer.Blocks, links = answer.Links });
+                }
+                return Ok(new { part, links = await _store.MapPartLinksAsync(projectPath, folder, part, programs, ct) });
+            }
             catch (ArgumentException ex) { return BadRequest(new { error = ex.Message }); }
         });
 

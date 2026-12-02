@@ -45,6 +45,16 @@ namespace MdExplorer.Features.Services.CodeGraph
         }
 
         public async Task<List<CodeGraphMapLink>> MapPartLinksAsync(string projectPath, string folder, string part, IReadOnlyList<string> programs, CancellationToken ct = default)
+            => (await MapPartLinksCoreAsync(projectPath, folder, part, null, programs, ct)).Links;
+
+        public Task<CodeGraphMapPartLinks> MapPartLinksBlockAsync(string projectPath, string folder, string part, int block, IReadOnlyList<string> programs, CancellationToken ct = default)
+            => MapPartLinksCoreAsync(projectPath, folder, part, block, programs, ct);
+
+        /// <summary>
+        /// Le frecce di una parte: di tutti i suoi file (<paramref name="block"/> null), o di un blocco solo. I blocchi sono i
+        /// file della parte in ordine, <see cref="MapFilesPerQuery"/> per volta: la somma dei blocchi è la risposta intera.
+        /// </summary>
+        private async Task<CodeGraphMapPartLinks> MapPartLinksCoreAsync(string projectPath, string folder, string part, int? block, IReadOnlyList<string> programs, CancellationToken ct)
         {
             var g = GraphsOf(projectPath);
             folder = (folder ?? string.Empty).Replace('\\', '/').Trim('/');
@@ -78,7 +88,10 @@ namespace MdExplorer.Features.Services.CodeGraph
             // sommano qui (02/12/2026, dal cliente: la mappa intera scadeva a 15 secondi, e anche una cartella di 13 file costava
             // quanto il progetto perché il filtro sul percorso leggeva comunque tutto il grafo).
             var sum = new CodeGraphMap();
-            foreach (var chunk in files.OrderBy(f => f, StringComparer.Ordinal).Chunk(MapFilesPerQuery))
+            var chunks = files.OrderBy(f => f, StringComparer.Ordinal).Chunk(MapFilesPerQuery).ToList();
+            if (block is int only && (only < 0 || only >= Math.Max(chunks.Count, 1)))
+                throw new ArgumentException(UiText.Say($"«{part}» ha {chunks.Count} blocchi di file: il blocco {only} non c'è.", $"“{part}” has {chunks.Count} blocks of files: there is no block {only}."));
+            foreach (var chunk in block is int one ? chunks.Skip(one).Take(1) : chunks)
             {
                 ct.ThrowIfCancellationRequested();
                 var values = string.Join(" ", chunk.Select(Lit));
@@ -105,7 +118,7 @@ namespace MdExplorer.Features.Services.CodeGraph
                     AddLink(sum, from, part, Str(r, "rel"), Str(r, "conf"), Count(r, "n"));
                 }
             }
-            return sum.Links;
+            return new CodeGraphMapPartLinks { Part = part, Block = block, Blocks = chunks.Count, Links = sum.Links };
         }
 
         /// <summary>

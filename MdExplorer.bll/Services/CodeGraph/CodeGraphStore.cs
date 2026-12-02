@@ -184,6 +184,11 @@ namespace MdExplorer.Features.Services.CodeGraph
         /// stesse che <see cref="MapAsync"/> darebbe per quella parte: chieste partendo dai suoi file, a blocchi.
         /// </summary>
         Task<List<CodeGraphMapLink>> MapPartLinksAsync(string projectPath, string folder, string part, IReadOnlyList<string> programs, CancellationToken ct = default);
+        /// <summary>
+        /// Le stesse frecce, per un blocco solo dei file della parte (<paramref name="block"/> da zero): la pagina li chiede uno
+        /// dopo l'altro e le frecce compaiono man mano. La somma di tutti i blocchi è <see cref="MapPartLinksAsync"/>.
+        /// </summary>
+        Task<CodeGraphMapPartLinks> MapPartLinksBlockAsync(string projectPath, string folder, string part, int block, IReadOnlyList<string> programs, CancellationToken ct = default);
         Task<CodeGraphViewModel> BuildViewAsync(string projectPath, string folderPrefix, IReadOnlyCollection<string> expandedFiles, IReadOnlyCollection<string> openedSymbols, IReadOnlyCollection<string> hiddenSymbols, string focusSymbolId, CancellationToken ct = default);
         Task<CodeReportData> GetReportDataAsync(string projectPath, CancellationToken ct = default);
     }

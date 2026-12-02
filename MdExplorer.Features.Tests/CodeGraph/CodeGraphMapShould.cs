@@ -152,6 +152,19 @@ namespace MdExplorer.Features.Tests.CodeGraph
             { var loaded = await _store.LoadProjectAsync(_project); Assert.AreEqual(0, loaded.Failed, loaded.FirstError); }
 
             await AssertPartByPartEqualsWhole("big", new[] { "big" });
+
+            // un blocco alla volta, come li chiede la pagina: sommati sono la risposta intera
+            var wide = "big/wide";
+            var whole = await _store.MapPartLinksAsync(_project, "big", wide, new[] { "big" });
+            var first = await _store.MapPartLinksBlockAsync(_project, "big", wide, 0, new[] { "big" });
+            Assert.AreEqual(2, first.Blocks, "più file di una domanda: due blocchi");
+            var second = await _store.MapPartLinksBlockAsync(_project, "big", wide, 1, new[] { "big" });
+            var summed = first.Links.Concat(second.Links).GroupBy(l => (l.From, l.To))
+                .Select(x => $"{x.Key.From} → {x.Key.To}: {x.Sum(l => l.Count)} calls={x.Sum(l => l.ByRelation.GetValueOrDefault("calls"))} extracted={x.Sum(l => l.ByConfidence.GetValueOrDefault("extracted"))}").OrderBy(x => x, StringComparer.Ordinal).ToList();
+            var expected = whole.Select(l => $"{l.From} → {l.To}: {l.Count} calls={l.ByRelation.GetValueOrDefault("calls")} extracted={l.ByConfidence.GetValueOrDefault("extracted")}").OrderBy(x => x, StringComparer.Ordinal).ToList();
+            CollectionAssert.AreEqual(expected, summed);
+            Assert.IsTrue(first.Links.Count > 0 && second.Links.Count > 0, "tutti e due i blocchi portano frecce");
+            await Assert.ThrowsExactlyAsync<ArgumentException>(() => _store.MapPartLinksBlockAsync(_project, "big", wide, 2, new[] { "big" }));
         }
 
         [TestMethod]

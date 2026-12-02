@@ -4,7 +4,8 @@
  * frecce SOMMATE fra le parti — quante, di che relazione, con che certezza. I numeri li dà il backend, non si stimano qui.
  *
  * Un livello si apre con le sole parti e i loro numeri (GET /api/codegraph/map?links=none): nessuna domanda sulle frecce.
- * Clic su una parte = i SUOI collegamenti con le altre (GET /api/codegraph/map-links, che parte dai file di quella parte);
+ * Clic su una parte = i SUOI collegamenti con le altre (GET /api/codegraph/map-links, che parte dai file di quella parte,
+ * un blocco di file per richiesta: le frecce compaiono e crescono man mano, e scegliendo un'altra parte si smette di chiedere);
  * doppio clic = si entra; tasto destro = il menu («Mostra i file», «Chiedi a MarkAgent di questa parte»). Dal 02/12/2026:
  * prima la pagina chiedeva tutte le frecce del livello in un colpo, e su un grafo grande la domanda non stava nel tempo.
  *
@@ -39,6 +40,7 @@ const CG_MAP_TEXTS = {
         legend: 'Clic su una parte: i suoi collegamenti con le altre · doppio clic: si entra · Frecce: legami sommati fra le parti (chiamate, tipi usati, ereditarietà, implementazioni, creazioni; senza gli import) · spessore = quanti · tratteggio = per lo più non certi',
         moreTitle: 'Le cartelle raccolte',
         linksLoading: 'Leggo i collegamenti di «{name}»…',
+        linksLoadingBlock: 'Leggo i collegamenti di «{name}»… blocco {n} di {of}',
         linksNone: '«{name}» non ha collegamenti con le altre parti di questo livello',
         linksError: 'I collegamenti di «{name}» non si leggono ({status})',
         showLinks: 'Mostra i collegamenti di «{name}»',
@@ -71,6 +73,7 @@ const CG_MAP_TEXTS = {
         legend: 'Click a part: its links with the others · double click: enter · Arrows: links summed between the parts (calls, used types, inheritance, implementations, creations; no imports) · width = how many · dashed = mostly not certain',
         moreTitle: 'The gathered folders',
         linksLoading: 'Reading the links of “{name}”…',
+        linksLoadingBlock: 'Reading the links of “{name}”… block {n} of {of}',
         linksNone: '“{name}” has no links with the other parts of this level',
         linksError: 'The links of “{name}” cannot be read ({status})',
         showLinks: 'Show the links of “{name}”',
@@ -105,9 +108,14 @@ const CG_MAP_TEXTS = {
     const KIND_ICON = { program: '📦', folder: '📁', files: '📄', more: '➕', outside: '↗' };
     const REL_TEXT = r => (typeof CG_TEXTS !== 'undefined' && CG_TEXTS[LANG] && CG_TEXTS[LANG]['rel.' + r]) || r;
     let map = null, graph = null;
-    /** La parte scelta, le parti di cui i collegamenti sono già stati chiesti (id → 'loading' | 'done'), l'ultimo clic. */
+    /**
+     * La parte scelta e l'ultimo clic; per ogni parte già chiesta, le sue frecce sommate fin qui (chiave «da|a»), il prossimo
+     * blocco di file da chiedere, quanti blocchi sono, e a che punto è: 'loading', 'done', o 'paused' (lasciata a metà
+     * scegliendo un'altra parte: riprende da dove era). L'ultima disposizione delle parti, per non spostarle a ogni blocco.
+     */
     let selected = null, lastClick = {};
-    const asked = {};
+    const partLinks = {};
+    const placed = {};
 
     /** La stessa pagina su un'altra cartella o in un altro modo: l'URL resta il posto unico dello stato. */
     function go(target, view) {
@@ -171,37 +179,68 @@ const CG_MAP_TEXTS = {
     }
 
     /**
-     * I collegamenti di una parte con le altre, chiesti al servizio la prima volta che la si sceglie: si aggiungono a quelli
-     * già in pagina (una freccia fra due parti arriva uguale da tutte e due: si tiene una volta) e il disegno si rifà.
+     * Le frecce da disegnare: quelle delle parti lette per intero e quelle, ancora in crescita, della parte che si sta
+     * leggendo. Una freccia fra due parti arriva uguale da tutte e due: si tiene la più completa. Le frecce a metà di una
+     * parte lasciata non si disegnano: un numero parziale sembrerebbe quello vero.
+     */
+    function visibleLinks() {
+        const best = {};
+        Object.entries(partLinks).forEach(([id, p]) => {
+            if (p.state !== 'done' && !(p.state === 'loading' && id === selected)) return;
+            Object.entries(p.links).forEach(([key, l]) => { if (!best[key] || l.count > best[key].count) best[key] = l; });
+        });
+        return Object.values(best);
+    }
+
+    function addInto(sum, l) {
+        const key = l.from + '|' + l.to;
+        const known = sum[key] || (sum[key] = { from: l.from, to: l.to, count: 0, byRelation: {}, byConfidence: {} });
+        known.count += l.count;
+        Object.entries(l.byRelation || {}).forEach(([k, n]) => { known.byRelation[k] = (known.byRelation[k] || 0) + n; });
+        Object.entries(l.byConfidence || {}).forEach(([k, n]) => { known.byConfidence[k] = (known.byConfidence[k] || 0) + n; });
+    }
+
+    /**
+     * I collegamenti di una parte con le altre, chiesti al servizio quando la si sceglie: un blocco dei suoi file per
+     * richiesta, e a ogni risposta le frecce si aggiornano (le parti restano ferme finché la lettura non è finita, poi il
+     * disegno si rifà a strati). Scegliendo un'altra parte la lettura si ferma alla risposta in corso.
      */
     async function select(g) {
         selected = g.id;
         const name = labelOf(g);
-        if (asked[g.id]) { refresh(); return; }
-        asked[g.id] = 'loading';
-        refresh();
-        setStatus(T('linksLoading', { name }));
-        const u = new URL('/api/codegraph/map-links', location.origin);
-        u.searchParams.set('projectPath', projectPath);
-        u.searchParams.set('folder', map.folder || '');
-        u.searchParams.set('part', g.id);
-        let res;
-        try { res = await fetch(u); } catch (e) { delete asked[g.id]; setStatus(T('linksError', { name, status: e.message })); return; }
-        if (!res.ok) { delete asked[g.id]; setStatus(T('linksError', { name, status: res.status }) + ': ' + (await res.text())); return; }
-        const links = (await res.json()).links || [];
+        const mine = partLinks[g.id] || (partLinks[g.id] = { links: {}, next: 0, blocks: null, state: 'paused' });
+        if (mine.state !== 'paused') { refresh(false); if (mine.state === 'done') setStatus(Object.keys(mine.links).length ? '' : T('linksNone', { name })); return; }
+        mine.state = 'loading';
+        refresh(false);
+        for (;;) {
+            setStatus(mine.blocks > 1 ? T('linksLoadingBlock', { name, n: mine.next + 1, of: mine.blocks }) : T('linksLoading', { name }));
+            const u = new URL('/api/codegraph/map-links', location.origin);
+            u.searchParams.set('projectPath', projectPath);
+            u.searchParams.set('folder', map.folder || '');
+            u.searchParams.set('part', g.id);
+            u.searchParams.set('block', mine.next);
+            let res, failed = null;
+            try { res = await fetch(u); if (!res.ok) failed = res.status + ': ' + (await res.text()); } catch (e) { failed = e.message; }
+            if (failed !== null) {
+                mine.state = 'paused';
+                if (selected === g.id) { setStatus(T('linksError', { name, status: failed })); refresh(false); }
+                return;
+            }
+            const answer = await res.json();
+            mine.blocks = answer.blocks;
+            (answer.links || []).forEach(l => addInto(mine.links, l));
+            mine.next++;
+            if (mine.next >= mine.blocks) break;
+            if (selected !== g.id) { mine.state = 'paused'; return; }   // si è scelta un'altra parte: riprenderà da qui
+            refresh(false);
+        }
         // il disegno si rifà (e le parti cambiano posto) solo quando un doppio clic non può più arrivare: sennò il secondo
         // clic cadrebbe su un'altra parte
         const settle = lastClick.at ? lastClick.at + 500 - Date.now() : 0;
         if (settle > 0) await new Promise(done => setTimeout(done, settle));
-        asked[g.id] = 'done';
-        links.forEach(l => { if (!map.links.some(o => o.from === l.from && o.to === l.to)) map.links.push(l); });
-        // «fuori da qui» compare quando una freccia ci arriva o ne parte: cliccandolo si torna su
-        if (links.some(l => l.from === '__out' || l.to === '__out') && !map.groups.some(x => x.id === '__out')) {
-            const at = (map.folder || '').lastIndexOf('/');
-            map.groups.push({ id: '__out', kind: 'outside', label: '', folder: at < 0 ? '' : map.folder.substring(0, at), files: 0, symbols: 0 });
-        }
-        setStatus(links.length ? '' : T('linksNone', { name }));
-        refresh();
+        mine.state = 'done';
+        if (selected === g.id) setStatus(Object.keys(mine.links).length ? '' : T('linksNone', { name }));
+        refresh(true);
     }
 
     function tooltip(l) {
@@ -330,15 +369,30 @@ const CG_MAP_TEXTS = {
         });
     }
 
-    /** Le parti e le frecce lette fin qui, disposte a strati: a ogni collegamento nuovo il disegno si rifà, sempre uguale per gli stessi dati. */
-    function refresh() {
+    /**
+     * Le parti e le frecce lette fin qui. Con <relayout> le parti si dispongono a strati secondo le frecce (sempre uguale per
+     * gli stessi dati) e la vista si riadatta; senza, restano dove sono e cambiano solo le frecce e il bordo della scelta.
+     */
+    function refresh(relayout) {
         if (!graph) return;
+        map.links = visibleLinks();
+        // «fuori da qui» compare quando una freccia ci arriva o ne parte: cliccandolo si torna su
+        if (map.links.some(l => l.from === '__out' || l.to === '__out') && !map.groups.some(x => x.id === '__out')) {
+            const at = (map.folder || '').lastIndexOf('/');
+            map.groups.push({ id: '__out', kind: 'outside', label: '', folder: at < 0 ? '' : map.folder.substring(0, at), files: 0, symbols: 0 });
+        }
         const nodes = map.groups.map(g => Object.assign({}, g));
         const byId = Object.fromEntries(nodes.map(n => [n.id, n]));
         const known = map.links.filter(l => byId[l.from] && byId[l.to]);
-        layout(nodes, known);
+        const again = relayout || nodes.some(n => !placed[n.id]);
+        if (again) {
+            layout(nodes, known);
+            nodes.forEach(n => { placed[n.id] = { x: n.x, y: n.y, w: n.__bw }; });
+        } else {
+            nodes.forEach(n => { const at = placed[n.id]; n.fx = n.x = at.x; n.fy = n.y = at.y; n.__bw = at.w; });
+        }
         graph.graphData({ nodes, links: known.map(l => Object.assign({}, l, { source: l.from, target: l.to })) });
-        setTimeout(() => fit(nodes), 50);
+        if (again) setTimeout(() => fit(nodes), 50);
     }
 
     /**
@@ -376,7 +430,7 @@ const CG_MAP_TEXTS = {
                 ctx.fillStyle = fill; ctx.fill();
                 ctx.lineWidth = 1.5; ctx.strokeStyle = isDark ? '#475569' : '#94a3b8';
                 // la parte scelta: il bordo dice di chi sono le frecce, più chiaro finché si stanno leggendo
-                if (n.id === selected) { ctx.lineWidth = 3; ctx.strokeStyle = asked[n.id] === 'loading' ? (isDark ? '#93c5fd' : '#93c5fd') : (isDark ? '#60a5fa' : '#2563eb'); }
+                if (n.id === selected) { ctx.lineWidth = 3; ctx.strokeStyle = (partLinks[n.id] || {}).state === 'loading' ? '#93c5fd' : (isDark ? '#60a5fa' : '#2563eb'); }
                 if (n.kind === 'outside' || n.kind === 'more') ctx.setLineDash([5, 4]);
                 ctx.stroke(); ctx.setLineDash([]);
                 ctx.fillStyle = isDark ? '#e6edf3' : '#0f172a'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
@@ -403,7 +457,7 @@ const CG_MAP_TEXTS = {
             .onBackgroundClick(() => { hideMenu(); document.getElementById('cg-card').classList.add('hidden'); })
             .cooldownTicks(1);
         graph.d3Force('charge', null); graph.d3Force('link', null); graph.d3Force('center', null);
-        refresh();
+        refresh(true);
         el.addEventListener('contextmenu', e => e.preventDefault());
         window.addEventListener('resize', () => graph.width(el.clientWidth).height(el.clientHeight));
     }
