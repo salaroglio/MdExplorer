@@ -23510,6 +23510,8 @@ class MdServerMessagesService {
     this.documentTidyProgress$ = new rxjs__WEBPACK_IMPORTED_MODULE_8__.Subject();
     /** Grafo del codice: progressi di «Descrivi il codice» (F4). */
     this.codeDocProgress$ = new rxjs__WEBPACK_IMPORTED_MODULE_8__.Subject();
+    /** Peso di una cartella nel grafo: script contati sul totale, alla sola finestra che l'ha chiesto. */
+    this.codeFolderWeightProgress$ = new rxjs__WEBPACK_IMPORTED_MODULE_8__.Subject();
     /** «Analizza questo programma»: i passi della scoperta delle dipendenze (CodeSeedService, 20/11/2026). */
     this.seedProgress$ = new rxjs__WEBPACK_IMPORTED_MODULE_8__.Subject();
     /** Stato di una descrizione del codice, a TUTTE le finestre: il pannello dei lavori in sfondo filtra per progetto (punto 2d). */
@@ -23673,6 +23675,9 @@ class MdServerMessagesService {
         });
         this.hubConnection.on('codeDocProgress', data => {
           this.codeDocProgress$.next(data);
+        });
+        this.hubConnection.on('codeFolderWeightProgress', data => {
+          this.codeFolderWeightProgress$.next(data);
         });
         this.hubConnection.on('seedProgress', data => {
           this.seedProgress$.next(data);
@@ -24216,8 +24221,8 @@ __webpack_require__.r(__webpack_exports__);
 // Questo file è generato automaticamente dallo script update-version.js
 // Non modificarlo manualmente.
 const versionInfo = {
-  version: '2026.12.02.3',
-  buildTime: '2026.12.02 10:36:30'
+  version: '2026.12.02.4',
+  buildTime: '2026.12.02 15:39:20'
 };
 
 /***/ }),
@@ -24251,4 +24256,4 @@ _angular_platform_browser__WEBPACK_IMPORTED_MODULE_3__.platformBrowser().bootstr
 /******/ var __webpack_exports__ = __webpack_require__.O();
 /******/ }
 ]);
-//# sourceMappingURL=main.3c52ccc95ce391e2.js.map
+//# sourceMappingURL=main.54db38148cbb06c7.js.map

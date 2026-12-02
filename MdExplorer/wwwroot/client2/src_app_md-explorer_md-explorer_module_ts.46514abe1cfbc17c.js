@@ -29113,7 +29113,7 @@ function DevEnvironmentDialogComponent_table_27_ng_container_6_Template(rf, ctx)
   if (rf & 1) {
     _angular_core__WEBPACK_IMPORTED_MODULE_6__["ɵɵelementContainerStart"](0);
     _angular_core__WEBPACK_IMPORTED_MODULE_6__["ɵɵtext"](1);
-    _angular_core__WEBPACK_IMPORTED_MODULE_6__["ɵɵelementStart"](2, "div", 121);
+    _angular_core__WEBPACK_IMPORTED_MODULE_6__["ɵɵelementStart"](2, "div", 122);
     _angular_core__WEBPACK_IMPORTED_MODULE_6__["ɵɵtext"](3);
     _angular_core__WEBPACK_IMPORTED_MODULE_6__["ɵɵelementEnd"]();
     _angular_core__WEBPACK_IMPORTED_MODULE_6__["ɵɵelementContainerEnd"]();
@@ -29135,9 +29135,9 @@ function DevEnvironmentDialogComponent_table_27_ng_template_7_span_0_Template(rf
     _angular_core__WEBPACK_IMPORTED_MODULE_6__["ɵɵelementEnd"]();
   }
   if (rf & 2) {
-    const ctx_r122 = _angular_core__WEBPACK_IMPORTED_MODULE_6__["ɵɵnextContext"](3);
+    const ctx_r123 = _angular_core__WEBPACK_IMPORTED_MODULE_6__["ɵɵnextContext"](3);
     _angular_core__WEBPACK_IMPORTED_MODULE_6__["ɵɵadvance"](1);
-    _angular_core__WEBPACK_IMPORTED_MODULE_6__["ɵɵtextInterpolate"](ctx_r122.sourceControlError);
+    _angular_core__WEBPACK_IMPORTED_MODULE_6__["ɵɵtextInterpolate"](ctx_r123.sourceControlError);
   }
 }
 function DevEnvironmentDialogComponent_table_27_ng_template_7_ng_container_1_ng_container_1_Template(rf, ctx) {
@@ -29148,7 +29148,7 @@ function DevEnvironmentDialogComponent_table_27_ng_template_7_ng_container_1_ng_
 function DevEnvironmentDialogComponent_table_27_ng_template_7_ng_container_1_Template(rf, ctx) {
   if (rf & 1) {
     _angular_core__WEBPACK_IMPORTED_MODULE_6__["ɵɵelementContainerStart"](0);
-    _angular_core__WEBPACK_IMPORTED_MODULE_6__["ɵɵtemplate"](1, DevEnvironmentDialogComponent_table_27_ng_template_7_ng_container_1_ng_container_1_Template, 1, 0, "ng-container", 122);
+    _angular_core__WEBPACK_IMPORTED_MODULE_6__["ɵɵtemplate"](1, DevEnvironmentDialogComponent_table_27_ng_template_7_ng_container_1_ng_container_1_Template, 1, 0, "ng-container", 123);
     _angular_core__WEBPACK_IMPORTED_MODULE_6__["ɵɵelementContainerEnd"]();
   }
   if (rf & 2) {
@@ -29180,29 +29180,29 @@ const _c14 = function (a0, a1, a2, a3) {
 };
 function DevEnvironmentDialogComponent_table_27_ng_container_14_div_3_Template(rf, ctx) {
   if (rf & 1) {
-    _angular_core__WEBPACK_IMPORTED_MODULE_6__["ɵɵelementStart"](0, "div", 121);
-    _angular_core__WEBPACK_IMPORTED_MODULE_6__["ɵɵtext"](1);
-    _angular_core__WEBPACK_IMPORTED_MODULE_6__["ɵɵpipe"](2, "translate");
-    _angular_core__WEBPACK_IMPORTED_MODULE_6__["ɵɵelementEnd"]();
-  }
-  if (rf & 2) {
-    const ctx_r125 = _angular_core__WEBPACK_IMPORTED_MODULE_6__["ɵɵnextContext"](3);
-    let tmp_0_0;
-    _angular_core__WEBPACK_IMPORTED_MODULE_6__["ɵɵadvance"](1);
-    _angular_core__WEBPACK_IMPORTED_MODULE_6__["ɵɵtextInterpolate"](_angular_core__WEBPACK_IMPORTED_MODULE_6__["ɵɵpipeBind2"](2, 1, "DEV_ENV.T_TODO_DETAIL", _angular_core__WEBPACK_IMPORTED_MODULE_6__["ɵɵpureFunction4"](4, _c14, ctx_r125.preview.missing, ctx_r125.preview.signatureChanged, ctx_r125.preview.bodyChanged, (tmp_0_0 = ctx_r125.preview.incomplete) !== null && tmp_0_0 !== undefined ? tmp_0_0 : 0)));
-  }
-}
-function DevEnvironmentDialogComponent_table_27_ng_container_14_div_4_Template(rf, ctx) {
-  if (rf & 1) {
-    _angular_core__WEBPACK_IMPORTED_MODULE_6__["ɵɵelementStart"](0, "div", 121);
+    _angular_core__WEBPACK_IMPORTED_MODULE_6__["ɵɵelementStart"](0, "div", 122);
     _angular_core__WEBPACK_IMPORTED_MODULE_6__["ɵɵtext"](1);
     _angular_core__WEBPACK_IMPORTED_MODULE_6__["ɵɵpipe"](2, "translate");
     _angular_core__WEBPACK_IMPORTED_MODULE_6__["ɵɵelementEnd"]();
   }
   if (rf & 2) {
     const ctx_r126 = _angular_core__WEBPACK_IMPORTED_MODULE_6__["ɵɵnextContext"](3);
+    let tmp_0_0;
     _angular_core__WEBPACK_IMPORTED_MODULE_6__["ɵɵadvance"](1);
-    _angular_core__WEBPACK_IMPORTED_MODULE_6__["ɵɵtextInterpolate"](_angular_core__WEBPACK_IMPORTED_MODULE_6__["ɵɵpipeBind2"](2, 1, "DEV_ENV.T_TODO_LINKS", _angular_core__WEBPACK_IMPORTED_MODULE_6__["ɵɵpureFunction1"](4, _c0, ctx_r126.preview.links)));
+    _angular_core__WEBPACK_IMPORTED_MODULE_6__["ɵɵtextInterpolate"](_angular_core__WEBPACK_IMPORTED_MODULE_6__["ɵɵpipeBind2"](2, 1, "DEV_ENV.T_TODO_DETAIL", _angular_core__WEBPACK_IMPORTED_MODULE_6__["ɵɵpureFunction4"](4, _c14, ctx_r126.preview.missing, ctx_r126.preview.signatureChanged, ctx_r126.preview.bodyChanged, (tmp_0_0 = ctx_r126.preview.incomplete) !== null && tmp_0_0 !== undefined ? tmp_0_0 : 0)));
+  }
+}
+function DevEnvironmentDialogComponent_table_27_ng_container_14_div_4_Template(rf, ctx) {
+  if (rf & 1) {
+    _angular_core__WEBPACK_IMPORTED_MODULE_6__["ɵɵelementStart"](0, "div", 122);
+    _angular_core__WEBPACK_IMPORTED_MODULE_6__["ɵɵtext"](1);
+    _angular_core__WEBPACK_IMPORTED_MODULE_6__["ɵɵpipe"](2, "translate");
+    _angular_core__WEBPACK_IMPORTED_MODULE_6__["ɵɵelementEnd"]();
+  }
+  if (rf & 2) {
+    const ctx_r127 = _angular_core__WEBPACK_IMPORTED_MODULE_6__["ɵɵnextContext"](3);
+    _angular_core__WEBPACK_IMPORTED_MODULE_6__["ɵɵadvance"](1);
+    _angular_core__WEBPACK_IMPORTED_MODULE_6__["ɵɵtextInterpolate"](_angular_core__WEBPACK_IMPORTED_MODULE_6__["ɵɵpipeBind2"](2, 1, "DEV_ENV.T_TODO_LINKS", _angular_core__WEBPACK_IMPORTED_MODULE_6__["ɵɵpureFunction1"](4, _c0, ctx_r127.preview.links)));
   }
 }
 const _c15 = function (a0, a1) {
@@ -29239,15 +29239,15 @@ const _c16 = function (a0, a1, a2) {
 };
 function DevEnvironmentDialogComponent_table_27_ng_container_20_div_2_Template(rf, ctx) {
   if (rf & 1) {
-    _angular_core__WEBPACK_IMPORTED_MODULE_6__["ɵɵelementStart"](0, "div", 121);
+    _angular_core__WEBPACK_IMPORTED_MODULE_6__["ɵɵelementStart"](0, "div", 122);
     _angular_core__WEBPACK_IMPORTED_MODULE_6__["ɵɵtext"](1);
     _angular_core__WEBPACK_IMPORTED_MODULE_6__["ɵɵpipe"](2, "translate");
     _angular_core__WEBPACK_IMPORTED_MODULE_6__["ɵɵelementEnd"]();
   }
   if (rf & 2) {
-    const ctx_r127 = _angular_core__WEBPACK_IMPORTED_MODULE_6__["ɵɵnextContext"](3);
+    const ctx_r128 = _angular_core__WEBPACK_IMPORTED_MODULE_6__["ɵɵnextContext"](3);
     _angular_core__WEBPACK_IMPORTED_MODULE_6__["ɵɵadvance"](1);
-    _angular_core__WEBPACK_IMPORTED_MODULE_6__["ɵɵtextInterpolate"](_angular_core__WEBPACK_IMPORTED_MODULE_6__["ɵɵpipeBind2"](2, 1, "DEV_ENV.T_REVIEW_DETAIL", _angular_core__WEBPACK_IMPORTED_MODULE_6__["ɵɵpureFunction3"](4, _c16, ctx_r127.preview.reviewContext, ctx_r127.preview.reviewPrompt, ctx_r127.preview.reviewNoFingerprint)));
+    _angular_core__WEBPACK_IMPORTED_MODULE_6__["ɵɵtextInterpolate"](_angular_core__WEBPACK_IMPORTED_MODULE_6__["ɵɵpipeBind2"](2, 1, "DEV_ENV.T_REVIEW_DETAIL", _angular_core__WEBPACK_IMPORTED_MODULE_6__["ɵɵpureFunction3"](4, _c16, ctx_r128.preview.reviewContext, ctx_r128.preview.reviewPrompt, ctx_r128.preview.reviewNoFingerprint)));
   }
 }
 const _c17 = function (a0, a1, a2) {
@@ -29259,15 +29259,15 @@ const _c17 = function (a0, a1, a2) {
 };
 function DevEnvironmentDialogComponent_table_27_ng_container_20_div_3_Template(rf, ctx) {
   if (rf & 1) {
-    _angular_core__WEBPACK_IMPORTED_MODULE_6__["ɵɵelementStart"](0, "div", 121);
+    _angular_core__WEBPACK_IMPORTED_MODULE_6__["ɵɵelementStart"](0, "div", 122);
     _angular_core__WEBPACK_IMPORTED_MODULE_6__["ɵɵtext"](1);
     _angular_core__WEBPACK_IMPORTED_MODULE_6__["ɵɵpipe"](2, "translate");
     _angular_core__WEBPACK_IMPORTED_MODULE_6__["ɵɵelementEnd"]();
   }
   if (rf & 2) {
-    const ctx_r128 = _angular_core__WEBPACK_IMPORTED_MODULE_6__["ɵɵnextContext"](3);
+    const ctx_r129 = _angular_core__WEBPACK_IMPORTED_MODULE_6__["ɵɵnextContext"](3);
     _angular_core__WEBPACK_IMPORTED_MODULE_6__["ɵɵadvance"](1);
-    _angular_core__WEBPACK_IMPORTED_MODULE_6__["ɵɵtextInterpolate"](_angular_core__WEBPACK_IMPORTED_MODULE_6__["ɵɵpipeBind2"](2, 1, "DEV_ENV.T_REVIEW_CASCADE", _angular_core__WEBPACK_IMPORTED_MODULE_6__["ɵɵpureFunction3"](4, _c17, ctx_r128.preview.cascade, ctx_r128.preview.cascadeByLevel.length, ctx_r128.cascadeDetail)));
+    _angular_core__WEBPACK_IMPORTED_MODULE_6__["ɵɵtextInterpolate"](_angular_core__WEBPACK_IMPORTED_MODULE_6__["ɵɵpipeBind2"](2, 1, "DEV_ENV.T_REVIEW_CASCADE", _angular_core__WEBPACK_IMPORTED_MODULE_6__["ɵɵpureFunction3"](4, _c17, ctx_r129.preview.cascade, ctx_r129.preview.cascadeByLevel.length, ctx_r129.cascadeDetail)));
   }
 }
 function DevEnvironmentDialogComponent_table_27_ng_container_20_Template(rf, ctx) {
@@ -29302,12 +29302,12 @@ const _c19 = function (a0, a1) {
 };
 function DevEnvironmentDialogComponent_table_27_td_25_Template(rf, ctx) {
   if (rf & 1) {
-    _angular_core__WEBPACK_IMPORTED_MODULE_6__["ɵɵelementStart"](0, "td")(1, "span", 123);
+    _angular_core__WEBPACK_IMPORTED_MODULE_6__["ɵɵelementStart"](0, "td")(1, "span", 124);
     _angular_core__WEBPACK_IMPORTED_MODULE_6__["ɵɵelement"](2, "mat-spinner", 113);
     _angular_core__WEBPACK_IMPORTED_MODULE_6__["ɵɵtext"](3);
     _angular_core__WEBPACK_IMPORTED_MODULE_6__["ɵɵpipe"](4, "translate");
     _angular_core__WEBPACK_IMPORTED_MODULE_6__["ɵɵelementEnd"]();
-    _angular_core__WEBPACK_IMPORTED_MODULE_6__["ɵɵelementStart"](5, "div", 121);
+    _angular_core__WEBPACK_IMPORTED_MODULE_6__["ɵɵelementStart"](5, "div", 122);
     _angular_core__WEBPACK_IMPORTED_MODULE_6__["ɵɵtext"](6);
     _angular_core__WEBPACK_IMPORTED_MODULE_6__["ɵɵpipe"](7, "translate");
     _angular_core__WEBPACK_IMPORTED_MODULE_6__["ɵɵelementEnd"]()();
@@ -29328,15 +29328,15 @@ const _c20 = function (a0) {
 };
 function DevEnvironmentDialogComponent_table_27_td_26_ng_container_1_div_3_Template(rf, ctx) {
   if (rf & 1) {
-    _angular_core__WEBPACK_IMPORTED_MODULE_6__["ɵɵelementStart"](0, "div", 121);
+    _angular_core__WEBPACK_IMPORTED_MODULE_6__["ɵɵelementStart"](0, "div", 122);
     _angular_core__WEBPACK_IMPORTED_MODULE_6__["ɵɵtext"](1);
     _angular_core__WEBPACK_IMPORTED_MODULE_6__["ɵɵpipe"](2, "translate");
     _angular_core__WEBPACK_IMPORTED_MODULE_6__["ɵɵelementEnd"]();
   }
   if (rf & 2) {
-    const ctx_r130 = _angular_core__WEBPACK_IMPORTED_MODULE_6__["ɵɵnextContext"](4);
+    const ctx_r131 = _angular_core__WEBPACK_IMPORTED_MODULE_6__["ɵɵnextContext"](4);
     _angular_core__WEBPACK_IMPORTED_MODULE_6__["ɵɵadvance"](1);
-    _angular_core__WEBPACK_IMPORTED_MODULE_6__["ɵɵtextInterpolate"](_angular_core__WEBPACK_IMPORTED_MODULE_6__["ɵɵpipeBind2"](2, 1, "DEV_ENV.T_QUESTIONS_LEVELS", _angular_core__WEBPACK_IMPORTED_MODULE_6__["ɵɵpureFunction1"](4, _c20, ctx_r130.preview.levels)));
+    _angular_core__WEBPACK_IMPORTED_MODULE_6__["ɵɵtextInterpolate"](_angular_core__WEBPACK_IMPORTED_MODULE_6__["ɵɵpipeBind2"](2, 1, "DEV_ENV.T_QUESTIONS_LEVELS", _angular_core__WEBPACK_IMPORTED_MODULE_6__["ɵɵpureFunction1"](4, _c20, ctx_r131.preview.levels)));
   }
 }
 const _c21 = function (a0) {
@@ -29353,11 +29353,11 @@ function DevEnvironmentDialogComponent_table_27_td_26_ng_container_1_Template(rf
     _angular_core__WEBPACK_IMPORTED_MODULE_6__["ɵɵelementContainerEnd"]();
   }
   if (rf & 2) {
-    const ctx_r129 = _angular_core__WEBPACK_IMPORTED_MODULE_6__["ɵɵnextContext"](3);
+    const ctx_r130 = _angular_core__WEBPACK_IMPORTED_MODULE_6__["ɵɵnextContext"](3);
     _angular_core__WEBPACK_IMPORTED_MODULE_6__["ɵɵadvance"](1);
-    _angular_core__WEBPACK_IMPORTED_MODULE_6__["ɵɵtextInterpolate1"](" ", _angular_core__WEBPACK_IMPORTED_MODULE_6__["ɵɵpipeBind2"](2, 2, "DEV_ENV.T_QUESTIONS_TODO", _angular_core__WEBPACK_IMPORTED_MODULE_6__["ɵɵpureFunction1"](5, _c21, ctx_r129.preview.questions)), " ");
+    _angular_core__WEBPACK_IMPORTED_MODULE_6__["ɵɵtextInterpolate1"](" ", _angular_core__WEBPACK_IMPORTED_MODULE_6__["ɵɵpipeBind2"](2, 2, "DEV_ENV.T_QUESTIONS_TODO", _angular_core__WEBPACK_IMPORTED_MODULE_6__["ɵɵpureFunction1"](5, _c21, ctx_r130.preview.questions)), " ");
     _angular_core__WEBPACK_IMPORTED_MODULE_6__["ɵɵadvance"](2);
-    _angular_core__WEBPACK_IMPORTED_MODULE_6__["ɵɵproperty"]("ngIf", ctx_r129.preview.questions > 0);
+    _angular_core__WEBPACK_IMPORTED_MODULE_6__["ɵɵproperty"]("ngIf", ctx_r130.preview.questions > 0);
   }
 }
 function DevEnvironmentDialogComponent_table_27_td_26_Template(rf, ctx) {
@@ -29381,15 +29381,15 @@ const _c22 = function (a0) {
 };
 function DevEnvironmentDialogComponent_table_27_ng_container_32_div_3_Template(rf, ctx) {
   if (rf & 1) {
-    _angular_core__WEBPACK_IMPORTED_MODULE_6__["ɵɵelementStart"](0, "div", 124);
+    _angular_core__WEBPACK_IMPORTED_MODULE_6__["ɵɵelementStart"](0, "div", 125);
     _angular_core__WEBPACK_IMPORTED_MODULE_6__["ɵɵtext"](1);
     _angular_core__WEBPACK_IMPORTED_MODULE_6__["ɵɵpipe"](2, "translate");
     _angular_core__WEBPACK_IMPORTED_MODULE_6__["ɵɵelementEnd"]();
   }
   if (rf & 2) {
-    const ctx_r131 = _angular_core__WEBPACK_IMPORTED_MODULE_6__["ɵɵnextContext"](3);
+    const ctx_r132 = _angular_core__WEBPACK_IMPORTED_MODULE_6__["ɵɵnextContext"](3);
     _angular_core__WEBPACK_IMPORTED_MODULE_6__["ɵɵadvance"](1);
-    _angular_core__WEBPACK_IMPORTED_MODULE_6__["ɵɵtextInterpolate"](_angular_core__WEBPACK_IMPORTED_MODULE_6__["ɵɵpipeBind2"](2, 1, "DEV_ENV.T_DATABASE_OLD", _angular_core__WEBPACK_IMPORTED_MODULE_6__["ɵɵpureFunction1"](4, _c22, ctx_r131.storageGenerations)));
+    _angular_core__WEBPACK_IMPORTED_MODULE_6__["ɵɵtextInterpolate"](_angular_core__WEBPACK_IMPORTED_MODULE_6__["ɵɵpipeBind2"](2, 1, "DEV_ENV.T_DATABASE_OLD", _angular_core__WEBPACK_IMPORTED_MODULE_6__["ɵɵpureFunction1"](4, _c22, ctx_r132.storageGenerations)));
   }
 }
 const _c23 = function (a0) {
@@ -29402,7 +29402,7 @@ function DevEnvironmentDialogComponent_table_27_ng_container_32_Template(rf, ctx
     _angular_core__WEBPACK_IMPORTED_MODULE_6__["ɵɵelementContainerStart"](0);
     _angular_core__WEBPACK_IMPORTED_MODULE_6__["ɵɵtext"](1);
     _angular_core__WEBPACK_IMPORTED_MODULE_6__["ɵɵpipe"](2, "translate");
-    _angular_core__WEBPACK_IMPORTED_MODULE_6__["ɵɵtemplate"](3, DevEnvironmentDialogComponent_table_27_ng_container_32_div_3_Template, 3, 6, "div", 120);
+    _angular_core__WEBPACK_IMPORTED_MODULE_6__["ɵɵtemplate"](3, DevEnvironmentDialogComponent_table_27_ng_container_32_div_3_Template, 3, 6, "div", 121);
     _angular_core__WEBPACK_IMPORTED_MODULE_6__["ɵɵelementContainerEnd"]();
   }
   if (rf & 2) {
@@ -29431,7 +29431,7 @@ function DevEnvironmentDialogComponent_table_27_ng_container_38_Template(rf, ctx
     _angular_core__WEBPACK_IMPORTED_MODULE_6__["ɵɵelementContainerStart"](0);
     _angular_core__WEBPACK_IMPORTED_MODULE_6__["ɵɵtext"](1);
     _angular_core__WEBPACK_IMPORTED_MODULE_6__["ɵɵpipe"](2, "translate");
-    _angular_core__WEBPACK_IMPORTED_MODULE_6__["ɵɵelementStart"](3, "div", 121);
+    _angular_core__WEBPACK_IMPORTED_MODULE_6__["ɵɵelementStart"](3, "div", 122);
     _angular_core__WEBPACK_IMPORTED_MODULE_6__["ɵɵtext"](4);
     _angular_core__WEBPACK_IMPORTED_MODULE_6__["ɵɵpipe"](5, "translate");
     _angular_core__WEBPACK_IMPORTED_MODULE_6__["ɵɵelementEnd"]();
@@ -29453,7 +29453,7 @@ const _c26 = function (a0, a1) {
 };
 function DevEnvironmentDialogComponent_table_27_div_39_Template(rf, ctx) {
   if (rf & 1) {
-    _angular_core__WEBPACK_IMPORTED_MODULE_6__["ɵɵelementStart"](0, "div", 121);
+    _angular_core__WEBPACK_IMPORTED_MODULE_6__["ɵɵelementStart"](0, "div", 122);
     _angular_core__WEBPACK_IMPORTED_MODULE_6__["ɵɵtext"](1);
     _angular_core__WEBPACK_IMPORTED_MODULE_6__["ɵɵpipe"](2, "translate");
     _angular_core__WEBPACK_IMPORTED_MODULE_6__["ɵɵelementEnd"]();
@@ -29464,22 +29464,38 @@ function DevEnvironmentDialogComponent_table_27_div_39_Template(rf, ctx) {
     _angular_core__WEBPACK_IMPORTED_MODULE_6__["ɵɵtextInterpolate"](_angular_core__WEBPACK_IMPORTED_MODULE_6__["ɵɵpipeBind2"](2, 1, "DEV_ENV.T_FOLDER_VALUE", _angular_core__WEBPACK_IMPORTED_MODULE_6__["ɵɵpureFunction2"](4, _c26, ctx_r120.scriptsMb, ctx_r120.preview.analyzedFiles)));
   }
 }
-const _c27 = function (a0) {
-  return {
-    error: a0
-  };
-};
 function DevEnvironmentDialogComponent_table_27_div_40_Template(rf, ctx) {
   if (rf & 1) {
-    _angular_core__WEBPACK_IMPORTED_MODULE_6__["ɵɵelementStart"](0, "div", 124);
-    _angular_core__WEBPACK_IMPORTED_MODULE_6__["ɵɵtext"](1);
-    _angular_core__WEBPACK_IMPORTED_MODULE_6__["ɵɵpipe"](2, "translate");
+    _angular_core__WEBPACK_IMPORTED_MODULE_6__["ɵɵelementStart"](0, "div", 126);
+    _angular_core__WEBPACK_IMPORTED_MODULE_6__["ɵɵelement"](1, "progress", 127);
+    _angular_core__WEBPACK_IMPORTED_MODULE_6__["ɵɵtext"](2);
+    _angular_core__WEBPACK_IMPORTED_MODULE_6__["ɵɵpipe"](3, "translate");
     _angular_core__WEBPACK_IMPORTED_MODULE_6__["ɵɵelementEnd"]();
   }
   if (rf & 2) {
     const ctx_r121 = _angular_core__WEBPACK_IMPORTED_MODULE_6__["ɵɵnextContext"](2);
     _angular_core__WEBPACK_IMPORTED_MODULE_6__["ɵɵadvance"](1);
-    _angular_core__WEBPACK_IMPORTED_MODULE_6__["ɵɵtextInterpolate"](_angular_core__WEBPACK_IMPORTED_MODULE_6__["ɵɵpipeBind2"](2, 1, "DEV_ENV.T_FOLDER_ERROR", _angular_core__WEBPACK_IMPORTED_MODULE_6__["ɵɵpureFunction1"](4, _c27, ctx_r121.folderWeightError)));
+    _angular_core__WEBPACK_IMPORTED_MODULE_6__["ɵɵproperty"]("value", ctx_r121.folderWeightProgress.done)("max", ctx_r121.folderWeightProgress.total);
+    _angular_core__WEBPACK_IMPORTED_MODULE_6__["ɵɵadvance"](1);
+    _angular_core__WEBPACK_IMPORTED_MODULE_6__["ɵɵtextInterpolate1"](" ", _angular_core__WEBPACK_IMPORTED_MODULE_6__["ɵɵpipeBind2"](3, 3, "DEV_ENV.T_FOLDER_PROGRESS", _angular_core__WEBPACK_IMPORTED_MODULE_6__["ɵɵpureFunction2"](6, _c18, ctx_r121.folderWeightProgress.done, ctx_r121.folderWeightProgress.total)), " ");
+  }
+}
+const _c27 = function (a0) {
+  return {
+    error: a0
+  };
+};
+function DevEnvironmentDialogComponent_table_27_div_41_Template(rf, ctx) {
+  if (rf & 1) {
+    _angular_core__WEBPACK_IMPORTED_MODULE_6__["ɵɵelementStart"](0, "div", 125);
+    _angular_core__WEBPACK_IMPORTED_MODULE_6__["ɵɵtext"](1);
+    _angular_core__WEBPACK_IMPORTED_MODULE_6__["ɵɵpipe"](2, "translate");
+    _angular_core__WEBPACK_IMPORTED_MODULE_6__["ɵɵelementEnd"]();
+  }
+  if (rf & 2) {
+    const ctx_r122 = _angular_core__WEBPACK_IMPORTED_MODULE_6__["ɵɵnextContext"](2);
+    _angular_core__WEBPACK_IMPORTED_MODULE_6__["ɵɵadvance"](1);
+    _angular_core__WEBPACK_IMPORTED_MODULE_6__["ɵɵtextInterpolate"](_angular_core__WEBPACK_IMPORTED_MODULE_6__["ɵɵpipeBind2"](2, 1, "DEV_ENV.T_FOLDER_ERROR", _angular_core__WEBPACK_IMPORTED_MODULE_6__["ɵɵpureFunction1"](4, _c27, ctx_r122.folderWeightError)));
   }
 }
 function DevEnvironmentDialogComponent_table_27_Template(rf, ctx) {
@@ -29527,7 +29543,8 @@ function DevEnvironmentDialogComponent_table_27_Template(rf, ctx) {
     _angular_core__WEBPACK_IMPORTED_MODULE_6__["ɵɵelementStart"](37, "td");
     _angular_core__WEBPACK_IMPORTED_MODULE_6__["ɵɵtemplate"](38, DevEnvironmentDialogComponent_table_27_ng_container_38_Template, 6, 15, "ng-container", 116);
     _angular_core__WEBPACK_IMPORTED_MODULE_6__["ɵɵtemplate"](39, DevEnvironmentDialogComponent_table_27_div_39_Template, 3, 7, "div", 119);
-    _angular_core__WEBPACK_IMPORTED_MODULE_6__["ɵɵtemplate"](40, DevEnvironmentDialogComponent_table_27_div_40_Template, 3, 6, "div", 120);
+    _angular_core__WEBPACK_IMPORTED_MODULE_6__["ɵɵtemplate"](40, DevEnvironmentDialogComponent_table_27_div_40_Template, 4, 9, "div", 120);
+    _angular_core__WEBPACK_IMPORTED_MODULE_6__["ɵɵtemplate"](41, DevEnvironmentDialogComponent_table_27_div_41_Template, 3, 6, "div", 121);
     _angular_core__WEBPACK_IMPORTED_MODULE_6__["ɵɵelementEnd"]()()();
   }
   if (rf & 2) {
@@ -29535,35 +29552,35 @@ function DevEnvironmentDialogComponent_table_27_Template(rf, ctx) {
     const ctx_r11 = _angular_core__WEBPACK_IMPORTED_MODULE_6__["ɵɵnextContext"]();
     const _r8 = _angular_core__WEBPACK_IMPORTED_MODULE_6__["ɵɵreference"](25);
     _angular_core__WEBPACK_IMPORTED_MODULE_6__["ɵɵadvance"](3);
-    _angular_core__WEBPACK_IMPORTED_MODULE_6__["ɵɵtextInterpolate"](_angular_core__WEBPACK_IMPORTED_MODULE_6__["ɵɵpipeBind1"](4, 28, "DEV_ENV.T_SOURCES"));
+    _angular_core__WEBPACK_IMPORTED_MODULE_6__["ɵɵtextInterpolate"](_angular_core__WEBPACK_IMPORTED_MODULE_6__["ɵɵpipeBind1"](4, 29, "DEV_ENV.T_SOURCES"));
     _angular_core__WEBPACK_IMPORTED_MODULE_6__["ɵɵadvance"](3);
     _angular_core__WEBPACK_IMPORTED_MODULE_6__["ɵɵproperty"]("ngIf", ctx_r11.sourceControl)("ngIfElse", _r112);
     _angular_core__WEBPACK_IMPORTED_MODULE_6__["ɵɵadvance"](5);
-    _angular_core__WEBPACK_IMPORTED_MODULE_6__["ɵɵtextInterpolate"](_angular_core__WEBPACK_IMPORTED_MODULE_6__["ɵɵpipeBind1"](12, 30, "DEV_ENV.T_TODO"));
+    _angular_core__WEBPACK_IMPORTED_MODULE_6__["ɵɵtextInterpolate"](_angular_core__WEBPACK_IMPORTED_MODULE_6__["ɵɵpipeBind1"](12, 31, "DEV_ENV.T_TODO"));
     _angular_core__WEBPACK_IMPORTED_MODULE_6__["ɵɵadvance"](2);
     _angular_core__WEBPACK_IMPORTED_MODULE_6__["ɵɵclassProp"]("stale", ctx_r11.previewLoading);
     _angular_core__WEBPACK_IMPORTED_MODULE_6__["ɵɵadvance"](1);
     _angular_core__WEBPACK_IMPORTED_MODULE_6__["ɵɵproperty"]("ngIf", ctx_r11.preview)("ngIfElse", _r8);
     _angular_core__WEBPACK_IMPORTED_MODULE_6__["ɵɵadvance"](3);
-    _angular_core__WEBPACK_IMPORTED_MODULE_6__["ɵɵtextInterpolate"](_angular_core__WEBPACK_IMPORTED_MODULE_6__["ɵɵpipeBind1"](18, 32, "DEV_ENV.T_REVIEW"));
+    _angular_core__WEBPACK_IMPORTED_MODULE_6__["ɵɵtextInterpolate"](_angular_core__WEBPACK_IMPORTED_MODULE_6__["ɵɵpipeBind1"](18, 33, "DEV_ENV.T_REVIEW"));
     _angular_core__WEBPACK_IMPORTED_MODULE_6__["ɵɵadvance"](2);
     _angular_core__WEBPACK_IMPORTED_MODULE_6__["ɵɵclassProp"]("stale", ctx_r11.previewLoading);
     _angular_core__WEBPACK_IMPORTED_MODULE_6__["ɵɵadvance"](1);
     _angular_core__WEBPACK_IMPORTED_MODULE_6__["ɵɵproperty"]("ngIf", ctx_r11.preview)("ngIfElse", _r8);
     _angular_core__WEBPACK_IMPORTED_MODULE_6__["ɵɵadvance"](3);
-    _angular_core__WEBPACK_IMPORTED_MODULE_6__["ɵɵtextInterpolate"](_angular_core__WEBPACK_IMPORTED_MODULE_6__["ɵɵpipeBind1"](24, 34, "DEV_ENV.T_QUESTIONS"));
+    _angular_core__WEBPACK_IMPORTED_MODULE_6__["ɵɵtextInterpolate"](_angular_core__WEBPACK_IMPORTED_MODULE_6__["ɵɵpipeBind1"](24, 35, "DEV_ENV.T_QUESTIONS"));
     _angular_core__WEBPACK_IMPORTED_MODULE_6__["ɵɵadvance"](2);
     _angular_core__WEBPACK_IMPORTED_MODULE_6__["ɵɵproperty"]("ngIf", ctx_r11.runningRun);
     _angular_core__WEBPACK_IMPORTED_MODULE_6__["ɵɵadvance"](1);
     _angular_core__WEBPACK_IMPORTED_MODULE_6__["ɵɵproperty"]("ngIf", !ctx_r11.runningRun);
     _angular_core__WEBPACK_IMPORTED_MODULE_6__["ɵɵadvance"](3);
-    _angular_core__WEBPACK_IMPORTED_MODULE_6__["ɵɵtextInterpolate"](_angular_core__WEBPACK_IMPORTED_MODULE_6__["ɵɵpipeBind1"](30, 36, "DEV_ENV.T_DATABASE"));
+    _angular_core__WEBPACK_IMPORTED_MODULE_6__["ɵɵtextInterpolate"](_angular_core__WEBPACK_IMPORTED_MODULE_6__["ɵɵpipeBind1"](30, 37, "DEV_ENV.T_DATABASE"));
     _angular_core__WEBPACK_IMPORTED_MODULE_6__["ɵɵadvance"](2);
     _angular_core__WEBPACK_IMPORTED_MODULE_6__["ɵɵclassProp"]("stale", ctx_r11.storageLoading);
     _angular_core__WEBPACK_IMPORTED_MODULE_6__["ɵɵadvance"](1);
     _angular_core__WEBPACK_IMPORTED_MODULE_6__["ɵɵproperty"]("ngIf", ctx_r11.storageMb !== null)("ngIfElse", _r8);
     _angular_core__WEBPACK_IMPORTED_MODULE_6__["ɵɵadvance"](3);
-    _angular_core__WEBPACK_IMPORTED_MODULE_6__["ɵɵtextInterpolate"](_angular_core__WEBPACK_IMPORTED_MODULE_6__["ɵɵpipeBind1"](36, 38, "DEV_ENV.T_FOLDER"));
+    _angular_core__WEBPACK_IMPORTED_MODULE_6__["ɵɵtextInterpolate"](_angular_core__WEBPACK_IMPORTED_MODULE_6__["ɵɵpipeBind1"](36, 39, "DEV_ENV.T_FOLDER"));
     _angular_core__WEBPACK_IMPORTED_MODULE_6__["ɵɵadvance"](2);
     _angular_core__WEBPACK_IMPORTED_MODULE_6__["ɵɵclassProp"]("stale", ctx_r11.folderWeightLoading || ctx_r11.previewLoading);
     _angular_core__WEBPACK_IMPORTED_MODULE_6__["ɵɵadvance"](1);
@@ -29571,12 +29588,14 @@ function DevEnvironmentDialogComponent_table_27_Template(rf, ctx) {
     _angular_core__WEBPACK_IMPORTED_MODULE_6__["ɵɵadvance"](1);
     _angular_core__WEBPACK_IMPORTED_MODULE_6__["ɵɵproperty"]("ngIf", ctx_r11.preview);
     _angular_core__WEBPACK_IMPORTED_MODULE_6__["ɵɵadvance"](1);
+    _angular_core__WEBPACK_IMPORTED_MODULE_6__["ɵɵproperty"]("ngIf", ctx_r11.folderWeightLoading && ctx_r11.folderWeightProgress && ctx_r11.folderWeightProgress.total > 0);
+    _angular_core__WEBPACK_IMPORTED_MODULE_6__["ɵɵadvance"](1);
     _angular_core__WEBPACK_IMPORTED_MODULE_6__["ɵɵproperty"]("ngIf", ctx_r11.folderWeightError);
   }
 }
 function DevEnvironmentDialogComponent_div_28_Template(rf, ctx) {
   if (rf & 1) {
-    _angular_core__WEBPACK_IMPORTED_MODULE_6__["ɵɵelementStart"](0, "div", 125);
+    _angular_core__WEBPACK_IMPORTED_MODULE_6__["ɵɵelementStart"](0, "div", 128);
     _angular_core__WEBPACK_IMPORTED_MODULE_6__["ɵɵtext"](1);
     _angular_core__WEBPACK_IMPORTED_MODULE_6__["ɵɵpipe"](2, "translate");
     _angular_core__WEBPACK_IMPORTED_MODULE_6__["ɵɵelementEnd"]();
@@ -29589,7 +29608,7 @@ function DevEnvironmentDialogComponent_div_28_Template(rf, ctx) {
 }
 function DevEnvironmentDialogComponent_div_29_Template(rf, ctx) {
   if (rf & 1) {
-    _angular_core__WEBPACK_IMPORTED_MODULE_6__["ɵɵelementStart"](0, "div", 126);
+    _angular_core__WEBPACK_IMPORTED_MODULE_6__["ɵɵelementStart"](0, "div", 129);
     _angular_core__WEBPACK_IMPORTED_MODULE_6__["ɵɵtext"](1);
     _angular_core__WEBPACK_IMPORTED_MODULE_6__["ɵɵpipe"](2, "translate");
     _angular_core__WEBPACK_IMPORTED_MODULE_6__["ɵɵelementEnd"]();
@@ -29601,7 +29620,7 @@ function DevEnvironmentDialogComponent_div_29_Template(rf, ctx) {
 }
 function DevEnvironmentDialogComponent_div_30_div_1_Template(rf, ctx) {
   if (rf & 1) {
-    _angular_core__WEBPACK_IMPORTED_MODULE_6__["ɵɵelementStart"](0, "div", 130);
+    _angular_core__WEBPACK_IMPORTED_MODULE_6__["ɵɵelementStart"](0, "div", 133);
     _angular_core__WEBPACK_IMPORTED_MODULE_6__["ɵɵtext"](1);
     _angular_core__WEBPACK_IMPORTED_MODULE_6__["ɵɵpipe"](2, "translate");
     _angular_core__WEBPACK_IMPORTED_MODULE_6__["ɵɵelementEnd"]();
@@ -29643,22 +29662,22 @@ function DevEnvironmentDialogComponent_div_30_span_6_Template(rf, ctx) {
     _angular_core__WEBPACK_IMPORTED_MODULE_6__["ɵɵelementEnd"]();
   }
   if (rf & 2) {
-    const ctx_r136 = _angular_core__WEBPACK_IMPORTED_MODULE_6__["ɵɵnextContext"](2);
+    const ctx_r137 = _angular_core__WEBPACK_IMPORTED_MODULE_6__["ɵɵnextContext"](2);
     _angular_core__WEBPACK_IMPORTED_MODULE_6__["ɵɵadvance"](1);
-    _angular_core__WEBPACK_IMPORTED_MODULE_6__["ɵɵtextInterpolate"](_angular_core__WEBPACK_IMPORTED_MODULE_6__["ɵɵpipeBind2"](2, 1, "DEV_ENV.DESCRIBE_DONE", ctx_r136.describeDone));
+    _angular_core__WEBPACK_IMPORTED_MODULE_6__["ɵɵtextInterpolate"](_angular_core__WEBPACK_IMPORTED_MODULE_6__["ɵɵpipeBind2"](2, 1, "DEV_ENV.DESCRIBE_DONE", ctx_r137.describeDone));
   }
 }
 function DevEnvironmentDialogComponent_div_30_div_7_Template(rf, ctx) {
   if (rf & 1) {
-    _angular_core__WEBPACK_IMPORTED_MODULE_6__["ɵɵelementStart"](0, "div", 125);
+    _angular_core__WEBPACK_IMPORTED_MODULE_6__["ɵɵelementStart"](0, "div", 128);
     _angular_core__WEBPACK_IMPORTED_MODULE_6__["ɵɵtext"](1);
     _angular_core__WEBPACK_IMPORTED_MODULE_6__["ɵɵpipe"](2, "translate");
     _angular_core__WEBPACK_IMPORTED_MODULE_6__["ɵɵelementEnd"]();
   }
   if (rf & 2) {
-    const ctx_r137 = _angular_core__WEBPACK_IMPORTED_MODULE_6__["ɵɵnextContext"](2);
+    const ctx_r138 = _angular_core__WEBPACK_IMPORTED_MODULE_6__["ɵɵnextContext"](2);
     _angular_core__WEBPACK_IMPORTED_MODULE_6__["ɵɵadvance"](1);
-    _angular_core__WEBPACK_IMPORTED_MODULE_6__["ɵɵtextInterpolate"](_angular_core__WEBPACK_IMPORTED_MODULE_6__["ɵɵpipeBind2"](2, 1, "DEV_ENV.DESCRIBE_NOT_ALL", ctx_r137.describeNotAll));
+    _angular_core__WEBPACK_IMPORTED_MODULE_6__["ɵɵtextInterpolate"](_angular_core__WEBPACK_IMPORTED_MODULE_6__["ɵɵpipeBind2"](2, 1, "DEV_ENV.DESCRIBE_NOT_ALL", ctx_r138.describeNotAll));
   }
 }
 function DevEnvironmentDialogComponent_div_30_div_9_Template(rf, ctx) {
@@ -29668,15 +29687,15 @@ function DevEnvironmentDialogComponent_div_30_div_9_Template(rf, ctx) {
     _angular_core__WEBPACK_IMPORTED_MODULE_6__["ɵɵelementEnd"]();
   }
   if (rf & 2) {
-    const line_r139 = ctx.$implicit;
+    const line_r140 = ctx.$implicit;
     _angular_core__WEBPACK_IMPORTED_MODULE_6__["ɵɵadvance"](1);
-    _angular_core__WEBPACK_IMPORTED_MODULE_6__["ɵɵtextInterpolate"](line_r139);
+    _angular_core__WEBPACK_IMPORTED_MODULE_6__["ɵɵtextInterpolate"](line_r140);
   }
 }
 function DevEnvironmentDialogComponent_div_30_Template(rf, ctx) {
   if (rf & 1) {
-    _angular_core__WEBPACK_IMPORTED_MODULE_6__["ɵɵelementStart"](0, "div", 127);
-    _angular_core__WEBPACK_IMPORTED_MODULE_6__["ɵɵtemplate"](1, DevEnvironmentDialogComponent_div_30_div_1_Template, 3, 3, "div", 128);
+    _angular_core__WEBPACK_IMPORTED_MODULE_6__["ɵɵelementStart"](0, "div", 130);
+    _angular_core__WEBPACK_IMPORTED_MODULE_6__["ɵɵtemplate"](1, DevEnvironmentDialogComponent_div_30_div_1_Template, 3, 3, "div", 131);
     _angular_core__WEBPACK_IMPORTED_MODULE_6__["ɵɵelementStart"](2, "div", 108);
     _angular_core__WEBPACK_IMPORTED_MODULE_6__["ɵɵtemplate"](3, DevEnvironmentDialogComponent_div_30_mat_spinner_3_Template, 1, 0, "mat-spinner", 45);
     _angular_core__WEBPACK_IMPORTED_MODULE_6__["ɵɵtemplate"](4, DevEnvironmentDialogComponent_div_30_mat_icon_4_Template, 2, 0, "mat-icon", 11);
@@ -29684,7 +29703,7 @@ function DevEnvironmentDialogComponent_div_30_Template(rf, ctx) {
     _angular_core__WEBPACK_IMPORTED_MODULE_6__["ɵɵtemplate"](6, DevEnvironmentDialogComponent_div_30_span_6_Template, 3, 4, "span", 11);
     _angular_core__WEBPACK_IMPORTED_MODULE_6__["ɵɵelementEnd"]();
     _angular_core__WEBPACK_IMPORTED_MODULE_6__["ɵɵtemplate"](7, DevEnvironmentDialogComponent_div_30_div_7_Template, 3, 4, "div", 17);
-    _angular_core__WEBPACK_IMPORTED_MODULE_6__["ɵɵelementStart"](8, "div", 129);
+    _angular_core__WEBPACK_IMPORTED_MODULE_6__["ɵɵelementStart"](8, "div", 132);
     _angular_core__WEBPACK_IMPORTED_MODULE_6__["ɵɵtemplate"](9, DevEnvironmentDialogComponent_div_30_div_9_Template, 2, 1, "div", 27);
     _angular_core__WEBPACK_IMPORTED_MODULE_6__["ɵɵelementEnd"]()();
   }
@@ -29708,7 +29727,7 @@ function DevEnvironmentDialogComponent_div_30_Template(rf, ctx) {
 }
 function DevEnvironmentDialogComponent_div_31_Template(rf, ctx) {
   if (rf & 1) {
-    _angular_core__WEBPACK_IMPORTED_MODULE_6__["ɵɵelementStart"](0, "div", 131)(1, "mat-icon");
+    _angular_core__WEBPACK_IMPORTED_MODULE_6__["ɵɵelementStart"](0, "div", 134)(1, "mat-icon");
     _angular_core__WEBPACK_IMPORTED_MODULE_6__["ɵɵtext"](2, "error_outline");
     _angular_core__WEBPACK_IMPORTED_MODULE_6__["ɵɵelementEnd"]();
     _angular_core__WEBPACK_IMPORTED_MODULE_6__["ɵɵelementStart"](3, "span");
@@ -29723,12 +29742,12 @@ function DevEnvironmentDialogComponent_div_31_Template(rf, ctx) {
 }
 function DevEnvironmentDialogComponent_button_33_Template(rf, ctx) {
   if (rf & 1) {
-    const _r141 = _angular_core__WEBPACK_IMPORTED_MODULE_6__["ɵɵgetCurrentView"]();
+    const _r142 = _angular_core__WEBPACK_IMPORTED_MODULE_6__["ɵɵgetCurrentView"]();
     _angular_core__WEBPACK_IMPORTED_MODULE_6__["ɵɵelementStart"](0, "button", 106);
     _angular_core__WEBPACK_IMPORTED_MODULE_6__["ɵɵlistener"]("click", function DevEnvironmentDialogComponent_button_33_Template_button_click_0_listener() {
-      _angular_core__WEBPACK_IMPORTED_MODULE_6__["ɵɵrestoreView"](_r141);
-      const ctx_r140 = _angular_core__WEBPACK_IMPORTED_MODULE_6__["ɵɵnextContext"]();
-      return _angular_core__WEBPACK_IMPORTED_MODULE_6__["ɵɵresetView"](ctx_r140.openGraph());
+      _angular_core__WEBPACK_IMPORTED_MODULE_6__["ɵɵrestoreView"](_r142);
+      const ctx_r141 = _angular_core__WEBPACK_IMPORTED_MODULE_6__["ɵɵnextContext"]();
+      return _angular_core__WEBPACK_IMPORTED_MODULE_6__["ɵɵresetView"](ctx_r141.openGraph());
     });
     _angular_core__WEBPACK_IMPORTED_MODULE_6__["ɵɵelementStart"](1, "mat-icon");
     _angular_core__WEBPACK_IMPORTED_MODULE_6__["ɵɵtext"](2, "hub");
@@ -29744,12 +29763,12 @@ function DevEnvironmentDialogComponent_button_33_Template(rf, ctx) {
 }
 function DevEnvironmentDialogComponent_button_34_Template(rf, ctx) {
   if (rf & 1) {
-    const _r143 = _angular_core__WEBPACK_IMPORTED_MODULE_6__["ɵɵgetCurrentView"]();
+    const _r144 = _angular_core__WEBPACK_IMPORTED_MODULE_6__["ɵɵgetCurrentView"]();
     _angular_core__WEBPACK_IMPORTED_MODULE_6__["ɵɵelementStart"](0, "button", 106);
     _angular_core__WEBPACK_IMPORTED_MODULE_6__["ɵɵlistener"]("click", function DevEnvironmentDialogComponent_button_34_Template_button_click_0_listener() {
-      _angular_core__WEBPACK_IMPORTED_MODULE_6__["ɵɵrestoreView"](_r143);
-      const ctx_r142 = _angular_core__WEBPACK_IMPORTED_MODULE_6__["ɵɵnextContext"]();
-      return _angular_core__WEBPACK_IMPORTED_MODULE_6__["ɵɵresetView"](ctx_r142.openReport());
+      _angular_core__WEBPACK_IMPORTED_MODULE_6__["ɵɵrestoreView"](_r144);
+      const ctx_r143 = _angular_core__WEBPACK_IMPORTED_MODULE_6__["ɵɵnextContext"]();
+      return _angular_core__WEBPACK_IMPORTED_MODULE_6__["ɵɵresetView"](ctx_r143.openReport());
     });
     _angular_core__WEBPACK_IMPORTED_MODULE_6__["ɵɵelementStart"](1, "mat-icon");
     _angular_core__WEBPACK_IMPORTED_MODULE_6__["ɵɵtext"](2, "summarize");
@@ -29765,12 +29784,12 @@ function DevEnvironmentDialogComponent_button_34_Template(rf, ctx) {
 }
 function DevEnvironmentDialogComponent_button_35_Template(rf, ctx) {
   if (rf & 1) {
-    const _r145 = _angular_core__WEBPACK_IMPORTED_MODULE_6__["ɵɵgetCurrentView"]();
-    _angular_core__WEBPACK_IMPORTED_MODULE_6__["ɵɵelementStart"](0, "button", 132);
+    const _r146 = _angular_core__WEBPACK_IMPORTED_MODULE_6__["ɵɵgetCurrentView"]();
+    _angular_core__WEBPACK_IMPORTED_MODULE_6__["ɵɵelementStart"](0, "button", 135);
     _angular_core__WEBPACK_IMPORTED_MODULE_6__["ɵɵlistener"]("click", function DevEnvironmentDialogComponent_button_35_Template_button_click_0_listener() {
-      _angular_core__WEBPACK_IMPORTED_MODULE_6__["ɵɵrestoreView"](_r145);
-      const ctx_r144 = _angular_core__WEBPACK_IMPORTED_MODULE_6__["ɵɵnextContext"]();
-      return _angular_core__WEBPACK_IMPORTED_MODULE_6__["ɵɵresetView"](ctx_r144.confirm());
+      _angular_core__WEBPACK_IMPORTED_MODULE_6__["ɵɵrestoreView"](_r146);
+      const ctx_r145 = _angular_core__WEBPACK_IMPORTED_MODULE_6__["ɵɵnextContext"]();
+      return _angular_core__WEBPACK_IMPORTED_MODULE_6__["ɵɵresetView"](ctx_r145.confirm());
     });
     _angular_core__WEBPACK_IMPORTED_MODULE_6__["ɵɵtext"](1);
     _angular_core__WEBPACK_IMPORTED_MODULE_6__["ɵɵpipe"](2, "translate");
@@ -29868,6 +29887,8 @@ class DevEnvironmentDialogComponent {
     this.folderWeight = null;
     this.folderWeightLoading = false;
     this.folderWeightError = '';
+    /** Gli script della cartella già contati sul totale, mentre il conteggio gira. */
+    this.folderWeightProgress = null;
     /** Il database del grafo su disco (tutti i progetti): dimensione e generazioni del dataset del codice, testo pronto. */
     this.storageMb = null;
     this.storageGenerations = 0;
@@ -29913,6 +29934,14 @@ class DevEnvironmentDialogComponent {
     this.loadLanguages();
     this.loadDescriptionModel();
     this.serverMessages.codeDocProgress$.pipe((0,rxjs__WEBPACK_IMPORTED_MODULE_8__.takeUntil)(this.destroy$)).subscribe(p => this.onDescribeProgress(p));
+    this.serverMessages.codeFolderWeightProgress$.pipe((0,rxjs__WEBPACK_IMPORTED_MODULE_8__.takeUntil)(this.destroy$)).subscribe(p => {
+      if (this.folderWeightLoading && p.projectPath === this.data.projectRoot && p.folderPath === this.data.folderPath) {
+        this.folderWeightProgress = {
+          done: p.done,
+          total: p.total
+        };
+      }
+    });
     // una descrizione già in corso su questa cartella (lanciata prima, o da un'altra finestra): la finestra lo dice e non
     // offre di lanciarne un'altra; si aggiorna a ogni avanzamento e si riattiva quando finisce (22/10/2026)
     this.loadRunning();
@@ -30175,9 +30204,11 @@ class DevEnvironmentDialogComponent {
   loadFolderWeight() {
     this.folderWeightLoading = true;
     this.folderWeightError = '';
-    this.codeGraph.folderWeight(this.data.projectRoot, this.data.folderPath).subscribe({
+    this.folderWeightProgress = null;
+    this.codeGraph.folderWeight(this.data.projectRoot, this.data.folderPath, this.serverMessages.connectionId || '').subscribe({
       next: w => {
         this.folderWeightLoading = false;
+        this.folderWeightProgress = null;
         const pct = w.share * 100;
         this.folderWeight = {
           estimated: w.estimatedMb < 1 ? this.translate.instant('DEV_ENV.T_FOLDER_UNDER_1') : this.translate.instant('DEV_ENV.T_FOLDER_ABOUT', {
@@ -30191,6 +30222,7 @@ class DevEnvironmentDialogComponent {
       },
       error: err => {
         this.folderWeightLoading = false;
+        this.folderWeightProgress = null;
         this.folderWeight = null;
         this.folderWeightError = err?.error?.error || err?.message || this.translate.instant('COMMON.ERROR');
       }
@@ -30629,7 +30661,7 @@ class DevEnvironmentDialogComponent {
       selectors: [["app-dev-environment-dialog"]],
       decls: 39,
       vars: 26,
-      consts: [["mat-dialog-title", "", 1, "dialog-header"], [1, "dialog-icon"], ["class", "config-off-banner", 4, "ngIf"], [1, "dialog-container"], [1, "context-info"], [1, "context-icon"], [1, "context-text"], [1, "context-path"], ["class", "outdated", 4, "ngIf"], ["class", "intro", 4, "ngIf"], ["class", "loading", 4, "ngIf"], [4, "ngIf"], ["class", "steps", 4, "ngIf"], ["class", "outcome", 4, "ngIf"], ["calculating", ""], ["class", "recalculating", 4, "ngIf"], ["class", "info-table", 4, "ngIf"], ["class", "table-note warn", 4, "ngIf"], ["class", "table-note", 4, "ngIf"], ["class", "describe", 4, "ngIf"], ["class", "error", 4, "ngIf"], ["align", "end"], ["mat-stroked-button", "", 3, "click", 4, "ngIf"], ["mat-raised-button", "", "color", "primary", 3, "disabled", "click", 4, "ngIf"], ["mat-button", "", 3, "disabled", "click"], [1, "config-off-banner"], [1, "outdated"], [4, "ngFor", "ngForOf"], [1, "outdated-actions"], ["class", "upgrading", 4, "ngIf"], ["mat-button", "", 3, "click"], ["class", "outdated-files", 4, "ngIf"], [1, "upgrading"], ["diameter", "16"], [1, "outdated-files"], [1, "intro"], [1, "loading"], ["diameter", "24"], ["class", "empty", 4, "ngIf"], ["class", "language-notice", 4, "ngFor", "ngForOf"], ["class", "definition-problem", 4, "ngFor", "ngForOf"], ["class", "field-label", 4, "ngIf"], ["class", "language-list", 4, "ngIf"], [1, "language-import"], ["mat-stroked-button", "", 3, "matMenuTriggerFor", "disabled"], ["diameter", "16", 4, "ngIf"], ["importMenu", "matMenu"], ["mat-menu-item", "", 3, "click"], [1, "import-hint"], ["class", "import-confirm", 4, "ngIf"], ["class", "language-notice", 4, "ngIf"], ["class", "scan-mode", 4, "ngIf"], [1, "empty"], [1, "language-notice"], [1, "definition-problem"], [1, "field-label"], [1, "language-list"], [1, "language-row"], [3, "checked", "disabled", "change"], [1, "language-name"], [1, "language-files"], [1, "availability"], ["mat-button", "", "class", "export", 3, "disabled", "title", "click", 4, "ngIf"], ["mat-stroked-button", "", "color", "primary", "class", "download", 3, "disabled", "click", 4, "ngIf"], ["class", "definition-path", 4, "ngIf"], [1, "definition-path"], ["mat-button", "", 1, "export", 3, "disabled", "title", "click"], ["mat-stroked-button", "", "color", "primary", 1, "download", 3, "disabled", "click"], [1, "import-confirm"], ["mat-flat-button", "", "color", "primary", 3, "click"], ["id", "describe-mode-label", 1, "field-label"], ["aria-labelledby", "describe-mode-label", 1, "describe-mode", 3, "ngModel", "disabled", "ngModelChange"], ["value", "all"], [1, "mode-name"], ["class", "mode-hint", 4, "ngIf"], ["value", "onDemand"], [1, "mode-hint"], [1, "scan-mode"], [1, "steps"], ["class", "step", 4, "ngIf"], [1, "step"], [1, "step-title"], [1, "step-row"], ["mat-stroked-button", "", "color", "primary", "class", "step-button", 3, "disabled", "click", 4, "ngIf"], ["mat-stroked-button", "", "color", "warn", "class", "step-button", 3, "click", 4, "ngIf"], [1, "step-hint"], ["class", "warn", 4, "ngIf"], ["class", "step-row", 4, "ngIf"], ["class", "step-row model-row", 4, "ngIf"], ["class", "step-hint warn", 4, "ngIf"], ["class", "ask-outdated", 4, "ngIf"], ["mat-raised-button", "", "color", "primary", 1, "step-button", 3, "disabled", "title", "click"], ["mat-stroked-button", "", "color", "primary", 1, "step-button", 3, "disabled", "click"], ["mat-stroked-button", "", "color", "warn", 1, "step-button", 3, "click"], [1, "warn"], ["mat-stroked-button", "", 1, "step-button", 3, "disabled", "click"], [1, "step-row", "model-row"], ["for", "describe-model", 1, "field-label"], ["appearance", "outline", 1, "model-field"], ["id", "describe-model", 3, "ngModel", "disabled", "ngModelChange"], ["value", ""], [3, "value", 4, "ngFor", "ngForOf"], [3, "value"], [1, "step-hint", "warn"], [1, "ask-outdated"], ["mat-raised-button", "", "color", "primary", 3, "click"], ["mat-stroked-button", "", 3, "click"], [1, "outcome"], [1, "outcome-title"], ["class", "warn", 4, "ngFor", "ngForOf"], [1, "reason"], ["class", "reason", 4, "ngIf"], [1, "running-value", "pending"], ["diameter", "14"], [1, "recalculating"], [1, "info-table"], [4, "ngIf", "ngIfElse"], ["sourcesPending", ""], [3, "stale", 4, "ngIf"], ["class", "sub", 4, "ngIf"], ["class", "sub warn", 4, "ngIf"], [1, "sub"], [4, "ngTemplateOutlet"], [1, "running-value"], [1, "sub", "warn"], [1, "table-note", "warn"], [1, "table-note"], [1, "describe"], ["class", "hint", 4, "ngIf"], [1, "describe-log"], [1, "hint"], [1, "error"], ["mat-raised-button", "", "color", "primary", 3, "disabled", "click"]],
+      consts: [["mat-dialog-title", "", 1, "dialog-header"], [1, "dialog-icon"], ["class", "config-off-banner", 4, "ngIf"], [1, "dialog-container"], [1, "context-info"], [1, "context-icon"], [1, "context-text"], [1, "context-path"], ["class", "outdated", 4, "ngIf"], ["class", "intro", 4, "ngIf"], ["class", "loading", 4, "ngIf"], [4, "ngIf"], ["class", "steps", 4, "ngIf"], ["class", "outcome", 4, "ngIf"], ["calculating", ""], ["class", "recalculating", 4, "ngIf"], ["class", "info-table", 4, "ngIf"], ["class", "table-note warn", 4, "ngIf"], ["class", "table-note", 4, "ngIf"], ["class", "describe", 4, "ngIf"], ["class", "error", 4, "ngIf"], ["align", "end"], ["mat-stroked-button", "", 3, "click", 4, "ngIf"], ["mat-raised-button", "", "color", "primary", 3, "disabled", "click", 4, "ngIf"], ["mat-button", "", 3, "disabled", "click"], [1, "config-off-banner"], [1, "outdated"], [4, "ngFor", "ngForOf"], [1, "outdated-actions"], ["class", "upgrading", 4, "ngIf"], ["mat-button", "", 3, "click"], ["class", "outdated-files", 4, "ngIf"], [1, "upgrading"], ["diameter", "16"], [1, "outdated-files"], [1, "intro"], [1, "loading"], ["diameter", "24"], ["class", "empty", 4, "ngIf"], ["class", "language-notice", 4, "ngFor", "ngForOf"], ["class", "definition-problem", 4, "ngFor", "ngForOf"], ["class", "field-label", 4, "ngIf"], ["class", "language-list", 4, "ngIf"], [1, "language-import"], ["mat-stroked-button", "", 3, "matMenuTriggerFor", "disabled"], ["diameter", "16", 4, "ngIf"], ["importMenu", "matMenu"], ["mat-menu-item", "", 3, "click"], [1, "import-hint"], ["class", "import-confirm", 4, "ngIf"], ["class", "language-notice", 4, "ngIf"], ["class", "scan-mode", 4, "ngIf"], [1, "empty"], [1, "language-notice"], [1, "definition-problem"], [1, "field-label"], [1, "language-list"], [1, "language-row"], [3, "checked", "disabled", "change"], [1, "language-name"], [1, "language-files"], [1, "availability"], ["mat-button", "", "class", "export", 3, "disabled", "title", "click", 4, "ngIf"], ["mat-stroked-button", "", "color", "primary", "class", "download", 3, "disabled", "click", 4, "ngIf"], ["class", "definition-path", 4, "ngIf"], [1, "definition-path"], ["mat-button", "", 1, "export", 3, "disabled", "title", "click"], ["mat-stroked-button", "", "color", "primary", 1, "download", 3, "disabled", "click"], [1, "import-confirm"], ["mat-flat-button", "", "color", "primary", 3, "click"], ["id", "describe-mode-label", 1, "field-label"], ["aria-labelledby", "describe-mode-label", 1, "describe-mode", 3, "ngModel", "disabled", "ngModelChange"], ["value", "all"], [1, "mode-name"], ["class", "mode-hint", 4, "ngIf"], ["value", "onDemand"], [1, "mode-hint"], [1, "scan-mode"], [1, "steps"], ["class", "step", 4, "ngIf"], [1, "step"], [1, "step-title"], [1, "step-row"], ["mat-stroked-button", "", "color", "primary", "class", "step-button", 3, "disabled", "click", 4, "ngIf"], ["mat-stroked-button", "", "color", "warn", "class", "step-button", 3, "click", 4, "ngIf"], [1, "step-hint"], ["class", "warn", 4, "ngIf"], ["class", "step-row", 4, "ngIf"], ["class", "step-row model-row", 4, "ngIf"], ["class", "step-hint warn", 4, "ngIf"], ["class", "ask-outdated", 4, "ngIf"], ["mat-raised-button", "", "color", "primary", 1, "step-button", 3, "disabled", "title", "click"], ["mat-stroked-button", "", "color", "primary", 1, "step-button", 3, "disabled", "click"], ["mat-stroked-button", "", "color", "warn", 1, "step-button", 3, "click"], [1, "warn"], ["mat-stroked-button", "", 1, "step-button", 3, "disabled", "click"], [1, "step-row", "model-row"], ["for", "describe-model", 1, "field-label"], ["appearance", "outline", 1, "model-field"], ["id", "describe-model", 3, "ngModel", "disabled", "ngModelChange"], ["value", ""], [3, "value", 4, "ngFor", "ngForOf"], [3, "value"], [1, "step-hint", "warn"], [1, "ask-outdated"], ["mat-raised-button", "", "color", "primary", 3, "click"], ["mat-stroked-button", "", 3, "click"], [1, "outcome"], [1, "outcome-title"], ["class", "warn", 4, "ngFor", "ngForOf"], [1, "reason"], ["class", "reason", 4, "ngIf"], [1, "running-value", "pending"], ["diameter", "14"], [1, "recalculating"], [1, "info-table"], [4, "ngIf", "ngIfElse"], ["sourcesPending", ""], [3, "stale", 4, "ngIf"], ["class", "sub", 4, "ngIf"], ["class", "sub weight-progress", 4, "ngIf"], ["class", "sub warn", 4, "ngIf"], [1, "sub"], [4, "ngTemplateOutlet"], [1, "running-value"], [1, "sub", "warn"], [1, "sub", "weight-progress"], [3, "value", "max"], [1, "table-note", "warn"], [1, "table-note"], [1, "describe"], ["class", "hint", 4, "ngIf"], [1, "describe-log"], [1, "hint"], [1, "error"], ["mat-raised-button", "", "color", "primary", 3, "disabled", "click"]],
       template: function DevEnvironmentDialogComponent_Template(rf, ctx) {
         if (rf & 1) {
           _angular_core__WEBPACK_IMPORTED_MODULE_6__["ɵɵelementStart"](0, "div", 0)(1, "mat-icon", 1);
@@ -30659,7 +30691,7 @@ class DevEnvironmentDialogComponent {
           _angular_core__WEBPACK_IMPORTED_MODULE_6__["ɵɵtemplate"](23, DevEnvironmentDialogComponent_div_23_Template, 22, 24, "div", 13);
           _angular_core__WEBPACK_IMPORTED_MODULE_6__["ɵɵtemplate"](24, DevEnvironmentDialogComponent_ng_template_24_Template, 4, 3, "ng-template", null, 14, _angular_core__WEBPACK_IMPORTED_MODULE_6__["ɵɵtemplateRefExtractor"]);
           _angular_core__WEBPACK_IMPORTED_MODULE_6__["ɵɵtemplate"](26, DevEnvironmentDialogComponent_div_26_Template, 4, 3, "div", 15);
-          _angular_core__WEBPACK_IMPORTED_MODULE_6__["ɵɵtemplate"](27, DevEnvironmentDialogComponent_table_27_Template, 41, 40, "table", 16);
+          _angular_core__WEBPACK_IMPORTED_MODULE_6__["ɵɵtemplate"](27, DevEnvironmentDialogComponent_table_27_Template, 42, 41, "table", 16);
           _angular_core__WEBPACK_IMPORTED_MODULE_6__["ɵɵtemplate"](28, DevEnvironmentDialogComponent_div_28_Template, 3, 6, "div", 17);
           _angular_core__WEBPACK_IMPORTED_MODULE_6__["ɵɵtemplate"](29, DevEnvironmentDialogComponent_div_29_Template, 3, 3, "div", 18);
           _angular_core__WEBPACK_IMPORTED_MODULE_6__["ɵɵtemplate"](30, DevEnvironmentDialogComponent_div_30_Template, 10, 7, "div", 19);
@@ -30725,7 +30757,7 @@ class DevEnvironmentDialogComponent {
         }
       },
       dependencies: [_angular_common__WEBPACK_IMPORTED_MODULE_14__.NgForOf, _angular_common__WEBPACK_IMPORTED_MODULE_14__.NgIf, _angular_common__WEBPACK_IMPORTED_MODULE_14__.NgTemplateOutlet, _angular_material_legacy_core__WEBPACK_IMPORTED_MODULE_15__.MatLegacyOption, _angular_material_legacy_checkbox__WEBPACK_IMPORTED_MODULE_16__.MatLegacyCheckbox, _angular_material_legacy_form_field__WEBPACK_IMPORTED_MODULE_17__.MatLegacyFormField, _angular_material_legacy_radio__WEBPACK_IMPORTED_MODULE_18__.MatLegacyRadioGroup, _angular_material_legacy_radio__WEBPACK_IMPORTED_MODULE_18__.MatLegacyRadioButton, _angular_material_legacy_select__WEBPACK_IMPORTED_MODULE_19__.MatLegacySelect, _angular_material_legacy_menu__WEBPACK_IMPORTED_MODULE_20__.MatLegacyMenu, _angular_material_legacy_menu__WEBPACK_IMPORTED_MODULE_20__.MatLegacyMenuItem, _angular_material_legacy_menu__WEBPACK_IMPORTED_MODULE_20__.MatLegacyMenuTrigger, _angular_material_legacy_button__WEBPACK_IMPORTED_MODULE_21__.MatLegacyButton, _angular_material_icon__WEBPACK_IMPORTED_MODULE_22__.MatIcon, _angular_material_legacy_progress_spinner__WEBPACK_IMPORTED_MODULE_23__.MatLegacyProgressSpinner, _angular_material_legacy_dialog__WEBPACK_IMPORTED_MODULE_12__.MatLegacyDialogTitle, _angular_material_legacy_dialog__WEBPACK_IMPORTED_MODULE_12__.MatLegacyDialogContent, _angular_material_legacy_dialog__WEBPACK_IMPORTED_MODULE_12__.MatLegacyDialogActions, _angular_forms__WEBPACK_IMPORTED_MODULE_24__.NgControlStatus, _angular_forms__WEBPACK_IMPORTED_MODULE_24__.NgModel, _ngx_translate_core__WEBPACK_IMPORTED_MODULE_13__.TranslatePipe],
-      styles: ["@charset \"UTF-8\";\n.dialog-header[_ngcontent-%COMP%] {\n  display: flex;\n  align-items: center;\n  gap: 8px;\n}\n\n.dialog-icon[_ngcontent-%COMP%] {\n  color: var(--mde-accent, #1976d2);\n}\n\n.dialog-container[_ngcontent-%COMP%] {\n  display: flex;\n  flex-direction: column;\n  gap: 12px;\n  min-width: 420px;\n  max-width: 560px;\n}\n\n.context-info[_ngcontent-%COMP%] {\n  display: flex;\n  align-items: flex-start;\n  gap: 8px;\n  padding: 8px 10px;\n  border-radius: 6px;\n  background: var(--mde-surface-2, rgba(0, 0, 0, 0.04));\n}\n\n.context-icon[_ngcontent-%COMP%] {\n  color: #c9a227;\n}\n\n.context-path[_ngcontent-%COMP%] {\n  font-size: 12px;\n  opacity: 0.7;\n  word-break: break-all;\n}\n\n.intro[_ngcontent-%COMP%] {\n  margin: 0;\n  opacity: 0.85;\n}\n\n.loading[_ngcontent-%COMP%] {\n  display: flex;\n  align-items: center;\n  gap: 10px;\n  opacity: 0.8;\n}\n\n.empty[_ngcontent-%COMP%] {\n  display: flex;\n  align-items: center;\n  gap: 8px;\n  opacity: 0.8;\n}\n\n.field-label[_ngcontent-%COMP%] {\n  font-size: 12px;\n  font-weight: 600;\n  opacity: 0.7;\n  text-transform: uppercase;\n  letter-spacing: 0.04em;\n}\n\n.language-list[_ngcontent-%COMP%] {\n  display: flex;\n  flex-direction: column;\n  gap: 4px;\n}\n\n.language-row[_ngcontent-%COMP%] {\n  display: flex;\n  align-items: center;\n  justify-content: space-between;\n  gap: 12px;\n  padding: 4px 6px;\n  border-radius: 6px;\n}\n\n.language-row[_ngcontent-%COMP%]:hover {\n  background: var(--mde-surface-2, rgba(0, 0, 0, 0.04));\n}\n\n.language-name[_ngcontent-%COMP%] {\n  font-weight: 600;\n}\n\n.language-files[_ngcontent-%COMP%] {\n  opacity: 0.7;\n  margin-left: 4px;\n}\n\n.availability[_ngcontent-%COMP%] {\n  display: inline-flex;\n  align-items: center;\n  gap: 4px;\n  font-size: 12px;\n  opacity: 0.85;\n  text-align: right;\n}\n\n.availability[_ngcontent-%COMP%]   mat-icon[_ngcontent-%COMP%] {\n  font-size: 16px;\n  width: 16px;\n  height: 16px;\n}\n\n.availability.ready[_ngcontent-%COMP%] {\n  color: #2e7d32;\n}\n\n.availability.pending[_ngcontent-%COMP%] {\n  color: #ef6c00;\n}\n\n.scan-mode[_ngcontent-%COMP%] {\n  display: flex;\n  align-items: center;\n  gap: 6px;\n  font-size: 12px;\n  opacity: 0.7;\n}\n\n.scan-mode[_ngcontent-%COMP%]   mat-icon[_ngcontent-%COMP%] {\n  font-size: 16px;\n  width: 16px;\n  height: 16px;\n}\n\n.outcome[_ngcontent-%COMP%]   ul[_ngcontent-%COMP%] {\n  margin: 6px 0 0;\n  padding-left: 20px;\n}\n\n.outcome[_ngcontent-%COMP%]   .outcome-title[_ngcontent-%COMP%] {\n  display: flex;\n  align-items: center;\n  gap: 6px;\n  font-weight: 600;\n  color: #2e7d32;\n}\n\n.outcome[_ngcontent-%COMP%]   .warn[_ngcontent-%COMP%] {\n  color: #ef6c00;\n}\n\n.outcome[_ngcontent-%COMP%]   .reason[_ngcontent-%COMP%] {\n  font-size: 12px;\n  opacity: 0.7;\n  margin: 6px 0 0;\n}\n\n.error[_ngcontent-%COMP%] {\n  display: flex;\n  align-items: flex-start;\n  gap: 6px;\n  color: #c62828;\n}\n\n.definition-problem[_ngcontent-%COMP%]   mat-icon[_ngcontent-%COMP%], .language-notice[_ngcontent-%COMP%]   mat-icon[_ngcontent-%COMP%] {\n  flex-shrink: 0;\n}\n\n.language-import[_ngcontent-%COMP%] {\n  display: flex;\n  align-items: center;\n  gap: 10px;\n  flex-wrap: wrap;\n  margin: 8px 0;\n}\n\n.language-import[_ngcontent-%COMP%]   button[_ngcontent-%COMP%] {\n  display: inline-flex;\n  align-items: center;\n  gap: 6px;\n}\n\n.language-import[_ngcontent-%COMP%]   mat-spinner[_ngcontent-%COMP%] {\n  display: inline-block;\n}\n\n.import-hint[_ngcontent-%COMP%] {\n  font-size: 12px;\n  color: var(--mde-text-secondary);\n  flex: 1 1 220px;\n}\n\n.import-confirm[_ngcontent-%COMP%] {\n  display: flex;\n  align-items: center;\n  gap: 8px;\n  flex-wrap: wrap;\n  font-size: 13px;\n  margin-bottom: 8px;\n  padding: 8px;\n  border-radius: 4px;\n  background: rgba(127, 127, 127, 0.08);\n}\n\n.import-confirm[_ngcontent-%COMP%]   mat-icon[_ngcontent-%COMP%] {\n  flex-shrink: 0;\n}\n\n.import-confirm[_ngcontent-%COMP%]   span[_ngcontent-%COMP%] {\n  flex: 1 1 260px;\n  white-space: normal;\n  word-break: break-word;\n}\n\n.language-notice[_ngcontent-%COMP%] {\n  display: flex;\n  align-items: flex-start;\n  gap: 6px;\n  color: var(--mde-text-secondary);\n  font-size: 13px;\n  margin-bottom: 8px;\n  white-space: pre-wrap;\n  word-break: break-word;\n}\n\n.definition-problem[_ngcontent-%COMP%] {\n  display: flex;\n  align-items: flex-start;\n  gap: 6px;\n  color: #c62828;\n  font-size: 13px;\n  margin-bottom: 8px;\n  white-space: pre-wrap;\n  word-break: break-word;\n}\n\n.definition-path[_ngcontent-%COMP%] {\n  font-size: 12px;\n  color: var(--mde-text-secondary);\n  margin-left: 6px;\n}\n\n.availability[_ngcontent-%COMP%]   .download[_ngcontent-%COMP%] {\n  display: inline-flex;\n  align-items: center;\n  gap: 6px;\n  line-height: 28px;\n  padding: 0 10px;\n}\n\n.availability[_ngcontent-%COMP%]   .download[_ngcontent-%COMP%]   mat-spinner[_ngcontent-%COMP%] {\n  display: inline-block;\n}\n\n.describe[_ngcontent-%COMP%]   .outcome-title[_ngcontent-%COMP%] {\n  display: flex;\n  align-items: center;\n  gap: 6px;\n  font-weight: 600;\n  color: #2e7d32;\n}\n\n.describe-running[_ngcontent-%COMP%] {\n  display: flex;\n  gap: 8px;\n  align-items: flex-start;\n  font-size: 13px;\n  margin-top: 8px;\n  padding: 8px;\n  border-radius: 4px;\n  background: rgba(127, 127, 127, 0.08);\n}\n\n.describe-running[_ngcontent-%COMP%]   .hint[_ngcontent-%COMP%], .describe[_ngcontent-%COMP%]   .hint[_ngcontent-%COMP%] {\n  font-size: 12px;\n  opacity: 0.75;\n  margin-top: 2px;\n}\n\n.describe-preview[_ngcontent-%COMP%] {\n  font-size: 12px;\n  opacity: 0.85;\n  margin-top: 8px;\n  display: flex;\n  flex-direction: column;\n  gap: 2px;\n}\n\n.describe-preview[_ngcontent-%COMP%]   .warn[_ngcontent-%COMP%] {\n  color: #ef6c00;\n}\n\n.describe-log[_ngcontent-%COMP%] {\n  max-height: 160px;\n  overflow: auto;\n  font-size: 12px;\n  opacity: 0.85;\n  margin-top: 4px;\n}\n\n.describe-log[_ngcontent-%COMP%]   div[_ngcontent-%COMP%] {\n  padding: 1px 0;\n}\n\n.describe-mode[_ngcontent-%COMP%] {\n  display: flex;\n  flex-direction: column;\n  gap: 6px;\n  margin-bottom: 12px;\n}\n\n.mode-name[_ngcontent-%COMP%] {\n  font-weight: 500;\n}\n\n.mode-hint[_ngcontent-%COMP%] {\n  display: block;\n  font-size: 12px;\n  color: var(--mde-text-secondary);\n  white-space: normal;\n}\n\n.outdated[_ngcontent-%COMP%], .ask-outdated[_ngcontent-%COMP%] {\n  display: flex;\n  flex-direction: column;\n  gap: 8px;\n  padding: 10px 12px;\n  border-radius: 6px;\n  font-size: 13px;\n  border-left: 3px solid #ef6c00;\n  background: rgba(239, 108, 0, 0.08);\n}\n\n.ask-outdated[_ngcontent-%COMP%] {\n  margin-top: 8px;\n}\n\n.outdated-actions[_ngcontent-%COMP%] {\n  display: flex;\n  flex-wrap: wrap;\n  align-items: center;\n  gap: 8px;\n}\n\n.outdated-actions[_ngcontent-%COMP%]   mat-spinner[_ngcontent-%COMP%] {\n  display: inline-block;\n  margin-right: 4px;\n}\n\n.outdated-actions[_ngcontent-%COMP%]   .upgrading[_ngcontent-%COMP%] {\n  display: inline-flex;\n  align-items: center;\n  gap: 4px;\n  font-size: 13px;\n}\n\n.outdated-files[_ngcontent-%COMP%] {\n  display: flex;\n  flex-wrap: wrap;\n  gap: 4px 8px;\n  max-height: 120px;\n  overflow: auto;\n  font-size: 12px;\n}\n\n.steps[_ngcontent-%COMP%] {\n  display: flex;\n  flex-direction: column;\n  gap: 14px;\n}\n\n.step[_ngcontent-%COMP%] {\n  display: flex;\n  flex-direction: column;\n  gap: 6px;\n}\n\n.step-title[_ngcontent-%COMP%] {\n  font-size: 12px;\n  font-weight: 600;\n  opacity: 0.7;\n  text-transform: uppercase;\n  letter-spacing: 0.04em;\n}\n\n.step-row[_ngcontent-%COMP%] {\n  display: grid;\n  grid-template-columns: 210px 1fr;\n  align-items: center;\n  gap: 12px;\n}\n\n.step-button[_ngcontent-%COMP%] {\n  width: 100%;\n  justify-content: flex-start;\n}\n\n.step-hint[_ngcontent-%COMP%] {\n  font-size: 12px;\n  color: var(--mde-text-secondary);\n}\n\n.step-hint[_ngcontent-%COMP%]   .warn[_ngcontent-%COMP%] {\n  display: block;\n  color: #ef6c00;\n  margin-top: 2px;\n}\n\n.model-row[_ngcontent-%COMP%] {\n  grid-template-columns: 1fr;\n  align-items: start;\n  gap: 2px;\n}\n\n.model-field[_ngcontent-%COMP%] {\n  width: 100%;\n}\n\n.model-field[_ngcontent-%COMP%]     .mat-form-field-wrapper {\n  padding-bottom: 0;\n}\n\n.step-hint.warn[_ngcontent-%COMP%] {\n  color: #ef6c00;\n}\n\n.info-table[_ngcontent-%COMP%] {\n  width: 100%;\n  border-collapse: collapse;\n  font-size: 13px;\n}\n\n.info-table[_ngcontent-%COMP%]   th[_ngcontent-%COMP%], .info-table[_ngcontent-%COMP%]   td[_ngcontent-%COMP%] {\n  text-align: left;\n  vertical-align: top;\n  padding: 6px 8px;\n  border-bottom: 1px solid var(--mde-border, rgba(127, 127, 127, 0.2));\n}\n\n.info-table[_ngcontent-%COMP%]   th[_ngcontent-%COMP%] {\n  width: 150px;\n  font-weight: 600;\n  white-space: nowrap;\n  opacity: 0.8;\n}\n\n.info-table[_ngcontent-%COMP%]   .sub[_ngcontent-%COMP%] {\n  font-size: 12px;\n  color: var(--mde-text-secondary);\n  margin-top: 2px;\n}\n\n.info-table[_ngcontent-%COMP%]   .warn[_ngcontent-%COMP%] {\n  color: #ef6c00;\n}\n\n.info-table[_ngcontent-%COMP%]   .running-value[_ngcontent-%COMP%] {\n  display: inline-flex;\n  align-items: center;\n  gap: 6px;\n}\n\n.table-note[_ngcontent-%COMP%] {\n  font-size: 12px;\n  opacity: 0.85;\n}\n\n.table-note.warn[_ngcontent-%COMP%] {\n  color: #ef6c00;\n  opacity: 1;\n}\n\n\n.info-table[_ngcontent-%COMP%]   td.stale[_ngcontent-%COMP%] {\n  opacity: 0.45;\n  transition: opacity 0.2s;\n}\n\n.info-table[_ngcontent-%COMP%]   .pending[_ngcontent-%COMP%] {\n  color: var(--mde-text-secondary);\n  font-style: italic;\n}\n\n.recalculating[_ngcontent-%COMP%] {\n  display: flex;\n  align-items: center;\n  gap: 6px;\n  font-size: 12px;\n  color: var(--mde-text-secondary);\n  margin: 4px 0 6px;\n}\n/*# sourceMappingURL=data:application/json;charset=utf-8;base64,eyJ2ZXJzaW9uIjozLCJzb3VyY2VzIjpbIndlYnBhY2s6Ly8uL3NyYy9hcHAvbWQtZXhwbG9yZXIvY29tcG9uZW50cy9kaWFsb2dzL2Rldi1lbnZpcm9ubWVudC9kZXYtZW52aXJvbm1lbnQtZGlhbG9nLmNvbXBvbmVudC5zY3NzIl0sIm5hbWVzIjpbXSwibWFwcGluZ3MiOiJBQUFBLGdCQUFnQjtBQUFoQjtFQUFpQixhQUFBO0VBQWUsbUJBQUE7RUFBcUIsUUFBQTtBQUtyRDs7QUFKQTtFQUFlLGlDQUFBO0FBUWY7O0FBUEE7RUFBb0IsYUFBQTtFQUFlLHNCQUFBO0VBQXdCLFNBQUE7RUFBVyxnQkFBQTtFQUFrQixnQkFBQTtBQWV4Rjs7QUFkQTtFQUFnQixhQUFBO0VBQWUsdUJBQUE7RUFBeUIsUUFBQTtFQUFVLGlCQUFBO0VBQW1CLGtCQUFBO0VBQW9CLHFEQUFBO0FBdUJ6Rzs7QUF0QkE7RUFBZ0IsY0FBQTtBQTBCaEI7O0FBekJBO0VBQWdCLGVBQUE7RUFBaUIsWUFBQTtFQUFjLHFCQUFBO0FBK0IvQzs7QUE5QkE7RUFBUyxTQUFBO0VBQVcsYUFBQTtBQW1DcEI7O0FBbENBO0VBQVcsYUFBQTtFQUFlLG1CQUFBO0VBQXFCLFNBQUE7RUFBVyxZQUFBO0FBeUMxRDs7QUF4Q0E7RUFBUyxhQUFBO0VBQWUsbUJBQUE7RUFBcUIsUUFBQTtFQUFVLFlBQUE7QUErQ3ZEOztBQTlDQTtFQUFlLGVBQUE7RUFBaUIsZ0JBQUE7RUFBa0IsWUFBQTtFQUFjLHlCQUFBO0VBQTJCLHNCQUFBO0FBc0QzRjs7QUFyREE7RUFBaUIsYUFBQTtFQUFlLHNCQUFBO0VBQXdCLFFBQUE7QUEyRHhEOztBQTFEQTtFQUFnQixhQUFBO0VBQWUsbUJBQUE7RUFBcUIsOEJBQUE7RUFBZ0MsU0FBQTtFQUFXLGdCQUFBO0VBQWtCLGtCQUFBO0FBbUVqSDs7QUFsRUE7RUFBc0IscURBQUE7QUFzRXRCOztBQXJFQTtFQUFpQixnQkFBQTtBQXlFakI7O0FBeEVBO0VBQWtCLFlBQUE7RUFBYyxnQkFBQTtBQTZFaEM7O0FBNUVBO0VBQWdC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QUE7RUFBa0IsbUJBQUE7RUFBcUIsZ0JBQUE7RUFBa0Isb0VBQUE7QUFxVjFGOztBQXBWQTtFQUFpQixZQUFBO0VBQWMsZ0JBQUE7RUFBa0IsbUJBQUE7RUFBcUIsWUFBQTtBQTJWdEU7O0FBMVZBO0VBQW1CLGVBQUE7RUFBaUIsZ0NBQUE7RUFBa0MsZUFBQTtBQWdXdEU7O0FBL1ZBO0VBQW9CLGNBQUE7QUFtV3BCOztBQWxXQTtFQUE2QixvQkFBQTtFQUFzQixtQkFBQTtFQUFxQixRQUFBO0FBd1d4RTs7QUF2V0E7RUFBYyxlQUFBO0VBQWlCLGFBQUE7QUE0Vy9COztBQTNXQTtFQUFtQixjQUFBO0VBQWdCLFVBQUE7QUFnWG5DOztBQS9XQSx5R0FBQTtBQUNBO0VBQXVCLGFBQUE7RUFBZSx3QkFBQTtBQW9YdEM7O0FBblhBO0VBQXVCLGdDQUFBO0VBQWtDLGtCQUFBO0FBd1h6RDs7QUF2WEE7RUFBaUIsYUFBQTtFQUFlLG1CQUFBO0VBQXFCLFFBQUE7RUFBVSxlQUFBO0VBQWlCLGdDQUFBO0VBQWtDLGlCQUFBO0FBZ1lsSCIsInNvdXJjZXNDb250ZW50IjpbIi5kaWFsb2ctaGVhZGVyIHsgZGlzcGxheTogZmxleDsgYWxpZ24taXRlbXM6IGNlbnRlcjsgZ2FwOiA4cHg7IH1cbi5kaWFsb2ctaWNvbiB7IGNvbG9yOiB2YXIoLS1tZGUtYWNjZW50LCAjMTk3NmQyKTsgfVxuLmRpYWxvZy1jb250YWluZXIgeyBkaXNwbGF5OiBmbGV4OyBmbGV4LWRpcmVjdGlvbjogY29sdW1uOyBnYXA6IDEycHg7IG1pbi13aWR0aDogNDIwcHg7IG1heC13aWR0aDogNTYwcHg7IH1cbi5jb250ZXh0LWluZm8geyBkaXNwbGF5OiBmbGV4OyBhbGlnbi1pdGVtczogZmxleC1zdGFydDsgZ2FwOiA4cHg7IHBhZGRpbmc6IDhweCAxMHB4OyBib3JkZXItcmFkaXVzOiA2cHg7IGJhY2tncm91bmQ6IHZhcigtLW1kZS1zdXJmYWNlLTIsIHJnYmEoMCwwLDAsMC4wNCkpOyB9XG4uY29udGV4dC1pY29uIHsgY29sb3I6ICNjOWEyMjc7IH1cbi5jb250ZXh0LXBhdGggeyBmb250LXNpemU6IDEycHg7IG9wYWNpdHk6IDAuNzsgd29yZC1icmVhazogYnJlYWstYWxsOyB9XG4uaW50cm8geyBtYXJnaW46IDA7IG9wYWNpdHk6IDAuODU7IH1cbi5sb2FkaW5nIHsgZGlzcGxheTogZmxleDsgYWxpZ24taXRlbXM6IGNlbnRlcjsgZ2FwOiAxMHB4OyBvcGFjaXR5OiAwLjg7IH1cbi5lbXB0eSB7IGRpc3BsYXk6IGZsZXg7IGFsaWduLWl0ZW1zOiBjZW50ZXI7IGdhcDogOHB4OyBvcGFjaXR5OiAwLjg7IH1cbi5maWVsZC1sYWJlbCB7IGZvbnQtc2l6ZTogMTJweDsgZm9udC13ZWlnaHQ6IDYwMDsgb3BhY2l0eTogMC43OyB0ZXh0LXRyYW5zZm9ybTogdXBwZXJjYXNlOyBsZXR0ZXItc3BhY2luZzogMC4wNGVtOyB9XG4ubGFuZ3VhZ2UtbGlzdCB7IGRpc3BsYXk6IGZsZXg7IGZsZXgtZGlyZWN0aW9uOiBjb2x1bW47IGdhcDogNHB4OyB9XG4ubGFuZ3VhZ2Utcm93IHsgZGlzcGxheTogZmxleDsgYWxpZ24taXRlbXM6IGNlbnRlcjsganVzdGlmeS1jb250ZW50OiBzcGFjZS1iZXR3ZWVuOyBnYXA6IDEycHg7IHBhZGRpbmc6IDRweCA2cHg7IGJvcmRlci1yYWRpdXM6IDZweDsgfVxuLmxhbmd1YWdlLXJvdzpob3ZlciB7IGJhY2tncm91bmQ6IHZhcigtLW1kZS1zdXJmYWNlLTIsIHJnYmEoMCwwLDAsMC4wNCkpOyB9XG4ubGFuZ3VhZ2UtbmFtZSB7IGZvbnQtd2VpZ2h0OiA2MDA7IH1cbi5sYW5ndWFnZS1maWxlcyB7IG9wYWNpdHk6IDAuNzsgbWFyZ2luLWxlZnQ6IDRweDsgfVxuLmF2YWlsYWJpbGl0eSB7IGRpc3BsYXk6IGlubGluZS1mbGV4OyBhbGlnbi1pdGVtczogY2VudGVyOyBnYXA6IDRweDsgZm9udC1zaXplOiAxMnB4OyBvcGFjaXR5OiAwLjg1OyB0ZXh0LWFsaWduOiByaWdodDsgfVxuLmF2YWlsYWJpbGl0eSBtYXQtaWNvbiB7IGZvbnQtc2l6ZTogMTZweDsgd2lkdGg6IDE2cHg7IGhlaWdodDogMTZweDsgfVxuLmF2YWlsYWJpbGl0eS5yZWFkeSB7IGNvbG9yOiAjMmU3ZDMyOyB9XG4uYXZhaWxhYmlsaXR5LnBlbmRpbmcgeyBjb2xvcjogI2VmNmMwMDsgfVxuLnNjYW4tbW9kZSB7IGRpc3BsYXk6IGZsZXg7IGFsaWduLWl0ZW1zOiBjZW50ZXI7IGdhcDogNnB4OyBmb250LXNpemU6IDEycHg7IG9wYWNpdHk6IDAuNzsgfVxuLnNjYW4tbW9kZSBtYXQtaWNvbiB7IGZvbnQtc2l6ZTogMTZweDsgd2lkdGg6IDE2cHg7IGhlaWdodDogMTZweDsgfVxuLm91dGNvbWUgdWwgeyBtYXJnaW46IDZweCAwIDA7IHBhZGRpbmctbGVmdDogMjBweDsgfVxuLm91dGNvbWUgLm91dGNvbWUtdGl0bGUgeyBkaXNwbGF5OiBmbGV4OyBhbGlnbi1pdGVtczogY2VudGVyOyBnYXA6IDZweDsgZm9udC13ZWlnaHQ6IDYwMDsgY29sb3I6ICMyZTdkMzI7IH1cbi5vdXRjb21lIC53YXJuIHsgY29sb3I6ICNlZjZjMDA7IH1cbi5vdXRjb21lIC5yZWFzb24geyBmb250LXNpemU6IDEycHg7IG9wYWNpdHk6IDAuNzsgbWFyZ2luOiA2cHggMCAwOyB9XG4uZXJyb3IgeyBkaXNwbGF5OiBmbGV4OyBhbGlnbi1pdGVtczogZmxleC1zdGFydDsgZ2FwOiA2cHg7IGNvbG9yOiAjYzYyODI4OyB9XG4uZGVmaW5pdGlvbi1wcm9ibGVtIG1hdC1pY29uLCAubGFuZ3VhZ2Utbm90aWNlIG1hdC1pY29uIHsgZmxleC1zaHJpbms6IDA7IH1cbi5sYW5ndWFnZS1pbXBvcnQgeyBkaXNwbGF5OiBmbGV4OyBhbGlnbi1pdGVtczogY2VudGVyOyBnYXA6IDEwcHg7IGZsZXgtd3JhcDogd3JhcDsgbWFyZ2luOiA4cHggMDsgfVxuLmxhbmd1YWdlLWltcG9ydCBidXR0b24geyBkaXNwbGF5OiBpbmxpbmUtZmxleDsgYWxpZ24taXRlbXM6IGNlbnRlcjsgZ2FwOiA2cHg7IH1cbi5sYW5ndWFnZS1pbXBvcnQgbWF0LXNwaW5uZXIgeyBkaXNwbGF5OiBpbmxpbmUtYmxvY2s7IH1cbi5pbXBvcnQtaGludCB7IGZvbnQtc2l6ZTogMTJweDsgY29sb3I6IHZhcigtLW1kZS10ZXh0LXNlY29uZGFyeSk7IGZsZXg6IDEgMSAyMjBweDsgfVxuLmltcG9ydC1jb25maXJtIHsgZGlzcGxheTogZmxleDsgYWxpZ24taXRlbXM6IGNlbnRlcjsgZ2FwOiA4cHg7IGZsZXgtd3JhcDogd3JhcDsgZm9udC1zaXplOiAxM3B4OyBtYXJnaW4tYm90dG9tOiA4cHg7IHBhZGRpbmc6IDhweDsgYm9yZGVyLXJhZGl1czogNHB4OyBiYWNrZ3JvdW5kOiByZ2JhKDEyNywgMTI3LCAxMjcsIDAuMDgpOyB9XG4uaW1wb3J0LWNvbmZpcm0gbWF0LWljb24geyBmbGV4LXNocmluazogMDsgfVxuLmltcG9ydC1jb25maXJtIHNwYW4geyBmbGV4OiAxIDEgMjYwcHg7IHdoaXRlLXNwYWNlOiBub3JtYWw7IHdvcmQtYnJlYWs6IGJyZWFrLXdvcmQ7IH1cbi5sYW5ndWFnZS1ub3RpY2UgeyBkaXNwbGF5OiBmbGV4OyBhbGlnbi1pdGVtczogZmxleC1zdGFydDsgZ2FwOiA2cHg7IGNvbG9yOiB2YXIoLS1tZGUtdGV4dC1zZWNvbmRhcnkpOyBmb250LXNpemU6IDEzcHg7IG1hcmdpbi1ib3R0b206IDhweDsgd2hpdGUtc3BhY2U6IHByZS13cmFwOyB3b3JkLWJyZWFrOiBicmVhay13b3JkOyB9XG4uZGVmaW5pdGlvbi1wcm9ibGVtIHsgZGlzcGxheTogZmxleDsgYWxpZ24taXRlbXM6IGZsZXgtc3RhcnQ7IGdhcDogNnB4OyBjb2xvcjogI2M2MjgyODsgZm9udC1zaXplOiAxM3B4OyBtYXJnaW4tYm90dG9tOiA4cHg7IHdoaXRlLXNwYWNlOiBwcmUtd3JhcDsgd29yZC1icmVhazogYnJlYWstd29yZDsgfVxuLmRlZmluaXRpb24tcGF0aCB7IGZvbnQtc2l6ZTogMTJweDsgY29sb3I6IHZhcigtLW1kZS10ZXh0LXNlY29uZGFyeSk7IG1hcmdpbi1sZWZ0OiA2cHg7IH1cbi5hdmFpbGFiaWxpdHkgLmRvd25sb2FkIHsgZGlzcGxheTogaW5saW5lLWZsZXg7IGFsaWduLWl0ZW1zOiBjZW50ZXI7IGdhcDogNnB4OyBsaW5lLWhlaWdodDogMjhweDsgcGFkZGluZzogMCAxMHB4OyB9XG4uYXZhaWxhYmlsaXR5IC5kb3dubG9hZCBtYXQtc3Bpbm5lciB7IGRpc3BsYXk6IGlubGluZS1ibG9jazsgfVxuLmRlc2NyaWJlIC5vdXRjb21lLXRpdGxlIHsgZGlzcGxheTogZmxleDsgYWxpZ24taXRlbXM6IGNlbnRlcjsgZ2FwOiA2cHg7IGZvbnQtd2VpZ2h0OiA2MDA7IGNvbG9yOiAjMmU3ZDMyOyB9XG4uZGVzY3JpYmUtcnVubmluZyB7IGRpc3BsYXk6IGZsZXg7IGdhcDogOHB4OyBhbGlnbi1pdGVtczogZmxleC1zdGFydDsgZm9udC1zaXplOiAxM3B4OyBtYXJnaW4tdG9wOiA4cHg7IHBhZGRpbmc6IDhweDsgYm9yZGVyLXJhZGl1czogNHB4OyBiYWNrZ3JvdW5kOiByZ2JhKDEyNywgMTI3LCAxMjcsIDAuMDgpOyB9XG4uZGVzY3JpYmUtcnVubmluZyAuaGludCwgLmRlc2NyaWJlIC5oaW50IHsgZm9udC1zaXplOiAxMnB4OyBvcGFjaXR5OiAwLjc1OyBtYXJnaW4tdG9wOiAycHg7IH1cbi5kZXNjcmliZS1wcmV2aWV3IHsgZm9udC1zaXplOiAxMnB4OyBvcGFjaXR5OiAwLjg1OyBtYXJnaW4tdG9wOiA4cHg7IGRpc3BsYXk6IGZsZXg7IGZsZXgtZGlyZWN0aW9uOiBjb2x1bW47IGdhcDogMnB4OyB9XG4uZGVzY3JpYmUtcHJldmlldyAud2FybiB7IGNvbG9yOiAjZWY2YzAwOyB9XG4uZGVzY3JpYmUtbG9nIHsgbWF4LWhlaWdodDogMTYwcHg7IG92ZXJmbG93OiBhdXRvOyBmb250LXNpemU6IDEycHg7IG9wYWNpdHk6IDAuODU7IG1hcmdpbi10b3A6IDRweDsgfVxuLmRlc2NyaWJlLWxvZyBkaXYgeyBwYWRkaW5nOiAxcHggMDsgfVxuXG4vLyDDgsKrRGVzY3JpdmkgdHV0dG8gLyBTb2xvIHN1IHJpY2hpZXN0YcOCwrsgKHB1bnRvIDJiIGRlbCAxNC8xMClcbi5kZXNjcmliZS1tb2RlIHtcbiAgZGlzcGxheTogZmxleDtcbiAgZmxleC1kaXJlY3Rpb246IGNvbHVtbjtcbiAgZ2FwOiA2cHg7XG4gIG1hcmdpbi1ib3R0b206IDEycHg7XG59XG4ubW9kZS1uYW1lIHsgZm9udC13ZWlnaHQ6IDUwMDsgfVxuLm1vZGUtaGludCB7IGRpc3BsYXk6IGJsb2NrOyBmb250LXNpemU6IDEycHg7IGNvbG9yOiB2YXIoLS1tZGUtdGV4dC1zZWNvbmRhcnkpOyB3aGl0ZS1zcGFjZTogbm9ybWFsOyB9XG5cbi8vIEF2dmlzbyBkZWxsYSBzdHJ1dHR1cmEgdmVjY2hpYSAoRDI1KSBlIGRvbWFuZGEgcHJpbWEgZGkgZGVzY3JpdmVyZSAoMjIvMTAvMjAyNilcbi5vdXRkYXRlZCwgLmFzay1vdXRkYXRlZCB7XG4gIGRpc3BsYXk6IGZsZXg7XG4gIGZsZXgtZGlyZWN0aW9uOiBjb2x1bW47XG4gIGdhcDogOHB4O1xuICBwYWRkaW5nOiAxMHB4IDEycHg7XG4gIGJvcmRlci1yYWRpdXM6IDZweDtcbiAgZm9udC1zaXplOiAxM3B4O1xuICBib3JkZXItbGVmdDogM3B4IHNvbGlkICNlZjZjMDA7XG4gIGJhY2tncm91bmQ6IHJnYmEoMjM5LCAxMDgsIDAsIDAuMDgpO1xufVxuLmFzay1vdXRkYXRlZCB7IG1hcmdpbi10b3A6IDhweDsgfVxuLm91dGRhdGVkLWFjdGlvbnMgeyBkaXNwbGF5OiBmbGV4OyBmbGV4LXdyYXA6IHdyYXA7IGFsaWduLWl0ZW1zOiBjZW50ZXI7IGdhcDogOHB4OyB9XG4ub3V0ZGF0ZWQtYWN0aW9ucyBtYXQtc3Bpbm5lciB7IGRpc3BsYXk6IGlubGluZS1ibG9jazsgbWFyZ2luLXJpZ2h0OiA0cHg7IH1cbi5vdXRkYXRlZC1hY3Rpb25zIC51cGdyYWRpbmcgeyBkaXNwbGF5OiBpbmxpbmUtZmxleDsgYWxpZ24taXRlbXM6IGNlbnRlcjsgZ2FwOiA0cHg7IGZvbnQtc2l6ZTogMTNweDsgfVxuLm91dGRhdGVkLWZpbGVzIHsgZGlzcGxheTogZmxleDsgZmxleC13cmFwOiB3cmFwOyBnYXA6IDRweCA4cHg7IG1heC1oZWlnaHQ6IDEyMHB4OyBvdmVyZmxvdzogYXV0bzsgZm9udC1zaXplOiAxMnB4OyB9XG5cbi8vIEkgZHVlIHBhc3NpIHVubyBzb3R0byBsJ2FsdHJvLCBsYSBzcGllZ2F6aW9uZSBhIGZpYW5jbyBkZWwgcHVsc2FudGVcbi5zdGVwcyB7IGRpc3BsYXk6IGZsZXg7IGZsZXgtZGlyZWN0aW9uOiBjb2x1bW47IGdhcDogMTRweDsgfVxuLnN0ZXAgeyBkaXNwbGF5OiBmbGV4OyBmbGV4LWRpcmVjdGlvbjogY29sdW1uOyBnYXA6IDZweDsgfVxuLnN0ZXAtdGl0bGUgeyBmb250LXNpemU6IDEycHg7IGZvbnQtd2VpZ2h0OiA2MDA7IG9wYWNpdHk6IDAuNzsgdGV4dC10cmFuc2Zvcm06IHVwcGVyY2FzZTsgbGV0dGVyLXNwYWNpbmc6IDAuMDRlbTsgfVxuLnN0ZXAtcm93IHsgZGlzcGxheTogZ3JpZDsgZ3JpZC10ZW1wbGF0ZS1jb2x1bW5zOiAyMTBweCAxZnI7IGFsaWduLWl0ZW1zOiBjZW50ZXI7IGdhcDogMTJweDsgfVxuLnN0ZXAtYnV0dG9uIHsgd2lkdGg6IDEwMCU7IGp1c3RpZnktY29udGVudDogZmxleC1zdGFydDsgfVxuLnN0ZXAtaGludCB7IGZvbnQtc2l6ZTogMTJweDsgY29sb3I6IHZhcigtLW1kZS10ZXh0LXNlY29uZGFyeSk7IH1cbi5zdGVwLWhpbnQgLndhcm4geyBkaXNwbGF5OiBibG9jazsgY29sb3I6ICNlZjZjMDA7IG1hcmdpbi10b3A6IDJweDsgfVxuXG4vLyBJbCBtb2RlbGxvIHBlciBkZXNjcml2ZXJlICgyMi8xMC8yMDI2KVxuLy8gbGEgY29tYm8gcHJlbmRlIHR1dHRhIGxhIHJpZ2EsIGxhIHNwaWVnYXppb25lIHZhIHNvdHRvOiBhIDIxMHB4IMOCwqtQcmVkZWZpbml0byBwZXIgZGVzY3JpdmVyZSAoaGFpa3Upw4LCuyBzaSB0YWdsaWF2YSAoMjMvMTApXG4ubW9kZWwtcm93IHsgZ3JpZC10ZW1wbGF0ZS1jb2x1bW5zOiAxZnI7IGFsaWduLWl0ZW1zOiBzdGFydDsgZ2FwOiAycHg7IH1cbi5tb2RlbC1maWVsZCB7IHdpZHRoOiAxMDAlOyB9XG4ubW9kZWwtZmllbGQgOjpuZy1kZWVwIC5tYXQtZm9ybS1maWVsZC13cmFwcGVyIHsgcGFkZGluZy1ib3R0b206IDA7IH1cbi5zdGVwLWhpbnQud2FybiB7IGNvbG9yOiAjZWY2YzAwOyB9XG5cbi8vIExvIHN0YXRvIGRlbGxhIGNhcnRlbGxhIGluIHRhYmVsbGEgKDIyLzEwLzIwMjYpXG4uaW5mby10YWJsZSB7IHdpZHRoOiAxMDAlOyBib3JkZXItY29sbGFwc2U6IGNvbGxhcHNlOyBmb250LXNpemU6IDEzcHg7IH1cbi5pbmZvLXRhYmxlIHRoLCAuaW5mby10YWJsZSB0ZCB7IHRleHQtYWxpZ246IGxlZnQ7IHZlcnRpY2FsLWFsaWduOiB0b3A7IHBhZGRpbmc6IDZweCA4cHg7IGJvcmRlci1ib3R0b206IDFweCBzb2xpZCB2YXIoLS1tZGUtYm9yZGVyLCByZ2JhKDEyNywgMTI3LCAxMjcsIDAuMikpOyB9XG4uaW5mby10YWJsZSB0aCB7IHdpZHRoOiAxNTBweDsgZm9udC13ZWlnaHQ6IDYwMDsgd2hpdGUtc3BhY2U6IG5vd3JhcDsgb3BhY2l0eTogMC44OyB9XG4uaW5mby10YWJsZSAuc3ViIHsgZm9udC1zaXplOiAxMnB4OyBjb2xvcjogdmFyKC0tbWRlLXRleHQtc2Vjb25kYXJ5KTsgbWFyZ2luLXRvcDogMnB4OyB9XG4uaW5mby10YWJsZSAud2FybiB7IGNvbG9yOiAjZWY2YzAwOyB9XG4uaW5mby10YWJsZSAucnVubmluZy12YWx1ZSB7IGRpc3BsYXk6IGlubGluZS1mbGV4OyBhbGlnbi1pdGVtczogY2VudGVyOyBnYXA6IDZweDsgfVxuLnRhYmxlLW5vdGUgeyBmb250LXNpemU6IDEycHg7IG9wYWNpdHk6IDAuODU7IH1cbi50YWJsZS1ub3RlLndhcm4geyBjb2xvcjogI2VmNmMwMDsgb3BhY2l0eTogMTsgfVxuLyogY29udGVnZ2kgY2hlIGFycml2YW5vIGRvcG8gKDI4LzEwLzIwMjYpOiBpbCB2YWxvcmUgZGkgcHJpbWEgcmVzdGEsIGluIGdyaWdpbywgZmluY2jDg8KpIGFycml2YSBpbCBudW92byAqL1xuLmluZm8tdGFibGUgdGQuc3RhbGUgeyBvcGFjaXR5OiAwLjQ1OyB0cmFuc2l0aW9uOiBvcGFjaXR5IDAuMnM7IH1cbi5pbmZvLXRhYmxlIC5wZW5kaW5nIHsgY29sb3I6IHZhcigtLW1kZS10ZXh0LXNlY29uZGFyeSk7IGZvbnQtc3R5bGU6IGl0YWxpYzsgfVxuLnJlY2FsY3VsYXRpbmcgeyBkaXNwbGF5OiBmbGV4OyBhbGlnbi1pdGVtczogY2VudGVyOyBnYXA6IDZweDsgZm9udC1zaXplOiAxMnB4OyBjb2xvcjogdmFyKC0tbWRlLXRleHQtc2Vjb25kYXJ5KTsgbWFyZ2luOiA0cHggMCA2cHg7IH1cbiJdLCJzb3VyY2VSb290IjoiIn0= */"]
+      styles: ["@charset \"UTF-8\";\n.dialog-header[_ngcontent-%COMP%] {\n  display: flex;\n  align-items: center;\n  gap: 8px;\n}\n\n.dialog-icon[_ngcontent-%COMP%] {\n  color: var(--mde-accent, #1976d2);\n}\n\n.dialog-container[_ngcontent-%COMP%] {\n  display: flex;\n  flex-direction: column;\n  gap: 12px;\n  min-width: 420px;\n  max-width: 560px;\n}\n\n.context-info[_ngcontent-%COMP%] {\n  display: flex;\n  align-items: flex-start;\n  gap: 8px;\n  padding: 8px 10px;\n  border-radius: 6px;\n  background: var(--mde-surface-2, rgba(0, 0, 0, 0.04));\n}\n\n.context-icon[_ngcontent-%COMP%] {\n  color: #c9a227;\n}\n\n.context-path[_ngcontent-%COMP%] {\n  font-size: 12px;\n  opacity: 0.7;\n  word-break: break-all;\n}\n\n.intro[_ngcontent-%COMP%] {\n  margin: 0;\n  opacity: 0.85;\n}\n\n.loading[_ngcontent-%COMP%] {\n  display: flex;\n  align-items: center;\n  gap: 10px;\n  opacity: 0.8;\n}\n\n.empty[_ngcontent-%COMP%] {\n  display: flex;\n  align-items: center;\n  gap: 8px;\n  opacity: 0.8;\n}\n\n.field-label[_ngcontent-%COMP%] {\n  font-size: 12px;\n  font-weight: 600;\n  opacity: 0.7;\n  text-transform: uppercase;\n  letter-spacing: 0.04em;\n}\n\n.language-list[_ngcontent-%COMP%] {\n  display: flex;\n  flex-direction: column;\n  gap: 4px;\n}\n\n.language-row[_ngcontent-%COMP%] {\n  display: flex;\n  align-items: center;\n  justify-content: space-between;\n  gap: 12px;\n  padding: 4px 6px;\n  border-radius: 6px;\n}\n\n.language-row[_ngcontent-%COMP%]:hover {\n  background: var(--mde-surface-2, rgba(0, 0, 0, 0.04));\n}\n\n.language-name[_ngcontent-%COMP%] {\n  font-weight: 600;\n}\n\n.language-files[_ngcontent-%COMP%] {\n  opacity: 0.7;\n  margin-left: 4px;\n}\n\n.availability[_ngcontent-%COMP%] {\n  display: inline-flex;\n  align-items: center;\n  gap: 4px;\n  font-size: 12px;\n  opacity: 0.85;\n  text-align: right;\n}\n\n.availability[_ngcontent-%COMP%]   mat-icon[_ngcontent-%COMP%] {\n  font-size: 16px;\n  width: 16px;\n  height: 16px;\n}\n\n.availability.ready[_ngcontent-%COMP%] {\n  color: #2e7d32;\n}\n\n.availability.pending[_ngcontent-%COMP%] {\n  color: #ef6c00;\n}\n\n.scan-mode[_ngcontent-%COMP%] {\n  display: flex;\n  align-items: center;\n  gap: 6px;\n  font-size: 12px;\n  opacity: 0.7;\n}\n\n.scan-mode[_ngcontent-%COMP%]   mat-icon[_ngcontent-%COMP%] {\n  font-size: 16px;\n  width: 16px;\n  height: 16px;\n}\n\n.outcome[_ngcontent-%COMP%]   ul[_ngcontent-%COMP%] {\n  margin: 6px 0 0;\n  padding-left: 20px;\n}\n\n.outcome[_ngcontent-%COMP%]   .outcome-title[_ngcontent-%COMP%] {\n  display: flex;\n  align-items: center;\n  gap: 6px;\n  font-weight: 600;\n  color: #2e7d32;\n}\n\n.outcome[_ngcontent-%COMP%]   .warn[_ngcontent-%COMP%] {\n  color: #ef6c00;\n}\n\n.outcome[_ngcontent-%COMP%]   .reason[_ngcontent-%COMP%] {\n  font-size: 12px;\n  opacity: 0.7;\n  margin: 6px 0 0;\n}\n\n.error[_ngcontent-%COMP%] {\n  display: flex;\n  align-items: flex-start;\n  gap: 6px;\n  color: #c62828;\n}\n\n.definition-problem[_ngcontent-%COMP%]   mat-icon[_ngcontent-%COMP%], .language-notice[_ngcontent-%COMP%]   mat-icon[_ngcontent-%COMP%] {\n  flex-shrink: 0;\n}\n\n.language-import[_ngcontent-%COMP%] {\n  display: flex;\n  align-items: center;\n  gap: 10px;\n  flex-wrap: wrap;\n  margin: 8px 0;\n}\n\n.language-import[_ngcontent-%COMP%]   button[_ngcontent-%COMP%] {\n  display: inline-flex;\n  align-items: center;\n  gap: 6px;\n}\n\n.language-import[_ngcontent-%COMP%]   mat-spinner[_ngcontent-%COMP%] {\n  display: inline-block;\n}\n\n.import-hint[_ngcontent-%COMP%] {\n  font-size: 12px;\n  color: var(--mde-text-secondary);\n  flex: 1 1 220px;\n}\n\n.import-confirm[_ngcontent-%COMP%] {\n  display: flex;\n  align-items: center;\n  gap: 8px;\n  flex-wrap: wrap;\n  font-size: 13px;\n  margin-bottom: 8px;\n  padding: 8px;\n  border-radius: 4px;\n  background: rgba(127, 127, 127, 0.08);\n}\n\n.import-confirm[_ngcontent-%COMP%]   mat-icon[_ngcontent-%COMP%] {\n  flex-shrink: 0;\n}\n\n.import-confirm[_ngcontent-%COMP%]   span[_ngcontent-%COMP%] {\n  flex: 1 1 260px;\n  white-space: normal;\n  word-break: break-word;\n}\n\n.language-notice[_ngcontent-%COMP%] {\n  display: flex;\n  align-items: flex-start;\n  gap: 6px;\n  color: var(--mde-text-secondary);\n  font-size: 13px;\n  margin-bottom: 8px;\n  white-space: pre-wrap;\n  word-break: break-word;\n}\n\n.definition-problem[_ngcontent-%COMP%] {\n  display: flex;\n  align-items: flex-start;\n  gap: 6px;\n  color: #c62828;\n  font-size: 13px;\n  margin-bottom: 8px;\n  white-space: pre-wrap;\n  word-break: break-word;\n}\n\n.definition-path[_ngcontent-%COMP%] {\n  font-size: 12px;\n  color: var(--mde-text-secondary);\n  margin-left: 6px;\n}\n\n.availability[_ngcontent-%COMP%]   .download[_ngcontent-%COMP%] {\n  display: inline-flex;\n  align-items: center;\n  gap: 6px;\n  line-height: 28px;\n  padding: 0 10px;\n}\n\n.availability[_ngcontent-%COMP%]   .download[_ngcontent-%COMP%]   mat-spinner[_ngcontent-%COMP%] {\n  display: inline-block;\n}\n\n.describe[_ngcontent-%COMP%]   .outcome-title[_ngcontent-%COMP%] {\n  display: flex;\n  align-items: center;\n  gap: 6px;\n  font-weight: 600;\n  color: #2e7d32;\n}\n\n.describe-running[_ngcontent-%COMP%] {\n  display: flex;\n  gap: 8px;\n  align-items: flex-start;\n  font-size: 13px;\n  margin-top: 8px;\n  padding: 8px;\n  border-radius: 4px;\n  background: rgba(127, 127, 127, 0.08);\n}\n\n.describe-running[_ngcontent-%COMP%]   .hint[_ngcontent-%COMP%], .describe[_ngcontent-%COMP%]   .hint[_ngcontent-%COMP%] {\n  font-size: 12px;\n  opacity: 0.75;\n  margin-top: 2px;\n}\n\n.describe-preview[_ngcontent-%COMP%] {\n  font-size: 12px;\n  opacity: 0.85;\n  margin-top: 8px;\n  display: flex;\n  flex-direction: column;\n  gap: 2px;\n}\n\n.describe-preview[_ngcontent-%COMP%]   .warn[_ngcontent-%COMP%] {\n  color: #ef6c00;\n}\n\n.describe-log[_ngcontent-%COMP%] {\n  max-height: 160px;\n  overflow: auto;\n  font-size: 12px;\n  opacity: 0.85;\n  margin-top: 4px;\n}\n\n.describe-log[_ngcontent-%COMP%]   div[_ngcontent-%COMP%] {\n  padding: 1px 0;\n}\n\n.describe-mode[_ngcontent-%COMP%] {\n  display: flex;\n  flex-direction: column;\n  gap: 6px;\n  margin-bottom: 12px;\n}\n\n.mode-name[_ngcontent-%COMP%] {\n  font-weight: 500;\n}\n\n.mode-hint[_ngcontent-%COMP%] {\n  display: block;\n  font-size: 12px;\n  color: var(--mde-text-secondary);\n  white-space: normal;\n}\n\n.outdated[_ngcontent-%COMP%], .ask-outdated[_ngcontent-%COMP%] {\n  display: flex;\n  flex-direction: column;\n  gap: 8px;\n  padding: 10px 12px;\n  border-radius: 6px;\n  font-size: 13px;\n  border-left: 3px solid #ef6c00;\n  background: rgba(239, 108, 0, 0.08);\n}\n\n.ask-outdated[_ngcontent-%COMP%] {\n  margin-top: 8px;\n}\n\n.outdated-actions[_ngcontent-%COMP%] {\n  display: flex;\n  flex-wrap: wrap;\n  align-items: center;\n  gap: 8px;\n}\n\n.outdated-actions[_ngcontent-%COMP%]   mat-spinner[_ngcontent-%COMP%] {\n  display: inline-block;\n  margin-right: 4px;\n}\n\n.outdated-actions[_ngcontent-%COMP%]   .upgrading[_ngcontent-%COMP%] {\n  display: inline-flex;\n  align-items: center;\n  gap: 4px;\n  font-size: 13px;\n}\n\n.outdated-files[_ngcontent-%COMP%] {\n  display: flex;\n  flex-wrap: wrap;\n  gap: 4px 8px;\n  max-height: 120px;\n  overflow: auto;\n  font-size: 12px;\n}\n\n.steps[_ngcontent-%COMP%] {\n  display: flex;\n  flex-direction: column;\n  gap: 14px;\n}\n\n.step[_ngcontent-%COMP%] {\n  display: flex;\n  flex-direction: column;\n  gap: 6px;\n}\n\n.step-title[_ngcontent-%COMP%] {\n  font-size: 12px;\n  font-weight: 600;\n  opacity: 0.7;\n  text-transform: uppercase;\n  letter-spacing: 0.04em;\n}\n\n.step-row[_ngcontent-%COMP%] {\n  display: grid;\n  grid-template-columns: 210px 1fr;\n  align-items: center;\n  gap: 12px;\n}\n\n.step-button[_ngcontent-%COMP%] {\n  width: 100%;\n  justify-content: flex-start;\n}\n\n.step-hint[_ngcontent-%COMP%] {\n  font-size: 12px;\n  color: var(--mde-text-secondary);\n}\n\n.step-hint[_ngcontent-%COMP%]   .warn[_ngcontent-%COMP%] {\n  display: block;\n  color: #ef6c00;\n  margin-top: 2px;\n}\n\n.model-row[_ngcontent-%COMP%] {\n  grid-template-columns: 1fr;\n  align-items: start;\n  gap: 2px;\n}\n\n.model-field[_ngcontent-%COMP%] {\n  width: 100%;\n}\n\n.model-field[_ngcontent-%COMP%]     .mat-form-field-wrapper {\n  padding-bottom: 0;\n}\n\n.step-hint.warn[_ngcontent-%COMP%] {\n  color: #ef6c00;\n}\n\n.info-table[_ngcontent-%COMP%] {\n  width: 100%;\n  border-collapse: collapse;\n  font-size: 13px;\n}\n\n.info-table[_ngcontent-%COMP%]   th[_ngcontent-%COMP%], .info-table[_ngcontent-%COMP%]   td[_ngcontent-%COMP%] {\n  text-align: left;\n  vertical-align: top;\n  padding: 6px 8px;\n  border-bottom: 1px solid var(--mde-border, rgba(127, 127, 127, 0.2));\n}\n\n.info-table[_ngcontent-%COMP%]   th[_ngcontent-%COMP%] {\n  width: 150px;\n  font-weight: 600;\n  white-space: nowrap;\n  opacity: 0.8;\n}\n\n.info-table[_ngcontent-%COMP%]   .sub[_ngcontent-%COMP%] {\n  font-size: 12px;\n  color: var(--mde-text-secondary);\n  margin-top: 2px;\n}\n\n.info-table[_ngcontent-%COMP%]   .warn[_ngcontent-%COMP%] {\n  color: #ef6c00;\n}\n\n.info-table[_ngcontent-%COMP%]   .running-value[_ngcontent-%COMP%] {\n  display: inline-flex;\n  align-items: center;\n  gap: 6px;\n}\n\n.table-note[_ngcontent-%COMP%] {\n  font-size: 12px;\n  opacity: 0.85;\n}\n\n.table-note.warn[_ngcontent-%COMP%] {\n  color: #ef6c00;\n  opacity: 1;\n}\n\n\n.info-table[_ngcontent-%COMP%]   td.stale[_ngcontent-%COMP%] {\n  opacity: 0.45;\n  transition: opacity 0.2s;\n}\n\n.info-table[_ngcontent-%COMP%]   .pending[_ngcontent-%COMP%] {\n  color: var(--mde-text-secondary);\n  font-style: italic;\n}\n\n.recalculating[_ngcontent-%COMP%] {\n  display: flex;\n  align-items: center;\n  gap: 6px;\n  font-size: 12px;\n  color: var(--mde-text-secondary);\n  margin: 4px 0 6px;\n}\n\n.weight-progress[_ngcontent-%COMP%] {\n  display: flex;\n  align-items: center;\n  gap: 6px;\n}\n.weight-progress[_ngcontent-%COMP%]   progress[_ngcontent-%COMP%] {\n  width: 120px;\n  height: 6px;\n}\n/*# sourceMappingURL=data:application/json;charset=utf-8;base64,eyJ2ZXJzaW9uIjozLCJzb3VyY2VzIjpbIndlYnBhY2s6Ly8uL3NyYy9hcHAvbWQtZXhwbG9yZXIvY29tcG9uZW50cy9kaWFsb2dzL2Rldi1lbnZpcm9ubWVudC9kZXYtZW52aXJvbm1lbnQtZGlhbG9nLmNvbXBvbmVudC5zY3NzIl0sIm5hbWVzIjpbXSwibWFwcGluZ3MiOiJBQUFBLGdCQUFnQjtBQUFoQjtFQUFpQixhQUFBO0VBQWUsbUJBQUE7RUFBcUIsUUFBQTtBQUtyRDs7QUFKQTtFQUFlLGlDQUFBO0FBUWY7O0FBUEE7RUFBb0IsYUFBQTtFQUFlLHNCQUFBO0VBQXdCLFNBQUE7RUFBVyxnQkFBQTtFQUFrQixnQkFBQTtBQWV4Rjs7QUFkQTtFQUFnQixhQUFBO0VBQWUsdUJBQUE7RUFBeUIsUUFBQTtFQUFVLGlCQUFBO0VBQW1CLGtCQUFBO0VBQW9CLHFEQUFBO0FBdUJ6Rzs7QUF0QkE7RUFBZ0IsY0FBQTtBQTBCaEI7O0FBekJBO0VBQWdCLGVBQUE7RUFBaUIsWUFBQTtFQUFjLHFCQUFBO0FBK0IvQzs7QUE5QkE7RUFBUyxTQUFBO0VBQVcsYUFBQTtBQW1DcEI7O0FBbENBO0VBQVcsYUFBQTtFQUFlLG1CQUFBO0VBQXFCLFNBQUE7RUFBVyxZQUFBO0FBeUMxRDs7QUF4Q0E7RUFBUyxhQUFBO0VBQWUsbUJBQUE7RUFBcUIsUUFBQTtFQUFVLFlBQUE7QUErQ3ZEOztBQTlDQTtFQUFlLGVBQUE7RUFBaUIsZ0JBQUE7RUFBa0IsWUFBQTtFQUFjLHlCQUFBO0VBQTJCLHNCQUFBO0FBc0QzRjs7QUFyREE7RUFBaUIsYUFBQTtFQUFlLHNCQUFBO0VBQXdCLFFBQUE7QUEyRHhEOztBQTFEQTtFQUFnQixhQUFBO0VBQWUsbUJBQUE7RUFBcUIsOEJBQUE7RUFBZ0MsU0FBQTtFQUFXLGdCQUFBO0VBQWtCLGtCQUFBO0FBbUVqSDs7QUFsRUE7RUFBc0IscURBQUE7QUFzRXRCOztBQXJFQTtFQUFpQixnQkFBQTtBQXlFakI7O0FBeEVBO0VBQWtCLFlBQUE7RUFBYyxnQkFBQTtBQTZFaEM7O0FBNUVBO0VBQWdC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QUE7RUFBa0IsbUJBQUE7RUFBcUIsZ0JBQUE7RUFBa0Isb0VBQUE7QUFxVjFGOztBQXBWQTtFQUFpQixZQUFBO0VBQWMsZ0JBQUE7RUFBa0IsbUJBQUE7RUFBcUIsWUFBQTtBQTJWdEU7O0FBMVZBO0VBQW1CLGVBQUE7RUFBaUIsZ0NBQUE7RUFBa0MsZUFBQTtBQWdXdEU7O0FBL1ZBO0VBQW9CLGNBQUE7QUFtV3BCOztBQWxXQTtFQUE2QixvQkFBQTtFQUFzQixtQkFBQTtFQUFxQixRQUFBO0FBd1d4RTs7QUF2V0E7RUFBYyxlQUFBO0VBQWlCLGFBQUE7QUE0Vy9COztBQTNXQTtFQUFtQixjQUFBO0VBQWdCLFVBQUE7QUFnWG5DOztBQS9XQSx5R0FBQTtBQUNBO0VBQXVCLGFBQUE7RUFBZSx3QkFBQTtBQW9YdEM7O0FBblhBO0VBQXVCLGdDQUFBO0VBQWtDLGtCQUFBO0FBd1h6RDs7QUF2WEE7RUFBaUIsYUFBQTtFQUFlLG1CQUFBO0VBQXFCLFFBQUE7RUFBVSxlQUFBO0VBQWlCLGdDQUFBO0VBQWtDLGlCQUFBO0FBZ1lsSDs7QUEvWEE7RUFBbUIsYUFBQTtFQUFlLG1CQUFBO0VBQXFCLFFBQUE7QUFxWXZEO0FBcllpRTtFQUFXLFlBQUE7RUFBYyxXQUFBO0FBeVkxRiIsInNvdXJjZXNDb250ZW50IjpbIi5kaWFsb2ctaGVhZGVyIHsgZGlzcGxheTogZmxleDsgYWxpZ24taXRlbXM6IGNlbnRlcjsgZ2FwOiA4cHg7IH1cbi5kaWFsb2ctaWNvbiB7IGNvbG9yOiB2YXIoLS1tZGUtYWNjZW50LCAjMTk3NmQyKTsgfVxuLmRpYWxvZy1jb250YWluZXIgeyBkaXNwbGF5OiBmbGV4OyBmbGV4LWRpcmVjdGlvbjogY29sdW1uOyBnYXA6IDEycHg7IG1pbi13aWR0aDogNDIwcHg7IG1heC13aWR0aDogNTYwcHg7IH1cbi5jb250ZXh0LWluZm8geyBkaXNwbGF5OiBmbGV4OyBhbGlnbi1pdGVtczogZmxleC1zdGFydDsgZ2FwOiA4cHg7IHBhZGRpbmc6IDhweCAxMHB4OyBib3JkZXItcmFkaXVzOiA2cHg7IGJhY2tncm91bmQ6IHZhcigtLW1kZS1zdXJmYWNlLTIsIHJnYmEoMCwwLDAsMC4wNCkpOyB9XG4uY29udGV4dC1pY29uIHsgY29sb3I6ICNjOWEyMjc7IH1cbi5jb250ZXh0LXBhdGggeyBmb250LXNpemU6IDEycHg7IG9wYWNpdHk6IDAuNzsgd29yZC1icmVhazogYnJlYWstYWxsOyB9XG4uaW50cm8geyBtYXJnaW46IDA7IG9wYWNpdHk6IDAuODU7IH1cbi5sb2FkaW5nIHsgZGlzcGxheTogZmxleDsgYWxpZ24taXRlbXM6IGNlbnRlcjsgZ2FwOiAxMHB4OyBvcGFjaXR5OiAwLjg7IH1cbi5lbXB0eSB7IGRpc3BsYXk6IGZsZXg7IGFsaWduLWl0ZW1zOiBjZW50ZXI7IGdhcDogOHB4OyBvcGFjaXR5OiAwLjg7IH1cbi5maWVsZC1sYWJlbCB7IGZvbnQtc2l6ZTogMTJweDsgZm9udC13ZWlnaHQ6IDYwMDsgb3BhY2l0eTogMC43OyB0ZXh0LXRyYW5zZm9ybTogdXBwZXJjYXNlOyBsZXR0ZXItc3BhY2luZzogMC4wNGVtOyB9XG4ubGFuZ3VhZ2UtbGlzdCB7IGRpc3BsYXk6IGZsZXg7IGZsZXgtZGlyZWN0aW9uOiBjb2x1bW47IGdhcDogNHB4OyB9XG4ubGFuZ3VhZ2Utcm93IHsgZGlzcGxheTogZmxleDsgYWxpZ24taXRlbXM6IGNlbnRlcjsganVzdGlmeS1jb250ZW50OiBzcGFjZS1iZXR3ZWVuOyBnYXA6IDEycHg7IHBhZGRpbmc6IDRweCA2cHg7IGJvcmRlci1yYWRpdXM6IDZweDsgfVxuLmxhbmd1YWdlLXJvdzpob3ZlciB7IGJhY2tncm91bmQ6IHZhcigtLW1kZS1zdXJmYWNlLTIsIHJnYmEoMCwwLDAsMC4wNCkpOyB9XG4ubGFuZ3VhZ2UtbmFtZSB7IGZvbnQtd2VpZ2h0OiA2MDA7IH1cbi5sYW5ndWFnZS1maWxlcyB7IG9wYWNpdHk6IDAuNzsgbWFyZ2luLWxlZnQ6IDRweDsgfVxuLmF2YWlsYWJpbGl0eSB7IGRpc3BsYXk6IGlubGluZS1mbGV4OyBhbGlnbi1pdGVtczogY2VudGVyOyBnYXA6IDRweDsgZm9udC1zaXplOiAxMnB4OyBvcGFjaXR5OiAwLjg1OyB0ZXh0LWFsaWduOiByaWdodDsgfVxuLmF2YWlsYWJpbGl0eSBtYXQtaWNvbiB7IGZvbnQtc2l6ZTogMTZweDsgd2lkdGg6IDE2cHg7IGhlaWdodDogMTZweDsgfVxuLmF2YWlsYWJpbGl0eS5yZWFkeSB7IGNvbG9yOiAjMmU3ZDMyOyB9XG4uYXZhaWxhYmlsaXR5LnBlbmRpbmcgeyBjb2xvcjogI2VmNmMwMDsgfVxuLnNjYW4tbW9kZSB7IGRpc3BsYXk6IGZsZXg7IGFsaWduLWl0ZW1zOiBjZW50ZXI7IGdhcDogNnB4OyBmb250LXNpemU6IDEycHg7IG9wYWNpdHk6IDAuNzsgfVxuLnNjYW4tbW9kZSBtYXQtaWNvbiB7IGZvbnQtc2l6ZTogMTZweDsgd2lkdGg6IDE2cHg7IGhlaWdodDogMTZweDsgfVxuLm91dGNvbWUgdWwgeyBtYXJnaW46IDZweCAwIDA7IHBhZGRpbmctbGVmdDogMjBweDsgfVxuLm91dGNvbWUgLm91dGNvbWUtdGl0bGUgeyBkaXNwbGF5OiBmbGV4OyBhbGlnbi1pdGVtczogY2VudGVyOyBnYXA6IDZweDsgZm9udC13ZWlnaHQ6IDYwMDsgY29sb3I6ICMyZTdkMzI7IH1cbi5vdXRjb21lIC53YXJuIHsgY29sb3I6ICNlZjZjMDA7IH1cbi5vdXRjb21lIC5yZWFzb24geyBmb250LXNpemU6IDEycHg7IG9wYWNpdHk6IDAuNzsgbWFyZ2luOiA2cHggMCAwOyB9XG4uZXJyb3IgeyBkaXNwbGF5OiBmbGV4OyBhbGlnbi1pdGVtczogZmxleC1zdGFydDsgZ2FwOiA2cHg7IGNvbG9yOiAjYzYyODI4OyB9XG4uZGVmaW5pdGlvbi1wcm9ibGVtIG1hdC1pY29uLCAubGFuZ3VhZ2Utbm90aWNlIG1hdC1pY29uIHsgZmxleC1zaHJpbms6IDA7IH1cbi5sYW5ndWFnZS1pbXBvcnQgeyBkaXNwbGF5OiBmbGV4OyBhbGlnbi1pdGVtczogY2VudGVyOyBnYXA6IDEwcHg7IGZsZXgtd3JhcDogd3JhcDsgbWFyZ2luOiA4cHggMDsgfVxuLmxhbmd1YWdlLWltcG9ydCBidXR0b24geyBkaXNwbGF5OiBpbmxpbmUtZmxleDsgYWxpZ24taXRlbXM6IGNlbnRlcjsgZ2FwOiA2cHg7IH1cbi5sYW5ndWFnZS1pbXBvcnQgbWF0LXNwaW5uZXIgeyBkaXNwbGF5OiBpbmxpbmUtYmxvY2s7IH1cbi5pbXBvcnQtaGludCB7IGZvbnQtc2l6ZTogMTJweDsgY29sb3I6IHZhcigtLW1kZS10ZXh0LXNlY29uZGFyeSk7IGZsZXg6IDEgMSAyMjBweDsgfVxuLmltcG9ydC1jb25maXJtIHsgZGlzcGxheTogZmxleDsgYWxpZ24taXRlbXM6IGNlbnRlcjsgZ2FwOiA4cHg7IGZsZXgtd3JhcDogd3JhcDsgZm9udC1zaXplOiAxM3B4OyBtYXJnaW4tYm90dG9tOiA4cHg7IHBhZGRpbmc6IDhweDsgYm9yZGVyLXJhZGl1czogNHB4OyBiYWNrZ3JvdW5kOiByZ2JhKDEyNywgMTI3LCAxMjcsIDAuMDgpOyB9XG4uaW1wb3J0LWNvbmZpcm0gbWF0LWljb24geyBmbGV4LXNocmluazogMDsgfVxuLmltcG9ydC1jb25maXJtIHNwYW4geyBmbGV4OiAxIDEgMjYwcHg7IHdoaXRlLXNwYWNlOiBub3JtYWw7IHdvcmQtYnJlYWs6IGJyZWFrLXdvcmQ7IH1cbi5sYW5ndWFnZS1ub3RpY2UgeyBkaXNwbGF5OiBmbGV4OyBhbGlnbi1pdGVtczogZmxleC1zdGFydDsgZ2FwOiA2cHg7IGNvbG9yOiB2YXIoLS1tZGUtdGV4dC1zZWNvbmRhcnkpOyBmb250LXNpemU6IDEzcHg7IG1hcmdpbi1ib3R0b206IDhweDsgd2hpdGUtc3BhY2U6IHByZS13cmFwOyB3b3JkLWJyZWFrOiBicmVhay13b3JkOyB9XG4uZGVmaW5pdGlvbi1wcm9ibGVtIHsgZGlzcGxheTogZmxleDsgYWxpZ24taXRlbXM6IGZsZXgtc3RhcnQ7IGdhcDogNnB4OyBjb2xvcjogI2M2MjgyODsgZm9udC1zaXplOiAxM3B4OyBtYXJnaW4tYm90dG9tOiA4cHg7IHdoaXRlLXNwYWNlOiBwcmUtd3JhcDsgd29yZC1icmVhazogYnJlYWstd29yZDsgfVxuLmRlZmluaXRpb24tcGF0aCB7IGZvbnQtc2l6ZTogMTJweDsgY29sb3I6IHZhcigtLW1kZS10ZXh0LXNlY29uZGFyeSk7IG1hcmdpbi1sZWZ0OiA2cHg7IH1cbi5hdmFpbGFiaWxpdHkgLmRvd25sb2FkIHsgZGlzcGxheTogaW5saW5lLWZsZXg7IGFsaWduLWl0ZW1zOiBjZW50ZXI7IGdhcDogNnB4OyBsaW5lLWhlaWdodDogMjhweDsgcGFkZGluZzogMCAxMHB4OyB9XG4uYXZhaWxhYmlsaXR5IC5kb3dubG9hZCBtYXQtc3Bpbm5lciB7IGRpc3BsYXk6IGlubGluZS1ibG9jazsgfVxuLmRlc2NyaWJlIC5vdXRjb21lLXRpdGxlIHsgZGlzcGxheTogZmxleDsgYWxpZ24taXRlbXM6IGNlbnRlcjsgZ2FwOiA2cHg7IGZvbnQtd2VpZ2h0OiA2MDA7IGNvbG9yOiAjMmU3ZDMyOyB9XG4uZGVzY3JpYmUtcnVubmluZyB7IGRpc3BsYXk6IGZsZXg7IGdhcDogOHB4OyBhbGlnbi1pdGVtczogZmxleC1zdGFydDsgZm9udC1zaXplOiAxM3B4OyBtYXJnaW4tdG9wOiA4cHg7IHBhZGRpbmc6IDhweDsgYm9yZGVyLXJhZGl1czogNHB4OyBiYWNrZ3JvdW5kOiByZ2JhKDEyNywgMTI3LCAxMjcsIDAuMDgpOyB9XG4uZGVzY3JpYmUtcnVubmluZyAuaGludCwgLmRlc2NyaWJlIC5oaW50IHsgZm9udC1zaXplOiAxMnB4OyBvcGFjaXR5OiAwLjc1OyBtYXJnaW4tdG9wOiAycHg7IH1cbi5kZXNjcmliZS1wcmV2aWV3IHsgZm9udC1zaXplOiAxMnB4OyBvcGFjaXR5OiAwLjg1OyBtYXJnaW4tdG9wOiA4cHg7IGRpc3BsYXk6IGZsZXg7IGZsZXgtZGlyZWN0aW9uOiBjb2x1bW47IGdhcDogMnB4OyB9XG4uZGVzY3JpYmUtcHJldmlldyAud2FybiB7IGNvbG9yOiAjZWY2YzAwOyB9XG4uZGVzY3JpYmUtbG9nIHsgbWF4LWhlaWdodDogMTYwcHg7IG92ZXJmbG93OiBhdXRvOyBmb250LXNpemU6IDEycHg7IG9wYWNpdHk6IDAuODU7IG1hcmdpbi10b3A6IDRweDsgfVxuLmRlc2NyaWJlLWxvZyBkaXYgeyBwYWRkaW5nOiAxcHggMDsgfVxuXG4vLyDDgsKrRGVzY3JpdmkgdHV0dG8gLyBTb2xvIHN1IHJpY2hpZXN0YcOCwrsgKHB1bnRvIDJiIGRlbCAxNC8xMClcbi5kZXNjcmliZS1tb2RlIHtcbiAgZGlzcGxheTogZmxleDtcbiAgZmxleC1kaXJlY3Rpb246IGNvbHVtbjtcbiAgZ2FwOiA2cHg7XG4gIG1hcmdpbi1ib3R0b206IDEycHg7XG59XG4ubW9kZS1uYW1lIHsgZm9udC13ZWlnaHQ6IDUwMDsgfVxuLm1vZGUtaGludCB7IGRpc3BsYXk6IGJsb2NrOyBmb250LXNpemU6IDEycHg7IGNvbG9yOiB2YXIoLS1tZGUtdGV4dC1zZWNvbmRhcnkpOyB3aGl0ZS1zcGFjZTogbm9ybWFsOyB9XG5cbi8vIEF2dmlzbyBkZWxsYSBzdHJ1dHR1cmEgdmVjY2hpYSAoRDI1KSBlIGRvbWFuZGEgcHJpbWEgZGkgZGVzY3JpdmVyZSAoMjIvMTAvMjAyNilcbi5vdXRkYXRlZCwgLmFzay1vdXRkYXRlZCB7XG4gIGRpc3BsYXk6IGZsZXg7XG4gIGZsZXgtZGlyZWN0aW9uOiBjb2x1bW47XG4gIGdhcDogOHB4O1xuICBwYWRkaW5nOiAxMHB4IDEycHg7XG4gIGJvcmRlci1yYWRpdXM6IDZweDtcbiAgZm9udC1zaXplOiAxM3B4O1xuICBib3JkZXItbGVmdDogM3B4IHNvbGlkICNlZjZjMDA7XG4gIGJhY2tncm91bmQ6IHJnYmEoMjM5LCAxMDgsIDAsIDAuMDgpO1xufVxuLmFzay1vdXRkYXRlZCB7IG1hcmdpbi10b3A6IDhweDsgfVxuLm91dGRhdGVkLWFjdGlvbnMgeyBkaXNwbGF5OiBmbGV4OyBmbGV4LXdyYXA6IHdyYXA7IGFsaWduLWl0ZW1zOiBjZW50ZXI7IGdhcDogOHB4OyB9XG4ub3V0ZGF0ZWQtYWN0aW9ucyBtYXQtc3Bpbm5lciB7IGRpc3BsYXk6IGlubGluZS1ibG9jazsgbWFyZ2luLXJpZ2h0OiA0cHg7IH1cbi5vdXRkYXRlZC1hY3Rpb25zIC51cGdyYWRpbmcgeyBkaXNwbGF5OiBpbmxpbmUtZmxleDsgYWxpZ24taXRlbXM6IGNlbnRlcjsgZ2FwOiA0cHg7IGZvbnQtc2l6ZTogMTNweDsgfVxuLm91dGRhdGVkLWZpbGVzIHsgZGlzcGxheTogZmxleDsgZmxleC13cmFwOiB3cmFwOyBnYXA6IDRweCA4cHg7IG1heC1oZWlnaHQ6IDEyMHB4OyBvdmVyZmxvdzogYXV0bzsgZm9udC1zaXplOiAxMnB4OyB9XG5cbi8vIEkgZHVlIHBhc3NpIHVubyBzb3R0byBsJ2FsdHJvLCBsYSBzcGllZ2F6aW9uZSBhIGZpYW5jbyBkZWwgcHVsc2FudGVcbi5zdGVwcyB7IGRpc3BsYXk6IGZsZXg7IGZsZXgtZGlyZWN0aW9uOiBjb2x1bW47IGdhcDogMTRweDsgfVxuLnN0ZXAgeyBkaXNwbGF5OiBmbGV4OyBmbGV4LWRpcmVjdGlvbjogY29sdW1uOyBnYXA6IDZweDsgfVxuLnN0ZXAtdGl0bGUgeyBmb250LXNpemU6IDEycHg7IGZvbnQtd2VpZ2h0OiA2MDA7IG9wYWNpdHk6IDAuNzsgdGV4dC10cmFuc2Zvcm06IHVwcGVyY2FzZTsgbGV0dGVyLXNwYWNpbmc6IDAuMDRlbTsgfVxuLnN0ZXAtcm93IHsgZGlzcGxheTogZ3JpZDsgZ3JpZC10ZW1wbGF0ZS1jb2x1bW5zOiAyMTBweCAxZnI7IGFsaWduLWl0ZW1zOiBjZW50ZXI7IGdhcDogMTJweDsgfVxuLnN0ZXAtYnV0dG9uIHsgd2lkdGg6IDEwMCU7IGp1c3RpZnktY29udGVudDogZmxleC1zdGFydDsgfVxuLnN0ZXAtaGludCB7IGZvbnQtc2l6ZTogMTJweDsgY29sb3I6IHZhcigtLW1kZS10ZXh0LXNlY29uZGFyeSk7IH1cbi5zdGVwLWhpbnQgLndhcm4geyBkaXNwbGF5OiBibG9jazsgY29sb3I6ICNlZjZjMDA7IG1hcmdpbi10b3A6IDJweDsgfVxuXG4vLyBJbCBtb2RlbGxvIHBlciBkZXNjcml2ZXJlICgyMi8xMC8yMDI2KVxuLy8gbGEgY29tYm8gcHJlbmRlIHR1dHRhIGxhIHJpZ2EsIGxhIHNwaWVnYXppb25lIHZhIHNvdHRvOiBhIDIxMHB4IMOCwqtQcmVkZWZpbml0byBwZXIgZGVzY3JpdmVyZSAoaGFpa3Upw4LCuyBzaSB0YWdsaWF2YSAoMjMvMTApXG4ubW9kZWwtcm93IHsgZ3JpZC10ZW1wbGF0ZS1jb2x1bW5zOiAxZnI7IGFsaWduLWl0ZW1zOiBzdGFydDsgZ2FwOiAycHg7IH1cbi5tb2RlbC1maWVsZCB7IHdpZHRoOiAxMDAlOyB9XG4ubW9kZWwtZmllbGQgOjpuZy1kZWVwIC5tYXQtZm9ybS1maWVsZC13cmFwcGVyIHsgcGFkZGluZy1ib3R0b206IDA7IH1cbi5zdGVwLWhpbnQud2FybiB7IGNvbG9yOiAjZWY2YzAwOyB9XG5cbi8vIExvIHN0YXRvIGRlbGxhIGNhcnRlbGxhIGluIHRhYmVsbGEgKDIyLzEwLzIwMjYpXG4uaW5mby10YWJsZSB7IHdpZHRoOiAxMDAlOyBib3JkZXItY29sbGFwc2U6IGNvbGxhcHNlOyBmb250LXNpemU6IDEzcHg7IH1cbi5pbmZvLXRhYmxlIHRoLCAuaW5mby10YWJsZSB0ZCB7IHRleHQtYWxpZ246IGxlZnQ7IHZlcnRpY2FsLWFsaWduOiB0b3A7IHBhZGRpbmc6IDZweCA4cHg7IGJvcmRlci1ib3R0b206IDFweCBzb2xpZCB2YXIoLS1tZGUtYm9yZGVyLCByZ2JhKDEyNywgMTI3LCAxMjcsIDAuMikpOyB9XG4uaW5mby10YWJsZSB0aCB7IHdpZHRoOiAxNTBweDsgZm9udC13ZWlnaHQ6IDYwMDsgd2hpdGUtc3BhY2U6IG5vd3JhcDsgb3BhY2l0eTogMC44OyB9XG4uaW5mby10YWJsZSAuc3ViIHsgZm9udC1zaXplOiAxMnB4OyBjb2xvcjogdmFyKC0tbWRlLXRleHQtc2Vjb25kYXJ5KTsgbWFyZ2luLXRvcDogMnB4OyB9XG4uaW5mby10YWJsZSAud2FybiB7IGNvbG9yOiAjZWY2YzAwOyB9XG4uaW5mby10YWJsZSAucnVubmluZy12YWx1ZSB7IGRpc3BsYXk6IGlubGluZS1mbGV4OyBhbGlnbi1pdGVtczogY2VudGVyOyBnYXA6IDZweDsgfVxuLnRhYmxlLW5vdGUgeyBmb250LXNpemU6IDEycHg7IG9wYWNpdHk6IDAuODU7IH1cbi50YWJsZS1ub3RlLndhcm4geyBjb2xvcjogI2VmNmMwMDsgb3BhY2l0eTogMTsgfVxuLyogY29udGVnZ2kgY2hlIGFycml2YW5vIGRvcG8gKDI4LzEwLzIwMjYpOiBpbCB2YWxvcmUgZGkgcHJpbWEgcmVzdGEsIGluIGdyaWdpbywgZmluY2jDg8KpIGFycml2YSBpbCBudW92byAqL1xuLmluZm8tdGFibGUgdGQuc3RhbGUgeyBvcGFjaXR5OiAwLjQ1OyB0cmFuc2l0aW9uOiBvcGFjaXR5IDAuMnM7IH1cbi5pbmZvLXRhYmxlIC5wZW5kaW5nIHsgY29sb3I6IHZhcigtLW1kZS10ZXh0LXNlY29uZGFyeSk7IGZvbnQtc3R5bGU6IGl0YWxpYzsgfVxuLnJlY2FsY3VsYXRpbmcgeyBkaXNwbGF5OiBmbGV4OyBhbGlnbi1pdGVtczogY2VudGVyOyBnYXA6IDZweDsgZm9udC1zaXplOiAxMnB4OyBjb2xvcjogdmFyKC0tbWRlLXRleHQtc2Vjb25kYXJ5KTsgbWFyZ2luOiA0cHggMCA2cHg7IH1cbi53ZWlnaHQtcHJvZ3Jlc3MgeyBkaXNwbGF5OiBmbGV4OyBhbGlnbi1pdGVtczogY2VudGVyOyBnYXA6IDZweDsgcHJvZ3Jlc3MgeyB3aWR0aDogMTIwcHg7IGhlaWdodDogNnB4OyB9IH1cbiJdLCJzb3VyY2VSb290IjoiIn0= */"]
     });
   }
 }
@@ -59318,12 +59350,16 @@ class CodeGraphService {
     return this.http.get('../api/codegraph/storage');
   }
   /** Quanto della cartella sta nel database del grafo, stimato dalle triple (22/10/2026). */
-  folderWeight(projectPath, folderPath) {
+  folderWeight(projectPath, folderPath, connectionId = '') {
+    const params = {
+      projectPath,
+      folderPath
+    };
+    if (connectionId) {
+      params['connectionId'] = connectionId;
+    }
     return this.http.get('../api/codegraph/folder-weight', {
-      params: {
-        projectPath,
-        folderPath
-      }
+      params
     });
   }
   /** Il motore del progetto e il modello di «Descrivi con Mark» (null = come il tab MarkAgent), con quello del tab. */
@@ -66482,4 +66518,4 @@ DragDropModule.ɵinj = /* @__PURE__ */_angular_core__WEBPACK_IMPORTED_MODULE_10_
 /***/ })
 
 }]);
-//# sourceMappingURL=src_app_md-explorer_md-explorer_module_ts.bb21b7e9f7ba3d0a.js.map
+//# sourceMappingURL=src_app_md-explorer_md-explorer_module_ts.46514abe1cfbc17c.js.map
