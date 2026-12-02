@@ -421,6 +421,21 @@ namespace MdExplorer.Controllers.ModernGit
         }
 
         /// <summary>
+        /// All'apertura di un progetto: chi firma i commit è l'account con cui si accede al repository.
+        /// Confronta <c>user.name</c>/<c>user.email</c> del repository e dei suoi submodule con l'account
+        /// (<see cref="MdExplorer.Services.Git.IGitAccountIdentityService"/>) e restituisce gli avvisi da mostrare.
+        /// </summary>
+        [HttpPost("account-identity")]
+        public async Task<IActionResult> AccountIdentity([FromQuery] string projectPath,
+            [FromServices] MdExplorer.Services.Git.IGitAccountIdentityService identity)
+        {
+            if (string.IsNullOrWhiteSpace(projectPath))
+                return BadRequest(new { error = "projectPath is required" });
+            var notices = await identity.EnsureProjectAsync(projectPath, HttpContext.RequestAborted);
+            return Ok(new { projectPath, notices });
+        }
+
+        /// <summary>
         /// Gets current branch status
         /// </summary>
         /// <param name="projectPath">Path to repository</param>

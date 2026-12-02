@@ -356,6 +356,15 @@ export class GITService implements OnDestroy {
   }
 
   /**
+   * All'apertura di un progetto: MDE confronta nome ed email di git del repository (e dei submodule) con l'account
+   * di accesso e li aggiorna se sono diversi. `notices` sono gli avvisi da mostrare, già nella lingua dell'interfaccia.
+   */
+  accountIdentity(projectPath: string): Observable<{ projectPath: string; notices: string[] }> {
+    const url = `../api/ModernGitToolbar/account-identity?projectPath=${encodeURIComponent(projectPath)}`;
+    return this.http.post<{ projectPath: string; notices: string[] }>(url, null);
+  }
+
+  /**
    * Commit using modern Git service with native authentication
    */
   modernCommit(projectPath: string, commitMessage?: string): Observable<ModernResponsePull> {

@@ -24,6 +24,8 @@ namespace MdExplorer.Services.Git
             services.TryAddSingleton<INativeGitRunner, NativeGitRunner>();
             services.AddScoped<INativeGitTransport, NativeGitTransport>();
             services.AddScoped<IGitAccountAligner, GitAccountAligner>();
+            services.TryAddSingleton<IGitAccountProfileSource, GitHubAccountProfileSource>();
+            services.AddScoped<IGitAccountIdentityService, GitAccountIdentityService>();
             services.TryAddSingleton<GitCredentialMoveReportHolder>();
             services.AddScoped<IGitCredentialMoveService, GitCredentialMoveService>();
             services.AddScoped<IModernGitService, ModernGitService>();
@@ -72,6 +74,8 @@ namespace MdExplorer.Services.Git
             services.TryAddSingleton<INativeGitRunner, NativeGitRunner>();
             services.AddScoped<INativeGitTransport, NativeGitTransport>();
             services.AddScoped<IGitAccountAligner, GitAccountAligner>();
+            services.TryAddSingleton<IGitAccountProfileSource, GitHubAccountProfileSource>();
+            services.AddScoped<IGitAccountIdentityService, GitAccountIdentityService>();
             services.TryAddSingleton<GitCredentialMoveReportHolder>();
             services.AddScoped<IGitCredentialMoveService, GitCredentialMoveService>();
             services.AddScoped<IModernGitService, ModernGitService>();
