@@ -224,7 +224,7 @@ namespace MdExplorer.Features.Services.CodeGraph
         private async Task<int> RemoveOrphanExternalsCoreAsync(ProjectGraphs g, CancellationToken ct)
         {
             var where = $"GRAPH {g.DataIri} {{ ?x code:kind \"external\" . FILTER NOT EXISTS {{ ?s ?q ?x }} }}";
-            var rows = await RowsAsync($"SELECT (COUNT(DISTINCT ?x) AS ?n) WHERE {{ {where} }}", LoadReadTimeout, ct);
+            var rows = await RowsAsync($"SELECT (COUNT(DISTINCT ?x) AS ?n) WHERE {{ {where} }}", CodeGraphTimeouts.WholeGraph, ct);
             var n = rows.Count == 0 ? 0 : int.Parse(SparqlResults.Str(rows[0], "n") ?? "0", System.Globalization.CultureInfo.InvariantCulture);
             if (n == 0) return 0;
             await UpdateAsync(CodeOntology.SparqlPrefixes + $"DELETE {{ GRAPH {g.DataIri} {{ ?x ?p ?o }} }} WHERE {{ GRAPH {g.DataIri} {{ ?x code:kind \"external\" ; ?p ?o . FILTER NOT EXISTS {{ ?s ?q ?x }} }} }}", ct);
@@ -261,8 +261,6 @@ namespace MdExplorer.Features.Services.CodeGraph
             return new ProjectGraphs { Hash = hash, Data = CodeGraphIris.DataGraph(hash), State = CodeGraphIris.StateGraph(hash) };
         }
 
-        /// <summary>Il tempo di una lettura breve (una domanda puntuale): oltre, il grafo è troppo grande per la domanda così com'è.</summary>
-        private static readonly TimeSpan ShortReadTimeout = TimeSpan.FromSeconds(15);
 
         /// <summary>
         /// Una query con il suo tempo, stretto da quello che resta alla richiesta (<see cref="CodeQueryBudget"/>). Il limite va
@@ -289,7 +287,7 @@ namespace MdExplorer.Features.Services.CodeGraph
             "Narrow it: to a folder or a file (the folder parameter, where there is one), to a precise symbol; in code_sparql start from exact values, e.g. VALUES ?path { \"…\" } with the file paths, " +
             "not from FILTER/STRSTARTS on the path, which still reads the whole graph."), inner);
 
-        private Task<string> QueryAsync(string sparql, CancellationToken ct) => TimedQueryAsync(sparql, ShortReadTimeout, ct);
+        private Task<string> QueryAsync(string sparql, CancellationToken ct) => TimedQueryAsync(sparql, CodeGraphTimeouts.Short, ct);
 
         private async Task<List<Dictionary<string, string>>> RowsAsync(string sparql, CancellationToken ct)
             => SparqlResults.Parse(await QueryAsync(sparql, ct));
@@ -347,20 +345,13 @@ namespace MdExplorer.Features.Services.CodeGraph
             var baseUri = await _fuseki.EnsureRunningAsync(ct);
             // Gli update costruiti dal writer portano già i PREFIX; quelli di stato no.
             var body = sparqlUpdate.StartsWith("PREFIX", StringComparison.Ordinal) ? sparqlUpdate : CodeOntology.SparqlPrefixes + sparqlUpdate;
-            try { await _client.UpdateAsync(baseUri, CodeOntology.Dataset, body, WriteTimeout, ct); }
+            try { await _client.UpdateAsync(baseUri, CodeOntology.Dataset, body, CodeGraphTimeouts.Write, ct); }
             catch (TaskCanceledException ex) when (!ct.IsCancellationRequested)
             {
-                throw new CodeGraphWriteTimeoutException(body.Length, WriteTimeout, ex);
+                throw new CodeGraphWriteTimeoutException(body.Length, CodeGraphTimeouts.Write, ex);
             }
         }
 
-        /// <summary>
-        /// Il tempo di una scrittura nel grafo. Una scrittura è una transazione di TDB2 e può portare un lotto intero di script
-        /// (<see cref="BatchChars"/>): non è una domanda breve. Con i 15 secondi delle richieste brevi un progetto di oltre 2.000
-        /// script grossi non si caricava mai (17/11/2026, dal cliente): MdExplorer smetteva di aspettare, Fuseki continuava a
-        /// scrivere e il tentativo dopo lo trovava occupato.
-        /// </summary>
-        public static readonly TimeSpan WriteTimeout = TimeSpan.FromMinutes(10);
 
         private SemaphoreSlim GateFor(string projectPath) => _locks.GetOrAdd(Path.GetFullPath(projectPath), _ => new SemaphoreSlim(1, 1));
 
@@ -500,12 +491,6 @@ namespace MdExplorer.Features.Services.CodeGraph
             public List<CodeOwnerMember> Before = new();
         }
 
-        /// <summary>
-        /// Il tempo delle letture di manutenzione dentro un caricamento (ricollegamento dell'SQL, nodi esterni senza frecce): non
-        /// sono domande brevi, nessuno aspetta la risposta in chat, e le scritture dello stesso caricamento hanno
-        /// <see cref="WriteTimeout"/>. Con i 15 secondi delle domande brevi un grafo grande fermava il caricamento (02/12/2026).
-        /// </summary>
-        private static readonly TimeSpan LoadReadTimeout = TimeSpan.FromMinutes(3);
         /// <summary>Quanti valori esatti (script, simboli) in una domanda.</summary>
         private const int SqlRelinkChunk = 200;
         internal const string SqlRelinkPending = "pending";
@@ -579,7 +564,7 @@ namespace MdExplorer.Features.Services.CodeGraph
                     "{ ?s code:fromScript ?sc } UNION { ?owner code:fromScript ?sc . ?s code:parent ?owner } " +
                     "?s a code:Symbol ; code:language ?lang ; code:kind ?k ; code:name ?name ; code:qualifiedName ?qn . " +
                     "OPTIONAL { ?s code:parent ?p . ?p code:kind ?pk } " +
-                    $"FILTER(?lang IN ({languages})) FILTER(?k NOT IN (\"external\", \"fragment\", \"module\")) }} }}", LoadReadTimeout, ct);
+                    $"FILTER(?lang IN ({languages})) FILTER(?k NOT IN (\"external\", \"fragment\", \"module\")) }} }}", CodeGraphTimeouts.WholeGraph, ct);
                 result.AddRange(rows.Select(r => new CodeOwnerMember
                 {
                     OwnerId = CodeGraphIris.SymbolId(r["s"]), MemberId = CodeGraphIris.SymbolId(r["s"]),
@@ -616,9 +601,9 @@ namespace MdExplorer.Features.Services.CodeGraph
         {
             var scripts = new SortedSet<string>(StringComparer.Ordinal);
             var toExternal = await RowsAsync($"SELECT DISTINCT ?sc ?x ?qn WHERE {{ GRAPH {g.DataIri} {{ ?x code:kind \"external\" ; code:language {CodeGraphIris.Lit(RoslynExtractorBase.SqlLanguage)} ; code:qualifiedName ?qn . " +
-                "?e a code:Edge ; code:target ?x ; code:fromScript ?sc } }", LoadReadTimeout, ct);
+                "?e a code:Edge ; code:target ?x ; code:fromScript ?sc } }", CodeGraphTimeouts.WholeGraph, ct);
             var relinked = await RowsAsync($"SELECT DISTINCT ?sc ?w ?t WHERE {{ GRAPH {g.DataIri} {{ ?e a code:Edge ; code:written ?w ; code:target ?t ; code:fromScript ?sc . " +
-                $"FILTER(STRSTARTS(?w, {CodeGraphIris.Lit(CodeSqlLinker.WrittenPrefix)})) }} }}", LoadReadTimeout, ct);
+                $"FILTER(STRSTARTS(?w, {CodeGraphIris.Lit(CodeSqlLinker.WrittenPrefix)})) }} }}", CodeGraphTimeouts.WholeGraph, ct);
             if (toExternal.Count == 0 && relinked.Count == 0) return (scripts, null);
             if (databases.Count == 0 && relinked.Count == 0) return (scripts, null);
             var resolve = CodeSqlLinker.Resolver(databases.Count == 0 ? new List<CodeOwnerMember>() : await SymbolsOfLanguagesAsync(projectPath, databases, ct));
@@ -687,14 +672,14 @@ namespace MdExplorer.Features.Services.CodeGraph
             }
 
             // frecce verso un nodo esterno dell'SQL che ora ha un simbolo: dai nodi esterni (pochi) alle loro frecce
-            var externals = await RowsAsync($"SELECT ?x ?qn WHERE {{ GRAPH {g.DataIri} {{ ?x code:kind \"external\" ; code:language {CodeGraphIris.Lit(RoslynExtractorBase.SqlLanguage)} ; code:qualifiedName ?qn }} }}", LoadReadTimeout, ct);
+            var externals = await RowsAsync($"SELECT ?x ?qn WHERE {{ GRAPH {g.DataIri} {{ ?x code:kind \"external\" ; code:language {CodeGraphIris.Lit(RoslynExtractorBase.SqlLanguage)} ; code:qualifiedName ?qn }} }}", CodeGraphTimeouts.WholeGraph, ct);
             var found = externals.Where(r => { var qn = SparqlResults.Str(r, "qn"); return Asked(qn) && IsSqlExternal(r["x"], qn) && resolve(qn) != null; })
                 .Select(r => r["x"]).Distinct(StringComparer.Ordinal).ToList();
             foreach (var chunk in found.Chunk(SqlRelinkChunk))
             {
                 ct.ThrowIfCancellationRequested();
                 foreach (var r in await RowsAsync($"SELECT DISTINCT ?sc WHERE {{ GRAPH {g.DataIri} {{ VALUES ?x {{ {string.Join(" ", chunk.Select(CodeGraphIris.Iri))} }} " +
-                    "?e a code:Edge ; code:target ?x ; code:fromScript ?sc } }", LoadReadTimeout, ct))
+                    "?e a code:Edge ; code:target ?x ; code:fromScript ?sc } }", CodeGraphTimeouts.WholeGraph, ct))
                     scripts.Add(r["sc"]);
             }
 
@@ -708,7 +693,7 @@ namespace MdExplorer.Features.Services.CodeGraph
             {
                 ct.ThrowIfCancellationRequested();
                 foreach (var r in await RowsAsync($"SELECT DISTINCT ?sc ?w ?t WHERE {{ GRAPH {g.DataIri} {{ VALUES ?t {{ {string.Join(" ", chunk.Select(id => CodeGraphIris.Iri(CodeGraphIris.Symbol(id))))} }} " +
-                    "?e a code:Edge ; code:target ?t ; code:written ?w ; code:fromScript ?sc } }", LoadReadTimeout, ct))
+                    "?e a code:Edge ; code:target ?t ; code:written ?w ; code:fromScript ?sc } }", CodeGraphTimeouts.WholeGraph, ct))
                     if (IsStaleSqlLink(r, resolve)) scripts.Add(r["sc"]);
             }
             return (scripts, resolve);
@@ -757,17 +742,49 @@ namespace MdExplorer.Features.Services.CodeGraph
         public async Task<(long Folder, long Total)> TripleCountsAsync(string projectPath, string folderRelative, CancellationToken ct = default)
         {
             var g = GraphsOf(projectPath);
-            var prefix = CodeGraphIris.Lit(CodeGraphPaths.ScriptsFolderName + "/" + (folderRelative ?? string.Empty).Replace('\\', '/').Trim('/') + "/");
-            // lo stesso perimetro della ricarica da capo (RemoveScriptsUpdate): i nodi dei suoi script con tutte le loro triple, più
+            var prefix = CodeGraphPaths.ScriptsFolderName + "/" + (folderRelative ?? string.Empty).Replace('\\', '/').Trim('/') + "/";
+            var lit = CodeGraphIris.Lit(prefix);
+            // Gli script della cartella, come nella ricarica da capo: quelli con uno stato, più quelli che hanno lasciato nodi
+            // senza stato. La seconda lettura passa su tutti i code:fromScript e ha il tempo delle letture sul grafo intero.
+            var scripts = new SortedSet<string>(StringComparer.Ordinal);
+            foreach (var r in await RowsAsync($"SELECT ?sc WHERE {{ GRAPH {g.StateIri} {{ ?s a code:Script ; code:scriptPath ?sc . FILTER(STRSTARTS(?sc, {lit})) }} }}", CodeGraphTimeouts.WholeGraph, ct)) scripts.Add(r["sc"]);
+            foreach (var r in await RowsAsync($"SELECT DISTINCT ?sc WHERE {{ GRAPH {g.DataIri} {{ ?s code:fromScript ?sc . FILTER(STRSTARTS(?sc, {lit})) }} }}", CodeGraphTimeouts.WholeGraph, ct)) scripts.Add(r["sc"]);
+            // Lo stesso perimetro della ricarica da capo (RemoveScriptsUpdate): i nodi dei suoi script con tutte le loro triple, più
             // l'arco diretto di ogni nodo arco. L'arco diretto ha per soggetto il simbolo di partenza, quasi sempre un nodo della
-            // cartella e quindi già contato: si aggiungono solo quelli che partono da fuori, una volta (prima: 102% del database)
-            var nodes = await RowsAsync($"SELECT (COUNT(*) AS ?n) WHERE {{ GRAPH {g.DataIri} {{ ?s code:fromScript ?sc ; ?p ?o . FILTER(STRSTARTS(?sc, {prefix})) }} }}", ct);
+            // cartella e quindi già contato: si aggiungono solo quelli che partono da fuori, una volta (prima: 102% del database).
+            // A blocchi di script esatti (02/12/2026, dal cliente: «Non riesco a contare le triple», 15 secondi): con il filtro
+            // sul percorso ogni conteggio leggeva tutte le triple del grafo. Le triple si sommano fra i blocchi; gli archi da
+            // fuori sono distinti su tutta la cartella, quindi si uniscono qui e non si contano blocco per blocco.
+            long nodes = 0;
+            var outside = new HashSet<string>(StringComparer.Ordinal);
+            foreach (var chunk in scripts.Chunk(BatchScripts))
+            {
+                ct.ThrowIfCancellationRequested();
+                var values = string.Join(" ", chunk.Select(CodeGraphIris.Lit));
+                // un nodo scritto da più script della cartella (lo stesso arco visto da due file) si conta una volta, con lo
+                // script che viene prima: contato per ogni script, la cartella superava il database
+                nodes += N(await RowsAsync($"SELECT (COUNT(*) AS ?n) WHERE {{ GRAPH {g.DataIri} {{ VALUES ?sc {{ {values} }} ?s code:fromScript ?sc . " +
+                    $"FILTER NOT EXISTS {{ ?s code:fromScript ?first . FILTER(STR(?first) < STR(?sc) && STRSTARTS(?first, {lit})) }} ?s ?p ?o }} }}", CodeGraphTimeouts.Broad, ct));
+                foreach (var r in await RowsAsync($"SELECT DISTINCT ?a ?p ?b WHERE {{ GRAPH {g.DataIri} {{ VALUES ?sc {{ {values} }} ?e code:fromScript ?sc ; a code:Edge ; code:source ?a ; code:target ?b ; code:relationIri ?p . " +
+                    $"FILTER NOT EXISTS {{ ?a code:fromScript ?sa . FILTER(STRSTARTS(?sa, {lit})) }} }} }}", CodeGraphTimeouts.Broad, ct))
+                    outside.Add(SparqlResults.Str(r, "a") + " " + SparqlResults.Str(r, "p") + " " + SparqlResults.Str(r, "b"));
+            }
+            // tutto il dataset: ogni progetto, il grafo di default e gli stati. Non si può restringere.
+            var total = await RowsAsync("SELECT (COUNT(*) AS ?n) WHERE { { ?s ?p ?o } UNION { GRAPH ?g { ?s ?p ?o } } }", CodeGraphTimeouts.WholeGraph, ct);
+            return (nodes + outside.Count, N(total));
+        }
+
+        private static long N(List<Dictionary<string, string>> rows) => long.TryParse(rows.FirstOrDefault() is { } r ? SparqlResults.Str(r, "n") : null, out var v) ? v : 0;
+
+        /// <summary>Il conteggio della cartella con due domande su tutto il grafo (ogni nodo una volta): la verità con cui si confronta quello a blocchi.</summary>
+        internal async Task<long> FolderTriplesWholeAsync(string projectPath, string folderRelative, CancellationToken ct = default)
+        {
+            var g = GraphsOf(projectPath);
+            var prefix = CodeGraphIris.Lit(CodeGraphPaths.ScriptsFolderName + "/" + (folderRelative ?? string.Empty).Replace('\\', '/').Trim('/') + "/");
+            var nodes = await RowsAsync($"SELECT (COUNT(*) AS ?n) WHERE {{ GRAPH {g.DataIri} {{ {{ SELECT DISTINCT ?s WHERE {{ ?s code:fromScript ?sc . FILTER(STRSTARTS(?sc, {prefix})) }} }} ?s ?p ?o }} }}", CodeGraphTimeouts.WholeGraph, ct);
             var edges = await RowsAsync($"SELECT (COUNT(DISTINCT ?k) AS ?n) WHERE {{ GRAPH {g.DataIri} {{ ?e a code:Edge ; code:fromScript ?sc ; code:source ?a ; code:target ?b ; code:relationIri ?p . " +
-                $"FILTER(STRSTARTS(?sc, {prefix})) FILTER NOT EXISTS {{ ?a code:fromScript ?sa . FILTER(STRSTARTS(?sa, {prefix})) }} BIND(CONCAT(STR(?a), \" \", STR(?p), \" \", STR(?b)) AS ?k) }} }}", ct);
-            // tutto il dataset: ogni progetto, il grafo di default e gli stati
-            var total = await RowsAsync("SELECT (COUNT(*) AS ?n) WHERE { { ?s ?p ?o } UNION { GRAPH ?g { ?s ?p ?o } } }", ct);
-            static long N(List<Dictionary<string, string>> rows) => long.TryParse(rows.FirstOrDefault() is { } r ? SparqlResults.Str(r, "n") : null, out var v) ? v : 0;
-            return (N(nodes) + N(edges), N(total));
+                $"FILTER(STRSTARTS(?sc, {prefix})) FILTER NOT EXISTS {{ ?a code:fromScript ?sa . FILTER(STRSTARTS(?sa, {prefix})) }} BIND(CONCAT(STR(?a), \" \", STR(?p), \" \", STR(?b)) AS ?k) }} }}", CodeGraphTimeouts.WholeGraph, ct);
+            return N(nodes) + N(edges);
         }
 
         public Task CompactAsync(CancellationToken ct = default) => _fuseki.CompactAsync(CodeOntology.Dataset, ct);

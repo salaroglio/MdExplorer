@@ -77,8 +77,8 @@ namespace MdExplorer.Features.Tests.CodeGraph
             Assert.AreEqual(1, outcome.Loaded);
             Assert.AreEqual(0, _client.ShortWrites, "nessuna scrittura nel grafo passa dai 15 secondi delle richieste brevi");
             Assert.IsTrue(_client.WriteTimeouts.Count > 0);
-            Assert.IsTrue(_client.WriteTimeouts.TrueForAll(t => t == CodeGraphStore.WriteTimeout));
-            Assert.IsTrue(CodeGraphStore.WriteTimeout >= TimeSpan.FromMinutes(5), "un lotto da 8 milioni di caratteri ha impiegato 12 secondi su una macchina veloce");
+            Assert.IsTrue(_client.WriteTimeouts.TrueForAll(t => t == CodeGraphTimeouts.Write));
+            Assert.IsTrue(CodeGraphTimeouts.Write >= TimeSpan.FromMinutes(5), "un lotto da 8 milioni di caratteri ha impiegato 12 secondi su una macchina veloce");
         }
 
         [TestMethod]
@@ -89,7 +89,7 @@ namespace MdExplorer.Features.Tests.CodeGraph
             var ex = await Assert.ThrowsExactlyAsync<CodeGraphWriteTimeoutException>(() => _store.LoadProjectAsync(_project, compact: false));
 
             StringAssert.Contains(ex.Message, "Fuseki");
-            Assert.AreEqual(CodeGraphStore.WriteTimeout, ex.Timeout);
+            Assert.AreEqual(CodeGraphTimeouts.Write, ex.Timeout);
             Assert.IsTrue(ex.Characters > 0);
             Assert.AreEqual(1, _client.WriteTimeouts.Count, "dopo la scadenza non si mandano altre scritture: Fuseki sta ancora lavorando");
         }

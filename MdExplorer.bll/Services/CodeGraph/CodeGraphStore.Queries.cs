@@ -449,7 +449,7 @@ namespace MdExplorer.Features.Services.CodeGraph
             var baseUri = await _fuseki.EnsureRunningAsync(ct);
             string json;
             // il tempo di code_sparql, stretto da quello che resta alla richiesta (MarkAgent: sotto i 30 secondi del ponte MCP)
-            var timeout = CodeQueryBudget.Clamp(CodeSparql.Timeout);
+            var timeout = CodeQueryBudget.Clamp(CodeGraphTimeouts.Broad);
             try { json = await _client.QueryAsync(baseUri, CodeOntology.Dataset, prepared, timeout, ct); }
             catch (MdExplorer.Features.Services.KnowledgeGraph.FusekiRequestException ex) when (ex.StatusCode == 400)
             {
@@ -496,13 +496,6 @@ namespace MdExplorer.Features.Services.CodeGraph
 
         /// <summary>Chi legge gli archi di un grafo, uno alla volta: gli altri aspettano e trovano la copia pronta.</summary>
         private static readonly System.Collections.Concurrent.ConcurrentDictionary<string, SemaphoreSlim> _navigationLoading = new(StringComparer.Ordinal);
-        /// <summary>Il tempo per leggere tutti gli archi di un grafo grande.</summary>
-        private static readonly TimeSpan NavigationTimeout = TimeSpan.FromMinutes(3);
-        /// <summary>
-        /// Il tempo dei conteggi su tutto il grafo (panoramica, numeri di un programma, rapporto): su un grafo grande i 15 secondi
-        /// delle domande brevi non bastano (17/11/2026, dal cliente: «report non scritto» su oltre 2.000 script).
-        /// </summary>
-        private static readonly TimeSpan WholeGraphTimeout = NavigationTimeout;
 
         /// <summary>Le letture della navigazione in corso, per grafo: chi arriva mentre una legge aspetta quella, non ne lancia un'altra.</summary>
         /// <summary>Con la versione degli archi di quando è partita: dopo una scrittura non ci si aggancia più (leggerebbe il prima).</summary>
@@ -570,19 +563,19 @@ namespace MdExplorer.Features.Services.CodeGraph
             const string edgeColumns = "OPTIONAL { ?e code:path ?path } OPTIONAL { ?e code:line ?line } OPTIONAL { ?e code:guard ?guard } } }";
             var edges = await TsvAsync(
                 $"SELECT ?s ?t ?rel ?conf0 ?path ?line ?guard WHERE {{ GRAPH {g.DataIri} {{ VALUES ?rel {{ {relations} }} " +
-                "?e a code:Edge ; code:source ?s ; code:target ?t ; code:relation ?rel ; code:confidence ?conf0 . " + edgeColumns, NavigationTimeout, ct);
+                "?e a code:Edge ; code:source ?s ; code:target ?t ; code:relation ?rel ; code:confidence ?conf0 . " + edgeColumns, CodeGraphTimeouts.WholeGraph, ct);
             var toControls = await TsvAsync(
                 $"SELECT ?s ?t ?rel ?conf0 ?path ?line ?guard WHERE {{ GRAPH {g.DataIri} {{ ?t code:kind \"control\" . " +
-                "?e code:target ?t ; code:relation \"contains\" ; a code:Edge ; code:source ?s ; code:relation ?rel ; code:confidence ?conf0 . " + edgeColumns, NavigationTimeout, ct);
+                "?e code:target ?t ; code:relation \"contains\" ; a code:Edge ; code:source ?s ; code:relation ?rel ; code:confidence ?conf0 . " + edgeColumns, CodeGraphTimeouts.WholeGraph, ct);
             if (CodeNavigation.Relations.Contains("contains")) edges.Rows.AddRange(toControls.Rows);
             // i simboli una volta sola: tipo, nome, percorso (prima copiati in ogni arco, due volte)
             var symbolRows = await TsvAsync(
-                $"SELECT ?s ?k ?qn ?p WHERE {{ GRAPH {g.DataIri} {{ ?s code:kind ?k . OPTIONAL {{ ?s code:qualifiedName ?qn }} OPTIONAL {{ ?s code:path ?p }} }} }}", NavigationTimeout, ct);
+                $"SELECT ?s ?k ?qn ?p WHERE {{ GRAPH {g.DataIri} {{ ?s code:kind ?k . OPTIONAL {{ ?s code:qualifiedName ?qn }} OPTIONAL {{ ?s code:path ?p }} }} }}", CodeGraphTimeouts.WholeGraph, ct);
             // le scelte delle descrizioni (poche): l'arco scartato non c'è, quello scelto ha certezza llm-resolved
             var resolutions = await TsvAsync(
-                $"SELECT ?e ?x WHERE {{ GRAPH {g.DataIri} {{ {{ ?r code:rejects ?e BIND(\"r\" AS ?x) }} UNION {{ ?r code:chooses ?e BIND(\"c\" AS ?x) }} }} }}", NavigationTimeout, ct);
+                $"SELECT ?e ?x WHERE {{ GRAPH {g.DataIri} {{ {{ ?r code:rejects ?e BIND(\"r\" AS ?x) }} UNION {{ ?r code:chooses ?e BIND(\"c\" AS ?x) }} }} }}", CodeGraphTimeouts.WholeGraph, ct);
             // i membri delle interfacce a parte: una query sola, non un EXISTS per ogni arco
-            var abstracts = (await RowsAsync($"SELECT ?m WHERE {{ GRAPH {g.DataIri} {{ ?m code:parent ?p . ?p code:kind \"interface\" }} }}", NavigationTimeout, ct))
+            var abstracts = (await RowsAsync($"SELECT ?m WHERE {{ GRAPH {g.DataIri} {{ ?m code:parent ?p . ?p code:kind \"interface\" }} }}", CodeGraphTimeouts.WholeGraph, ct))
                 .Select(r => SymbolId(r["m"])).ToHashSet(StringComparer.Ordinal);
 
             var symbols = new Dictionary<string, (string Kind, string Name, string Path)>(StringComparer.Ordinal);
@@ -678,7 +671,7 @@ namespace MdExplorer.Features.Services.CodeGraph
         public async Task<List<(string Path, string Project)>> FileProjectsAsync(string projectPath, CancellationToken ct = default)
         {
             var g = GraphsOf(projectPath);
-            var rows = await RowsAsync($"SELECT ?path ?project WHERE {{ GRAPH {g.DataIri} {{ ?f a code:File ; code:path ?path . OPTIONAL {{ ?f code:project ?project }} }} }}", NavigationTimeout, ct);
+            var rows = await RowsAsync($"SELECT ?path ?project WHERE {{ GRAPH {g.DataIri} {{ ?f a code:File ; code:path ?path . OPTIONAL {{ ?f code:project ?project }} }} }}", CodeGraphTimeouts.WholeGraph, ct);
             return rows.Select(r => (Str(r, "path"), Str(r, "project"))).ToList();
         }
 
@@ -1201,7 +1194,7 @@ namespace MdExplorer.Features.Services.CodeGraph
                   "UNION " + Branch(scope, "?df code:path ?p . ?fd code:describes ?df ; a code:FileDescription .", "?fd a code:FileDescription ; code:describes ?df . ?df code:path ?p .");
             var counts = (await RowsAsync(
                 $"SELECT (COUNT(DISTINCT ?f) AS ?files) (COUNT(DISTINCT ?sym) AS ?symbols) (COUNT(DISTINCT ?ext) AS ?externals) (COUNT(DISTINCT ?e) AS ?edges) (COUNT(DISTINCT ?d) AS ?described) (COUNT(DISTINCT ?fd) AS ?describedFiles) WHERE {{ GRAPH {g.DataIri} {{ " +
-                countsWhere + " } }", WholeGraphTimeout, ct)).FirstOrDefault();
+                countsWhere + " } }", CodeGraphTimeouts.WholeGraph, ct)).FirstOrDefault();
             if (counts != null)
             {
                 o.Files = Count(counts, "files"); o.Symbols = Count(counts, "symbols"); o.ExternalSymbols = Count(counts, "externals");
@@ -1210,16 +1203,16 @@ namespace MdExplorer.Features.Services.CodeGraph
             }
             var byLanguage = whole ? "?s a code:Symbol ; code:kind ?k ; code:language ?lang . FILTER(?k != \"external\")"
                 : Branch(scope, "?s code:path ?p ; a code:Symbol ; code:kind ?k ; code:language ?lang . FILTER(?k != \"external\")", "?s a code:Symbol ; code:kind ?k ; code:language ?lang ; code:path ?p . FILTER(?k != \"external\")");
-            foreach (var r in await RowsAsync($"SELECT ?lang (COUNT(?s) AS ?n) WHERE {{ GRAPH {g.DataIri} {{ {byLanguage} }} }} GROUP BY ?lang", WholeGraphTimeout, ct))
+            foreach (var r in await RowsAsync($"SELECT ?lang (COUNT(?s) AS ?n) WHERE {{ GRAPH {g.DataIri} {{ {byLanguage} }} }} GROUP BY ?lang", CodeGraphTimeouts.WholeGraph, ct))
                 o.SymbolsByLanguage[Str(r, "lang") ?? "?"] = Count(r, "n");
             var byKind = whole ? "?s a code:Symbol ; code:kind ?k"
                 : Branch(scope, "?s code:path ?p ; a code:Symbol ; code:kind ?k .", "?s a code:Symbol ; code:kind ?k ; code:path ?p .") +
                   "UNION " + Branch(scope, "?e code:path ?p ; a code:Edge ; code:target ?s . ?s code:kind ?k . FILTER(?k = \"external\")", "?s a code:Symbol ; code:kind ?k . FILTER(?k = \"external\") ?e a code:Edge ; code:target ?s ; code:path ?p .");
-            foreach (var r in await RowsAsync($"SELECT ?k (COUNT({(whole ? "" : "DISTINCT ")}?s) AS ?n) WHERE {{ GRAPH {g.DataIri} {{ {byKind} }} }} GROUP BY ?k", WholeGraphTimeout, ct))
+            foreach (var r in await RowsAsync($"SELECT ?k (COUNT({(whole ? "" : "DISTINCT ")}?s) AS ?n) WHERE {{ GRAPH {g.DataIri} {{ {byKind} }} }} GROUP BY ?k", CodeGraphTimeouts.WholeGraph, ct))
                 o.SymbolsByKind[Str(r, "k") ?? "?"] = Count(r, "n");
             var byRelation = whole ? $"?e a code:Edge ; code:relation ?rel . {NotRejected}"
                 : Branch(scope, $"?e code:path ?p ; a code:Edge ; code:relation ?rel . {NotRejected}", $"?e a code:Edge ; code:relation ?rel ; code:path ?p . {NotRejected}");
-            foreach (var r in await RowsAsync($"SELECT ?rel (COUNT(?e) AS ?n) WHERE {{ GRAPH {g.DataIri} {{ {byRelation}}} }} GROUP BY ?rel", WholeGraphTimeout, ct))
+            foreach (var r in await RowsAsync($"SELECT ?rel (COUNT(?e) AS ?n) WHERE {{ GRAPH {g.DataIri} {{ {byRelation}}} }} GROUP BY ?rel", CodeGraphTimeouts.WholeGraph, ct))
                 o.EdgesByRelation[Str(r, "rel") ?? "?"] = Count(r, "n");
             return o;
         }
@@ -1233,7 +1226,7 @@ namespace MdExplorer.Features.Services.CodeGraph
                 ? $"?e a code:Edge ; code:relation ?r . FILTER(?r != \"contains\") {NotRejected}{{ ?e code:source ?s }} UNION {{ ?e code:target ?s }} ?s code:kind ?k . FILTER(?k != \"external\")"
                 : (scope.Exact ? $"{scope.Values}?s code:path ?p ; code:kind ?k . " : $"?s code:kind ?k ; code:path ?p . {scope.Filter}") +
                   $"FILTER(?k != \"external\") {{ ?e code:source ?s }} UNION {{ ?e code:target ?s }} ?e a code:Edge ; code:relation ?r . FILTER(?r != \"contains\") {NotRejected}";
-            var degrees = await RowsAsync($"SELECT ?s (COUNT(?e) AS ?n) WHERE {{ GRAPH {g.DataIri} {{ {where} }} }} GROUP BY ?s ORDER BY DESC(?n) LIMIT 15", WholeGraphTimeout, ct);
+            var degrees = await RowsAsync($"SELECT ?s (COUNT(?e) AS ?n) WHERE {{ GRAPH {g.DataIri} {{ {where} }} }} GROUP BY ?s ORDER BY DESC(?n) LIMIT 15", CodeGraphTimeouts.WholeGraph, ct);
             var symbols = await SymbolsByIdsAsync(g, degrees.Select(r => SymbolId(r["s"])), ct);
             var list = new List<(CodeSymbolView, int)>();
             foreach (var r in degrees)
@@ -1249,7 +1242,7 @@ namespace MdExplorer.Features.Services.CodeGraph
             var file = scope.Exact ? $"{scope.Values}?f code:path ?p ; a code:File ; code:symbolCount ?n . " : $"?f a code:File ; code:path ?p ; code:symbolCount ?n . {scope.Filter}";
             return (await RowsAsync(
                 $"SELECT ?p ?n ?sum WHERE {{ GRAPH {g.DataIri} {{ {file}" +
-                "OPTIONAL { ?d a code:FileDescription ; code:describes ?f ; code:summary ?sum } } } ORDER BY DESC(?n) LIMIT 10", WholeGraphTimeout, ct))
+                "OPTIONAL { ?d a code:FileDescription ; code:describes ?f ; code:summary ?sum } } } ORDER BY DESC(?n) LIMIT 10", CodeGraphTimeouts.WholeGraph, ct))
                 .Select(r => (Str(r, "p"), Count(r, "n"), Str(r, "sum"))).ToList();
         }
 
@@ -1272,7 +1265,7 @@ namespace MdExplorer.Features.Services.CodeGraph
                   $"UNION {{ ?d a code:Description ; code:describes ?ds . ?ds code:path ?p . {under} }} ";
             var r = (await RowsAsync(
                 $"SELECT (COUNT(DISTINCT ?f) AS ?files) (COUNT(DISTINCT ?fd) AS ?describedFiles) (COUNT(DISTINCT ?s) AS ?symbols) (COUNT(DISTINCT ?d) AS ?described) WHERE {{ GRAPH {g.DataIri} {{ " +
-                counts + "} }", WholeGraphTimeout, ct)).FirstOrDefault();
+                counts + "} }", CodeGraphTimeouts.WholeGraph, ct)).FirstOrDefault();
             return r == null ? new CodeProgramCounts() : new CodeProgramCounts
             {
                 Files = Count(r, "files"), DescribedFiles = Count(r, "describedFiles"), Symbols = Count(r, "symbols"), DescribedSymbols = Count(r, "described"),
@@ -1372,19 +1365,19 @@ namespace MdExplorer.Features.Services.CodeGraph
             var g = GraphsOf(projectPath);
             var data = new CodeReportData { Overview = await OverviewAsync(projectPath, ct) };
             const string undescribedWhere = "?s a code:Symbol ; code:kind ?k ; code:qualifiedName ?qn . FILTER(?k NOT IN (\"external\",\"module\",\"field\")) FILTER NOT EXISTS { ?d a code:Description ; code:describes ?s } OPTIONAL { ?s code:path ?p } OPTIONAL { ?s code:lineStart ?l }";
-            data.Undescribed = Count((await RowsAsync($"SELECT (COUNT(DISTINCT ?s) AS ?n) WHERE {{ GRAPH {g.DataIri} {{ {undescribedWhere} }} }}", WholeGraphTimeout, ct)).FirstOrDefault() ?? new(), "n");
-            foreach (var r in await RowsAsync($"SELECT ?k ?qn ?p ?l WHERE {{ GRAPH {g.DataIri} {{ {undescribedWhere} }} }} ORDER BY ?p ?l LIMIT 40", WholeGraphTimeout, ct))
+            data.Undescribed = Count((await RowsAsync($"SELECT (COUNT(DISTINCT ?s) AS ?n) WHERE {{ GRAPH {g.DataIri} {{ {undescribedWhere} }} }}", CodeGraphTimeouts.WholeGraph, ct)).FirstOrDefault() ?? new(), "n");
+            foreach (var r in await RowsAsync($"SELECT ?k ?qn ?p ?l WHERE {{ GRAPH {g.DataIri} {{ {undescribedWhere} }} }} ORDER BY ?p ?l LIMIT 40", CodeGraphTimeouts.WholeGraph, ct))
                 data.UndescribedList.Add(new[] { Str(r, "k"), Str(r, "qn"), Str(r, "p") ?? string.Empty, Str(r, "l") ?? string.Empty });
 
-            var conf = (await RowsAsync($"SELECT ?conf (COUNT(?e) AS ?n) WHERE {{ GRAPH {g.DataIri} {{ ?e a code:Edge ; code:confidence ?conf0 . {EffectiveConfidence}}} }} GROUP BY ?conf", WholeGraphTimeout, ct)).ToDictionary(r => Str(r, "conf"), r => Count(r, "n"));
+            var conf = (await RowsAsync($"SELECT ?conf (COUNT(?e) AS ?n) WHERE {{ GRAPH {g.DataIri} {{ ?e a code:Edge ; code:confidence ?conf0 . {EffectiveConfidence}}} }} GROUP BY ?conf", CodeGraphTimeouts.WholeGraph, ct)).ToDictionary(r => Str(r, "conf"), r => Count(r, "n"));
             data.Ambiguous = conf.TryGetValue("ambiguous", out var amb) ? amb : 0;
             data.Inferred = conf.TryGetValue("inferred", out var inf) ? inf : 0;
             data.LlmResolved = conf.TryGetValue(CodeOntology.LlmResolved, out var llm) ? llm : 0;
             foreach (var r in await RowsAsync(
-                $"SELECT ?sq ?rel ?tq ?p ?l WHERE {{ GRAPH {g.DataIri} {{ ?e a code:Edge ; code:confidence \"ambiguous\" ; code:source ?a ; code:target ?b ; code:relation ?rel ; code:path ?p . OPTIONAL {{ ?e code:line ?l }} ?a code:qualifiedName ?sq . ?b code:qualifiedName ?tq FILTER NOT EXISTS {{ ?rejectedBy code:rejects ?e }} FILTER NOT EXISTS {{ ?chosenBy code:chooses ?e }} }} }} ORDER BY ?p ?l LIMIT 30", WholeGraphTimeout, ct))
+                $"SELECT ?sq ?rel ?tq ?p ?l WHERE {{ GRAPH {g.DataIri} {{ ?e a code:Edge ; code:confidence \"ambiguous\" ; code:source ?a ; code:target ?b ; code:relation ?rel ; code:path ?p . OPTIONAL {{ ?e code:line ?l }} ?a code:qualifiedName ?sq . ?b code:qualifiedName ?tq FILTER NOT EXISTS {{ ?rejectedBy code:rejects ?e }} FILTER NOT EXISTS {{ ?chosenBy code:chooses ?e }} }} }} ORDER BY ?p ?l LIMIT 30", CodeGraphTimeouts.WholeGraph, ct))
                 data.AmbiguousList.Add(new[] { Str(r, "sq"), Str(r, "rel"), Str(r, "tq"), Str(r, "p") ?? string.Empty, Str(r, "l") ?? string.Empty });
             foreach (var r in await RowsAsync(
-                $"SELECT ?qn ?p ?l WHERE {{ GRAPH {g.DataIri} {{ ?d a code:Description ; code:describes ?s ; code:signatureHash ?dh . ?s code:signatureHash ?sh ; code:qualifiedName ?qn . OPTIONAL {{ ?s code:bodyHash ?bh }} OPTIONAL {{ ?d code:bodyHash ?dbh }} FILTER(?dh != ?sh || (BOUND(?bh) && BOUND(?dbh) && ?bh != ?dbh)) OPTIONAL {{ ?s code:path ?p }} OPTIONAL {{ ?s code:lineStart ?l }} }} }} ORDER BY ?p ?l LIMIT 40", WholeGraphTimeout, ct))
+                $"SELECT ?qn ?p ?l WHERE {{ GRAPH {g.DataIri} {{ ?d a code:Description ; code:describes ?s ; code:signatureHash ?dh . ?s code:signatureHash ?sh ; code:qualifiedName ?qn . OPTIONAL {{ ?s code:bodyHash ?bh }} OPTIONAL {{ ?d code:bodyHash ?dbh }} FILTER(?dh != ?sh || (BOUND(?bh) && BOUND(?dbh) && ?bh != ?dbh)) OPTIONAL {{ ?s code:path ?p }} OPTIONAL {{ ?s code:lineStart ?l }} }} }} ORDER BY ?p ?l LIMIT 40", CodeGraphTimeouts.WholeGraph, ct))
                 data.StaleList.Add(new[] { Str(r, "qn"), Str(r, "p") ?? string.Empty, Str(r, "l") ?? string.Empty });
             return data;
         }
