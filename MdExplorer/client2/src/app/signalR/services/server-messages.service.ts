@@ -158,6 +158,15 @@ export class MdServerMessagesService {
     conversationId: string
   }>();
 
+  // Il rilancio di un agente nella sua copia («Rilancia l'agente qui»): partito, finito, fallito.
+  public agentCopyRerun$ = new Subject<{
+    projectPath: string,
+    agentName: string,
+    phase: 'started' | 'done' | 'error',
+    error?: string,
+    files?: number
+  }>();
+
   // Un agente ha consegnato e CHIEDE di fondere: il tab di revisione si accende.
   public agentMergeRequested$ = new Subject<{
     projectPath: string,
@@ -404,6 +413,8 @@ export class MdServerMessagesService {
         console.log('🔀 SignalR event received: agentDelegationRouted', data);
         this.agentDelegationRouted$.next(data);
       });
+
+      this.hubConnection.on('agentCopyRerun', (data) => this.agentCopyRerun$.next(data));
 
       // Richiesta di merge aperta da un agente: la revisione ha qualcosa da mostrare.
       this.hubConnection.on('agentMergeRequested', (data) => {

@@ -234,9 +234,29 @@ namespace MdExplorer.Service
             if (exact != null) return exact;
 
             var normalized = projectPath.TrimEnd('/', '\\');
-            return dal.GetList().ToList()
-                .FirstOrDefault(p => p.Path != null &&
-                    string.Equals(p.Path.TrimEnd('/', '\\'), normalized, StringComparison.OrdinalIgnoreCase));
+            var all = dal.GetList().ToList();
+            Project ByPath(string path) => all.FirstOrDefault(p => p.Path != null &&
+                string.Equals(p.Path.TrimEnd('/', '\\'), path, StringComparison.OrdinalIgnoreCase));
+
+            // La copia di lavoro di un agente ({progetto}/.worktrees/slot-N) non è un progetto registrato: le
+            // impostazioni (motore, gruppi MCP, accesso al web) sono quelle del progetto a cui appartiene. Senza,
+            // MarkAgent dentro la copia lavorava con i valori di fabbrica.
+            return ByPath(normalized) ?? ByPath(ProjectOfWorkingCopy(normalized));
+        }
+
+        /// <summary>
+        /// Il progetto a cui appartiene la copia di lavoro di un agente (<c>{progetto}/.worktrees/slot-N</c>), oppure
+        /// <c>null</c> se il percorso non è una copia.
+        /// </summary>
+        public static string ProjectOfWorkingCopy(string path)
+        {
+            if (string.IsNullOrWhiteSpace(path)) return null;
+            var copy = path.TrimEnd('/', '\\');
+            var pool = Path.GetDirectoryName(copy);
+            if (pool == null || !string.Equals(Path.GetFileName(pool),
+                    Services.FoldersIgnoreService.AgentWorktreesFolder, StringComparison.OrdinalIgnoreCase))
+                return null;
+            return Path.GetDirectoryName(pool);
         }
 
         /// <summary>

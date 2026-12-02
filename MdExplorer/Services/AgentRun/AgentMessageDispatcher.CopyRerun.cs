@@ -1,0 +1,314 @@
+using System;
+using System.Collections.Concurrent;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using System.Threading;
+using System.Threading.Tasks;
+using Ad.Tools.Dal.Extensions;
+using MdExplorer.Abstractions.DB;
+using MdExplorer.Abstractions.Entities.UserDB;
+using MdExplorer.Features.Agents;
+using MdExplorer.Features.Services;
+using MdExplorer.Services.AgentRegistry;
+using Microsoft.AspNetCore.SignalR;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
+
+namespace MdExplorer.Services.AgentRun
+{
+    /// <summary>Che cosa si può rilanciare nella copia di un agente, e con che cosa (per la finestra di conferma).</summary>
+    public sealed class CopyRerunPlan
+    {
+        /// <summary>Null = si può rilanciare.</summary>
+        public string WhyNot { get; init; }
+        public Guid? RequestId { get; init; }
+        public string Agent { get; init; }
+        /// <summary>La scheda dell'agente dentro la copia, relativa alla copia.</summary>
+        public string CardPath { get; init; }
+        public string RoundId { get; init; }
+        public string StepId { get; init; }
+        /// <summary>Strumenti o interfaccia della scheda sono diversi da quelli di cui la persona si è fidata.</summary>
+        public bool CardChanged { get; init; }
+        public IReadOnlyList<string> ToolsTrusted { get; init; } = Array.Empty<string>();
+        public IReadOnlyList<string> ToolsNow { get; init; } = Array.Empty<string>();
+        public bool Running { get; init; }
+
+        internal AgentMergeRequest Request { get; init; }
+        internal AgentMessage Assignment { get; init; }
+        internal AgentRegistryEntry Entry { get; init; }
+        internal string CardContent { get; init; }
+        internal string DeskPath { get; init; }
+    }
+
+    /// <summary>
+    /// Il rilancio di un agente <b>nella sua copia</b>, chiesto da chi ci è dentro dopo «Ci metto mano» (02/12/2026).
+    /// <para>
+    /// Il ciclo: la consegna non piace → la persona ritocca la scheda dell'agente nella copia (con MarkAgent) → rilancia
+    /// lì → guarda le differenze → autorizza, ed entrano nel progetto insieme la scheda ritoccata e il lavoro nuovo. Il
+    /// ramo principale resta com'è finché non si autorizza.
+    /// </para>
+    /// <para>
+    /// L'agente riceve <b>lo stesso incarico</b> del passo (con i valori del giro già dentro), legge la scheda <b>della
+    /// copia</b> e lavora sopra ciò che c'è, senza ripulire. Alla fine il lavoro è salvato e pubblicato sullo stesso ramo:
+    /// la richiesta di approvazione resta una, e il registro del giro non cambia (il passo è già «consegnato»).
+    /// </para>
+    /// </summary>
+    public partial class AgentMessageDispatcher
+    {
+        /// <summary>L'evento per le finestre: il rilancio nella copia è partito, è finito, è fallito.</summary>
+        public const string CopyRerunEvent = "agentCopyRerun";
+
+        private readonly ConcurrentDictionary<string, byte> _copyReruns = new(StringComparer.OrdinalIgnoreCase);
+
+        private static string RerunKey(string projectPath, string agentName) => projectPath + "\n" + agentName;
+
+        public bool IsRerunningInCopy(string projectPath, string agentName) => _copyReruns.ContainsKey(RerunKey(projectPath, agentName));
+
+        /// <summary>Che cosa si rilancerebbe nella copia di <paramref name="agentName"/>, o perché non si può.</summary>
+        public async Task<CopyRerunPlan> PlanCopyRerunAsync(string projectPath, string agentName, CancellationToken ct = default)
+        {
+            CopyRerunPlan No(string it, string en) => new CopyRerunPlan { Agent = agentName, WhyNot = UiText.Say(it, en) };
+
+            var request = _mergeRequests.Pending(projectPath)
+                .Where(r => string.Equals(r.AgentName, agentName, StringComparison.OrdinalIgnoreCase))
+                .OrderByDescending(r => r.CreatedAt).FirstOrDefault();
+            if (request == null)
+                return No($"'{agentName}' non ha una consegna in attesa: non c'è un lavoro da rifare.", $"'{agentName}' has no delivery waiting: there is no work to redo.");
+            if (!Guid.TryParse(request.TriggerMessageId, out var messageId))
+                return No("Questa consegna non viene da un incarico (è un lancio a mano): qui il rilancio nella copia non c'è ancora.",
+                          "This delivery does not come from an assignment (it is a manual launch): the relaunch in the copy is not available here yet.");
+
+            AgentMessage assignment;
+            using (var scope = _scopeFactory.CreateScope())
+            {
+                var db = scope.ServiceProvider.GetRequiredService<IUserSettingsDB>();
+                db.BeginTransaction();
+                var msg = db.GetDal<AgentMessage>().GetList().FirstOrDefault(m => m.Id == messageId);
+                db.Commit();
+                assignment = msg == null ? null : Clone(msg);
+            }
+            if (assignment == null)
+                return No("L'incarico di questa consegna non è più in posta: non so che cosa far rifare all'agente.",
+                          "The assignment of this delivery is no longer in the mail: I do not know what to have the agent redo.");
+
+            var entry = _registry.RefreshCatalog(projectPath)
+                .FirstOrDefault(e => e.IsCitizen && string.Equals(e.Name, agentName, StringComparison.OrdinalIgnoreCase));
+            if (entry == null || string.IsNullOrWhiteSpace(entry.AgentFilePath))
+                return No($"L'agente «{agentName}» non è nella città degli agenti di questo progetto.", $"The agent «{agentName}» is not in this project's agent city.");
+
+            var owner = _wakeGuard.Check(projectPath, entry.Name);
+            if (owner != null && !owner.CanWorkHere)
+                return new CopyRerunPlan { Agent = agentName, WhyNot = owner.Explain(UiText.Current) };
+            if (!entry.Trusted && !entry.TrustDecayed)
+                return No($"L'agente «{agentName}» non è fidato su questo computer: prima concedigli la fiducia nel pannello «Città degli agenti».",
+                          $"The agent «{agentName}» is not trusted on this computer: trust it first in the «City of agents» panel.");
+
+            var desk = (await _worktree.ListSlotsAsync(projectPath, ct))
+                .FirstOrDefault(x => string.Equals(x.Agent, agentName, StringComparison.OrdinalIgnoreCase));
+            if (desk == null || !desk.Held)
+                return No($"Il rilancio nella copia si fa da dentro la copia di '{agentName}': entraci con «Ci metto mano».",
+                          $"The relaunch in the copy is done from inside the copy of '{agentName}': enter it with «Take it over».");
+
+            // La scheda è quella DELLA COPIA: è lì che la persona l'ha ritoccata.
+            var relative = Path.GetRelativePath(projectPath, entry.AgentFilePath);
+            var cardInCopy = Path.Combine(desk.Path, relative);
+            if (!File.Exists(cardInCopy))
+                return No($"Nella copia manca la scheda dell'agente ({relative}).", $"The agent's card is missing in the copy ({relative}).");
+            var content = await File.ReadAllTextAsync(cardInCopy, ct);
+            var parsed = new MdExplorer.Features.Yaml.YamlAgentCardParser().GetDescriptor(content);
+            var cardError = AgentCardRules.LaunchError(parsed, entry.Name, _projectMetadata.GetAgentCards(projectPath)?.RequireToolsAndRuntime == true);
+            if (cardError != null)
+                return new CopyRerunPlan { Agent = agentName, WhyNot = cardError };
+
+            var toolsNow = (parsed.Tools ?? new List<string>()).ToList();
+            var hashNow = AgentTrustHasher.ComputeHash(parsed.Card, parsed.Tools);
+            // La fiducia è stata data alla scheda del progetto: quella della copia la eredita finché la parte importante
+            // (interfaccia e strumenti) è la stessa. Se è cambiata, la persona lo vede e lo conferma per questo rilancio.
+            var changed = !string.Equals(hashNow, entry.A2ABlockHash ?? entry.CurrentA2ABlockHash, StringComparison.Ordinal);
+
+            return new CopyRerunPlan
+            {
+                RequestId = request.Id,
+                Agent = entry.Name,
+                CardPath = relative.Replace('\\', '/'),
+                RoundId = assignment.WorkflowRound,
+                StepId = assignment.WorkflowStep,
+                CardChanged = changed,
+                ToolsTrusted = entry.Tools?.ToList() ?? new List<string>(),
+                ToolsNow = toolsNow,
+                Running = desk.Running || IsRerunningInCopy(projectPath, entry.Name),
+                Request = request,
+                Assignment = assignment,
+                Entry = entry,
+                CardContent = content,
+                DeskPath = desk.Path,
+            };
+        }
+
+        /// <summary>
+        /// Rilancia l'agente nella sua copia. Ritorna subito l'errore se non può partire; il turno poi va per conto suo e
+        /// dice com'è finito con l'evento <see cref="CopyRerunEvent"/>.
+        /// </summary>
+        /// <param name="note">Indicazioni di chi rilancia: l'agente le riceve dopo l'incarico.</param>
+        /// <param name="acceptCardChanges">La persona ha visto che strumenti o interfaccia sono cambiati e si fida per questo rilancio.</param>
+        /// <returns>Null se è partito, altrimenti il perché.</returns>
+        public async Task<string> StartCopyRerunAsync(string projectPath, string agentName, string note, bool acceptCardChanges, CancellationToken ct = default)
+        {
+            var plan = await PlanCopyRerunAsync(projectPath, agentName, ct);
+            if (plan.WhyNot != null) return plan.WhyNot;
+            if (plan.CardChanged && !acceptCardChanges)
+                return UiText.Say(
+                    $"Nella copia la scheda di «{plan.Agent}» chiede strumenti o un'interfaccia diversi da quelli di cui ti sei fidato: serve la tua conferma per questo rilancio.",
+                    $"In the copy the card of «{plan.Agent}» asks for tools or an interface different from the ones you trusted: your confirmation is needed for this relaunch.");
+
+            var key = RerunKey(projectPath, plan.Agent);
+            if (!_copyReruns.TryAdd(key, 0))
+                return UiText.Say($"'{plan.Agent}' sta già lavorando in questa copia.", $"'{plan.Agent}' is already working in this copy.");
+
+            var gate = _runGate.TryEnter(projectPath, plan.Agent);
+            if (!gate.Admitted)
+            {
+                _copyReruns.TryRemove(key, out _);
+                return UiText.Say("Stanno già lavorando troppi agenti: riprova quando uno ha finito.", "Too many agents are already working: try again when one has finished.");
+            }
+
+            var prep = await _worktree.ContinueInHeldCopyAsync(projectPath, plan.Agent, ct);
+            if (!prep.Success)
+            {
+                gate.Slot?.Dispose();
+                _copyReruns.TryRemove(key, out _);
+                return prep.Error;
+            }
+
+            // Il turno dura minuti: la richiesta torna subito, l'esito arriva con l'evento.
+            _ = Task.Run(() => RunCopyRerunAsync(plan, note, gate.Slot, prep.WorktreePath, key));
+            return null;
+        }
+
+        private async Task RunCopyRerunAsync(CopyRerunPlan plan, string note, IDisposable slot, string deskPath, string key)
+        {
+            var projectPath = plan.Request.ProjectPath;
+            var entry = plan.Entry;
+            var snapshot = plan.Assignment;
+            string error = null;
+            var files = 0;
+            try
+            {
+                await Tell(projectPath, entry.Name, "started", null, 0);
+
+                // Ciò che la persona (o MarkAgent per lei) ha ritoccato nella copia prima del rilancio resta a suo nome:
+                // il commit dell'agente, dopo, contiene solo il lavoro dell'agente.
+                if ((await _worktree.UncommittedAsync(deskPath, CancellationToken.None)).Count > 0)
+                {
+                    var notKept = await _worktree.CommitAllAsync(deskPath,
+                        UiText.Say($"ritocchi nella copia di {entry.Name} prima del rilancio", $"adjustments in the copy of {entry.Name} before the relaunch"), CancellationToken.None);
+                    if (notKept != null)
+                    {
+                        error = UiText.Say($"non riesco a salvare i ritocchi fatti nella copia ({notKept})", $"I can't save the adjustments made in the copy ({notKept})");
+                        return;
+                    }
+                }
+
+                var catalog = _registry.GetCatalog(projectPath);
+                var body = WithOwnerNote(snapshot, WithReworkNote(snapshot)) + UiText.Say(
+                    "\n\n---\nStai RIFACENDO questo incarico nella tua copia di lavoro, su richiesta di chi ne risponde: il lavoro che avevi " +
+                    "consegnato è già qui, e la tua scheda può essere stata ritoccata. Rifai il lavoro secondo la scheda di adesso, " +
+                    "aggiornando o sostituendo ciò che avevi consegnato.",
+                    "\n\n---\nYou are REDOING this assignment in your working copy, at the request of your owner: the work you had " +
+                    "delivered is already here, and your card may have been adjusted. Redo the work following the card as it is now, " +
+                    "updating or replacing what you had delivered.");
+                if (!string.IsNullOrWhiteSpace(note))
+                    body += UiText.Say("\nIndicazioni per questo rifacimento: ", "\nNotes for this redo: ") + note.Trim();
+
+                var startedAt = DateTime.UtcNow;
+                LlmWakeOutcome outcome;
+                try
+                {
+                    outcome = await _llmWaker.WakeAsync(new LlmWakeRequest
+                    {
+                        RunId = Guid.NewGuid(),
+                        // Lo stesso incarico: i valori che l'agente calcola per il giro vanno al passo giusto.
+                        TriggerMessageId = snapshot.Id,
+                        AgentName = entry.Name,
+                        AgentFileContent = plan.CardContent,
+                        ProjectPath = projectPath,
+                        WorkingDirectory = deskPath,
+                        ConversationId = snapshot.ConversationId.ToString(),
+                        FromAgent = snapshot.FromAgent,
+                        MessageBody = body,
+                        Topics = AgentTopics.Split(snapshot.Topics),
+                        Roster = BuildRoster(catalog, entry.Name, projectPath),
+                        Ownership = SafeGetOwnership(projectPath),
+                        RetrievedMemory = await SafeRecallMemoryAsync(snapshot, entry, CancellationToken.None),
+                        DeclaredTools = plan.ToolsNow.ToList(),
+                        // La persona è dentro la copia e ha chiesto lei il rilancio; se la scheda è cambiata l'ha confermato.
+                        Trusted = true,
+                        RuntimeProvider = snapshot.StartProvider ?? entry.RuntimeProvider,
+                        RuntimeModel = snapshot.StartProvider != null ? snapshot.StartModel : snapshot.StartModel ?? entry.RuntimeModel,
+                        GitIdentity = await _worktree.AgentGitIdentityAsync(projectPath, entry.Name, CancellationToken.None),
+                    }, CancellationToken.None);
+                }
+                catch (Exception ex)
+                {
+                    _logger.LogError(ex, "[Dispatcher] rilancio di '{Agent}' nella sua copia fallito", entry.Name);
+                    outcome = LlmWakeOutcome.Fail(ex.Message);
+                }
+                LogLlmExecution(snapshot, entry, startedAt, outcome);
+
+                if (!outcome.Success)
+                {
+                    error = outcome.Error ?? UiText.Say("il turno non è arrivato in fondo", "the turn did not complete");
+                    return;
+                }
+
+                // Salvato a nome dell'agente e pubblicato SUL RAMO DELLA RICHIESTA (lo stesso dell'uscita dalla copia): la
+                // richiesta resta una, con la versione nuova da approvare, e ricorda il turno del passo, da cui il giro
+                // va avanti. La consegna normale sceglierebbe il nome del ramo dai file toccati: con la scheda ritoccata
+                // ne nascerebbe un altro, e con lui una seconda richiesta.
+                var notSaved = await _worktree.CommitAllAsAgentAsync(projectPath, entry.Name, deskPath,
+                    UiText.Say($"deliverable {entry.Name} (rifatto nella copia)", $"deliverable {entry.Name} (redone in the copy)"), CancellationToken.None);
+                if (notSaved != null)
+                {
+                    error = UiText.Say($"il commit del lavoro rifatto è fallito ({notSaved})", $"committing the redone work failed ({notSaved})");
+                    return;
+                }
+                var notPublished = await _mergeRequests.PublishCopyAsync(projectPath, entry.Name, deskPath, plan.Request.LocalBranch, CancellationToken.None);
+                if (notPublished != null)
+                {
+                    error = UiText.Say($"il lavoro rifatto non è stato pubblicato ({notPublished})", $"the redone work was not published ({notPublished})");
+                    return;
+                }
+                var updated = _mergeRequests.Get(plan.Request.Id);
+                files = _mergeRequests.FilesOf(updated).Count;
+                var publishedBranch = updated.PublishedBranch;
+                try
+                {
+                    await _hubContext.Clients.All.SendAsync("agentMergeRequested", new
+                    {
+                        projectPath, agentName = entry.Name, branch = publishedBranch, files, requestId = updated?.Id, runId = plan.Request.RunId,
+                    });
+                }
+                catch (Exception ex) { _logger.LogWarning(ex, "[Dispatcher] notifica della consegna rifatta non inviata."); }
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "[Dispatcher] rilancio di '{Agent}' nella sua copia interrotto", entry.Name);
+                error = ex.Message;
+            }
+            finally
+            {
+                _worktree.ReleaseSlot(deskPath);
+                slot?.Dispose();
+                _copyReruns.TryRemove(key, out _);
+                await Tell(projectPath, entry.Name, error == null ? "done" : "error", error, files);
+            }
+        }
+
+        private async Task Tell(string projectPath, string agentName, string phase, string error, int files)
+        {
+            try { await _hubContext.Clients.All.SendAsync(CopyRerunEvent, new { projectPath, agentName, phase, error, files }); }
+            catch (Exception ex) { _logger.LogWarning(ex, "[Dispatcher] evento del rilancio nella copia non inviato."); }
+        }
+    }
+}

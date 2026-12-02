@@ -33,11 +33,12 @@ namespace MdExplorer.Services.MarkDiagram
             _logger = logger;
         }
 
-        public void Add(string monitorConnectionId, string text)
+        /// <param name="maxLength">A longer limit for a briefing that carries a context (where the window now works), not a single change.</param>
+        public void Add(string monitorConnectionId, string text, int maxLength = MaxLength)
         {
             if (string.IsNullOrWhiteSpace(monitorConnectionId) || string.IsNullOrWhiteSpace(text)) return;
             var trimmed = text.Trim();
-            if (trimmed.Length > MaxLength) trimmed = trimmed.Substring(0, MaxLength) + "…";
+            if (trimmed.Length > maxLength) trimmed = trimmed.Substring(0, maxLength) + "…";
             var list = _pending.GetOrAdd(monitorConnectionId, _ => new List<string>());
             List<string> snapshot;
             lock (list)

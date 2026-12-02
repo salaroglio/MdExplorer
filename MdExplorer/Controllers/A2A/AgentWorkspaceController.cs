@@ -36,6 +36,9 @@ namespace MdExplorer.Controllers.A2A
         private readonly MdExplorer.Services.Git.ISafePushService _push;
         private readonly IAgentMergeRequestService _requests;
         private readonly MdExplorer.Services.Git.IRepoSyncService _sync;
+        private readonly AgentMessageDispatcher _dispatcher;
+        private readonly IAgentWorkflowExecutor _workflow;
+        private readonly MdExplorer.Services.MarkDiagram.MarkAgentBriefings _briefings;
         private readonly ILogger<AgentWorkspaceController> _logger;
 
         public AgentWorkspaceController(
@@ -48,8 +51,14 @@ namespace MdExplorer.Controllers.A2A
             MdExplorer.Services.Git.ISafePushService push,
             IAgentMergeRequestService requests,
             MdExplorer.Services.Git.IRepoSyncService sync,
+            AgentMessageDispatcher dispatcher,
+            IAgentWorkflowExecutor workflow,
+            MdExplorer.Services.MarkDiagram.MarkAgentBriefings briefings,
             ILogger<AgentWorkspaceController> logger)
         {
+            _dispatcher = dispatcher;
+            _workflow = workflow;
+            _briefings = briefings;
             _worktree = worktree;
             _sessions = sessions;
             _databaseManager = databaseManager;
@@ -135,7 +144,96 @@ namespace MdExplorer.Controllers.A2A
 
             _logger.LogInformation("[Workspace] la finestra {Connection} lavora nella copia di '{Agent}': {Path}",
                 body.ConnectionId, body.AgentName, desk.Path);
+            await BriefMarkAsync(body, desk);
             return Ok(new { worktreePath = desk.Path, branch = desk.Branch, slot = desk.Index });
+        }
+
+        /// <summary>
+        /// MarkAgent lavora nella cartella della finestra, quindi adesso nella copia: glielo si dice (02/12/2026), con il
+        /// ramo, la scheda dell'agente e il passo del giro di cui si sta rivedendo la consegna. Arriva in testa al prossimo
+        /// messaggio dell'utente, come gli altri ragguagli. Senza, lavorava nel posto giusto senza saperlo.
+        /// </summary>
+        private async Task BriefMarkAsync(WorkspaceRequest body, WorktreeSlot desk)
+        {
+            try
+            {
+                var plan = await _dispatcher.PlanCopyRerunAsync(body.ProjectPath, body.AgentName);
+                var text = new System.Text.StringBuilder();
+                text.Append(UiText.Say(
+                    $"L'utente ha premuto «Ci metto mano»: questa finestra, e quindi anche tu, ora lavora nella COPIA DI LAVORO dell'agente «{body.AgentName}» " +
+                    $"(cartella {desk.Path}, ramo git {desk.Branch}), non nel progetto {body.ProjectPath}. Ciò che modifichi qui resta su quel ramo ed entra nel " +
+                    "progetto solo quando l'utente autorizza la consegna.",
+                    $"The user pressed «Take it over»: this window, and so you too, now works in the WORKING COPY of the agent «{body.AgentName}» " +
+                    $"(folder {desk.Path}, git branch {desk.Branch}), not in the project {body.ProjectPath}. What you change here stays on that branch and enters the " +
+                    "project only when the user approves the delivery."));
+                if (plan.CardPath != null)
+                    text.Append(UiText.Say($" La scheda dell'agente è {plan.CardPath}: è quella da ritoccare se il suo lavoro non va bene.",
+                                           $" The agent's card is {plan.CardPath}: that is the one to adjust if its work is not right."));
+                if (plan.RoundId != null)
+                {
+                    var round = _workflow.Rounds(body.ProjectPath).FirstOrDefault(r => r.Id == plan.RoundId);
+                    var step = _workflow.StepLabel(body.ProjectPath, plan.RoundId, plan.StepId) ?? plan.StepId;
+                    var values = round == null ? "" : string.Join("; ", round.NamedValues.Select(v => v.Key + " = " + v.Value.Replace("\n", ", ")));
+                    text.Append(UiText.Say($" La consegna è del passo «{step}» di un giro di «{round?.Title ?? plan.RoundId}»", $" The delivery belongs to the step «{step}» of a round of «{round?.Title ?? plan.RoundId}»"));
+                    if (values.Length > 0) text.Append(UiText.Say($", con questi valori: {values}", $", with these values: {values}"));
+                    text.Append('.');
+                }
+                text.Append(UiText.Say(
+                    " Non lanciare tu l'agente: dopo le modifiche, di' all'utente di premere «Rilancia l'agente qui» nella striscia sopra il documento; " +
+                    "l'agente rifà lo stesso incarico con la scheda di questa copia. Poi «Torna al tuo lavoro» e «Autorizza».",
+                    " Do not launch the agent yourself: after the changes, tell the user to press «Relaunch the agent here» in the strip above the document; " +
+                    "the agent redoes the same assignment with the card of this copy. Then «Back to your work» and «Approve»."));
+                _briefings.Add(body.ConnectionId, text.ToString(), 2400);
+            }
+            catch (Exception ex) { _logger.LogWarning(ex, "[Workspace] ragguaglio a MarkAgent sull'ingresso nella copia non preparato."); }
+        }
+
+        /// <summary>Che cosa si rilancerebbe nella copia: il passo, il giro con i suoi valori, e se la scheda chiede altro.</summary>
+        [HttpPost("rerun-plan")]
+        public async Task<IActionResult> RerunPlan([FromBody] WorkspaceRequest body)
+        {
+            if (string.IsNullOrWhiteSpace(body?.ProjectPath) || string.IsNullOrWhiteSpace(body.AgentName))
+                return BadRequest(new { error = UiText.Say("projectPath e agentName sono obbligatori.", "projectPath and agentName are required.") });
+            var plan = await _dispatcher.PlanCopyRerunAsync(body.ProjectPath, body.AgentName);
+            var round = plan.RoundId == null ? null : _workflow.Rounds(body.ProjectPath).FirstOrDefault(r => r.Id == plan.RoundId);
+            return Ok(new
+            {
+                whyNot = plan.WhyNot,
+                running = plan.Running,
+                agent = plan.Agent,
+                cardPath = plan.CardPath,
+                workflow = round?.Title,
+                step = plan.RoundId == null ? null : _workflow.StepLabel(body.ProjectPath, plan.RoundId, plan.StepId) ?? plan.StepId,
+                values = (round?.NamedValues ?? Array.Empty<System.Collections.Generic.KeyValuePair<string, string>>())
+                    .Select(v => new { name = v.Key, value = v.Value }).ToList(),
+                cardChanged = plan.CardChanged,
+                toolsTrusted = plan.ToolsTrusted,
+                toolsNow = plan.ToolsNow,
+            });
+        }
+
+        public sealed class RerunRequest
+        {
+            public string? ProjectPath { get; set; }
+            public string? AgentName { get; set; }
+            public string? ConnectionId { get; set; }
+            public string? Note { get; set; }
+            public bool AcceptCardChanges { get; set; }
+        }
+
+        /// <summary>«Rilancia l'agente qui»: l'agente rifà il suo incarico nella copia, con la scheda della copia.</summary>
+        [HttpPost("rerun")]
+        public async Task<IActionResult> Rerun([FromBody] RerunRequest body)
+        {
+            if (string.IsNullOrWhiteSpace(body?.ProjectPath) || string.IsNullOrWhiteSpace(body.AgentName))
+                return BadRequest(new { error = UiText.Say("projectPath e agentName sono obbligatori.", "projectPath and agentName are required.") });
+            var problem = await _dispatcher.StartCopyRerunAsync(body.ProjectPath, body.AgentName, body.Note, body.AcceptCardChanges);
+            if (problem != null) return UnprocessableEntity(new { error = problem });
+            if (!string.IsNullOrWhiteSpace(body.ConnectionId))
+                _briefings.Add(body.ConnectionId, UiText.Say(
+                    $"L'utente ha rilanciato l'agente «{body.AgentName}» in questa copia: sta rifacendo il suo incarico con la scheda di adesso. Finché lavora non modificare i file della copia.",
+                    $"The user relaunched the agent «{body.AgentName}» in this copy: it is redoing its assignment with the card as it is now. While it works do not change the files of the copy."));
+            return Ok(new { started = true });
         }
 
         /// <summary>Ciò che resta da salvare in una copia: file senza commit e commit non pubblicati, per repository.</summary>
@@ -207,6 +305,8 @@ namespace MdExplorer.Controllers.A2A
             var committed = new System.Collections.Generic.List<string>();
             var desk = (await _worktree.ListSlotsAsync(body.ProjectPath)).FirstOrDefault(
                 x => string.Equals(x.Agent, body.AgentName, StringComparison.OrdinalIgnoreCase));
+            if (_dispatcher.IsRerunningInCopy(body.ProjectPath, body.AgentName))
+                return Conflict(new { error = UiText.Say($"'{body.AgentName}' sta rilavorando in questa copia: aspetta che finisca, poi esci.", $"'{body.AgentName}' is reworking in this copy: wait until it finishes, then leave.") });
             if (desk != null)
             {
                 var work = await ReadPendingAsync(body.ProjectPath, body.AgentName, desk);
@@ -268,6 +368,11 @@ namespace MdExplorer.Controllers.A2A
             Back(body);
             var closed = _sessions.Close(body.ProjectPath, body.AgentName, discardWork: false);
             _logger.LogInformation("[Workspace] la finestra {Connection} torna al progetto {Path}.", body.ConnectionId, body.ProjectPath);
+            _briefings.Add(body.ConnectionId, UiText.Say(
+                $"L'utente è uscito dalla copia di lavoro dell'agente «{body.AgentName}»: questa finestra, e quindi anche tu, lavora di nuovo nel progetto {body.ProjectPath}, sul suo ramo."
+                + (published.Count > 0 ? " Le correzioni fatte nella copia sono pubblicate sul ramo dell'agente e aspettano l'autorizzazione dell'utente." : ""),
+                $"The user left the working copy of the agent «{body.AgentName}»: this window, and so you too, works again in the project {body.ProjectPath}, on its branch."
+                + (published.Count > 0 ? " The corrections made in the copy are published on the agent's branch and wait for the user's approval." : "")));
             return Ok(new { closed.Closed, closed.Message, committed, published });
         }
 

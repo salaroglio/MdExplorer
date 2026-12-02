@@ -4,11 +4,19 @@
   <!-- Si sta guardando il lavoro di un agente: lo si dice sempre, con la via per tornare indietro. -->
   <div class="agent-strip" *ngIf="reviewAgent && !workspaceBusy">
     <mat-icon>smart_toy</mat-icon>
-    <span class="agent-strip-text">{{ (insideAgentCopy ? 'MAIN_CONTENT.AGENT_STRIP_INSIDE' : 'MAIN_CONTENT.AGENT_STRIP') | translate: { agent: reviewAgent } }}</span>
+    <span class="agent-strip-text">{{ (insideAgentCopy ? 'MAIN_CONTENT.AGENT_STRIP_INSIDE' : 'MAIN_CONTENT.AGENT_STRIP') | translate: { agent: reviewAgent, branch: insideBranch } }}</span>
     <span class="agent-strip-path" *ngIf="agentDocument">{{ agentDocument.path }}</span>
     <span class="agent-strip-hint" *ngIf="!agentDocument">{{ (insideAgentCopy ? 'MAIN_CONTENT.AGENT_STRIP_INSIDE_HINT' : 'MAIN_CONTENT.AGENT_STRIP_HINT') | translate }}</span>
     <span class="flexExpand"></span>
-    <button mat-stroked-button class="btn-back-to-my-work" (click)="backToMyWork()">
+    <span class="agent-strip-rerunning" *ngIf="rerunningAgent" role="status">
+      <mat-progress-spinner diameter="16" mode="indeterminate"></mat-progress-spinner>
+      {{ 'MAIN_CONTENT.AGENT_RERUNNING' | translate: { agent: rerunningAgent } }}
+    </span>
+    <button mat-stroked-button class="btn-rerun-agent-here" *ngIf="insideAgentCopy && !rerunningAgent"
+            [matTooltip]="'MAIN_CONTENT.AGENT_RERUN_TIP' | translate" (click)="rerunAgentHere()">
+      <mat-icon>replay</mat-icon> {{ 'MAIN_CONTENT.AGENT_RERUN' | translate }}
+    </button>
+    <button mat-stroked-button class="btn-back-to-my-work" [disabled]="!!rerunningAgent" (click)="backToMyWork()">
       <mat-icon>undo</mat-icon> {{ 'MAIN_CONTENT.AGENT_STRIP_BACK' | translate }}
     </button>
   </div>

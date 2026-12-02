@@ -519,3 +519,15 @@
 }
 
 .agent-strip-busy { mat-progress-spinner { flex: 0 0 auto; } }
+
+.agent-strip-rerunning {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin-right: 12px;
+  font-size: 13px;
+}
+
+.btn-rerun-agent-here {
+  margin-right: 8px;
+}

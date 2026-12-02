@@ -203,7 +203,9 @@ namespace MdExplorer
             services.AddSingleton<Services.AgentRun.IDeliverableMergeGate, Services.AgentRun.AutoApproveMergeGate>();
             // Il "si" del gate non fonde piu': apre una richiesta che decide l'umano.
             services.AddSingleton<Services.AgentRun.IAgentMergeRequestService, Services.AgentRun.AgentMergeRequestService>();
-            services.AddHostedService<Services.AgentRun.AgentMessageDispatcher>();
+            // Singleton risolvibile: il rilancio nella copia (AgentWorkspaceController) usa lo stesso dispatcher.
+            services.AddSingleton<Services.AgentRun.AgentMessageDispatcher>();
+            services.AddHostedService(sp => sp.GetRequiredService<Services.AgentRun.AgentMessageDispatcher>());
             // Avviso di lavoro non processato (17/10/2026): richieste a un altro computer senza esito da 24 ore.
             services.AddSingleton<Services.AgentRun.OverdueWorkWatcher>();
             services.AddSingleton<Services.AgentRun.IOverdueWorkWatcher>(sp => sp.GetRequiredService<Services.AgentRun.OverdueWorkWatcher>());

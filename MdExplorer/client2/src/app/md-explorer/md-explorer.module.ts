@@ -76,6 +76,7 @@ import { AgentTrustDialogComponent } from './components/agent-trust-dialog/agent
 import { AgentMemoryDialogComponent } from './components/agent-memory-dialog/agent-memory-dialog.component';
 import { AgentMailComponent } from './components/agent-mail/agent-mail.component';
 import { LeaveAgentCopyDialogComponent } from './components/leave-agent-copy-dialog/leave-agent-copy-dialog.component';
+import { RerunAgentCopyDialogComponent } from './components/rerun-agent-copy-dialog/rerun-agent-copy-dialog.component';
 
 
 const routes: Routes = [
@@ -167,6 +168,7 @@ const routes: Routes = [
     AgentMemoryDialogComponent,
     AgentMailComponent,
     LeaveAgentCopyDialogComponent,
+    RerunAgentCopyDialogComponent,
     E2eDialogComponent
   ],
   imports: [

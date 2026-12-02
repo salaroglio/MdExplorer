@@ -98,6 +98,24 @@ export class MainContentComponent implements OnInit, AfterViewInit, OnDestroy {
   get insideAgentCopy(): boolean {
     return !!this.agentWorkspace.inside;
   }
+
+  get insideBranch(): string {
+    return this.agentWorkspace.insideBranch || '';
+  }
+
+  /** L'agente sta rilavorando in questa copia: la striscia lo dice, e non si esce né si rilancia. */
+  get rerunningAgent(): string | null {
+    return this.agentWorkspace.rerunning$.value;
+  }
+
+  /** «Rilancia l'agente qui»: l'agente rifà il suo incarico in questa copia, con la scheda di questa copia. */
+  rerunAgentHere(): void {
+    this.agentWorkspace.rerun().subscribe({
+      error: err => this.snackBar.open(
+        err?.error?.error || this.translate.instant('MAIN_CONTENT.AGENT_RERUN_FAILED'),
+        this.translate.instant('COMMON.CLOSE'), { duration: 12000 }),
+    });
+  }
   diffText = '';
   diffLoading = false;
   diffError = '';
@@ -312,6 +330,12 @@ export class MainContentComponent implements OnInit, AfterViewInit, OnDestroy {
 
     // Di chi è il lavoro che si sta guardando: la striscia in alto lo dice, e uscendo si torna al proprio documento.
     this.agentWorkspace.busy$.pipe(takeUntil(this.destroy$)).subscribe(() => this.ref.detectChanges());
+    this.agentWorkspace.rerunning$.pipe(takeUntil(this.destroy$)).subscribe(() => this.ref.detectChanges());
+    this.agentWorkspace.rerunEnded$.pipe(takeUntil(this.destroy$)).subscribe(end => this.snackBar.open(
+      end.error
+        ? this.translate.instant('MAIN_CONTENT.AGENT_RERUN_ERROR', { agent: end.agent, error: end.error })
+        : this.translate.instant('MAIN_CONTENT.AGENT_RERUN_DONE', { agent: end.agent, files: end.files }),
+      this.translate.instant('COMMON.CLOSE'), { duration: end.error ? 20000 : 9000 }));
 
     this.reviewContext.agent$.pipe(takeUntil(this.destroy$)).subscribe(agent => {
       this.reviewAgent = agent;

@@ -204,10 +204,9 @@ export class AgentReviewComponent implements OnInit, OnChanges, OnDestroy {
    * Prima apriva la cartella nel file manager, e lì ci si fermava senza sapere che cosa farne.
    */
   take(r: MergeRequest): void {
-    this.mark.say(this.translate.instant('AGENT_REVIEW.TAKE_MARK', { agent: r.agentName }), [
-      { labelKey: 'AGENT_REVIEW.TAKE_GO', icon: '➡️', handler: () => this.enterCopy(r) },
-      { labelKey: 'AGENT_REVIEW.TAKE_CANCEL', icon: '✋', handler: () => this.mark.hide() },
-    ]);
+    // Dal 02/12/2026 senza la domanda di mezzo: «Ci metto mano» porta subito il progetto sul ramo dell'agente, e Mark
+    // spiega dove si è una volta dentro.
+    this.enterCopy(r);
   }
 
   /** Rimette il lavoro su un posto (se serve), entra nella copia dell'agente e mostra il tab delle differenze. */

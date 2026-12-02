@@ -1,8 +1,9 @@
 import { HttpClient } from '@angular/common/http';
 import { Injectable } from '@angular/core';
-import { BehaviorSubject, Observable, of } from 'rxjs';
+import { BehaviorSubject, Observable, Subject, of } from 'rxjs';
 import { MatLegacyDialog as MatDialog } from '@angular/material/legacy-dialog';
 import { LeaveAgentCopyDialogComponent, PendingInCopy } from '../components/leave-agent-copy-dialog/leave-agent-copy-dialog.component';
+import { CopyRerunAnswer, CopyRerunPlan, RerunAgentCopyDialogComponent } from '../components/rerun-agent-copy-dialog/rerun-agent-copy-dialog.component';
 import { finalize, map, switchMap, tap } from 'rxjs/operators';
 import { MdServerMessagesService } from '../../signalR/services/server-messages.service';
 import { MdFile } from '../models/md-file';
@@ -37,7 +38,46 @@ export class AgentWorkspaceService {
     private mdFiles: MdFileService,
     private review: ReviewContextService,
     private dialog: MatDialog,
-  ) {}
+  ) {
+    this.messages.agentCopyRerun$.subscribe(e => {
+      if (e.agentName !== this.inside && e.agentName !== this.rerunning$.value) return;
+      this.rerunning$.next(e.phase === 'started' ? e.agentName : null);
+      if (e.phase !== 'started') {
+        this.rerunEnded$.next({ agent: e.agentName, error: e.error || null, files: e.files || 0 });
+        // Il lavoro rifatto è nella copia: albero e differenze da capo.
+        if (this.inside) this.mdFiles.loadAll(null, null);
+      }
+    });
+  }
+
+  /** L'agente che sta rilavorando in questa copia (null = nessuno). */
+  readonly rerunning$ = new BehaviorSubject<string | null>(null);
+  /** Il rilancio è finito: com'è andata (error null = bene). */
+  readonly rerunEnded$ = new Subject<{ agent: string; error: string | null; files: number }>();
+
+  /**
+   * «Rilancia l'agente qui»: mostra che cosa l'agente rifarà (passo, giro, valori) e lo fa partire nella copia, con la
+   * scheda della copia. Emette true se è partito, false se la persona ha lasciato stare.
+   */
+  rerun(): Observable<boolean> {
+    const agentName = this.inside;
+    if (!agentName || this.busy$.value || this.rerunning$.value) return of(false);
+    return this.http.post<CopyRerunPlan>('../api/AgentWorkspace/rerun-plan', this.body(agentName)).pipe(
+      switchMap(plan => this.dialog.open<RerunAgentCopyDialogComponent, CopyRerunPlan, CopyRerunAnswer | null>(
+        RerunAgentCopyDialogComponent, { data: plan, autoFocus: false }).afterClosed()),
+      switchMap(answer => {
+        if (!answer) return of(false);
+        this.rerunning$.next(agentName);
+        return this.http.post('../api/AgentWorkspace/rerun', { ...this.body(agentName), ...answer }).pipe(
+          map(() => true),
+          tap({ error: () => this.rerunning$.next(null) }),
+        );
+      }),
+    );
+  }
+
+  /** Il ramo git della copia in cui si lavora (la striscia lo dice). */
+  insideBranch: string | null = null;
 
   get inside(): string | null {
     return this.inside$.value;
@@ -55,7 +95,8 @@ export class AgentWorkspaceService {
     if (this.busy$.value) return of(null);
     this.busy$.next({ what: 'entering', agent: agentName });
     return this.http.post<{ worktreePath: string; branch: string }>('../api/AgentWorkspace/enter', this.body(agentName)).pipe(
-      tap(() => {
+      tap(r => {
+        this.insideBranch = r?.branch || null;
         this.inside$.next(agentName);
         this.review.enterAgent(agentName);
         this.reloadEverything();
@@ -97,6 +138,7 @@ export class AgentWorkspaceService {
       { ...this.body(agentName), authorized, commitMessage }).pipe(
       map(r => r?.published || []),
       tap(() => {
+        this.insideBranch = null;
         this.inside$.next(null);
         this.review.backToUser();
         this.reloadEverything();

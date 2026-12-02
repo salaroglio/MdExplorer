@@ -1,0 +1,65 @@
+<h2 mat-dialog-title>
+  <mat-icon>replay</mat-icon>
+  {{ 'RERUN_COPY.TITLE' | translate: { agent: plan.agent } }}
+</h2>
+
+<mat-dialog-content class="rerun-copy">
+  <p class="rerun-copy-problem" *ngIf="plan.whyNot">{{ plan.whyNot }}</p>
+  <p class="rerun-copy-problem" *ngIf="!plan.whyNot && plan.running">{{ 'RERUN_COPY.RUNNING' | translate: { agent: plan.agent } }}</p>
+
+  <ng-container *ngIf="!plan.whyNot && !plan.running">
+    <p class="rerun-copy-intro">{{ 'RERUN_COPY.INTRO' | translate }}</p>
+
+    <section *ngIf="plan.step">
+      <h3>{{ 'RERUN_COPY.WHAT' | translate }}</h3>
+      <div class="rerun-copy-row">
+        <span class="rerun-copy-name">{{ 'RERUN_COPY.STEP' | translate }}</span>
+        <span>{{ plan.step }}<ng-container *ngIf="plan.workflow"> — {{ plan.workflow }}</ng-container></span>
+      </div>
+      <div class="rerun-copy-row" *ngIf="plan.cardPath">
+        <span class="rerun-copy-name">{{ 'RERUN_COPY.CARD' | translate }}</span>
+        <span class="rerun-copy-path">{{ plan.cardPath }}</span>
+      </div>
+    </section>
+
+    <section *ngIf="plan.values.length">
+      <h3>{{ 'RERUN_COPY.VALUES' | translate }}</h3>
+      <div class="rerun-copy-row" *ngFor="let v of plan.values">
+        <span class="rerun-copy-name">{{ v.name }}</span>
+        <span>
+          <ng-container *ngIf="lines(v.value).length <= 1">{{ v.value }}</ng-container>
+          <ol *ngIf="lines(v.value).length > 1"><li *ngFor="let l of lines(v.value)">{{ l }}</li></ol>
+        </span>
+      </div>
+    </section>
+
+    <section class="rerun-copy-changed" *ngIf="plan.cardChanged">
+      <h3><mat-icon>warning</mat-icon> {{ 'RERUN_COPY.CARD_CHANGED' | translate }}</h3>
+      <p>{{ 'RERUN_COPY.CARD_CHANGED_TEXT' | translate }}</p>
+      <div class="rerun-copy-row">
+        <span class="rerun-copy-name">{{ 'RERUN_COPY.TOOLS_TRUSTED' | translate }}</span>
+        <span>{{ plan.toolsTrusted.join(', ') || '—' }}</span>
+      </div>
+      <div class="rerun-copy-row">
+        <span class="rerun-copy-name">{{ 'RERUN_COPY.TOOLS_NOW' | translate }}</span>
+        <span>{{ plan.toolsNow.join(', ') || '—' }}</span>
+      </div>
+      <mat-checkbox [(ngModel)]="accept" class="chk-accept-card-changes">{{ 'RERUN_COPY.ACCEPT' | translate }}</mat-checkbox>
+    </section>
+
+    <label class="rerun-copy-label" for="rerunCopyNote">{{ 'RERUN_COPY.NOTE_LABEL' | translate }}</label>
+    <mat-form-field appearance="outline" class="rerun-copy-note">
+      <textarea matInput id="rerunCopyNote" rows="3" [(ngModel)]="note"
+                [placeholder]="'RERUN_COPY.NOTE_PLACEHOLDER' | translate"></textarea>
+    </mat-form-field>
+
+    <p class="rerun-copy-after">{{ 'RERUN_COPY.AFTER' | translate }}</p>
+  </ng-container>
+</mat-dialog-content>
+
+<mat-dialog-actions align="end">
+  <button mat-button class="btn-rerun-cancel" (click)="cancel()">{{ 'COMMON.CANCEL' | translate }}</button>
+  <button mat-flat-button color="primary" class="btn-rerun-start" [disabled]="!canStart" (click)="start()">
+    <mat-icon>replay</mat-icon> {{ 'RERUN_COPY.START' | translate }}
+  </button>
+</mat-dialog-actions>

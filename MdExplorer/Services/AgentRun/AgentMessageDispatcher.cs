@@ -32,7 +32,7 @@ namespace MdExplorer.Services.AgentRun
     /// mai l'autorità).</item>
     /// </list>
     /// </summary>
-    public class AgentMessageDispatcher : BackgroundService
+    public partial class AgentMessageDispatcher : BackgroundService
     {
         private static readonly TimeSpan PollInterval = TimeSpan.FromSeconds(2);
         private const int MaxAttempts = 3;

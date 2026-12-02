@@ -150,6 +150,72 @@ namespace MdExplorer.IntegrationTests
             StringAssert.Contains(second.Error, "catena si è interrotta");
         }
 
+        [TestMethod]
+        public async Task Let_the_agent_rework_in_the_copy_a_person_is_holding()
+        {
+            // «Rilancia l'agente qui» (02/12/2026): la persona è dentro la copia, ha ritoccato la scheda, e l'agente
+            // rifà il lavoro LÌ, sopra ciò che c'è. Niente pulizia: cancellerebbe le correzioni della persona.
+            if (!GitAvail()) { Assert.Inconclusive("git non disponibile."); return; }
+
+            using var ctx = new AgentCityContext();
+            var path = SetupGitProject(ctx, "copia-rilancio");
+            var m = Manager(ctx);
+            var hold = ctx.Factory.Services.GetRequiredService<IAgentWorktreeHoldService>();
+
+            var first = await m.PrepareForRunAsync(path, "analista", "att1");
+            var branch = await m.CurrentBranchAsync(first.WorktreePath);
+            m.ReleaseSlot(first.WorktreePath);
+            hold.Open(path, "analista", "lavoro nella copia dell'agente");
+            var card = Path.Combine(first.WorktreePath, "analista.agent.md");
+            File.WriteAllText(card, "scheda ritoccata dalla persona, senza commit\n");
+
+            var again = await m.ContinueInHeldCopyAsync(path, "analista");
+
+            Assert.IsTrue(again.Success, again.Error);
+            Assert.AreEqual(first.WorktreePath, again.WorktreePath, "la stessa copia");
+            Assert.AreEqual(branch, await m.CurrentBranchAsync(again.WorktreePath), "lo stesso ramo");
+            Assert.IsTrue(File.Exists(card), "le correzioni senza commit della persona restano");
+
+            var twice = await m.ContinueInHeldCopyAsync(path, "analista");
+            Assert.IsTrue(twice.Busy, "mentre l'agente rilavora non ne parte un altro nella stessa copia");
+
+            m.ReleaseSlot(again.WorktreePath);
+            Assert.IsTrue((await m.ContinueInHeldCopyAsync(path, "analista")).Success, "finito il turno si può rilanciare ancora");
+        }
+
+        [TestMethod]
+        public async Task Refuse_to_rework_in_a_copy_nobody_is_holding()
+        {
+            // Senza la persona dentro, il lavoro dell'agente passa dalla strada normale (posto ripulito, incarico in coda).
+            if (!GitAvail()) { Assert.Inconclusive("git non disponibile."); return; }
+
+            using var ctx = new AgentCityContext();
+            var path = SetupGitProject(ctx, "copia-vuota");
+            var m = Manager(ctx);
+
+            var first = await m.PrepareForRunAsync(path, "analista", "att1");
+            m.ReleaseSlot(first.WorktreePath);
+
+            var again = await m.ContinueInHeldCopyAsync(path, "analista");
+
+            Assert.IsFalse(again.Success);
+            Assert.IsFalse(again.Busy, "non è un'attesa: serve che la persona entri nella copia");
+
+            var nobody = await m.ContinueInHeldCopyAsync(path, "mai-visto");
+            Assert.IsFalse(nobody.Success, "un agente senza copia non ha dove rilavorare");
+        }
+
+        [TestMethod]
+        public void Find_the_project_a_working_copy_belongs_to()
+        {
+            // Nella copia MarkAgent deve lavorare con le impostazioni del progetto (motore, gruppi MCP, accesso al web).
+            var project = Path.Combine(Path.GetTempPath(), "acme-docs");
+            Assert.AreEqual(project, MdExplorer.Service.ProjectsManager.ProjectOfWorkingCopy(Path.Combine(project, ".worktrees", "slot-1")));
+            Assert.AreEqual(project, MdExplorer.Service.ProjectsManager.ProjectOfWorkingCopy(Path.Combine(project, ".worktrees", "slot-2") + Path.DirectorySeparatorChar));
+            Assert.IsNull(MdExplorer.Service.ProjectsManager.ProjectOfWorkingCopy(project), "un progetto non è una copia");
+            Assert.IsNull(MdExplorer.Service.ProjectsManager.ProjectOfWorkingCopy(Path.Combine(project, "citta", "agenti")));
+        }
+
         // ---- infrastruttura ----
 
         private static IAgentWorktreeManager Manager(AgentCityContext ctx)

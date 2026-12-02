@@ -120,6 +120,13 @@ namespace MdExplorer.Services.AgentRun
         /// Conflitto di merge → <see cref="WorktreePrepareResult.MergeConflict"/> (non auto-risolve).
         /// </summary>
         /// <summary>
+        /// Prenota la copia di <paramref name="agentName"/> mentre una persona la tiene (sessione d'intervento aperta):
+        /// l'agente ci rilavora <b>com'è</b>, senza fetch, senza reset, senza pulizia. È il rilancio chiesto da chi è
+        /// dentro la copia (02/12/2026); senza la sessione aperta non si passa di qui.
+        /// </summary>
+        Task<WorktreePrepareResult> ContinueInHeldCopyAsync(string projectPath, string agentName, CancellationToken ct = default);
+
+        /// <summary>
         /// Continua una catena locale: il destinatario eredita la scrivania e il ramo del
         /// mittente, e li usa <b>com'è</b>.
         /// <para>
@@ -262,6 +269,12 @@ namespace MdExplorer.Services.AgentRun
         /// Vuoto = tutto committato: la copia si può lasciare senza perdere niente.
         /// </summary>
         Task<IReadOnlyList<string>> UncommittedAsync(string worktreePath, CancellationToken ct = default);
+
+        /// <summary>
+        /// Il commit di tutto ciò che c'è in una copia, <b>a nome dell'agente</b>: il lavoro che ha appena rifatto lì su
+        /// richiesta di chi la tiene. Null se è andato bene o se non c'era niente; altrimenti il perché.
+        /// </summary>
+        Task<string> CommitAllAsAgentAsync(string projectPath, string agentName, string repositoryPath, string message, CancellationToken ct = default);
 
         /// <summary>
         /// Committa tutto ciò che è cambiato in un repository (la copia di lavoro, o un suo submodule) con il
@@ -736,6 +749,18 @@ namespace MdExplorer.Services.AgentRun
             return ((sha ?? string.Empty).Trim(), null);
         }
 
+        public async Task<string> CommitAllAsAgentAsync(string projectPath, string agentName, string repositoryPath, string message, CancellationToken ct = default)
+        {
+            var (ac, _, ae) = await GitAsync(repositoryPath, new[] { "add", "-A" }, ct);
+            if (ac != 0) return Describe(ac, ae);
+            var (sc, status, se) = await GitAsync(repositoryPath, new[] { "status", "--porcelain" }, ct);
+            if (sc != 0) return Describe(sc, se);
+            if (string.IsNullOrWhiteSpace(status)) return null;   // l'agente non ha cambiato niente
+            var identity = await AgentGitIdentityAsync(projectPath, agentName, ct);
+            var (cc, _, ce) = await GitAsync(repositoryPath, new[] { "commit", "-m", message.Trim() }, ct, identity);
+            return cc == 0 ? null : Describe(cc, ce);
+        }
+
         public async Task<string> CommitAllAsync(string repositoryPath, string message, CancellationToken ct = default)
         {
             if (string.IsNullOrWhiteSpace(message)) return "Manca il messaggio del commit.";
@@ -829,6 +854,32 @@ namespace MdExplorer.Services.AgentRun
                     _leases.TryRemove(path, out _);
                     throw;
                 }
+            }
+            finally { gate.Release(); }
+        }
+
+        public async Task<WorktreePrepareResult> ContinueInHeldCopyAsync(string projectPath, string agentName, CancellationToken ct = default)
+        {
+            var gate = _repoGates.GetOrAdd(RepoKey(projectPath), _ => new SemaphoreSlim(1, 1));
+            await gate.WaitAsync(ct);
+            try
+            {
+                var desk = (await ReadSlotsUnlockedAsync(projectPath, ct)).FirstOrDefault(
+                    x => string.Equals(x.Agent, agentName, StringComparison.OrdinalIgnoreCase));
+                if (desk == null)
+                    return WorktreePrepareResult.Fail(MdExplorer.Features.Services.UiText.Say(
+                        $"'{agentName}' non ha una copia di lavoro in questo momento.", $"'{agentName}' has no working copy right now."));
+                if (!desk.Held)
+                    return WorktreePrepareResult.Fail(MdExplorer.Features.Services.UiText.Say(
+                        $"Nella copia di '{agentName}' non c'è nessuno: il rilancio nella copia si fa da dentro, dopo «Ci metto mano».",
+                        $"Nobody is inside the copy of '{agentName}': the relaunch in the copy is done from inside, after «Take it over»."));
+                if (IsLeased(desk.Path))
+                    return WorktreePrepareResult.BusyDesk(MdExplorer.Features.Services.UiText.Say(
+                        $"'{agentName}' sta già lavorando in questa copia.", $"'{agentName}' is already working in this copy."));
+
+                _leases[desk.Path] = (agentName, DateTimeOffset.UtcNow);
+                _logger.LogInformation("[Worktree] '{Agent}' rilavora nella copia tenuta da una persona, posto {Index} ({Branch}).", agentName, desk.Index, desk.Branch);
+                return WorktreePrepareResult.Ok(desk.Path);
             }
             finally { gate.Release(); }
         }
