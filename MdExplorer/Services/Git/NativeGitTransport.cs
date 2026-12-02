@@ -108,6 +108,11 @@ namespace MdExplorer.Services.Git
         public bool Found { get; init; }
         /// <summary>L'utente sotto cui il helper l'ha trovata: può essere diverso da quello chiesto.</summary>
         public string Username { get; init; }
+        /// <summary>
+        /// Il segreto ritrovato (password o token), per chi deve presentarsi al server dell'account
+        /// (<see cref="GitAccountIdentityService"/>). Mai nei log, mai fuori dal servizio.
+        /// </summary>
+        public string Password { get; init; }
         /// <summary>Perché non l'ha trovata (stderr di git), per chi deve raccontarlo.</summary>
         public string Error { get; init; }
     }
@@ -303,7 +308,8 @@ namespace MdExplorer.Services.Git
             var user = lines.FirstOrDefault(l => l.StartsWith("username=", StringComparison.Ordinal))?.Substring("username=".Length).Trim();
             _logger?.LogInformation("[git] credential fill {Url} user={User}: {Esito}", StripUserInfo(url), username ?? "(nessuno)",
                 found ? $"trovata come '{user}'" : "non trovata");
-            return new CredentialLookup { Found = found, Username = found ? user : null, Error = found ? null : r.Describe() };
+            var password = lines.FirstOrDefault(l => l.StartsWith("password=", StringComparison.Ordinal))?.Substring("password=".Length).TrimEnd('\r');
+            return new CredentialLookup { Found = found, Username = found ? user : null, Password = found ? password : null, Error = found ? null : r.Describe() };
         }
 
         public async Task<KnownAccounts> KnownAccountsAsync(string url, CancellationToken ct = default)

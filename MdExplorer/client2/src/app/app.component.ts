@@ -17,6 +17,7 @@ import { MarkDiagramService } from './mark-assistant/mark-diagram.service';
 import { MdServerMessagesService } from './signalR/services/server-messages.service';
 import { ProjectsService } from './md-explorer/services/projects.service';
 import { DevelopmentConfigStateService } from './md-explorer/services/development-config-state.service';
+import { GITService } from './git/services/gitservice.service';
 import { UiStallMonitorService } from './services/ui-stall-monitor.service';
 import { CopilotProblemNoticeService } from './services/copilot-problem-notice.service';
 
@@ -57,6 +58,7 @@ export class AppComponent {
     private snackBar: MatSnackBar,
     private projectsService: ProjectsService,
     private developmentConfig: DevelopmentConfigStateService,
+    private gitService: GITService,
     private translate: TranslateService,
     uiStallMonitor: UiStallMonitorService,
     copilotProblemNotice: CopilotProblemNoticeService) {
@@ -116,6 +118,18 @@ export class AppComponent {
       const norm = (p: string) => (p ?? '').replace(/\\/g, '/').replace(/\/+$/, '').toLowerCase();
       if (!evt || norm(evt.projectPath) !== norm(this.projectsService.currentProjects$.getValue()?.path)) return;
       this.showDevelopmentConfig(evt.notice ?? '');
+    });
+
+    // Chi firma i commit è l'account di accesso: a ogni apertura di un progetto il servizio confronta nome ed email di git
+    // del repository con l'account e, se li ha aggiornati, lo dice. Dopo il primo confronto riuscito non chiede più niente.
+    this.projectsService.currentProjects$.pipe(
+      map(p => p?.path ?? ''),
+      distinctUntilChanged(),
+      filter(path => !!path),
+      switchMap(path => this.gitService.accountIdentity(path).pipe(catchError(() => of(null)))),
+    ).subscribe(result => {
+      if (!result?.notices?.length) return;
+      this.snackBar.open(result.notices.join('\n'), 'OK', { duration: 12000, panelClass: ['mde-repo-change-snack'] });
     });
 
     // Esito dei run degli agenti *.agent.md (lancio manuale, schedule, hook):
