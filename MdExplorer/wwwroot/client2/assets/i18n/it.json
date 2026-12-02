@@ -1173,6 +1173,10 @@
     "STEP_MEANING": "2 · Significato",
     "EXTRACT_STRUCTURE": "Estrai la struttura",
     "EXTRACT_STRUCTURE_HINT": "Legge il codice con il parser (AST): classi, funzioni e chi chiama chi. Senza LLM.",
+    "RELOAD_FROM_FILES": "Ricarica il grafo dai file",
+    "RELOAD_FROM_FILES_HINT": "Carica nel grafo gli script già scritti in .mde-code, per tutto il progetto. Non rilegge i sorgenti e non usa l'LLM.",
+    "RELOAD_GRAPH_MISSING": " Il grafo non contiene questa cartella, ma i suoi {{files}} file sono già analizzati.",
+    "RELOAD_DONE": " Ricaricato: {{loaded}} script caricati, {{failed}} falliti.",
     "DESCRIBE_HINT": "Mark spiega a cosa serve ogni funzione, partendo dalla struttura estratta.",
     "DESCRIBE_NEEDS_STRUCTURE": "Prima estrai la struttura (passo 1).",
     "OUTDATED_ONE": "{{n}} file analizzato con una versione precedente dell'estrattore",
@@ -3197,6 +3201,7 @@
       "opening": "Apertura del progetto",
       "indexing": "Indicizzazione dei documenti",
       "scan": "Scansione del codice",
+      "reload": "Ricarica del grafo dai file",
       "description": "Descrizione del codice"
     },
     "FILES": "domande",
@@ -3218,6 +3223,7 @@
       "report": "Scrivo gli avvisi e il report dell'analisi"
     },
     "SCAN_DONE": "Fatto: {{files}} file, {{reparsed}} riletti",
+    "RELOAD_DONE": "Fatto: {{loaded}} script caricati nel grafo",
     "SCAN_OUTDATED_ONE": "1 file è stato analizzato con una versione precedente dell'estrattore: il suo grafo è quello vecchio.",
     "SCAN_OUTDATED": "{{n}} file sono stati analizzati con una versione precedente dell'estrattore: il loro grafo è quello vecchio.",
     "UPGRADE": "Aggiorna",
