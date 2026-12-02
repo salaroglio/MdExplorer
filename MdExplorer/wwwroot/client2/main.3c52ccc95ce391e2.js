@@ -22080,6 +22080,16 @@ class UiStallMonitorService {
   static {
     this.REPORT_EVERY_MS = 30000;
   }
+  /** Un blocco lungo almeno così fa partire il campionamento delle funzioni. */
+  static {
+    this.SAMPLE_AFTER_MS = 1000;
+  }
+  static {
+    this.SAMPLE_FOR_MS = 10000;
+  }
+  static {
+    this.SAMPLE_EVERY_MS = 10;
+  }
   constructor(zone) {
     this.zone = zone;
     this.started = false;
@@ -22090,6 +22100,9 @@ class UiStallMonitorService {
     this.maxKeyMs = 0;
     /** Chi ha tenuto occupata la finestra: «chi l'ha chiamato | file | funzione | finestra» → tempo e volte. */
     this.culprits = new Map();
+    /** Il campionamento in corso, e le funzioni dell'ultimo finito (vanno nel prossimo rapporto). */
+    this.sampling = false;
+    this.functions = [];
   }
   start() {
     if (this.started) return;
@@ -22107,6 +22120,7 @@ class UiStallMonitorService {
           this.totalMs += late;
           this.maxMs = Math.max(this.maxMs, late);
         }
+        if (late >= UiStallMonitorService.SAMPLE_AFTER_MS) this.sampleFunctions();
       }, UiStallMonitorService.BEAT_MS);
       document.addEventListener('keydown', () => {
         const pressed = performance.now();
@@ -22152,6 +22166,90 @@ class UiStallMonitorService {
       });
     } catch {/* questo Chromium non lo ha: si va avanti con il battito e i tasti */}
   }
+  /**
+   * Quali funzioni consumano il tempo (02/12/2026, dal cliente: mezz'ora di finestra bloccata, e il rapporto diceva solo
+   * «un evento → Angular», mai il componente). Dopo un blocco lungo Chromium campiona lo stack ogni 10 ms per dieci secondi
+   * (JS Self-Profiling; la pagina lo permette con l'intestazione `Document-Policy: js-profiling`, messa dal servizio): se la
+   * finestra continua a bloccarsi, i campioni dicono dove. Un campionamento per rapporto, e solo dopo un blocco: quando
+   * tutto va bene non gira niente. Dove il campionatore non c'è si resta alle altre misure.
+   */
+  sampleFunctions() {
+    const Profiler = window.Profiler;
+    if (this.sampling || this.functions.length > 0 || typeof Profiler !== 'function') return;
+    let profiler;
+    try {
+      profiler = new Profiler({
+        sampleInterval: UiStallMonitorService.SAMPLE_EVERY_MS,
+        maxBufferSize: 2 * UiStallMonitorService.SAMPLE_FOR_MS / UiStallMonitorService.SAMPLE_EVERY_MS
+      });
+    } catch {
+      return; /* la pagina non lo permette (un servizio più vecchio, senza l'intestazione) */
+    }
+    this.sampling = true;
+    let stopped = false;
+    const stop = () => {
+      if (stopped) return;
+      stopped = true;
+      profiler.stop().then(trace => {
+        this.functions = UiStallMonitorService.heaviest(trace, profiler.sampleInterval || UiStallMonitorService.SAMPLE_EVERY_MS);
+      }).catch(() => {}).finally(() => {
+        this.sampling = false;
+      });
+    };
+    profiler.addEventListener('samplebufferfull', stop);
+    setTimeout(stop, UiStallMonitorService.SAMPLE_FOR_MS);
+  }
+  /**
+   * Dai campioni alle righe del rapporto: le funzioni col più tempo «da sole» (in cima allo stack: dove il processore
+   * stava davvero) e quelle dell'applicazione col più tempo «in tutto» (comprese le funzioni che chiamano: da quale
+   * componente si arriva lì). Di ogni funzione il nome, il file senza indirizzo, riga e colonna: con le mappe dei
+   * sorgenti di quella versione si risale al sorgente. Pubblica e statica: si prova senza una finestra.
+   */
+  static heaviest(trace, everyMs) {
+    const frames = trace?.frames || [];
+    const stacks = trace?.stacks || [];
+    const samples = trace?.samples || [];
+    const file = frame => String((trace?.resources || [])[frame.resourceId] || '').split('?')[0].split('#')[0].split('/').pop() || '(motore)';
+    const label = frame => `${frame.name || '(anonima)'} ${file(frame)}${frame.line ? ':' + frame.line + ':' + (frame.column || 0) : ''}`;
+    // la piattaforma di Angular e le librerie: ci si passa sempre, non dicono quale pezzo dell'applicazione è lento
+    const platform = frame => /^(polyfills|vendor|runtime)\./.test(file(frame)) || file(frame) === '(motore)';
+    const self = new Map();
+    const total = new Map();
+    let busy = 0;
+    for (const sample of samples) {
+      if (sample.stackId === undefined || sample.stackId === null) continue; // fermo, o fuori da JavaScript
+      busy++;
+      let stack = stacks[sample.stackId];
+      if (!stack) continue;
+      self.set(stack.frameId, (self.get(stack.frameId) || 0) + 1);
+      const seen = new Set();
+      for (let depth = 0; stack && depth < 2000; depth++) {
+        if (!seen.has(stack.frameId)) {
+          seen.add(stack.frameId);
+          total.set(stack.frameId, (total.get(stack.frameId) || 0) + 1);
+        }
+        stack = stack.parentId === undefined || stack.parentId === null ? null : stacks[stack.parentId];
+      }
+    }
+    if (busy === 0) return [];
+    // sotto l'1% del tempo in JavaScript (e sotto tre campioni) è rumore: il campionatore stesso, un timer passato di lì
+    const least = Math.max(3, busy / 100);
+    const top = (counts, keep, how) => [...counts.entries()].filter(([id, n]) => n >= least && frames[id] && keep(frames[id])).sort((a, b) => b[1] - a[1]).slice(0, 6).map(([id, n]) => `${Math.round(n * everyMs)} ms ${how}: ${label(frames[id])}`);
+    return [`campionati ${Math.round(samples.length * everyMs)} ms, ${Math.round(busy * everyMs)} in JavaScript`, ...top(self, () => true, 'da sola'), ...top(total, frame => !platform(frame), 'in tutto')];
+  }
+  /** Quanti elementi ha la pagina, e quanti i suoi riquadri (il documento aperto): tanti elementi = stili e impaginazione lenti. */
+  static elements() {
+    let frames = 0;
+    for (const frame of Array.from(document.querySelectorAll('iframe'))) {
+      try {
+        frames += frame.contentDocument?.getElementsByTagName('*').length || 0;
+      } catch {/* un'altra origine */}
+    }
+    return {
+      page: document.getElementsByTagName('*').length,
+      frames
+    };
+  }
   blame(who, ms) {
     const known = this.culprits.get(who) || {
       totalMs: 0,
@@ -22167,6 +22265,9 @@ class UiStallMonitorService {
     if (this.count === 0 && this.slowKeys === 0 && this.culprits.size === 0) return;
     const culprits = [...this.culprits.entries()].sort((a, b) => b[1].totalMs - a[1].totalMs).slice(0, 8).map(([who, v]) => `${Math.round(v.totalMs)} ms in ${v.count} volte (max ${Math.round(v.maxMs)}): ${who}`);
     this.culprits.clear();
+    const functions = this.functions;
+    this.functions = [];
+    const elements = UiStallMonitorService.elements();
     const body = JSON.stringify({
       count: this.count,
       maxMs: Math.round(this.maxMs),
@@ -22175,7 +22276,10 @@ class UiStallMonitorService {
       maxKeyMs: Math.round(this.maxKeyMs),
       windowSeconds: UiStallMonitorService.REPORT_EVERY_MS / 1000,
       route: location.pathname,
-      culprits
+      culprits,
+      functions,
+      pageElements: elements.page,
+      frameElements: elements.frames
     });
     this.count = 0;
     this.maxMs = 0;
@@ -24112,8 +24216,8 @@ __webpack_require__.r(__webpack_exports__);
 // Questo file è generato automaticamente dallo script update-version.js
 // Non modificarlo manualmente.
 const versionInfo = {
-  version: '2026.12.02.2',
-  buildTime: '2026.12.02 09:19:07'
+  version: '2026.12.02.3',
+  buildTime: '2026.12.02 10:36:30'
 };
 
 /***/ }),
@@ -24147,4 +24251,4 @@ _angular_platform_browser__WEBPACK_IMPORTED_MODULE_3__.platformBrowser().bootstr
 /******/ var __webpack_exports__ = __webpack_require__.O();
 /******/ }
 ]);
-//# sourceMappingURL=main.67d3091607f47033.js.map
+//# sourceMappingURL=main.3c52ccc95ce391e2.js.map
