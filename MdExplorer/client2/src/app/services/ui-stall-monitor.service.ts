@@ -30,6 +30,13 @@ export class UiStallMonitorService {
   private maxKeyMs = 0;
   /** Chi ha tenuto occupata la finestra: «chi l'ha chiamato | file | funzione | finestra» → tempo e volte. */
   private culprits = new Map<string, { totalMs: number; maxMs: number; count: number }>();
+  /** Un blocco lungo almeno così fa partire il campionamento delle funzioni. */
+  private static readonly SAMPLE_AFTER_MS = 1000;
+  private static readonly SAMPLE_FOR_MS = 10000;
+  private static readonly SAMPLE_EVERY_MS = 10;
+  /** Il campionamento in corso, e le funzioni dell'ultimo finito (vanno nel prossimo rapporto). */
+  private sampling = false;
+  private functions: string[] = [];
 
   constructor(private zone: NgZone) {}
 
@@ -49,6 +56,7 @@ export class UiStallMonitorService {
           this.totalMs += late;
           this.maxMs = Math.max(this.maxMs, late);
         }
+        if (late >= UiStallMonitorService.SAMPLE_AFTER_MS) this.sampleFunctions();
       }, UiStallMonitorService.BEAT_MS);
 
       document.addEventListener('keydown', () => {
@@ -92,6 +100,86 @@ export class UiStallMonitorService {
     } catch { /* questo Chromium non lo ha: si va avanti con il battito e i tasti */ }
   }
 
+  /**
+   * Quali funzioni consumano il tempo (02/12/2026, dal cliente: mezz'ora di finestra bloccata, e il rapporto diceva solo
+   * «un evento → Angular», mai il componente). Dopo un blocco lungo Chromium campiona lo stack ogni 10 ms per dieci secondi
+   * (JS Self-Profiling; la pagina lo permette con l'intestazione `Document-Policy: js-profiling`, messa dal servizio): se la
+   * finestra continua a bloccarsi, i campioni dicono dove. Un campionamento per rapporto, e solo dopo un blocco: quando
+   * tutto va bene non gira niente. Dove il campionatore non c'è si resta alle altre misure.
+   */
+  private sampleFunctions(): void {
+    const Profiler = (window as any).Profiler;
+    if (this.sampling || this.functions.length > 0 || typeof Profiler !== 'function') return;
+    let profiler: any;
+    try {
+      profiler = new Profiler({ sampleInterval: UiStallMonitorService.SAMPLE_EVERY_MS, maxBufferSize: 2 * UiStallMonitorService.SAMPLE_FOR_MS / UiStallMonitorService.SAMPLE_EVERY_MS });
+    } catch { return; /* la pagina non lo permette (un servizio più vecchio, senza l'intestazione) */ }
+    this.sampling = true;
+    let stopped = false;
+    const stop = () => {
+      if (stopped) return;
+      stopped = true;
+      profiler.stop()
+        .then((trace: any) => { this.functions = UiStallMonitorService.heaviest(trace, profiler.sampleInterval || UiStallMonitorService.SAMPLE_EVERY_MS); })
+        .catch(() => { /* niente campioni: restano le altre misure */ })
+        .finally(() => { this.sampling = false; });
+    };
+    profiler.addEventListener('samplebufferfull', stop);
+    setTimeout(stop, UiStallMonitorService.SAMPLE_FOR_MS);
+  }
+
+  /**
+   * Dai campioni alle righe del rapporto: le funzioni col più tempo «da sole» (in cima allo stack: dove il processore
+   * stava davvero) e quelle dell'applicazione col più tempo «in tutto» (comprese le funzioni che chiamano: da quale
+   * componente si arriva lì). Di ogni funzione il nome, il file senza indirizzo, riga e colonna: con le mappe dei
+   * sorgenti di quella versione si risale al sorgente. Pubblica e statica: si prova senza una finestra.
+   */
+  static heaviest(trace: any, everyMs: number): string[] {
+    const frames: any[] = trace?.frames || [];
+    const stacks: any[] = trace?.stacks || [];
+    const samples: any[] = trace?.samples || [];
+    const file = (frame: any) => String((trace?.resources || [])[frame.resourceId] || '').split('?')[0].split('#')[0].split('/').pop() || '(motore)';
+    const label = (frame: any) => `${frame.name || '(anonima)'} ${file(frame)}${frame.line ? ':' + frame.line + ':' + (frame.column || 0) : ''}`;
+    // la piattaforma di Angular e le librerie: ci si passa sempre, non dicono quale pezzo dell'applicazione è lento
+    const platform = (frame: any) => /^(polyfills|vendor|runtime)\./.test(file(frame)) || file(frame) === '(motore)';
+    const self = new Map<number, number>();
+    const total = new Map<number, number>();
+    let busy = 0;
+    for (const sample of samples) {
+      if (sample.stackId === undefined || sample.stackId === null) continue;   // fermo, o fuori da JavaScript
+      busy++;
+      let stack = stacks[sample.stackId];
+      if (!stack) continue;
+      self.set(stack.frameId, (self.get(stack.frameId) || 0) + 1);
+      const seen = new Set<number>();
+      for (let depth = 0; stack && depth < 2000; depth++) {
+        if (!seen.has(stack.frameId)) { seen.add(stack.frameId); total.set(stack.frameId, (total.get(stack.frameId) || 0) + 1); }
+        stack = stack.parentId === undefined || stack.parentId === null ? null : stacks[stack.parentId];
+      }
+    }
+    if (busy === 0) return [];
+    // sotto l'1% del tempo in JavaScript (e sotto tre campioni) è rumore: il campionatore stesso, un timer passato di lì
+    const least = Math.max(3, busy / 100);
+    const top = (counts: Map<number, number>, keep: (frame: any) => boolean, how: string) => [...counts.entries()]
+      .filter(([id, n]) => n >= least && frames[id] && keep(frames[id]))
+      .sort((a, b) => b[1] - a[1]).slice(0, 6)
+      .map(([id, n]) => `${Math.round(n * everyMs)} ms ${how}: ${label(frames[id])}`);
+    return [
+      `campionati ${Math.round(samples.length * everyMs)} ms, ${Math.round(busy * everyMs)} in JavaScript`,
+      ...top(self, () => true, 'da sola'),
+      ...top(total, frame => !platform(frame), 'in tutto'),
+    ];
+  }
+
+  /** Quanti elementi ha la pagina, e quanti i suoi riquadri (il documento aperto): tanti elementi = stili e impaginazione lenti. */
+  private static elements(): { page: number; frames: number } {
+    let frames = 0;
+    for (const frame of Array.from(document.querySelectorAll('iframe'))) {
+      try { frames += (frame as HTMLIFrameElement).contentDocument?.getElementsByTagName('*').length || 0; } catch { /* un'altra origine */ }
+    }
+    return { page: document.getElementsByTagName('*').length, frames };
+  }
+
   private blame(who: string, ms: number): void {
     const known = this.culprits.get(who) || { totalMs: 0, maxMs: 0, count: 0 };
     known.totalMs += ms; known.maxMs = Math.max(known.maxMs, ms); known.count++;
@@ -104,6 +192,9 @@ export class UiStallMonitorService {
       .sort((a, b) => b[1].totalMs - a[1].totalMs).slice(0, 8)
       .map(([who, v]) => `${Math.round(v.totalMs)} ms in ${v.count} volte (max ${Math.round(v.maxMs)}): ${who}`);
     this.culprits.clear();
+    const functions = this.functions;
+    this.functions = [];
+    const elements = UiStallMonitorService.elements();
     const body = JSON.stringify({
       count: this.count,
       maxMs: Math.round(this.maxMs),
@@ -113,6 +204,9 @@ export class UiStallMonitorService {
       windowSeconds: UiStallMonitorService.REPORT_EVERY_MS / 1000,
       route: location.pathname,
       culprits,
+      functions,
+      pageElements: elements.page,
+      frameElements: elements.frames,
     });
     this.count = 0; this.maxMs = 0; this.totalMs = 0; this.slowKeys = 0; this.maxKeyMs = 0;
     // Senza HttpClient: niente intercettori, niente giro di Angular. Se il servizio non risponde, il rapporto si perde.

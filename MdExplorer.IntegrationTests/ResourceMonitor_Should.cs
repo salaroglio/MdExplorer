@@ -98,7 +98,8 @@ namespace MdExplorer.IntegrationTests
             monitor.Sample(); Thread.Sleep(50); monitor.Sample();
 
             monitor.ReportUiStall(new UiStallReport { Count = 4, MaxMs = 2300, TotalMs = 5100, SlowKeys = 7, MaxKeyMs = 900, WindowSeconds = 30, Route = "/main/navigation/document",
-                Culprits = { "5100 ms in 4 volte (max 2300): TimerHandler:setInterval | main.js | tick | self" } });
+                Culprits = { "5100 ms in 4 volte (max 2300): TimerHandler:setInterval | main.js | tick | self" },
+                Functions = { "campionati 10000 ms, 9000 in JavaScript", "8200 ms da sola: righeVisibili main.js:12:345" }, PageElements = 41000, FrameElements = 1200 });
 
             var line = log.Written.Single(l => l.Contains("non rispondeva"));
             StringAssert.StartsWith(line, "Warning");
@@ -108,6 +109,8 @@ namespace MdExplorer.IntegrationTests
             StringAssert.Contains(line, "In quel momento: MdExplorer al");
             StringAssert.Contains(line, "Più memoria:");
             StringAssert.Contains(line, "Chi la occupava: 5100 ms in 4 volte (max 2300): TimerHandler:setInterval | main.js | tick | self");
+            StringAssert.Contains(line, "Funzioni: campionati 10000 ms, 9000 in JavaScript ‖ 8200 ms da sola: righeVisibili main.js:12:345");
+            StringAssert.Contains(line, "41000 elementi più 1200 nei riquadri");
 
             var package = JsonSerializer.Deserialize<JsonElement>(monitor.SnapshotJson());
             Assert.AreEqual(Environment.ProcessorCount, package.GetProperty("processoriLogici").GetInt32());

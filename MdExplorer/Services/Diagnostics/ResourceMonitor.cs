@@ -90,6 +90,15 @@ namespace MdExplorer.Services.Diagnostics
         /// finestra». Lo dice Chromium per ogni ridisegno lungo; vuoto se non c'è stato niente di attribuibile.
         /// </summary>
         public List<string> Culprits { get; set; } = new List<string>();
+        /// <summary>
+        /// Le funzioni che hanno consumato più tempo mentre la finestra era bloccata, campionate da Chromium ogni 10 ms: «N ms da
+        /// sola|in tutto: nome file:riga:colonna». Vuoto se il campionatore non c'era o non è partito (parte dopo un blocco di un secondo).
+        /// </summary>
+        public List<string> Functions { get; set; } = new List<string>();
+        /// <summary>Quanti elementi ha la pagina dell'applicazione: tanti elementi rendono lenti stili e impaginazione.</summary>
+        public int PageElements { get; set; }
+        /// <summary>Quanti elementi hanno i riquadri dentro la pagina (il documento aperto).</summary>
+        public int FrameElements { get; set; }
     }
 
     /// <summary>
@@ -264,9 +273,12 @@ namespace MdExplorer.Services.Diagnostics
             }
             _logger.LogWarning(
                 "[Risorse] la finestra non rispondeva: {Count} blocchi negli ultimi {Seconds} s, il più lungo {Max} ms ({Total} ms in tutto); " +
-                "tasti lenti a comparire: {Keys}, il peggiore {KeyMax} ms; pagina {Route}. Chi la occupava: {Culprits}. In quel momento: {Processes}",
+                "tasti lenti a comparire: {Keys}, il peggiore {KeyMax} ms; pagina {Route}, {PageElements} elementi più {FrameElements} nei riquadri. " +
+                "Chi la occupava: {Culprits}. Funzioni: {Functions}. In quel momento: {Processes}",
                 report.Count, report.WindowSeconds, report.MaxMs, report.TotalMs, report.SlowKeys, report.MaxKeyMs, report.Route ?? "?",
+                report.PageElements, report.FrameElements,
                 report.Culprits == null || report.Culprits.Count == 0 ? "non attribuito" : string.Join(" ‖ ", report.Culprits),
+                report.Functions == null || report.Functions.Count == 0 ? "non campionate" : string.Join(" ‖ ", report.Functions),
                 latest == null ? "nessun campione ancora" : $"MdExplorer al {latest.CpuPercent}% della macchina. {DescribeMemory(latest)} {Describe(latest)} | Più memoria: {DescribeTop(latest)}");
         }
 

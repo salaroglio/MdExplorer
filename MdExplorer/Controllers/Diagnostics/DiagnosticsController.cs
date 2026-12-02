@@ -116,6 +116,9 @@ namespace MdExplorer.Controllers.Diagnostics
             // Al più otto voci, corte: sono nomi di file e di funzioni dell'applicazione.
             report.Culprits = (report.Culprits ?? new System.Collections.Generic.List<string>())
                 .Where(c => !string.IsNullOrWhiteSpace(c)).Take(8).Select(c => c.Length > 240 ? c.Substring(0, 240) : c).ToList();
+            // Le funzioni campionate: un riepilogo più sei «da sole» e sei «in tutto», nomi e file dell'applicazione.
+            report.Functions = (report.Functions ?? new System.Collections.Generic.List<string>())
+                .Where(f => !string.IsNullOrWhiteSpace(f)).Take(13).Select(f => f.Length > 240 ? f.Substring(0, 240) : f).ToList();
             monitor.ReportUiStall(report);
             return NoContent();
         }

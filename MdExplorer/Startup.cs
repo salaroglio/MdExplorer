@@ -689,10 +689,17 @@ namespace MdExplorer
             MdExplorer.Utilities.StaticAssetVersion.Use(env.WebRootPath);
             app.UseStaticFiles(new StaticFileOptions
             {
-                OnPrepareResponse = context => context.Context.Response.Headers["Cache-Control"] =
-                    context.Context.Request.Query.ContainsKey(MdExplorer.Utilities.StaticAssetVersion.QueryName)
-                        ? MdExplorer.Utilities.StaticAssetVersion.ImmutableCacheControl
-                        : "no-cache",
+                OnPrepareResponse = context =>
+                {
+                    context.Context.Response.Headers["Cache-Control"] =
+                        context.Context.Request.Query.ContainsKey(MdExplorer.Utilities.StaticAssetVersion.QueryName)
+                            ? MdExplorer.Utilities.StaticAssetVersion.ImmutableCacheControl
+                            : "no-cache";
+                    // La pagina dell'applicazione può campionare le proprie funzioni quando si blocca (UiStallMonitorService):
+                    // Chromium lo concede solo al documento che arriva con questa intestazione (02/12/2026).
+                    if (MdExplorer.Services.Diagnostics.UiProfilingPolicy.AppliesTo(context.Context.Request.Path))
+                        context.Context.Response.Headers[MdExplorer.Services.Diagnostics.UiProfilingPolicy.Header] = MdExplorer.Services.Diagnostics.UiProfilingPolicy.Value;
+                },
             });
             app.UseAuthorization();
 
