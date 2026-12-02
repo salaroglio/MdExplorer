@@ -451,8 +451,10 @@ export class CodeGraphService {
   }
 
   /** Quanto della cartella sta nel database del grafo, stimato dalle triple (22/10/2026). */
-  folderWeight(projectPath: string, folderPath: string): Observable<FolderWeight> {
-    return this.http.get<FolderWeight>('../api/codegraph/folder-weight', { params: { projectPath, folderPath } });
+  folderWeight(projectPath: string, folderPath: string, connectionId = ''): Observable<FolderWeight> {
+    const params: { [k: string]: string } = { projectPath, folderPath };
+    if (connectionId) { params['connectionId'] = connectionId; }
+    return this.http.get<FolderWeight>('../api/codegraph/folder-weight', { params });
   }
 
   /** Il motore del progetto e il modello di «Descrivi con Mark» (null = come il tab MarkAgent), con quello del tab. */

@@ -131,7 +131,8 @@ namespace MdExplorer.Features.Services.CodeGraph
         /// Le triple di una cartella program (quelle che la sua ricarica toglierebbe: i nodi dei suoi script e i loro archi
         /// diretti) e quelle di tutto il dataset, per stimare quanto della cartella sta nel database (22/10/2026).
         /// </summary>
-        Task<(long Folder, long Total)> TripleCountsAsync(string projectPath, string folderRelative, CancellationToken ct = default);
+        /// <param name="progress">Quanti script della cartella sono stati contati, sul totale: parte da zero e arriva al totale.</param>
+        Task<(long Folder, long Total)> TripleCountsAsync(string projectPath, string folderRelative, CancellationToken ct = default, Action<int, int> progress = null);
 
         Task<CodeScanState> GetScanStateAsync(string projectPath, string programFolder, CancellationToken ct = default);
         Task UpsertScanStateAsync(string projectPath, CodeScanState state, CancellationToken ct = default);
@@ -739,7 +740,7 @@ namespace MdExplorer.Features.Services.CodeGraph
                     projectPath, outcome.SqlRelinked, outcome.SqlRelinkedScripts.Count, string.Join(", ", outcome.SqlRelinkedScripts.Take(5)));
         }
 
-        public async Task<(long Folder, long Total)> TripleCountsAsync(string projectPath, string folderRelative, CancellationToken ct = default)
+        public async Task<(long Folder, long Total)> TripleCountsAsync(string projectPath, string folderRelative, CancellationToken ct = default, Action<int, int> progress = null)
         {
             var g = GraphsOf(projectPath);
             var prefix = CodeGraphPaths.ScriptsFolderName + "/" + (folderRelative ?? string.Empty).Replace('\\', '/').Trim('/') + "/";
@@ -757,6 +758,8 @@ namespace MdExplorer.Features.Services.CodeGraph
             // fuori sono distinti su tutta la cartella, quindi si uniscono qui e non si contano blocco per blocco.
             long nodes = 0;
             var outside = new HashSet<string>(StringComparer.Ordinal);
+            var counted = 0;
+            progress?.Invoke(0, scripts.Count);
             foreach (var chunk in scripts.Chunk(BatchScripts))
             {
                 ct.ThrowIfCancellationRequested();
@@ -768,6 +771,7 @@ namespace MdExplorer.Features.Services.CodeGraph
                 foreach (var r in await RowsAsync($"SELECT DISTINCT ?a ?p ?b WHERE {{ GRAPH {g.DataIri} {{ VALUES ?sc {{ {values} }} ?e code:fromScript ?sc ; a code:Edge ; code:source ?a ; code:target ?b ; code:relationIri ?p . " +
                     $"FILTER NOT EXISTS {{ ?a code:fromScript ?sa . FILTER(STRSTARTS(?sa, {lit})) }} }} }}", CodeGraphTimeouts.Broad, ct))
                     outside.Add(SparqlResults.Str(r, "a") + " " + SparqlResults.Str(r, "p") + " " + SparqlResults.Str(r, "b"));
+                progress?.Invoke(counted += chunk.Length, scripts.Count);
             }
             // tutto il dataset: ogni progetto, il grafo di default e gli stati. Non si può restringere.
             var total = await RowsAsync("SELECT (COUNT(*) AS ?n) WHERE { { ?s ?p ?o } UNION { GRAPH ?g { ?s ?p ?o } } }", CodeGraphTimeouts.WholeGraph, ct);

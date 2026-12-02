@@ -54,6 +54,10 @@ namespace MdExplorer.Features.Tests.CodeGraph
             var load = await _store.LoadProjectAsync(_project);
             Assert.AreEqual(0, load.Failed, load.FirstError);
 
+            var steps = new List<(int Done, int Total)>();
+            await _store.TripleCountsAsync(_project, "wide", default, (done, of) => steps.Add((done, of)));
+            CollectionAssert.AreEqual(new[] { (0, n), (CodeGraphStore.BatchScripts, n), (n, n) }, steps, "l'avanzamento: zero, un blocco, tutti gli script");
+
             long sum = 0;
             foreach (var folder in new[] { "wide", "small", "missing" })
             {

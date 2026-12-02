@@ -91,6 +91,9 @@ export class DevEnvironmentDialogComponent implements OnInit, OnDestroy {
     this.loadLanguages();
     this.loadDescriptionModel();
     this.serverMessages.codeDocProgress$.pipe(takeUntil(this.destroy$)).subscribe(p => this.onDescribeProgress(p));
+    this.serverMessages.codeFolderWeightProgress$.pipe(takeUntil(this.destroy$)).subscribe(p => {
+      if (this.folderWeightLoading && p.projectPath === this.data.projectRoot && p.folderPath === this.data.folderPath) { this.folderWeightProgress = { done: p.done, total: p.total }; }
+    });
     // una descrizione già in corso su questa cartella (lanciata prima, o da un'altra finestra): la finestra lo dice e non
     // offre di lanciarne un'altra; si aggiorna a ogni avanzamento e si riattiva quando finisce (22/10/2026)
     this.loadRunning();
@@ -325,13 +328,17 @@ export class DevEnvironmentDialogComponent implements OnInit, OnDestroy {
   public folderWeight: { estimated: string; percent: string; preallocatedMb: number; triples: string; total: string } | null = null;
   public folderWeightLoading = false;
   public folderWeightError = '';
+  /** Gli script della cartella già contati sul totale, mentre il conteggio gira. */
+  public folderWeightProgress: { done: number; total: number } | null = null;
 
   private loadFolderWeight(): void {
     this.folderWeightLoading = true;
     this.folderWeightError = '';
-    this.codeGraph.folderWeight(this.data.projectRoot, this.data.folderPath).subscribe({
+    this.folderWeightProgress = null;
+    this.codeGraph.folderWeight(this.data.projectRoot, this.data.folderPath, this.serverMessages.connectionId || '').subscribe({
       next: (w: FolderWeight) => {
         this.folderWeightLoading = false;
+        this.folderWeightProgress = null;
         const pct = w.share * 100;
         this.folderWeight = {
           estimated: w.estimatedMb < 1 ? this.translate.instant('DEV_ENV.T_FOLDER_UNDER_1')
@@ -344,6 +351,7 @@ export class DevEnvironmentDialogComponent implements OnInit, OnDestroy {
       },
       error: (err) => {
         this.folderWeightLoading = false;
+        this.folderWeightProgress = null;
         this.folderWeight = null;
         this.folderWeightError = err?.error?.error || err?.message || this.translate.instant('COMMON.ERROR');
       }

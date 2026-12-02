@@ -8,6 +8,7 @@ using System.Threading.Tasks;
 using MdExplorer.Features.Services.CodeGraph;
 using MdExplorer.Utilities;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.SignalR;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 
@@ -1414,13 +1415,21 @@ namespace MdExplorer.Controllers.CodeGraph
         /// ⚠️ Misurato il 22/10: TDB2 riserva 8 MB a ogni file di indice anche vuoto (24 file = 192 MB per 263 triple; su Linux
         /// file sparsi, 2,3 MB occupati davvero): senza toglierli, 2 file C# risultavano 181 MB. Si toglie un blocco per file.
         /// </summary>
+        /// Con <c>connectionId</c> l'avanzamento del conteggio arriva a quella connessione via SignalR
+        /// (<c>codeFolderWeightProgress</c>: script contati sul totale della cartella, 02/12/2026).
         [HttpGet("folder-weight")]
-        public Task<IActionResult> FolderWeight([FromQuery] string projectPath, [FromQuery] string folderPath, CancellationToken ct = default) => Guarded(async () =>
+        public Task<IActionResult> FolderWeight([FromQuery] string projectPath, [FromQuery] string folderPath, [FromQuery] string connectionId = null, CancellationToken ct = default) => Guarded(async () =>
         {
             var bad = ValidateProject(projectPath); if (bad != null) return bad;
             var rel = ToRelative(projectPath, folderPath);
             if (rel == null) return BadRequest(new { error = UiText.Say("folderPath deve stare dentro il progetto", "folderPath must be inside the project") });
-            var (folder, total) = await _store.TripleCountsAsync(projectPath, rel, ct);
+            Action<int, int> progress = null;
+            if (!string.IsNullOrWhiteSpace(connectionId))
+            {
+                var client = HttpContext.RequestServices.GetRequiredService<Microsoft.AspNetCore.SignalR.IHubContext<MdExplorer.Hubs.MonitorMDHub>>().Clients.Client(connectionId);
+                progress = (done, of) => _ = client.SendAsync("codeFolderWeightProgress", new { projectPath, folderPath, done, total = of }, ct);
+            }
+            var (folder, total) = await _store.TripleCountsAsync(projectPath, rel, ct, progress);
             var code = HttpContext.RequestServices.GetRequiredService<MdExplorer.Features.Services.Fuseki.IFusekiProcessManager>().Storage()
                 .Datasets.FirstOrDefault(d => d.Name == "code");
             long datasetMb = code == null ? 0 : code.DatabaseMb + code.TextIndexMb;
