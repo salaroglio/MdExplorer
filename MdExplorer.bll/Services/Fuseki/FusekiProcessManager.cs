@@ -86,7 +86,7 @@ namespace MdExplorer.Features.Services.Fuseki
     public sealed class FusekiDatasetStorage
     {
         public string Name { get; set; }
-        /// <summary>Le generazioni TDB2 (Data-0001…): più di una = spazio da recuperare con la compattazione o al prossimo avvio.</summary>
+        /// <summary>Le generazioni TDB2 (Data-0001…): più di una = spazio da recuperare con una compattazione riuscita.</summary>
         public List<string> Generations { get; set; } = new();
         public long DatabaseMb { get; set; }
         public long TextIndexMb { get; set; }
@@ -156,6 +156,7 @@ namespace MdExplorer.Features.Services.Fuseki
 
                 StopLeftoverOrThrow();
                 // Fuseki è giù: è l'unico momento in cui su Windows le generazioni vecchie del TDB2 si possono cancellare
+                DeleteCompactionLeftovers();
                 DeleteOldGenerations();
 
                 var port = FreeLoopbackPort();
@@ -289,10 +290,44 @@ namespace MdExplorer.Features.Services.Fuseki
             return result;
         }
 
+        /// <summary>Dove MDE segna, per un dataset, la generazione uscita da una compattazione che Fuseki ha dichiarato riuscita.</summary>
+        public const string CompactedMarkerName = "mde-compacted.txt";
+
+        private static string CompactedMarkerPath(string datasetDirectory) => Path.Combine(datasetDirectory, CompactedMarkerName);
+
+        private static string ReadCompactedMarker(string datasetDirectory)
+        {
+            try { return File.Exists(CompactedMarkerPath(datasetDirectory)) ? File.ReadAllText(CompactedMarkerPath(datasetDirectory)).Trim() : null; }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { return null; }
+        }
+
+        /// <summary>
+        /// Via la cartella provvisoria di una compattazione interrotta (<c>Data-0002-tmp</c>). Fuseki 6.2 compatta lì dentro e la
+        /// rinomina alla fine; se muore a metà la lascia, e al riavvio non parte: «Invalid filename for matching: Data-0002-tmp»
+        /// (sonda del 02/12/2026). I dati stanno ancora tutti nella generazione di prima.
+        /// </summary>
+        private void DeleteCompactionLeftovers()
+        {
+            var databases = Path.Combine(_options.DataDirectory, "databases");
+            if (!Directory.Exists(databases)) return;
+            foreach (var dataset in Directory.GetDirectories(databases))
+                foreach (var tmp in new DirectoryInfo(dataset).GetDirectories("Data-*-tmp"))
+                {
+                    var mb = SizeMb(tmp);
+                    try { tmp.Delete(recursive: true); _logger.LogWarning("[Fuseki] compattazione interrotta: cartella provvisoria {Dir} cancellata ({Mb} MB), i dati restano nella generazione di prima", tmp.FullName, mb); }
+                    catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+                    { _logger.LogWarning("[Fuseki] cartella provvisoria {Dir} ({Mb} MB) di una compattazione interrotta non cancellata: {Why}", tmp.FullName, mb, ex.Message); }
+                }
+        }
+
         /// <summary>
         /// Via le generazioni vecchie di ogni dataset, tenendo la più alta (quella che Fuseki apre). Solo a Fuseki SPENTO:
         /// su Windows, a Fuseki acceso, i file sono aperti e la compattazione non riesce a cancellarle (22/10/2026: 21 GB di
         /// Data-0001 rimasti accanto ai 13 GB di Data-0002). Una che non si cancella si dice nel log, non blocca l'avvio.
+        /// Solo se la più alta è quella che una compattazione riuscita ha segnato (<see cref="CompactedMarkerName"/>): il
+        /// 02/12/2026, dal cliente, MDE chiuso durante una compattazione ha lasciato una generazione più alta quasi vuota, e
+        /// all'avvio la cancellazione «tiene la più alta» ha tolto i 14 GB di quella buona. Senza il segno non si cancella
+        /// niente: costa spazio su disco, non dati.
         /// </summary>
         private void DeleteOldGenerations()
         {
@@ -301,7 +336,15 @@ namespace MdExplorer.Features.Services.Fuseki
             foreach (var dataset in Directory.GetDirectories(databases))
             {
                 var gens = Generations(dataset);
-                foreach (var old in gens.Take(Math.Max(0, gens.Count - 1)))
+                if (gens.Count < 2) continue;
+                var compacted = ReadCompactedMarker(dataset);
+                if (!string.Equals(compacted, gens[^1].Name, StringComparison.Ordinal))
+                {
+                    _logger.LogWarning("[Fuseki] '{Dataset}' ha {Count} generazioni ({List}) e la più alta non viene da una compattazione che risulta riuscita (segnata: {Marked}): non ne cancello nessuna",
+                        Path.GetFileName(dataset), gens.Count, string.Join(", ", gens.Select(g => $"{g.Name} {SizeMb(g)} MB")), compacted ?? "nessuna");
+                    continue;
+                }
+                foreach (var old in gens.Take(gens.Count - 1))
                 {
                     var mb = SizeMb(old);
                     try { old.Delete(recursive: true); _logger.LogInformation("[Fuseki] generazione vecchia {Dir} cancellata ({Mb} MB liberati)", old.FullName, mb); }
@@ -316,7 +359,7 @@ namespace MdExplorer.Features.Services.Fuseki
             var before = Generations(DatasetDirectory(dataset)).LastOrDefault();
             var beforeMb = before == null ? 0 : SizeMb(before);
             var baseUri = await EnsureRunningAsync(ct);
-            using var http = new HttpClient { Timeout = TimeSpan.FromMinutes(30) };
+            using var http = new HttpClient { Timeout = TimeSpan.FromMinutes(5) };
             var started = DateTime.UtcNow;
             using var resp = await http.PostAsync($"{baseUri}/$/compact/{Uri.EscapeDataString(dataset)}?deleteOld=true", new StringContent(string.Empty), ct);
             var body = await resp.Content.ReadAsStringAsync(ct);
@@ -325,19 +368,33 @@ namespace MdExplorer.Features.Services.Fuseki
             // La risposta è un task asincrono: {"taskId":"…"}; si aspetta che finisca guardando /$/tasks/{id}.
             string taskId = null;
             try { using var doc = System.Text.Json.JsonDocument.Parse(body); if (doc.RootElement.TryGetProperty("taskId", out var t)) taskId = t.GetString(); } catch (System.Text.Json.JsonException) { }
-            if (taskId != null)
+            if (taskId == null)
+                throw new InvalidOperationException(UiText.Say($"Fuseki non ha detto quale lavoro è la compattazione di '{dataset}': {body}", $"Fuseki did not say which task the compaction of '{dataset}' is: {body}"));
+            // Si aspetta finché Fuseki è vivo, senza un tetto: su un database da 14 GB la compattazione dura 22-28 minuti, e con
+            // il tetto di 30 MDE smetteva di aspettare mentre Fuseki finiva per conto suo (02/12/2026, dal cliente).
+            while (true)
             {
-                while (true)
+                ct.ThrowIfCancellationRequested();
+                if (RunningBaseUri == null)
+                    throw new InvalidOperationException(UiText.Say($"Fuseki si è fermato durante la compattazione di '{dataset}': non risulta finita.", $"Fuseki stopped while compacting '{dataset}': it does not appear to have finished."));
+                using var st = await http.GetAsync($"{baseUri}/$/tasks/{taskId}", ct);
+                var stBody = await st.Content.ReadAsStringAsync(ct);
+                bool finished = false, success = false;
+                try
                 {
-                    ct.ThrowIfCancellationRequested();
-                    using var st = await http.GetAsync($"{baseUri}/$/tasks/{taskId}", ct);
-                    var stBody = await st.Content.ReadAsStringAsync(ct);
-                    if (stBody.Contains("\"finished\"", StringComparison.Ordinal) && !stBody.Contains("\"finished\":null", StringComparison.Ordinal)) break;
-                    if (DateTime.UtcNow - started > TimeSpan.FromMinutes(30)) throw new TimeoutException(UiText.Say($"La compattazione di '{dataset}' non è finita in 30 minuti.", $"Compacting '{dataset}' did not finish within 30 minutes."));
-                    await Task.Delay(500, ct);
+                    using var doc = System.Text.Json.JsonDocument.Parse(stBody);
+                    finished = doc.RootElement.TryGetProperty("finished", out var f) && f.ValueKind == System.Text.Json.JsonValueKind.String;
+                    success = doc.RootElement.TryGetProperty("success", out var ok) && ok.ValueKind == System.Text.Json.JsonValueKind.True;
                 }
+                catch (System.Text.Json.JsonException) { }
+                if (finished && !success)
+                    throw new InvalidOperationException(UiText.Say($"La compattazione di '{dataset}' è fallita dentro Fuseki ({stBody.Trim()}): le generazioni restano come sono.", $"Compacting '{dataset}' failed inside Fuseki ({stBody.Trim()}): the generations are left as they are."));
+                if (finished) break;
+                await Task.Delay(500, ct);
             }
             var gens = Generations(DatasetDirectory(dataset));
+            // Fuseki l'ha dichiarata riuscita: la generazione più alta è quella buona, e solo ora le vecchie si possono togliere
+            if (gens.Count > 0) File.WriteAllText(CompactedMarkerPath(DatasetDirectory(dataset)), gens[^1].Name);
             _logger.LogInformation("[Fuseki] dataset '{Dataset}' compattato in {Seconds:0.0} s: {Before} MB → {After} MB",
                 dataset, (DateTime.UtcNow - started).TotalSeconds, beforeMb, gens.Count == 0 ? 0 : SizeMb(gens[^1]));
             // deleteOld non ce l'ha fatta (Windows: file ancora aperti): si spegne Fuseki, si cancellano, si riaccende

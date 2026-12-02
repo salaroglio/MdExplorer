@@ -5,7 +5,7 @@ import { MatLegacyDialog as MatDialog, MatLegacyDialogRef as MatDialogRef, MAT_L
 import { ShowFileSystemComponent } from '../../../../commons/components/show-file-system/show-file-system.component';
 import { ShowFileMetadata } from '../../../../commons/components/show-file-system/show-file-metadata';
 import { TranslateService } from '@ngx-translate/core';
-import { CodeGraphService, CodeFolderAnalysisOutcome, DescribePreview, DescriptionModelInfo, SourceControlInfo, SourceControlView, FolderWeight, DescriptionRun, DetectedLanguage, OutdatedScripts, LanguageDefinitionProblem, LanguagePackageImported, LanguagePackageExported } from '../../../services/code-graph.service';
+import { CodeGraphService, CodeFolderAnalysisOutcome, DescribePreview, DescriptionModelInfo, SourceControlInfo, SourceControlView, FolderWeight, DescriptionRun, DetectedLanguage, OutdatedScripts, LanguageDefinitionProblem, LanguagePackageImported, LanguagePackageExported, ScriptsLoadOutcome } from '../../../services/code-graph.service';
 import { AiChatService } from '../../../../services/ai-chat.service';
 import { DevelopmentConfigStateService } from '../../../services/development-config-state.service';
 
@@ -328,6 +328,35 @@ export class DevEnvironmentDialogComponent implements OnInit, OnDestroy {
   public folderWeight: { estimated: string; percent: string; preallocatedMb: number; triples: string; total: string } | null = null;
   public folderWeightLoading = false;
   public folderWeightError = '';
+  /** Le triple della cartella nel grafo, come numero: zero con dei file analizzati = il grafo non contiene la cartella. */
+  private folderTriples: number | null = null;
+  public reloading = false;
+  public reloadDone: ScriptsLoadOutcome | null = null;
+
+  /** Gli script della cartella ci sono e il grafo non ne ha nessuna tripla: va ricaricato dai file. */
+  get graphMissing(): boolean {
+    return !this.folderWeightLoading && !this.reloading && this.folderTriples === 0 && (this.preview?.analyzedFiles ?? 0) > 0;
+  }
+
+  /** «Ricarica il grafo dai file»: gli script già scritti di tutto il progetto, senza rileggere i sorgenti. */
+  reloadFromFiles(): void {
+    if (this.reloading) { return; }
+    this.reloading = true;
+    this.reloadDone = null;
+    this.errorMessage = '';
+    this.codeGraph.generate(this.data.projectRoot).subscribe({
+      next: (o) => {
+        this.reloading = false;
+        this.reloadDone = o;
+        if (o.failed > 0 && o.firstError) { this.errorMessage = o.firstError; }
+        this.loadPreview(); this.loadSourceControl();
+      },
+      error: (err) => {
+        this.reloading = false;
+        this.errorMessage = err?.error?.error || err?.message || this.translate.instant('COMMON.ERROR');
+      }
+    });
+  }
   /** Gli script della cartella già contati sul totale, mentre il conteggio gira. */
   public folderWeightProgress: { done: number; total: number } | null = null;
 
@@ -339,6 +368,7 @@ export class DevEnvironmentDialogComponent implements OnInit, OnDestroy {
       next: (w: FolderWeight) => {
         this.folderWeightLoading = false;
         this.folderWeightProgress = null;
+        this.folderTriples = w.folderTriples;
         const pct = w.share * 100;
         this.folderWeight = {
           estimated: w.estimatedMb < 1 ? this.translate.instant('DEV_ENV.T_FOLDER_UNDER_1')
@@ -352,6 +382,7 @@ export class DevEnvironmentDialogComponent implements OnInit, OnDestroy {
       error: (err) => {
         this.folderWeightLoading = false;
         this.folderWeightProgress = null;
+        this.folderTriples = null;
         this.folderWeight = null;
         this.folderWeightError = err?.error?.error || err?.message || this.translate.instant('COMMON.ERROR');
       }

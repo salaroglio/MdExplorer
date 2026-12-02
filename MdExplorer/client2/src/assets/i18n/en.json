@@ -1173,6 +1173,10 @@
     "STEP_MEANING": "2 · Meaning",
     "EXTRACT_STRUCTURE": "Extract the structure",
     "EXTRACT_STRUCTURE_HINT": "Reads the code with the parser (AST): classes, functions and who calls whom. No LLM.",
+    "RELOAD_FROM_FILES": "Reload the graph from the files",
+    "RELOAD_FROM_FILES_HINT": "Loads into the graph the scripts already written in .mde-code, for the whole project. It does not read the sources again and uses no LLM.",
+    "RELOAD_GRAPH_MISSING": " The graph does not contain this folder, but its {{files}} files are already analysed.",
+    "RELOAD_DONE": " Reloaded: {{loaded}} scripts loaded, {{failed}} failed.",
     "DESCRIBE_HINT": "Mark explains what each function is for, starting from the extracted structure.",
     "DESCRIBE_NEEDS_STRUCTURE": "Extract the structure first (step 1).",
     "OUTDATED_ONE": "{{n}} file analyzed with an earlier version of the extractor",
@@ -3197,6 +3201,7 @@
       "opening": "Opening the project",
       "indexing": "Indexing documents",
       "scan": "Scanning code",
+      "reload": "Reloading the graph from the files",
       "description": "Describing code"
     },
     "FILES": "questions",
@@ -3218,6 +3223,7 @@
       "report": "Writing the analysis warnings and report"
     },
     "SCAN_DONE": "Done: {{files}} files, {{reparsed}} re-read",
+    "RELOAD_DONE": "Done: {{loaded}} scripts loaded into the graph",
     "SCAN_OUTDATED_ONE": "1 file was analysed by a previous version of the extractor: its graph is the old one.",
     "SCAN_OUTDATED": "{{n}} files were analysed by a previous version of the extractor: their graph is the old one.",
     "UPGRADE": "Update",

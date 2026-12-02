@@ -107,6 +107,12 @@ namespace MdExplorer.Services.CodeGraph
         /// utilizzabile, col motivo. Per le domande che guardano i file (D43 F3: che cosa non è stato analizzato).
         /// </summary>
         Task<List<CodeProgramScope>> ProgramScopesAsync(string projectPath, CancellationToken ct = default);
+        /// <summary>
+        /// «Ricarica il grafo dai file»: carica in Fuseki gli script già scritti in <c>.mde-code</c> di tutto il progetto, senza
+        /// leggere i sorgenti, senza estrattori e senza LLM (02/12/2026, dal cliente: database del grafo svuotato, gli script
+        /// c'erano tutti). L'avanzamento va al pannello dei lavori in sfondo come quello di un'analisi.
+        /// </summary>
+        Task<CodeScriptLoadOutcome> LoadScriptsAsync(string projectPath, CancellationToken ct = default);
         /// <summary>Da quale stato dei sorgenti viene il grafo della cartella (all'ultima scansione) e com'è adesso: la riga «Sorgenti» della finestra.</summary>
         Task<CodeSourceControlView> SourceControlAsync(string projectPath, string folderRelative, CancellationToken ct = default);
         /// <summary>Salva la scelta in <c>.development.yml</c> (voce della cartella, <c>codeGraph.languages</c>). Lista vuota = toglie la voce.</summary>
@@ -158,6 +164,8 @@ namespace MdExplorer.Services.CodeGraph
     {
         public string ProjectPath { get; set; }
         public string Folder { get; set; }
+        /// <summary>Non è un'analisi: è la ricarica del grafo dagli script già scritti, per tutto il progetto.</summary>
+        public bool Reload { get; set; }
         public string StartedAt { get; set; }
         /// <summary>
         /// A che punto è (13/11/2026, utente: «una misura di quanto devo aspettare»): <c>queued</c> (aspetta che finisca
@@ -305,10 +313,63 @@ namespace MdExplorer.Services.CodeGraph
             Interlocked.Exchange(ref p.LastSentTicks, now);
             var snapshot = new CodeScanInProgress
             {
-                ProjectPath = p.ProjectPath, Folder = p.Folder, StartedAt = p.StartedAt, Phase = p.Phase, Language = p.Language,
+                ProjectPath = p.ProjectPath, Folder = p.Folder, Reload = p.Reload, StartedAt = p.StartedAt, Phase = p.Phase, Language = p.Language,
                 Done = p.Done, Total = p.Total, PhaseStartedAt = p.PhaseStartedAt, Label = p.Label,
             };
-            _ = AnnounceScanAsync(p.ProjectPath, p.Folder, "progress", progress: snapshot);
+            _ = p.Reload ? AnnounceReloadAsync(p.ProjectPath, "progress", progress: snapshot) : AnnounceScanAsync(p.ProjectPath, p.Folder, "progress", progress: snapshot);
+        }
+
+        /// <summary>La chiave della ricarica fra i lavori in corso: una per progetto, non è una cartella.</summary>
+        private const string ReloadKey = "|reload";
+
+        /// <summary>Come <see cref="AnnounceScanAsync"/>, per la ricarica dagli script: <c>reload</c> la distingue da un'analisi.</summary>
+        private async Task AnnounceReloadAsync(string projectPath, string phase, CodeScriptLoadOutcome load = null, string error = null, CodeScanInProgress progress = null)
+        {
+            try
+            {
+                await _hub.Clients.All.SendAsync("codeScanStatus", new
+                {
+                    projectPath, folder = string.Empty, reload = true, phase,
+                    loaded = load?.Loaded, removed = load?.Removed, failedScripts = load?.Failed, error,
+                    progress,
+                });
+            }
+            catch (Exception ex) { _logger.LogWarning(ex, "[CodeGraph] SignalR codeScanStatus non inviato"); }
+        }
+
+        public async Task<CodeScriptLoadOutcome> LoadScriptsAsync(string projectPath, CancellationToken ct = default)
+        {
+            var now = DateTime.UtcNow.ToString("o");
+            var progress = new CodeScanInProgress { ProjectPath = projectPath, Folder = string.Empty, Reload = true, StartedAt = now, Phase = "queued", PhaseStartedAt = now };
+            var key = projectPath + ReloadKey;
+            _scanning[key] = progress;
+            await AnnounceReloadAsync(projectPath, "started", progress: progress);
+            CodeScriptLoadOutcome load = null;
+            string error = null;
+            var entered = false;
+            try
+            {
+                // una alla volta con le analisi: scrivono gli stessi script e lo stesso grafo
+                await _gate.WaitAsync(ct);
+                entered = true;
+                Step(progress, CodeGraphStore.StepLoad);
+                load = await _store.LoadProjectAsync(projectPath, ct, progress: (step, done, total) => Step(progress, step, null, done, total));
+                _logger.LogInformation("[CodeGraph] ricarica dagli script di '{Project}': {Loaded} caricati, {Skipped} invariati, {Removed} tolti, {Failed} falliti{Err}",
+                    projectPath, load.Loaded, load.Skipped, load.Removed, load.Failed, load.Failed > 0 ? $" — primo errore: {load.FirstError}" : string.Empty);
+                await CodeSqlRelinkNotice.SendAsync(_hub, projectPath, load);
+                return load;
+            }
+            catch (Exception ex)
+            {
+                error = ex is OperationCanceledException ? UiText.Say("annullata", "cancelled") : ex.Message;
+                throw;
+            }
+            finally
+            {
+                if (entered) _gate.Release();
+                _scanning.TryRemove(key, out _);
+                await AnnounceReloadAsync(projectPath, error == null ? "done" : "failed", load, error);
+            }
         }
 
         /// <summary>
