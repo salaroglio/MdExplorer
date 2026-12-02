@@ -212,7 +212,7 @@ namespace MdExplorer.Features.Services.CodeGraph
         private async Task<int> RemoveOrphanExternalsCoreAsync(ProjectGraphs g, CancellationToken ct)
         {
             var where = $"GRAPH {g.DataIri} {{ ?x code:kind \"external\" . FILTER NOT EXISTS {{ ?s ?q ?x }} }}";
-            var rows = await RowsAsync($"SELECT (COUNT(DISTINCT ?x) AS ?n) WHERE {{ {where} }}", ct);
+            var rows = await RowsAsync($"SELECT (COUNT(DISTINCT ?x) AS ?n) WHERE {{ {where} }}", LoadReadTimeout, ct);
             var n = rows.Count == 0 ? 0 : int.Parse(SparqlResults.Str(rows[0], "n") ?? "0", System.Globalization.CultureInfo.InvariantCulture);
             if (n == 0) return 0;
             await UpdateAsync(CodeOntology.SparqlPrefixes + $"DELETE {{ GRAPH {g.DataIri} {{ ?x ?p ?o }} }} WHERE {{ GRAPH {g.DataIri} {{ ?x code:kind \"external\" ; ?p ?o . FILTER NOT EXISTS {{ ?s ?q ?x }} }} }}", ct);
@@ -488,8 +488,12 @@ namespace MdExplorer.Features.Services.CodeGraph
             public List<CodeOwnerMember> Before = new();
         }
 
-        /// <summary>Il tempo delle domande del ricollegamento: non sono letture brevi, e girano solo quando cambia un linguaggio database.</summary>
-        private static readonly TimeSpan SqlRelinkTimeout = TimeSpan.FromMinutes(3);
+        /// <summary>
+        /// Il tempo delle letture di manutenzione dentro un caricamento (ricollegamento dell'SQL, nodi esterni senza frecce): non
+        /// sono domande brevi, nessuno aspetta la risposta in chat, e le scritture dello stesso caricamento hanno
+        /// <see cref="WriteTimeout"/>. Con i 15 secondi delle domande brevi un grafo grande fermava il caricamento (02/12/2026).
+        /// </summary>
+        private static readonly TimeSpan LoadReadTimeout = TimeSpan.FromMinutes(3);
         /// <summary>Quanti valori esatti (script, simboli) in una domanda.</summary>
         private const int SqlRelinkChunk = 200;
         internal const string SqlRelinkPending = "pending";
@@ -563,7 +567,7 @@ namespace MdExplorer.Features.Services.CodeGraph
                     "{ ?s code:fromScript ?sc } UNION { ?owner code:fromScript ?sc . ?s code:parent ?owner } " +
                     "?s a code:Symbol ; code:language ?lang ; code:kind ?k ; code:name ?name ; code:qualifiedName ?qn . " +
                     "OPTIONAL { ?s code:parent ?p . ?p code:kind ?pk } " +
-                    $"FILTER(?lang IN ({languages})) FILTER(?k NOT IN (\"external\", \"fragment\", \"module\")) }} }}", SqlRelinkTimeout, ct);
+                    $"FILTER(?lang IN ({languages})) FILTER(?k NOT IN (\"external\", \"fragment\", \"module\")) }} }}", LoadReadTimeout, ct);
                 result.AddRange(rows.Select(r => new CodeOwnerMember
                 {
                     OwnerId = CodeGraphIris.SymbolId(r["s"]), MemberId = CodeGraphIris.SymbolId(r["s"]),
@@ -600,9 +604,9 @@ namespace MdExplorer.Features.Services.CodeGraph
         {
             var scripts = new SortedSet<string>(StringComparer.Ordinal);
             var toExternal = await RowsAsync($"SELECT DISTINCT ?sc ?x ?qn WHERE {{ GRAPH {g.DataIri} {{ ?x code:kind \"external\" ; code:language {CodeGraphIris.Lit(RoslynExtractorBase.SqlLanguage)} ; code:qualifiedName ?qn . " +
-                "?e a code:Edge ; code:target ?x ; code:fromScript ?sc } }", SqlRelinkTimeout, ct);
+                "?e a code:Edge ; code:target ?x ; code:fromScript ?sc } }", LoadReadTimeout, ct);
             var relinked = await RowsAsync($"SELECT DISTINCT ?sc ?w ?t WHERE {{ GRAPH {g.DataIri} {{ ?e a code:Edge ; code:written ?w ; code:target ?t ; code:fromScript ?sc . " +
-                $"FILTER(STRSTARTS(?w, {CodeGraphIris.Lit(CodeSqlLinker.WrittenPrefix)})) }} }}", SqlRelinkTimeout, ct);
+                $"FILTER(STRSTARTS(?w, {CodeGraphIris.Lit(CodeSqlLinker.WrittenPrefix)})) }} }}", LoadReadTimeout, ct);
             if (toExternal.Count == 0 && relinked.Count == 0) return (scripts, null);
             if (databases.Count == 0 && relinked.Count == 0) return (scripts, null);
             var resolve = CodeSqlLinker.Resolver(databases.Count == 0 ? new List<CodeOwnerMember>() : await SymbolsOfLanguagesAsync(projectPath, databases, ct));
@@ -671,14 +675,14 @@ namespace MdExplorer.Features.Services.CodeGraph
             }
 
             // frecce verso un nodo esterno dell'SQL che ora ha un simbolo: dai nodi esterni (pochi) alle loro frecce
-            var externals = await RowsAsync($"SELECT ?x ?qn WHERE {{ GRAPH {g.DataIri} {{ ?x code:kind \"external\" ; code:language {CodeGraphIris.Lit(RoslynExtractorBase.SqlLanguage)} ; code:qualifiedName ?qn }} }}", SqlRelinkTimeout, ct);
+            var externals = await RowsAsync($"SELECT ?x ?qn WHERE {{ GRAPH {g.DataIri} {{ ?x code:kind \"external\" ; code:language {CodeGraphIris.Lit(RoslynExtractorBase.SqlLanguage)} ; code:qualifiedName ?qn }} }}", LoadReadTimeout, ct);
             var found = externals.Where(r => { var qn = SparqlResults.Str(r, "qn"); return Asked(qn) && IsSqlExternal(r["x"], qn) && resolve(qn) != null; })
                 .Select(r => r["x"]).Distinct(StringComparer.Ordinal).ToList();
             foreach (var chunk in found.Chunk(SqlRelinkChunk))
             {
                 ct.ThrowIfCancellationRequested();
                 foreach (var r in await RowsAsync($"SELECT DISTINCT ?sc WHERE {{ GRAPH {g.DataIri} {{ VALUES ?x {{ {string.Join(" ", chunk.Select(CodeGraphIris.Iri))} }} " +
-                    "?e a code:Edge ; code:target ?x ; code:fromScript ?sc } }", SqlRelinkTimeout, ct))
+                    "?e a code:Edge ; code:target ?x ; code:fromScript ?sc } }", LoadReadTimeout, ct))
                     scripts.Add(r["sc"]);
             }
 
@@ -692,7 +696,7 @@ namespace MdExplorer.Features.Services.CodeGraph
             {
                 ct.ThrowIfCancellationRequested();
                 foreach (var r in await RowsAsync($"SELECT DISTINCT ?sc ?w ?t WHERE {{ GRAPH {g.DataIri} {{ VALUES ?t {{ {string.Join(" ", chunk.Select(id => CodeGraphIris.Iri(CodeGraphIris.Symbol(id))))} }} " +
-                    "?e a code:Edge ; code:target ?t ; code:written ?w ; code:fromScript ?sc } }", SqlRelinkTimeout, ct))
+                    "?e a code:Edge ; code:target ?t ; code:written ?w ; code:fromScript ?sc } }", LoadReadTimeout, ct))
                     if (IsStaleSqlLink(r, resolve)) scripts.Add(r["sc"]);
             }
             return (scripts, resolve);
