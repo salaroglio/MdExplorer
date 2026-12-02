@@ -34,6 +34,31 @@ namespace MdExplorer.Features.Services.CodeGraph
             return null;
         }
 
+        /// <summary>Lo script ha frecce dell'SQL: verso un nodo esterno dell'SQL, o già ricollegate a un simbolo.</summary>
+        public static bool Touches(CodeScript script)
+            => script.Edges.Any(e => e.Written != null && e.Written.StartsWith(WrittenPrefix, StringComparison.Ordinal))
+               || script.Symbols.Any(s => KindOf(s) != null);
+
+        /// <summary>
+        /// Le chiavi sotto cui <see cref="Resolver"/> mette un simbolo: il nome, e il nome qualificato dopo il file. Chi vuole
+        /// sapere quali nomi si risolvono diversamente quando un simbolo entra, esce o cambia parte da qui.
+        /// </summary>
+        public static IEnumerable<string> KeysOf(CodeOwnerMember symbol)
+        {
+            if (!string.IsNullOrWhiteSpace(symbol.MemberName)) yield return symbol.MemberName;
+            var qn = symbol.MemberQualifiedName ?? string.Empty;
+            var key = qn[(qn.LastIndexOf(':') + 1)..];
+            if (!string.IsNullOrWhiteSpace(key)) yield return key;
+        }
+
+        /// <summary>Il nome senza lo schema davanti (<c>GEST.PKG.PROC</c> → <c>PKG.PROC</c>), come lo cerca <see cref="Resolver"/>; null se non ha un punto.</summary>
+        public static string WithoutSchema(string name)
+        {
+            var n = (name ?? string.Empty).Trim();
+            var dot = n.IndexOf('.');
+            return dot <= 0 || dot >= n.Length - 1 ? null : n[(dot + 1)..];
+        }
+
         public static (string Kind, string Name) ParseWritten(string written)
         {
             if (written == null || !written.StartsWith(WrittenPrefix, StringComparison.Ordinal)) return (null, null);

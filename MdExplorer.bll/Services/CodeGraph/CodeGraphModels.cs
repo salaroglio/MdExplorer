@@ -14,6 +14,8 @@ namespace MdExplorer.Features.Services.CodeGraph
         public int RecordCount { get; set; }
         public string Error { get; set; }
         public bool HasError => Error != null;
+        /// <summary>Lo script (ast) porta frecce dell'SQL, verso un nodo esterno o già ricollegate: lo guarda il ricollegamento.</summary>
+        internal bool TouchesSql { get; set; }
     }
 
     /// <summary>L'esito della «generazione della conoscenza» su un progetto.</summary>

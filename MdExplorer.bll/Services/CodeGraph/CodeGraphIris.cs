@@ -66,6 +66,8 @@ namespace MdExplorer.Features.Services.CodeGraph
         public static string FileDoc(string logicalPath) => $"urn:mde:fdoc:{Enc(logicalPath)}";
         public static string ParamDoc(string symbolId, string parameterName) => $"urn:mde:pdoc:{symbolId}:{Enc(parameterName)}";
         public static string Script(string projectHash, string scriptRelativePath) => $"urn:mde:script:{projectHash}:{Enc(scriptRelativePath)}";
+        /// <summary>Nel grafo dello stato: a che punto è il ricollegamento dell'SQL del progetto.</summary>
+        public static string SqlRelinkState(string projectHash) => $"urn:mde:sqlrelink:{projectHash}";
         public static string Scan(string projectHash, string programFolder) => $"urn:mde:scan:{projectHash}:{Enc(programFolder)}";
         public static string DescriptionRun(string projectHash, string programFolder) => $"urn:mde:descrun:{projectHash}:{Enc(programFolder)}";
 
