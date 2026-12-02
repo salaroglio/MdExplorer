@@ -260,6 +260,54 @@ namespace MdExplorer.IntegrationTests
             try { Directory.Delete(dataDir, true); } catch { }
         }
 
+        private static async Task<string> CountAsync(HttpClient http, string baseUri)
+        {
+            var req = new HttpRequestMessage(HttpMethod.Post, baseUri + "/code/query")
+            { Content = new FormUrlEncodedContent(new[] { new System.Collections.Generic.KeyValuePair<string, string>("query", "SELECT (COUNT(*) AS ?n) WHERE { GRAPH ?g { ?s ?p ?o } }") }) };
+            req.Headers.Accept.ParseAdd("application/sparql-results+json");
+            using var doc = System.Text.Json.JsonDocument.Parse(await (await http.SendAsync(req)).Content.ReadAsStringAsync());
+            return doc.RootElement.GetProperty("results").GetProperty("bindings")[0].GetProperty("n").GetProperty("value").GetString();
+        }
+
+        [TestMethod]
+        public async Task Never_delete_a_generation_when_the_newest_does_not_come_from_a_successful_compaction()
+        {
+            if (!Java21Available(out var why)) { Assert.Inconclusive(why); return; }
+            var dataDir = NewDataDir();
+            using var manager = new FusekiProcessManager(OptionsIn(dataDir), new PathJavaLocator("java"), NullLogger<FusekiProcessManager>.Instance);
+            var codeDir = Path.Combine(dataDir, "databases", FusekiManagedConfig.CodeDataset);
+            try
+            {
+                var baseUri = await manager.EnsureRunningAsync();
+                using var http = new HttpClient();
+                var update = "PREFIX code: <https://mdexplorer.net/ns/code#> INSERT DATA { GRAPH <urn:mde:code:test:data> { <urn:mde:sym:a> code:name \"A\" . } }";
+                Assert.IsTrue((await http.PostAsync(baseUri + "/code/update", new StringContent(update, System.Text.Encoding.UTF8, "application/sparql-update"))).IsSuccessStatusCode);
+                await manager.StopAsync();
+
+                // MDE chiuso durante una compattazione (02/12/2026, dal cliente): accanto alla generazione con i dati ne resta
+                // una più alta che nessuna compattazione riuscita ha segnato, e la cartella provvisoria di Fuseki
+                var good = Path.Combine(codeDir, "Data-0001");
+                Directory.CreateDirectory(Path.Combine(codeDir, "Data-0002-tmp"));
+                File.WriteAllText(Path.Combine(codeDir, "Data-0002-tmp", "nodes.dat"), "x");
+                await manager.EnsureRunningAsync();
+                Assert.IsFalse(Directory.Exists(Path.Combine(codeDir, "Data-0002-tmp")), "la cartella provvisoria si toglie: con lei Fuseki non parte");
+                Assert.AreEqual("1", await CountAsync(http, manager.RunningBaseUri), "i dati ci sono");
+                await manager.StopAsync();
+
+                Directory.CreateDirectory(Path.Combine(codeDir, "Data-0002"));
+                var sizeBefore = new DirectoryInfo(good).GetFiles().Sum(f => f.Length);
+                await manager.EnsureRunningAsync();
+                Assert.IsTrue(Directory.Exists(good), "la generazione con i dati non si cancella: la più alta non è segnata");
+                Assert.AreEqual(sizeBefore, new DirectoryInfo(good).GetFiles().Sum(f => f.Length));
+                CollectionAssert.AreEqual(new[] { "Data-0001", "Data-0002" }, FusekiProcessManager.Generations(codeDir).Select(g => g.Name).ToArray());
+            }
+            finally
+            {
+                await manager.StopAsync();
+                try { Directory.Delete(dataDir, true); } catch { }
+            }
+        }
+
         [TestMethod]
         public async Task Keep_only_the_newest_tdb2_generation_after_compaction_and_at_start()
         {
@@ -280,17 +328,15 @@ namespace MdExplorer.IntegrationTests
                 Assert.AreEqual(1, gens.Count, string.Join(", ", gens.Select(g => g.Name)));
                 Assert.AreEqual("Data-0002", gens[0].Name);
 
-                // una generazione vecchia rimasta da un avvio precedente (Windows) si toglie all'avvio, la più alta resta
+                // una generazione vecchia rimasta da un avvio precedente (Windows) si toglie all'avvio, la più alta resta:
+                // la più alta è quella segnata dalla compattazione riuscita
+                Assert.AreEqual("Data-0002", File.ReadAllText(Path.Combine(codeDir, FusekiProcessManager.CompactedMarkerName)));
                 await manager.StopAsync();
                 var stale = Directory.CreateDirectory(Path.Combine(codeDir, "Data-0001"));
                 File.WriteAllText(Path.Combine(stale.FullName, "nodes.dat"), new string('x', 1024));
                 var again = await manager.EnsureRunningAsync();
                 CollectionAssert.AreEqual(new[] { "Data-0002" }, FusekiProcessManager.Generations(codeDir).Select(g => g.Name).ToArray());
-                var query = "SELECT (COUNT(*) AS ?n) WHERE { GRAPH ?g { ?s ?p ?o } }";
-                var req = new HttpRequestMessage(HttpMethod.Post, again + "/code/query")
-                { Content = new FormUrlEncodedContent(new[] { new System.Collections.Generic.KeyValuePair<string, string>("query", query) }) };
-                req.Headers.Accept.ParseAdd("application/sparql-results+json");
-                StringAssert.Contains(await (await http.SendAsync(req)).Content.ReadAsStringAsync(), "\"1\"", "i dati della generazione buona ci sono ancora");
+                Assert.AreEqual("1", await CountAsync(http, again), "i dati della generazione buona ci sono ancora");
             }
             finally
             {
