@@ -180,20 +180,18 @@ namespace MdExplorer.IntegrationTests
         }
 
         [TestMethod]
-        public void EmailDiGitHub_PrincipaleVerificata_ONoReplySeEPrivata()
+        public void EmailDiGitHub_LaPrincipaleVerificata_AncheSePrivata()
         {
             JsonElement Emails(string json) => JsonDocument.Parse(json).RootElement;
 
             Assert.AreEqual("mario.rossi@example.com", GitHubAccountProfileSource.ChooseEmail(Emails(
                 "[{\"email\":\"vecchia@example.com\",\"primary\":false,\"verified\":true,\"visibility\":null}," +
-                "{\"email\":\"mario.rossi@example.com\",\"primary\":true,\"verified\":true,\"visibility\":\"public\"}]"), "42", "mario-rossi"));
-            Assert.AreEqual("42+mario-rossi@users.noreply.github.com", GitHubAccountProfileSource.ChooseEmail(Emails(
+                "{\"email\":\"mario.rossi@example.com\",\"primary\":true,\"verified\":true,\"visibility\":\"public\"}]")));
+            Assert.AreEqual("mario.rossi@example.com", GitHubAccountProfileSource.ChooseEmail(Emails(
                 "[{\"email\":\"mario.rossi@example.com\",\"primary\":true,\"verified\":true,\"visibility\":\"private\"}," +
-                "{\"email\":\"42+mario-rossi@users.noreply.github.com\",\"primary\":false,\"verified\":true,\"visibility\":null}]"), "42", "mario-rossi"));
-            Assert.AreEqual("42+mario-rossi@users.noreply.github.com", GitHubAccountProfileSource.ChooseEmail(Emails(
-                "[{\"email\":\"mario.rossi@example.com\",\"primary\":true,\"verified\":true,\"visibility\":\"private\"}]"), "42", "mario-rossi"));
+                "{\"email\":\"42+mario-rossi@users.noreply.github.com\",\"primary\":false,\"verified\":true,\"visibility\":null}]")), "privata: resta quella vera");
             Assert.IsNull(GitHubAccountProfileSource.ChooseEmail(Emails(
-                "[{\"email\":\"mario.rossi@example.com\",\"primary\":true,\"verified\":false,\"visibility\":null}]"), "42", "mario-rossi"), "non verificata: non si usa");
+                "[{\"email\":\"mario.rossi@example.com\",\"primary\":true,\"verified\":false,\"visibility\":null}]")), "non verificata: non si usa");
         }
 
         [TestMethod]

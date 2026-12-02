@@ -31,14 +31,13 @@ namespace MdExplorer.Services.Git
 
     /// <summary>
     /// GitHub: <c>GET /user</c> (nome, login) e <c>GET /user/emails</c> (email principale verificata).
-    /// Chi tiene privata la sua email riceve l'indirizzo <c>noreply</c> di GitHub: con l'email vera il
-    /// server gli rifiuterebbe il push (protezione «blocca i push che espongono la mia email»).
+    /// Sempre l'email vera, anche per chi su GitHub la tiene privata (decisione del 02/12/2026): se ha
+    /// attiva la protezione «blocca i push che espongono la mia email», il rifiuto del push glielo dice GitHub.
     /// Se la credenziale non ha il permesso di leggere le email, vale quella pubblica del profilo;
     /// se non c'è nemmeno quella, lo dice: non inventa un indirizzo.
     /// </summary>
     public sealed class GitHubAccountProfileSource : IGitAccountProfileSource
     {
-        private const string NoReplyDomain = "@users.noreply.github.com";
         private readonly IHttpClientFactory _http;
 
         public GitHubAccountProfileSource(IHttpClientFactory http) => _http = http ?? throw new ArgumentNullException(nameof(http));
@@ -62,14 +61,13 @@ namespace MdExplorer.Services.Git
                 var login = Str(user.RootElement, "login");
                 var name = Str(user.RootElement, "name");
                 if (string.IsNullOrWhiteSpace(name)) name = login;
-                var id = user.RootElement.TryGetProperty("id", out var idElement) && idElement.ValueKind == JsonValueKind.Number ? idElement.GetRawText() : null;
 
                 string email;
                 using var emailsResponse = await client.GetAsync("https://api.github.com/user/emails", ct);
                 if (emailsResponse.IsSuccessStatusCode)
                 {
                     using var emails = JsonDocument.Parse(await emailsResponse.Content.ReadAsStringAsync(ct));
-                    email = ChooseEmail(emails.RootElement, id, login);
+                    email = ChooseEmail(emails.RootElement);
                 }
                 else
                 {
@@ -87,21 +85,12 @@ namespace MdExplorer.Services.Git
             }
         }
 
-        /// <summary>
-        /// L'email principale verificata; se l'account la tiene privata, l'indirizzo noreply (quello
-        /// in elenco, o quello che GitHub documenta: <c>id+login@users.noreply.github.com</c>).
-        /// </summary>
-        public static string ChooseEmail(JsonElement emails, string id, string login)
+        /// <summary>L'email principale verificata dell'account; null se non ce n'è una.</summary>
+        public static string ChooseEmail(JsonElement emails)
         {
             if (emails.ValueKind != JsonValueKind.Array) return null;
-            var all = emails.EnumerateArray().ToList();
-            var primary = all.FirstOrDefault(e => Bool(e, "primary") && Bool(e, "verified"));
-            if (primary.ValueKind != JsonValueKind.Object) return null;
-            if (!string.Equals(Str(primary, "visibility"), "private", StringComparison.OrdinalIgnoreCase))
-                return Str(primary, "email");
-            var noReply = all.Select(e => Str(e, "email")).FirstOrDefault(e => e != null && e.EndsWith(NoReplyDomain, StringComparison.OrdinalIgnoreCase));
-            if (noReply != null) return noReply;
-            return string.IsNullOrEmpty(id) || string.IsNullOrEmpty(login) ? null : $"{id}+{login}{NoReplyDomain}";
+            var primary = emails.EnumerateArray().FirstOrDefault(e => Bool(e, "primary") && Bool(e, "verified"));
+            return primary.ValueKind == JsonValueKind.Object ? Str(primary, "email") : null;
         }
 
         private static string Str(JsonElement e, string property)
