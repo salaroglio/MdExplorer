@@ -35,13 +35,12 @@ namespace MdExplorer.Features.Services.CodeGraph
     /// <c>GRAPH &lt;grafo dati&gt; { … }</c> come fanno le altre query (fuori da GRAPH jena-text vede solo il grafo di default);</item>
     /// <item>i prefissi (<see cref="Prefixes"/>) ci sono già.</item>
     /// </list>
-    /// Il tempo e le righe hanno un tetto (<see cref="Timeout"/>, <see cref="MaxRows"/>).
+    /// Il tempo e le righe hanno un tetto (<see cref="CodeGraphTimeouts.Broad"/>, <see cref="MaxRows"/>).
     /// </summary>
     public static class CodeSparql
     {
         public const int DefaultRows = 100;
         public const int MaxRows = 1000;
-        public static readonly TimeSpan Timeout = TimeSpan.FromSeconds(60);
 
         /// <summary>I prefissi già dichiarati: quelli dell'ontologia più rdf, rdfs, owl.</summary>
         public const string Prefixes = CodeOntology.SparqlPrefixes +

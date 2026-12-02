@@ -23,12 +23,6 @@ namespace MdExplorer.Features.Services.CodeGraph
 
         /// <summary>Quanti file in una domanda sulle frecce di una parte (<see cref="MapPartLinksAsync"/>).</summary>
         internal const int MapFilesPerQuery = 200;
-        /// <summary>
-        /// Il tempo di una domanda della mappa. Somma frecce: non è una domanda breve, e chi guarda la pagina vede «Leggo…».
-        /// Con i 15 secondi delle domande brevi un blocco di file molto collegati poteva ancora non starci (02/12/2026, utente).
-        /// Chi chiama da MarkAgent resta dentro il suo tempo complessivo (<see cref="CodeQueryBudget"/>).
-        /// </summary>
-        private static readonly TimeSpan MapReadTimeout = TimeSpan.FromSeconds(60);
 
         public async Task<CodeGraphMap> MapAsync(string projectPath, string folder, IReadOnlyList<string> programs, CancellationToken ct = default)
         {
@@ -69,7 +63,7 @@ namespace MdExplorer.Features.Services.CodeGraph
                 // il programma di un file: il prefisso più lungo («src/Acme.Core» prima di «src»), come nella somma su tutto
                 var byLength = programs.OrderByDescending(p => p.Length).ToList();
                 string OwnerOf(string path) => byLength.FirstOrDefault(p => path.StartsWith(p.TrimEnd('/') + "/", StringComparison.Ordinal));
-                var all = await RowsAsync($"SELECT ?p WHERE {{ GRAPH {g.DataIri} {{ ?f a code:File ; code:path ?p }} }}", MapReadTimeout, ct);
+                var all = await RowsAsync($"SELECT ?p WHERE {{ GRAPH {g.DataIri} {{ ?f a code:File ; code:path ?p }} }}", CodeGraphTimeouts.Broad, ct);
                 files = all.Select(r => Str(r, "p")).Where(p => p != null && OwnerOf(p) == part).Distinct(StringComparer.Ordinal).ToList();
                 classify = v => ProgramOwner(programs, v);
                 idOf = key => string.IsNullOrEmpty(key) ? null : key;
@@ -99,7 +93,7 @@ namespace MdExplorer.Features.Services.CodeGraph
                 var outgoing = await RowsAsync(
                     $"SELECT ?other ?rel ?conf (COUNT(?e) AS ?n) WHERE {{ GRAPH {g.DataIri} {{ VALUES ?sp {{ {values} }} " +
                     "?e code:path ?sp ; a code:Edge ; code:relation ?rel ; code:confidence ?conf0 ; code:target ?t . " + EffectiveConfidence +
-                    $"FILTER({RelationFilter}) ?t code:path ?tp . BIND({classify("?tp")} AS ?other) }} }} GROUP BY ?other ?rel ?conf", MapReadTimeout, ct);
+                    $"FILTER({RelationFilter}) ?t code:path ?tp . BIND({classify("?tp")} AS ?other) }} }} GROUP BY ?other ?rel ?conf", CodeGraphTimeouts.Broad, ct);
                 foreach (var r in outgoing)
                 {
                     var to = idOf(Str(r, "other"));
@@ -110,7 +104,7 @@ namespace MdExplorer.Features.Services.CodeGraph
                 var incoming = await RowsAsync(
                     $"SELECT ?other ?rel ?conf (COUNT(?e) AS ?n) WHERE {{ GRAPH {g.DataIri} {{ VALUES ?tp {{ {values} }} " +
                     "?t code:path ?tp . ?e code:target ?t ; a code:Edge ; code:relation ?rel ; code:confidence ?conf0 ; code:path ?sp . " + EffectiveConfidence +
-                    $"FILTER({RelationFilter}) BIND({classify("?sp")} AS ?other) }} }} GROUP BY ?other ?rel ?conf", MapReadTimeout, ct);
+                    $"FILTER({RelationFilter}) BIND({classify("?sp")} AS ?other) }} }} GROUP BY ?other ?rel ?conf", CodeGraphTimeouts.Broad, ct);
                 foreach (var r in incoming)
                 {
                     var from = idOf(Str(r, "other"));
@@ -148,7 +142,7 @@ namespace MdExplorer.Features.Services.CodeGraph
                     $"SELECT ?a ?b ?rel ?conf (COUNT(?e) AS ?n) WHERE {{ GRAPH {g.DataIri} {{ " +
                     "?e a code:Edge ; code:relation ?rel ; code:confidence ?conf0 ; code:path ?sp ; code:target ?t . ?t code:path ?tp . " + EffectiveConfidence +
                     $"FILTER({RelationFilter}) BIND({Owner("?sp")} AS ?a) BIND({Owner("?tp")} AS ?b) " +
-                    "FILTER(?a != \"\" && ?b != \"\" && ?a != ?b) } } GROUP BY ?a ?b ?rel ?conf", MapReadTimeout, ct);
+                    "FILTER(?a != \"\" && ?b != \"\" && ?a != ?b) } } GROUP BY ?a ?b ?rel ?conf", CodeGraphTimeouts.Broad, ct);
                 foreach (var r in rows)
                     AddLink(map, Str(r, "a"), Str(r, "b"), Str(r, "rel"), Str(r, "conf"), Count(r, "n"));
             }
@@ -169,7 +163,7 @@ namespace MdExplorer.Features.Services.CodeGraph
         {
             // i file sotto la cartella: da qui la compattazione e i gruppi (percorso, simboli)
             var files = (await RowsAsync(
-                $"SELECT ?p ?n WHERE {{ GRAPH {g.DataIri} {{ ?f a code:File ; code:path ?p ; code:symbolCount ?n . FILTER(STRSTARTS(?p, {Lit(folder + "/")})) }} }}", MapReadTimeout, ct))
+                $"SELECT ?p ?n WHERE {{ GRAPH {g.DataIri} {{ ?f a code:File ; code:path ?p ; code:symbolCount ?n . FILTER(STRSTARTS(?p, {Lit(folder + "/")})) }} }}", CodeGraphTimeouts.Broad, ct))
                 .Select(r => (Path: Str(r, "p"), Symbols: Count(r, "n"))).ToList();
 
             // una catena di cartelle con un figlio solo e nessun file (src/main/java/com/acme) si attraversa da sola
@@ -248,13 +242,13 @@ namespace MdExplorer.Features.Services.CodeGraph
                 $"FILTER({RelationFilter} && STRSTARTS(?sp, {prefix})) ?t code:path ?tp . " +
                 $"BIND(STRAFTER(?sp, {prefix}) AS ?ra) {bind}" +
                 $"BIND(IF(STRSTARTS(?tp, {prefix}), STRAFTER(?tp, {prefix}), \"{OutsideMarker}/\") AS ?rb) " +
-                "BIND(IF(CONTAINS(?rb, \"/\"), STRBEFORE(?rb, \"/\"), \"\") AS ?gb) } } GROUP BY ?ga ?gb ?rel ?conf", MapReadTimeout, ct);
+                "BIND(IF(CONTAINS(?rb, \"/\"), STRBEFORE(?rb, \"/\"), \"\") AS ?gb) } } GROUP BY ?ga ?gb ?rel ?conf", CodeGraphTimeouts.Broad, ct);
             // da fuori verso l'interno
             var incoming = await RowsAsync(
                 $"SELECT ?ga ?rel ?conf (COUNT(?e) AS ?n) WHERE {{ GRAPH {g.DataIri} {{ " +
                 "?e a code:Edge ; code:relation ?rel ; code:confidence ?conf0 ; code:path ?sp ; code:target ?t . ?t code:path ?tp . " + EffectiveConfidence +
                 $"FILTER({RelationFilter} && STRSTARTS(?tp, {prefix}) && !STRSTARTS(?sp, {prefix})) " +
-                $"BIND(STRAFTER(?tp, {prefix}) AS ?ra) {bind}}} }} GROUP BY ?ga ?rel ?conf", MapReadTimeout, ct);
+                $"BIND(STRAFTER(?tp, {prefix}) AS ?ra) {bind}}} }} GROUP BY ?ga ?rel ?conf", CodeGraphTimeouts.Broad, ct);
 
             foreach (var r in outgoing)
             {

@@ -1,0 +1,70 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using System.Threading.Tasks;
+using MdExplorer.Features.Services.CodeGraph;
+using Microsoft.VisualStudio.TestTools.UnitTesting;
+
+namespace MdExplorer.Features.Tests.CodeGraph
+{
+    /// <summary>Le triple di una cartella contate a blocchi di script sono le stesse contate su tutto il grafo (02/12/2026).</summary>
+    [TestClass]
+    public class CodeGraphFolderWeightShould
+    {
+        private string _project;
+        private CodeGraphStore _store;
+
+        [TestInitialize]
+        public void Setup()
+        {
+            _store = FusekiFixture.NewStore();
+            _project = Path.Combine(Path.GetTempPath(), "mde-codegraph-tests", Guid.NewGuid().ToString("N"), "project");
+            Directory.CreateDirectory(_project);
+        }
+
+        [TestCleanup]
+        public void Cleanup() { try { Directory.Delete(Path.GetDirectoryName(_project), true); } catch { } }
+
+        private void Script(string source, IEnumerable<(string Id, string Kind, string Qn)> symbols, IEnumerable<(string From, string To, string Rel)> edges = null)
+        {
+            var s = new CodeScript { Header = new CodeScriptHeader
+            {
+                Schema = CodeScriptParser.CurrentSchema, Kind = CodeScriptKind.Ast, Source = source, Language = "java", SourceHash = "h", Extractor = "test", ExtractorVersion = "1", GeneratedAt = "2026-10-14T00:00:00Z",
+            } };
+            foreach (var (id, kind, qn) in symbols) s.Symbols.Add(new ScriptSymbol { Id = id, Kind = kind, Name = qn.Split('.').Last(), QualifiedName = qn, LineStart = 1 });
+            foreach (var (from, to, rel) in edges ?? Enumerable.Empty<(string, string, string)>())
+                s.Edges.Add(new ScriptEdge { SourceId = from, TargetId = to, Relation = rel, Confidence = "extracted", Line = 3 });
+            var path = CodeScriptWriter.ScriptPathFor(_project, source, CodeScriptKind.Ast);
+            Directory.CreateDirectory(Path.GetDirectoryName(path));
+            File.WriteAllText(path, CodeScriptWriter.Serialize(s));
+        }
+
+        [TestMethod]
+        public async Task Count_a_folder_block_by_block_as_on_the_whole_graph()
+        {
+            // «wide» ha più script di un blocco; le frecce attraversano i blocchi e le cartelle nei due versi, e più frecce di
+            // script diversi partono dallo stesso simbolo di fuori verso lo stesso bersaglio (l'arco diretto conta una volta)
+            var n = CodeGraphStore.BatchScripts + 37;
+            for (var i = 0; i < n; i++)
+                Script($"wide/W{i:000}.java", new[] { ($"w{i}", "class", $"wide.W{i}"), ($"wm{i}", "method", $"wide.W{i}.run()") },
+                    new[] { ($"wm{i}", $"w{(i + 1) % n}", "calls"), ($"wm{i}", $"s{i % 5}", "calls"), ($"s{i % 3}", $"w{i % 7}", "references"), ($"s{i % 3}", "w0", "references") });
+            for (var i = 0; i < 5; i++)
+                Script($"small/S{i}.java", new[] { ($"s{i}", "class", $"small.S{i}") }, new[] { ($"s{i}", $"w{i * 40}", "calls"), ($"s{i}", $"s{(i + 1) % 5}", "calls"), ($"w{i}", $"s{i}", "references") });
+            var load = await _store.LoadProjectAsync(_project);
+            Assert.AreEqual(0, load.Failed, load.FirstError);
+
+            long sum = 0;
+            foreach (var folder in new[] { "wide", "small", "missing" })
+            {
+                var (blocks, total) = await _store.TripleCountsAsync(_project, folder);
+                var whole = await _store.FolderTriplesWholeAsync(_project, folder);
+                Assert.AreEqual(whole, blocks, $"cartella «{folder}»");
+                Assert.IsTrue(total >= blocks, $"«{folder}»: {blocks} su {total}");
+                if (folder == "missing") Assert.AreEqual(0, blocks); else Assert.IsTrue(blocks > 0, $"«{folder}» vuota");
+                sum += blocks;
+            }
+            Assert.IsTrue(sum <= (await _store.TripleCountsAsync(_project, "wide")).Total, $"le cartelle insieme non superano il database: {sum}");
+        }
+    }
+}
