@@ -177,6 +177,13 @@ namespace MdExplorer.Features.Services.CodeGraph
         /// (<paramref name="programs"/>), altrimenti le sottocartelle della cartella con le frecce sommate.
         /// </summary>
         Task<CodeGraphMap> MapAsync(string projectPath, string folder, IReadOnlyList<string> programs, CancellationToken ct = default);
+        /// <summary>Lo stesso livello di <see cref="MapAsync"/> — le parti con i loro numeri — senza le frecce: nessuna domanda sugli archi.</summary>
+        Task<CodeGraphMap> MapPartsAsync(string projectPath, string folder, IReadOnlyList<string> programs, CancellationToken ct = default);
+        /// <summary>
+        /// Le frecce di UNA parte del livello (<paramref name="part"/> = l'id del suo gruppo) verso le altre e dalle altre, le
+        /// stesse che <see cref="MapAsync"/> darebbe per quella parte: chieste partendo dai suoi file, a blocchi.
+        /// </summary>
+        Task<List<CodeGraphMapLink>> MapPartLinksAsync(string projectPath, string folder, string part, IReadOnlyList<string> programs, CancellationToken ct = default);
         Task<CodeGraphViewModel> BuildViewAsync(string projectPath, string folderPrefix, IReadOnlyCollection<string> expandedFiles, IReadOnlyCollection<string> openedSymbols, IReadOnlyCollection<string> hiddenSymbols, string focusSymbolId, CancellationToken ct = default);
         Task<CodeReportData> GetReportDataAsync(string projectPath, CancellationToken ct = default);
     }

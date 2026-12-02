@@ -1139,12 +1139,34 @@ namespace MdExplorer.Controllers.CodeGraph
         /// GET /api/codegraph/map?projectPath&amp;folder — la mappa per livelli (vista guidata, passo 2 del 14/10): senza
         /// folder i programmi del progetto, con folder le sue sottocartelle; frecce sommate per relazione e certezza.
         /// </summary>
+        /// <remarks>
+        /// Con <c>links=none</c> solo le parti e i loro numeri, senza frecce (02/12/2026): la pagina della mappa apre così e chiede
+        /// le frecce di una parte alla volta (<see cref="MapLinks"/>). Senza il parametro la risposta è quella di sempre.
+        /// </remarks>
         [HttpGet("map")]
-        public Task<IActionResult> Map([FromQuery] string projectPath, [FromQuery] string folder = "", CancellationToken ct = default) => Guarded(async () =>
+        public Task<IActionResult> Map([FromQuery] string projectPath, [FromQuery] string folder = "", [FromQuery] string links = null, CancellationToken ct = default) => Guarded(async () =>
         {
             var bad = ValidateProject(projectPath); if (bad != null) return bad;
             var programs = (await _analysis.ListProgramsAsync(projectPath, ct)).Select(p => p.Folder).ToList();
-            return Ok(await _store.MapAsync(projectPath, folder, programs, ct));
+            return Ok(string.Equals(links, "none", StringComparison.OrdinalIgnoreCase)
+                ? await _store.MapPartsAsync(projectPath, folder, programs, ct)
+                : await _store.MapAsync(projectPath, folder, programs, ct));
+        });
+
+        /// <summary>
+        /// GET /api/codegraph/map-links?projectPath&amp;folder&amp;part — le frecce di una parte della mappa (l'id del suo gruppo nel
+        /// livello di <c>folder</c>) verso le altre parti e dalle altre: le chiede la pagina quando si sceglie una parte. Parte dai
+        /// file della parte, a blocchi: il tempo dipende dalla parte, non dal grafo.
+        /// </summary>
+        [HttpGet("map-links")]
+        public Task<IActionResult> MapLinks([FromQuery] string projectPath, [FromQuery] string part, [FromQuery] string folder = "", CancellationToken ct = default) => Guarded(async () =>
+        {
+            var bad = ValidateProject(projectPath); if (bad != null) return bad;
+            if (string.IsNullOrWhiteSpace(part))
+                return BadRequest(new { error = UiText.Say("part è obbligatorio: l'id di una parte della mappa", "part is required: the id of a part of the map") });
+            var programs = (await _analysis.ListProgramsAsync(projectPath, ct)).Select(p => p.Folder).ToList();
+            try { return Ok(new { part, links = await _store.MapPartLinksAsync(projectPath, folder, part, programs, ct) }); }
+            catch (ArgumentException ex) { return BadRequest(new { error = ex.Message }); }
         });
 
         /// <summary>

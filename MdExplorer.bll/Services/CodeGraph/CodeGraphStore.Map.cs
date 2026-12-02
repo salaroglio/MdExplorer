@@ -21,14 +21,96 @@ namespace MdExplorer.Features.Services.CodeGraph
         private const string RelationFilter = "?rel != \"contains\" && ?rel != \"imports\"";
         private const string OutsideMarker = "__OUT__";
 
+        /// <summary>Quanti file in una domanda sulle frecce di una parte (<see cref="MapPartLinksAsync"/>).</summary>
+        internal const int MapFilesPerQuery = 200;
+
         public async Task<CodeGraphMap> MapAsync(string projectPath, string folder, IReadOnlyList<string> programs, CancellationToken ct = default)
         {
             var g = GraphsOf(projectPath);
             folder = (folder ?? string.Empty).Replace('\\', '/').Trim('/');
-            return folder.Length == 0 ? await ProgramsMapAsync(projectPath, g, programs, ct) : await FolderMapAsync(g, folder, ct);
+            return folder.Length == 0 ? await ProgramsMapAsync(projectPath, g, programs, links: true, ct) : await FolderMapAsync(g, folder, ct);
         }
 
-        private async Task<CodeGraphMap> ProgramsMapAsync(string projectPath, ProjectGraphs g, IReadOnlyList<string> programs, CancellationToken ct)
+        public async Task<CodeGraphMap> MapPartsAsync(string projectPath, string folder, IReadOnlyList<string> programs, CancellationToken ct = default)
+        {
+            var g = GraphsOf(projectPath);
+            folder = (folder ?? string.Empty).Replace('\\', '/').Trim('/');
+            return folder.Length == 0 ? await ProgramsMapAsync(projectPath, g, programs, links: false, ct) : (await FolderLevelAsync(g, folder, ct)).Map;
+        }
+
+        public async Task<List<CodeGraphMapLink>> MapPartLinksAsync(string projectPath, string folder, string part, IReadOnlyList<string> programs, CancellationToken ct = default)
+        {
+            var g = GraphsOf(projectPath);
+            folder = (folder ?? string.Empty).Replace('\\', '/').Trim('/');
+            part = (part ?? string.Empty).Trim();
+            List<string> files;          // i file della parte
+            Func<string, string> classify;   // in SPARQL: dal percorso di un file alla chiave della sua parte
+            Func<string, string> idOf;   // dalla chiave all'id della parte nel disegno; null = di nessuna parte di questo livello
+            if (folder.Length == 0)
+            {
+                if (!programs.Contains(part, StringComparer.Ordinal))
+                    throw new ArgumentException(UiText.Say($"«{part}» non è un programma del progetto.", $"“{part}” is not a program of the project."));
+                // il programma di un file: il prefisso più lungo («src/Acme.Core» prima di «src»), come nella somma su tutto
+                var byLength = programs.OrderByDescending(p => p.Length).ToList();
+                string OwnerOf(string path) => byLength.FirstOrDefault(p => path.StartsWith(p.TrimEnd('/') + "/", StringComparison.Ordinal));
+                var all = await RowsAsync($"SELECT ?p WHERE {{ GRAPH {g.DataIri} {{ ?f a code:File ; code:path ?p }} }}", ct);
+                files = all.Select(r => Str(r, "p")).Where(p => p != null && OwnerOf(p) == part).Distinct(StringComparer.Ordinal).ToList();
+                classify = v => ProgramOwner(programs, v);
+                idOf = key => string.IsNullOrEmpty(key) ? null : key;
+            }
+            else
+            {
+                var level = await FolderLevelAsync(g, folder, ct);
+                if (!level.FilesOf.TryGetValue(part, out files))
+                    throw new ArgumentException(UiText.Say($"«{part}» non è una parte di «{level.Map.Folder}».", $"“{part}” is not a part of “{level.Map.Folder}”."));
+                var prefix = Lit(level.Map.Folder + "/");
+                classify = v => $"IF(STRSTARTS({v}, {prefix}), IF(CONTAINS(STRAFTER({v}, {prefix}), \"/\"), STRBEFORE(STRAFTER({v}, {prefix}), \"/\"), \"\"), \"{OutsideMarker}\")";
+                idOf = level.IdOf;
+            }
+
+            // Mai una domanda su tutte le frecce: si parte dall'elenco esatto dei file della parte, a blocchi, e i blocchi si
+            // sommano qui (02/12/2026, dal cliente: la mappa intera scadeva a 15 secondi, e anche una cartella di 13 file costava
+            // quanto il progetto perché il filtro sul percorso leggeva comunque tutto il grafo).
+            var sum = new CodeGraphMap();
+            foreach (var chunk in files.OrderBy(f => f, StringComparer.Ordinal).Chunk(MapFilesPerQuery))
+            {
+                ct.ThrowIfCancellationRequested();
+                var values = string.Join(" ", chunk.Select(Lit));
+                // dalla parte verso le altre: le frecce che partono dai suoi file
+                var outgoing = await RowsAsync(
+                    $"SELECT ?other ?rel ?conf (COUNT(?e) AS ?n) WHERE {{ GRAPH {g.DataIri} {{ VALUES ?sp {{ {values} }} " +
+                    "?e code:path ?sp ; a code:Edge ; code:relation ?rel ; code:confidence ?conf0 ; code:target ?t . " + EffectiveConfidence +
+                    $"FILTER({RelationFilter}) ?t code:path ?tp . BIND({classify("?tp")} AS ?other) }} }} GROUP BY ?other ?rel ?conf", ct);
+                foreach (var r in outgoing)
+                {
+                    var to = idOf(Str(r, "other"));
+                    if (to == null || to == part) continue;
+                    AddLink(sum, part, to, Str(r, "rel"), Str(r, "conf"), Count(r, "n"));
+                }
+                // dalle altre verso la parte: le frecce che arrivano ai simboli dei suoi file
+                var incoming = await RowsAsync(
+                    $"SELECT ?other ?rel ?conf (COUNT(?e) AS ?n) WHERE {{ GRAPH {g.DataIri} {{ VALUES ?tp {{ {values} }} " +
+                    "?t code:path ?tp . ?e code:target ?t ; a code:Edge ; code:relation ?rel ; code:confidence ?conf0 ; code:path ?sp . " + EffectiveConfidence +
+                    $"FILTER({RelationFilter}) BIND({classify("?sp")} AS ?other) }} }} GROUP BY ?other ?rel ?conf", ct);
+                foreach (var r in incoming)
+                {
+                    var from = idOf(Str(r, "other"));
+                    if (from == null || from == part) continue;
+                    AddLink(sum, from, part, Str(r, "rel"), Str(r, "conf"), Count(r, "n"));
+                }
+            }
+            return sum.Links;
+        }
+
+        /// <summary>
+        /// In SPARQL: il programma di un percorso, prima i prefissi più lunghi («src/Acme.Core» prima di «src»); stringa vuota se
+        /// di nessuno. L'IF più esterno è l'ultimo aggiunto: i programmi si aggiungono dal più corto al più lungo. Fino al
+        /// 02/12/2026 l'ordine era l'inverso, e i file di un programma dentro un altro contavano per quello esterno.
+        /// </summary>
+        private static string ProgramOwner(IReadOnlyList<string> programs, string variable) => programs.OrderBy(p => p.Length).ThenBy(p => p, StringComparer.Ordinal)
+            .Aggregate("\"\"", (inner, p) => $"IF(STRSTARTS({variable}, {Lit(p.TrimEnd('/') + "/")}), {Lit(p)}, {inner})");
+
+        private async Task<CodeGraphMap> ProgramsMapAsync(string projectPath, ProjectGraphs g, IReadOnlyList<string> programs, bool links, CancellationToken ct)
         {
             var map = new CodeGraphMap { Level = "programs", Folder = string.Empty };
             foreach (var p in programs)
@@ -37,13 +119,12 @@ namespace MdExplorer.Features.Services.CodeGraph
                 map.Groups.Add(new CodeGraphMapGroup { Id = p, Label = p, Kind = "program", Folder = p, Files = c.Files, Symbols = c.Symbols });
                 map.Files += c.Files; map.Symbols += c.Symbols;
             }
-            if (programs.Count > 1)
+            if (links && programs.Count > 1)
             {
                 // un passaggio solo sugli archi: a quale programma appartiene ciascun capo lo dice un IF annidato, prima i
                 // prefissi più lunghi («src/Acme.Core» prima di «src»); con VALUES × VALUES ogni arco si provava con ogni
                 // coppia (5,7 s su 385 file, 14/10/2026)
-                string Owner(string variable) => programs.OrderByDescending(p => p.Length)
-                    .Aggregate("\"\"", (inner, p) => $"IF(STRSTARTS({variable}, {Lit(p.TrimEnd('/') + "/")}), {Lit(p)}, {inner})");
+                string Owner(string variable) => ProgramOwner(programs, variable);
                 var rows = await RowsAsync(
                     $"SELECT ?a ?b ?rel ?conf (COUNT(?e) AS ?n) WHERE {{ GRAPH {g.DataIri} {{ " +
                     "?e a code:Edge ; code:relation ?rel ; code:confidence ?conf0 ; code:path ?sp ; code:target ?t . ?t code:path ?tp . " + EffectiveConfidence +
@@ -55,7 +136,17 @@ namespace MdExplorer.Features.Services.CodeGraph
             return map;
         }
 
-        private async Task<CodeGraphMap> FolderMapAsync(ProjectGraphs g, string folder, CancellationToken ct)
+        /// <summary>Un livello dentro una cartella: le parti con i loro numeri (senza frecce) e i file di ogni parte.</summary>
+        private sealed class MapFolderLevel
+        {
+            public CodeGraphMap Map;
+            /// <summary>Id della parte → percorsi dei suoi file; «+N altre» ha i file di tutte le cartelle raccolte.</summary>
+            public Dictionary<string, List<string>> FilesOf = new(StringComparer.Ordinal);
+            /// <summary>Dal primo segmento sotto la cartella (o <see cref="OutsideMarker"/>) all'id della parte; null se non c'è.</summary>
+            public Func<string, string> IdOf;
+        }
+
+        private async Task<MapFolderLevel> FolderLevelAsync(ProjectGraphs g, string folder, CancellationToken ct)
         {
             // i file sotto la cartella: da qui la compattazione e i gruppi (percorso, simboli)
             var files = (await RowsAsync(
@@ -73,7 +164,8 @@ namespace MdExplorer.Features.Services.CodeGraph
                 current += "/" + first[0];
             }
             var map = new CodeGraphMap { Level = "folders", Folder = current, Files = files.Count, Symbols = files.Sum(f => f.Symbols) };
-            if (files.Count == 0) return map;
+            var level = new MapFolderLevel { Map = map, IdOf = _ => null };
+            if (files.Count == 0) return level;
 
             // un gruppo per sottocartella (anche lei compattata: «main/java/com/acme»), più i file sciolti qui
             var segOf = new Dictionary<string, string>(StringComparer.Ordinal);   // primo segmento → id del gruppo
@@ -91,6 +183,7 @@ namespace MdExplorer.Features.Services.CodeGraph
                 group.Files = bySeg.Count(); group.Symbols = bySeg.Sum(f => f.Symbols);
                 groups[group.Id] = group;
                 segOf[bySeg.Key] = group.Id;
+                level.FilesOf[group.Id] = bySeg.Select(f => f.Path).ToList();
             }
 
             // le più grandi si disegnano, le altre vanno insieme in «+N altre»
@@ -107,9 +200,25 @@ namespace MdExplorer.Features.Services.CodeGraph
             string IdOf(string seg)
             {
                 if (seg == OutsideMarker) return "__out";
-                if (!segOf.TryGetValue(seg, out var id)) return null;
+                if (seg == null || !segOf.TryGetValue(seg, out var id)) return null;
                 return keptIds.Contains(id) ? id : "__more";
             }
+            if (rest.Count > 0)
+            {
+                level.FilesOf["__more"] = rest.SelectMany(x => level.FilesOf[x.Id]).ToList();
+                foreach (var x in rest) level.FilesOf.Remove(x.Id);
+            }
+            level.IdOf = IdOf;
+            return level;
+        }
+
+        private async Task<CodeGraphMap> FolderMapAsync(ProjectGraphs g, string folder, CancellationToken ct)
+        {
+            var level = await FolderLevelAsync(g, folder, ct);
+            var map = level.Map;
+            if (map.Files == 0) return map;
+            var current = map.Folder;
+            Func<string, string> IdOf = level.IdOf;
 
             var prefix = Lit(current + "/");
             var bind = "BIND(IF(CONTAINS(?ra, \"/\"), STRBEFORE(?ra, \"/\"), \"\") AS ?ga) ";

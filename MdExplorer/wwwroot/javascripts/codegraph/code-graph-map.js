@@ -1,9 +1,12 @@
 /**
  * La mappa per livelli del grafo del codice (vista guidata, passo 2 del 14/10/2026). Mai migliaia di nodi: al livello
  * del progetto i programmi, dentro una cartella le sue sottocartelle (le catene con un figlio solo compattate), con le
- * frecce SOMMATE fra le parti — quante, di che relazione, con che certezza. Clic = si entra; tasto destro = «Mostra i
- * file» (la vista a scaletta di code-graph-view.js) o «Chiedi a MarkAgent di questa parte». I numeri li dà il backend
- * (GET /api/codegraph/map), non si stimano qui.
+ * frecce SOMMATE fra le parti — quante, di che relazione, con che certezza. I numeri li dà il backend, non si stimano qui.
+ *
+ * Un livello si apre con le sole parti e i loro numeri (GET /api/codegraph/map?links=none): nessuna domanda sulle frecce.
+ * Clic su una parte = i SUOI collegamenti con le altre (GET /api/codegraph/map-links, che parte dai file di quella parte);
+ * doppio clic = si entra; tasto destro = il menu («Mostra i file», «Chiedi a MarkAgent di questa parte»). Dal 02/12/2026:
+ * prima la pagina chiedeva tutte le frecce del livello in un colpo, e su un grafo grande la domanda non stava nel tempo.
  *
  * Modo della pagina: ?view=map (predefinito) o ?view=files; con ?symbol=… si apre sui file, come prima.
  */
@@ -33,8 +36,12 @@ const CG_MAP_TEXTS = {
         arrowInferred: '{n} dedotti',
         arrowAmbiguous: '{n} ambigui',
         arrowLlm: '{n} scelti dall\'LLM',
-        legend: 'Frecce: legami sommati fra le parti (chiamate, tipi usati, ereditarietà, implementazioni, creazioni; senza gli import) · spessore = quanti · tratteggio = per lo più non certi',
+        legend: 'Clic su una parte: i suoi collegamenti con le altre · doppio clic: si entra · Frecce: legami sommati fra le parti (chiamate, tipi usati, ereditarietà, implementazioni, creazioni; senza gli import) · spessore = quanti · tratteggio = per lo più non certi',
         moreTitle: 'Le cartelle raccolte',
+        linksLoading: 'Leggo i collegamenti di «{name}»…',
+        linksNone: '«{name}» non ha collegamenti con le altre parti di questo livello',
+        linksError: 'I collegamenti di «{name}» non si leggono ({status})',
+        showLinks: 'Mostra i collegamenti di «{name}»',
     },
     en: {
         project: 'Project',
@@ -61,8 +68,12 @@ const CG_MAP_TEXTS = {
         arrowInferred: '{n} inferred',
         arrowAmbiguous: '{n} ambiguous',
         arrowLlm: '{n} chosen by the LLM',
-        legend: 'Arrows: links summed between the parts (calls, used types, inheritance, implementations, creations; no imports) · width = how many · dashed = mostly not certain',
+        legend: 'Click a part: its links with the others · double click: enter · Arrows: links summed between the parts (calls, used types, inheritance, implementations, creations; no imports) · width = how many · dashed = mostly not certain',
         moreTitle: 'The gathered folders',
+        linksLoading: 'Reading the links of “{name}”…',
+        linksNone: '“{name}” has no links with the other parts of this level',
+        linksError: 'The links of “{name}” cannot be read ({status})',
+        showLinks: 'Show the links of “{name}”',
     },
 };
 
@@ -94,6 +105,9 @@ const CG_MAP_TEXTS = {
     const KIND_ICON = { program: '📦', folder: '📁', files: '📄', more: '➕', outside: '↗' };
     const REL_TEXT = r => (typeof CG_TEXTS !== 'undefined' && CG_TEXTS[LANG] && CG_TEXTS[LANG]['rel.' + r]) || r;
     let map = null, graph = null;
+    /** La parte scelta, le parti di cui i collegamenti sono già stati chiesti (id → 'loading' | 'done'), l'ultimo clic. */
+    let selected = null, lastClick = {};
+    const asked = {};
 
     /** La stessa pagina su un'altra cartella o in un altro modo: l'URL resta il posto unico dello stato. */
     function go(target, view) {
@@ -133,9 +147,7 @@ const CG_MAP_TEXTS = {
             a.onclick = e => { e.preventDefault(); go(target, 'map'); };
             h2.appendChild(a);
         });
-        const status = document.getElementById('cg-status');
-        status.textContent = T('status', { parts: map.groups.filter(g => g.kind !== 'outside').length, files: nf.format(map.files), symbols: nf.format(map.symbols) }) +
-            (map.hiddenGroups ? T('statusMore', { n: map.hiddenGroups }) : '');
+        setStatus();
         const header = document.getElementById('cg-header');
         if (map.level === 'folders' && map.files > 0) {
             const b = document.createElement('button');
@@ -149,6 +161,47 @@ const CG_MAP_TEXTS = {
         askBtn.onclick = () => ask(map.folder);
         header.appendChild(askBtn);
         document.getElementById('cg-legend').textContent = T('legend');
+    }
+
+    /** La riga di stato: i numeri del livello e, in coda, che cosa si sta leggendo o che cosa non c'è. */
+    function setStatus(note) {
+        document.getElementById('cg-status').textContent =
+            T('status', { parts: map.groups.filter(g => g.kind !== 'outside').length, files: nf.format(map.files), symbols: nf.format(map.symbols) }) +
+            (map.hiddenGroups ? T('statusMore', { n: map.hiddenGroups }) : '') + (note ? ' · ' + note : '');
+    }
+
+    /**
+     * I collegamenti di una parte con le altre, chiesti al servizio la prima volta che la si sceglie: si aggiungono a quelli
+     * già in pagina (una freccia fra due parti arriva uguale da tutte e due: si tiene una volta) e il disegno si rifà.
+     */
+    async function select(g) {
+        selected = g.id;
+        const name = labelOf(g);
+        if (asked[g.id]) { refresh(); return; }
+        asked[g.id] = 'loading';
+        refresh();
+        setStatus(T('linksLoading', { name }));
+        const u = new URL('/api/codegraph/map-links', location.origin);
+        u.searchParams.set('projectPath', projectPath);
+        u.searchParams.set('folder', map.folder || '');
+        u.searchParams.set('part', g.id);
+        let res;
+        try { res = await fetch(u); } catch (e) { delete asked[g.id]; setStatus(T('linksError', { name, status: e.message })); return; }
+        if (!res.ok) { delete asked[g.id]; setStatus(T('linksError', { name, status: res.status }) + ': ' + (await res.text())); return; }
+        const links = (await res.json()).links || [];
+        // il disegno si rifà (e le parti cambiano posto) solo quando un doppio clic non può più arrivare: sennò il secondo
+        // clic cadrebbe su un'altra parte
+        const settle = lastClick.at ? lastClick.at + 500 - Date.now() : 0;
+        if (settle > 0) await new Promise(done => setTimeout(done, settle));
+        asked[g.id] = 'done';
+        links.forEach(l => { if (!map.links.some(o => o.from === l.from && o.to === l.to)) map.links.push(l); });
+        // «fuori da qui» compare quando una freccia ci arriva o ne parte: cliccandolo si torna su
+        if (links.some(l => l.from === '__out' || l.to === '__out') && !map.groups.some(x => x.id === '__out')) {
+            const at = (map.folder || '').lastIndexOf('/');
+            map.groups.push({ id: '__out', kind: 'outside', label: '', folder: at < 0 ? '' : map.folder.substring(0, at), files: 0, symbols: 0 });
+        }
+        setStatus(links.length ? '' : T('linksNone', { name }));
+        refresh();
     }
 
     function tooltip(l) {
@@ -200,10 +253,23 @@ const CG_MAP_TEXTS = {
     function menuFor(g, ev) {
         const name = labelOf(g);
         if (g.kind === 'program' || g.kind === 'folder') {
-            openMenu([[T('enter', { name }), () => go(g.folder, 'map')], [T('openFiles', { name }), () => go(g.folder, 'files')], [T('askPart', { name }), () => ask(g.folder)]], ev);
+            openMenu([[T('showLinks', { name }), () => select(g)], [T('enter', { name }), () => go(g.folder, 'map')], [T('openFiles', { name }), () => go(g.folder, 'files')], [T('askPart', { name }), () => ask(g.folder)]], ev);
         } else if (g.kind === 'files') {
-            openMenu([[T('openFiles', { name: map.folder }), () => go(map.folder, 'files')], [T('askPart', { name: map.folder }), () => ask(map.folder)]], ev);
+            openMenu([[T('showLinks', { name }), () => select(g)], [T('openFiles', { name: map.folder }), () => go(map.folder, 'files')], [T('askPart', { name: map.folder }), () => ask(map.folder)]], ev);
         }
+    }
+
+    /**
+     * Un clic sceglie la parte e ne mostra i collegamenti; il secondo clic sulla stessa parte, subito dopo, ci entra.
+     * «+N altre» apre il suo elenco e «fuori da qui» torna su, come prima: non hanno collegamenti loro da chiedere.
+     */
+    function clicked(n, ev) {
+        const g = map.groups.find(x => x.id === n.id) || n;
+        if (g.kind === 'more' || g.kind === 'outside') { activate(g, ev); return; }
+        const now = Date.now();
+        if (lastClick.id === g.id && now - lastClick.at < 450) { lastClick = {}; activate(g, ev); return; }
+        lastClick = { id: g.id, at: now };
+        select(g);
     }
 
     const FONT_TITLE = '600 13px -apple-system, "Segoe UI", Inter, system-ui, sans-serif';
@@ -264,17 +330,39 @@ const CG_MAP_TEXTS = {
         });
     }
 
+    /** Le parti e le frecce lette fin qui, disposte a strati: a ogni collegamento nuovo il disegno si rifà, sempre uguale per gli stessi dati. */
+    function refresh() {
+        if (!graph) return;
+        const nodes = map.groups.map(g => Object.assign({}, g));
+        const byId = Object.fromEntries(nodes.map(n => [n.id, n]));
+        const known = map.links.filter(l => byId[l.from] && byId[l.to]);
+        layout(nodes, known);
+        graph.graphData({ nodes, links: known.map(l => Object.assign({}, l, { source: l.from, target: l.to })) });
+        setTimeout(() => fit(nodes), 50);
+    }
+
+    /**
+     * Tutte le parti dentro la finestra, misurando i box veri: per force-graph un nodo è un cerchio, e con una riga larga
+     * (un livello appena aperto, senza frecce, sta tutto su poche righe) i box ai lati uscivano dal bordo. Mai più grande
+     * del naturale: tre parti non diventano tre manifesti.
+     */
+    function fit(nodes) {
+        if (!nodes.length) return;
+        const el = document.getElementById('cg-graph');
+        const left = Math.min(...nodes.map(n => n.x - n.__bw / 2)), right = Math.max(...nodes.map(n => n.x + n.__bw / 2));
+        const top = Math.min(...nodes.map(n => n.y - BOX_H / 2)), bottom = Math.max(...nodes.map(n => n.y + BOX_H / 2));
+        const margin = 60;
+        const zoom = Math.min((el.clientWidth - margin) / Math.max(right - left, 1), (el.clientHeight - margin) / Math.max(bottom - top, 1), 1.6);
+        graph.centerAt((left + right) / 2, (top + bottom) / 2, 300);
+        graph.zoom(zoom, 300);
+    }
+
     function render() {
         const el = document.getElementById('cg-graph');
         const isDark = document.body.classList.contains('dark-theme');
-        const nodes = map.groups.map(g => Object.assign({}, g));
-        const byId = Object.fromEntries(nodes.map(n => [n.id, n]));
-        const links = map.links.filter(l => byId[l.from] && byId[l.to]).map(l => Object.assign({}, l, { source: l.from, target: l.to }));
-        layout(nodes, map.links.filter(l => byId[l.from] && byId[l.to]));
         graph = ForceGraph()(el)
             .width(el.clientWidth).height(el.clientHeight)
             .backgroundColor(isDark ? '#0d1117' : '#f8fafc')
-            .graphData({ nodes, links })
             .nodeId('id')
             .nodeLabel(n => labelOf(n) + (n.folder && n.kind !== 'outside' ? '<br>' + n.folder : ''))
             .nodeCanvasObject((n, ctx, scale) => {
@@ -287,6 +375,8 @@ const CG_MAP_TEXTS = {
                 if (ctx.roundRect) ctx.roundRect(n.x - w / 2, n.y - h / 2, w, h, 8); else ctx.rect(n.x - w / 2, n.y - h / 2, w, h);
                 ctx.fillStyle = fill; ctx.fill();
                 ctx.lineWidth = 1.5; ctx.strokeStyle = isDark ? '#475569' : '#94a3b8';
+                // la parte scelta: il bordo dice di chi sono le frecce, più chiaro finché si stanno leggendo
+                if (n.id === selected) { ctx.lineWidth = 3; ctx.strokeStyle = asked[n.id] === 'loading' ? (isDark ? '#93c5fd' : '#93c5fd') : (isDark ? '#60a5fa' : '#2563eb'); }
                 if (n.kind === 'outside' || n.kind === 'more') ctx.setLineDash([5, 4]);
                 ctx.stroke(); ctx.setLineDash([]);
                 ctx.fillStyle = isDark ? '#e6edf3' : '#0f172a'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
@@ -308,12 +398,12 @@ const CG_MAP_TEXTS = {
             .linkDirectionalArrowLength(l => 7 + Math.log2(l.count)).linkDirectionalArrowRelPos(1)
             .linkDirectionalArrowColor(() => isDark ? '#cbd5e1' : '#334155')
             .linkLabel(tooltip)
-            .onNodeClick((n, ev) => activate(n, ev))
+            .onNodeClick((n, ev) => clicked(n, ev))
             .onNodeRightClick((n, ev) => menuFor(n, ev))
             .onBackgroundClick(() => { hideMenu(); document.getElementById('cg-card').classList.add('hidden'); })
             .cooldownTicks(1);
         graph.d3Force('charge', null); graph.d3Force('link', null); graph.d3Force('center', null);
-        setTimeout(() => graph.zoomToFit(300, 50), 50);
+        refresh();
         el.addEventListener('contextmenu', e => e.preventDefault());
         window.addEventListener('resize', () => graph.width(el.clientWidth).height(el.clientHeight));
     }
@@ -324,10 +414,12 @@ const CG_MAP_TEXTS = {
         const u = new URL('/api/codegraph/map', location.origin);
         u.searchParams.set('projectPath', projectPath);
         u.searchParams.set('folder', folder);
+        u.searchParams.set('links', 'none');   // solo le parti: le frecce si chiedono per la parte che si sceglie
         let res;
         try { res = await fetch(u); } catch (e) { status.textContent = T('error', { status: e.message }); return; }
         if (!res.ok) { status.textContent = T('error', { status: res.status }) + ': ' + (await res.text()); return; }
         map = await res.json();
+        map.links = map.links || [];
         // una cartella senza sottocartelle sarebbe un nodo solo: si va dritti ai suoi file (replace: «indietro» non torna qui)
         if (map.level === 'folders' && map.groups.length > 0 && map.groups.every(g => g.kind === 'files' || g.kind === 'outside')) {
             const u2 = new URL(location.href); u2.searchParams.set('folder', map.folder); u2.searchParams.set('view', 'files');
