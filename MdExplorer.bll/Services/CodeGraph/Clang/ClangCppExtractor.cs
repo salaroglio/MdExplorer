@@ -61,11 +61,12 @@ namespace MdExplorer.Features.Services.CodeGraph.Clang
 
         private sealed class Target
         {
-            public string Usr, Name, Qualified;
+            public string Usr, Name, Qualified, Chain;
             public bool Local;
         }
 
-        private sealed record Ref(string Usr, string Name, string Qualified, string Relation, string Confidence, int Line, bool Dynamic);
+        /// <param name="Chain">La destinazione e ciò che la contiene, ognuno col file dove QUESTA unità lo vede definito: vedi <see cref="Occurrence.Chain"/>.</param>
+        private sealed record Ref(string Usr, string Name, string Qualified, string Chain, string Relation, string Confidence, int Line, bool Dynamic);
 
         private sealed class Param { public string Name, Type, Direction, Default; public bool Nullable; }
 
@@ -74,6 +75,14 @@ namespace MdExplorer.Features.Services.CodeGraph.Clang
         {
             public string Usr, Kind, Name, Qualified, File, Signature, ReturnType, ReturnTypeName, Visibility, Comment;
             public string ParentUsr, ParentName, ParentQualified;
+            /// <summary>
+            /// La dichiarazione e ciò che la contiene (dall'interno all'esterno), una riga «chiave TAB file della definizione
+            /// vista da questa unità». Serve quando lo stesso nome è definito in più file: sono programmi diversi (in un
+            /// programma solo una definizione è ammessa), quindi simboli diversi, distinti dal file della definizione.
+            /// </summary>
+            public string Chain;
+            /// <summary>La chiave del simbolo nel grafo: la chiave di Clang, più il file quando il nome è definito in più file.</summary>
+            public string Key;
             public int LineStart, LineEnd, Column;
             public bool IsStatic, IsDefinition;
             public List<Param> Params = new();
@@ -84,7 +93,7 @@ namespace MdExplorer.Features.Services.CodeGraph.Clang
 
         private sealed class Collected
         {
-            public readonly Dictionary<(string File, string Usr, int Line, bool Def), Occurrence> Occurrences = new();
+            public readonly Dictionary<(string File, string Usr, int Line, bool Def, string Chain), Occurrence> Occurrences = new();
             public readonly Dictionary<string, HashSet<string>> Overriders = new(StringComparer.Ordinal);
             public readonly HashSet<Include> Includes = new();
             public readonly Dictionary<string, SortedSet<string>> CompiledAs = new(StringComparer.Ordinal);
@@ -387,7 +396,7 @@ namespace MdExplorer.Features.Services.CodeGraph.Clang
                     if (child.Kind == CXCursorKind.CXCursor_CXXBaseSpecifier)
                     {
                         var b = TargetOf(child.Type.Declaration);
-                        if (b != null && !b.Local) occ.Refs.Add(new Ref(b.Usr, b.Name, b.Qualified, "inherits", "extracted", LineOf(child), false));
+                        if (b != null && !b.Local) occ.Refs.Add(new Ref(b.Usr, b.Name, b.Qualified, b.Chain, "inherits", "extracted", LineOf(child), false));
                         References(child, occ);   // gli argomenti di una base generica: Base<Foo> usa Foo
                     }
                     else Declaration(child, occ);
@@ -542,7 +551,8 @@ namespace MdExplorer.Features.Services.CodeGraph.Clang
                 if (file == null || string.IsNullOrEmpty(usr)) return null;
                 c.Extent.Start.GetExpansionLocation(out _, out var start, out var column, out _);
                 c.Extent.End.GetExpansionLocation(out _, out var end, out _, out _);
-                var key = (file, usr, (int)start, definition);
+                var chain = ChainOf(c, usr, definition ? file : null);
+                var key = (file, usr, (int)start, definition, chain);
                 if (_out.Occurrences.TryGetValue(key, out var known)) return known;
 
                 var name = c.Spelling.CString;
@@ -551,7 +561,7 @@ namespace MdExplorer.Features.Services.CodeGraph.Clang
                 var display = IsFunctionLike(c.Kind) ? c.DisplayName.CString : name;
                 var occ = new Occurrence
                 {
-                    Usr = usr, Kind = kind, Name = name, File = file, Column = (int)column, LineStart = (int)start, LineEnd = Math.Max((int)end, (int)start), IsDefinition = definition,
+                    Usr = usr, Chain = chain, Kind = kind, Name = name, File = file, Column = (int)column, LineStart = (int)start, LineEnd = Math.Max((int)end, (int)start), IsDefinition = definition,
                     Qualified = string.IsNullOrEmpty(qualifiedOwner) ? display : qualifiedOwner + "::" + display,
                     Visibility = VisibilityOf(c), Comment = NullIfEmpty(c.RawCommentText.CString),
                     ParentUsr = parent?.Usr ?? (owner != null && !owner.IsNamespace ? owner.Usr : null),
@@ -613,7 +623,34 @@ namespace MdExplorer.Features.Services.CodeGraph.Clang
                     if (IsFunctionLike(p.Kind)) { local = true; break; }
                 var owner = Enclosing(c);
                 var name = c.Spelling.CString;
-                return _targets[usr] = new Target { Usr = usr, Name = name, Qualified = string.IsNullOrEmpty(owner?.Qualified) ? name : owner.Qualified + "::" + name, Local = local };
+                // typedef struct {…} Foo: chi usa Foo usa la struct, e conta dove è definita lei
+                var chained = c;
+                if (c.Kind == CXCursorKind.CXCursor_TypedefDecl)
+                {
+                    var tag = c.TypedefDeclUnderlyingType.CanonicalType.Declaration;
+                    if (!tag.IsNull && (IsRecord(tag.Kind) || tag.Kind == CXCursorKind.CXCursor_EnumDecl) && tag.Spelling.CString == name) chained = Normalize(tag);
+                }
+                return _targets[usr] = new Target { Usr = usr, Name = name, Qualified = string.IsNullOrEmpty(owner?.Qualified) ? name : owner.Qualified + "::" + name, Local = local, Chain = ChainOf(chained, null, null) };
+            }
+
+            /// <summary>Vedi <see cref="Occurrence.Chain"/>: <paramref name="c"/> e ciò che lo contiene, ognuno col file dove questa unità lo vede definito (vuoto = qui non è definito).</summary>
+            private string ChainOf(CXCursor c, string ownUsr, string ownDefinitionFile)
+            {
+                var sb = new StringBuilder();
+                var self = true;
+                for (var p = c; !p.IsNull && p.Kind != CXCursorKind.CXCursor_TranslationUnit; p = p.SemanticParent)
+                {
+                    if (!self && (p.Kind is CXCursorKind.CXCursor_Namespace or CXCursorKind.CXCursor_LinkageSpec || p.IsAnonymous)) continue;
+                    var n = Normalize(p);
+                    var usr = self && ownUsr != null ? ownUsr : n.Usr.CString;
+                    string file = null;
+                    if (self && ownDefinitionFile != null) file = ownDefinitionFile;
+                    else { var d = n.Definition; if (!d.IsNull) file = FileOf(d); }
+                    self = false;
+                    if (string.IsNullOrEmpty(usr)) continue;
+                    sb.Append(usr).Append('\t').Append(file).Append('\n');
+                }
+                return sb.ToString();
             }
 
             /// <summary>Tutto ciò che la dichiarazione nomina: tipi (references), chiamate (calls), costruzioni (instantiates), funzioni passate come valore.</summary>
@@ -694,7 +731,7 @@ namespace MdExplorer.Features.Services.CodeGraph.Clang
             private static void Add(Occurrence owner, Target target, string relation, string confidence, int line, bool dynamic = false)
             {
                 if (target == null || target.Local || target.Usr == owner.Usr) return;
-                owner.Refs.Add(new Ref(target.Usr, target.Name, target.Qualified, relation, confidence, line, dynamic));
+                owner.Refs.Add(new Ref(target.Usr, target.Name, target.Qualified, target.Chain, relation, confidence, line, dynamic));
             }
         }
 
@@ -704,9 +741,34 @@ namespace MdExplorer.Features.Services.CodeGraph.Clang
 
         private void Assemble(CodeExtractionRequest request, Collected all, CodeExtractionResult result)
         {
-            // un simbolo sta dove è definito (un file per definizione); senza definizione nell'ambito, nella prima dichiarazione
+            string Resolved(string usr) => usr != null && all.Aliases.TryGetValue(usr, out var tag) ? tag : usr;
+
+            // Lo stesso nome DEFINITO in più file (i main di più programmi, due librerie con la stessa funzione): in un
+            // programma solo una definizione è ammessa, quindi sono simboli diversi. Si distinguono dal file della
+            // definizione, e chi li nomina indica quello che la SUA unità vede definito.
+            var multi = new HashSet<string>(all.Occurrences.Values.Where(o => o.IsDefinition).GroupBy(o => o.Usr, StringComparer.Ordinal)
+                .Where(g => g.Select(o => o.File).Distinct(StringComparer.Ordinal).Skip(1).Any()).Select(g => g.Key), StringComparer.Ordinal);
+
+            // La chiave nel grafo; null = l'unità non vede la definizione, quindi non sa quale dei simboli sia
+            string Scoped(string usr, string chain, bool skipSelf)
+            {
+                if (usr == null || multi.Count == 0 || string.IsNullOrEmpty(chain)) return usr;
+                var entries = chain.Split('\n', StringSplitOptions.RemoveEmptyEntries);
+                var key = usr;
+                for (var i = entries.Length - 1; i >= (skipSelf ? 1 : 0); i--)
+                {
+                    var tab = entries[i].IndexOf('\t');
+                    if (!multi.Contains(entries[i][..tab])) continue;
+                    if (tab == entries[i].Length - 1) return null;
+                    key += "@" + entries[i][(tab + 1)..];
+                }
+                return key;
+            }
+
+            // un simbolo sta dove è definito; senza definizione nell'ambito, nella prima dichiarazione
             var chosen = new Dictionary<string, List<Occurrence>>(StringComparer.Ordinal);
-            foreach (var group in all.Occurrences.Values.GroupBy(o => o.Usr, StringComparer.Ordinal))
+            foreach (var occ in all.Occurrences.Values) occ.Key = Scoped(occ.Usr, occ.Chain, skipSelf: false);
+            foreach (var group in all.Occurrences.Values.Where(o => o.Key != null).GroupBy(o => o.Key, StringComparer.Ordinal))
             {
                 var definitions = group.Where(o => o.IsDefinition).GroupBy(o => o.File, StringComparer.Ordinal)
                     .Select(g => g.OrderBy(o => o.LineStart).First()).OrderBy(o => o.File, StringComparer.Ordinal).ToList();
@@ -720,17 +782,26 @@ namespace MdExplorer.Features.Services.CodeGraph.Clang
                     foreach (var other in group.Where(o => !chosen[group.Key].Contains(o)).OrderBy(o => o.File, StringComparer.Ordinal).ThenBy(o => o.LineStart))
                     {
                         foreach (var r in other.Refs)
-                            if (!target.Refs.Any(x => x.Usr == r.Usr && x.Relation == r.Relation)) target.Refs.Add(r with { Line = target.LineStart });
+                            if (!target.Refs.Any(x => x.Usr == r.Usr && x.Relation == r.Relation && x.Chain == r.Chain)) target.Refs.Add(r with { Line = target.LineStart });
                         for (var i = 0; i < Math.Min(target.Params.Count, other.Params.Count); i++)
                             target.Params[i].Default ??= other.Params[i].Default;
                     }
             }
             var kinds = chosen.ToDictionary(kv => kv.Key, kv => kv.Value[0].Kind, StringComparer.Ordinal);
-            var parents = chosen.ToDictionary(kv => kv.Key, kv => kv.Value[0].ParentUsr, StringComparer.Ordinal);
+            var usrOf = chosen.ToDictionary(kv => kv.Key, kv => kv.Value[0].Usr, StringComparer.Ordinal);
+            var byUsr = chosen.GroupBy(kv => kv.Value[0].Usr, StringComparer.Ordinal).ToDictionary(g => g.Key, g => g.Select(kv => kv.Key).OrderBy(k => k, StringComparer.Ordinal).ToList(), StringComparer.Ordinal);
+            string ParentKey(Occurrence o) => Scoped(Resolved(o.ParentUsr), o.Chain, skipSelf: true);
+            var parents = chosen.ToDictionary(kv => kv.Key, kv => ParentKey(kv.Value[0]), StringComparer.Ordinal);
+            // I simboli che un riferimento può indicare: uno; più d'uno se l'unità non vede quale definizione (incerto); nessuno = esterno
+            List<string> Keys(string usr, string chain)
+            {
+                usr = Resolved(usr);
+                var key = Scoped(usr, chain, skipSelf: false);
+                if (key != null) return kinds.ContainsKey(key) ? new List<string> { key } : new List<string>();
+                return byUsr.GetValueOrDefault(usr) ?? new List<string>();
+            }
             var byFile = chosen.Values.SelectMany(v => v).GroupBy(o => o.File, StringComparer.Ordinal).ToDictionary(g => g.Key, g => g.OrderBy(o => o.LineStart).ThenBy(o => o.Column).ThenBy(o => o.Usr, StringComparer.Ordinal).ToList(), StringComparer.Ordinal);
             var includes = all.Includes.GroupBy(i => i.From, StringComparer.Ordinal).ToDictionary(g => g.Key, g => g.OrderBy(i => i.Line).ToList(), StringComparer.Ordinal);
-
-            string Resolved(string usr) => usr != null && all.Aliases.TryGetValue(usr, out var tag) ? tag : usr;
 
             IEnumerable<string> Overriders(string usr)
             {
@@ -741,9 +812,9 @@ namespace MdExplorer.Features.Services.CodeGraph.Clang
                         foreach (var d in set.OrderBy(d => d, StringComparer.Ordinal)) if (seen.Add(d)) { queue.Enqueue(d); yield return d; }
             }
 
-            bool IsAncestor(string usr, string of)
+            bool IsAncestor(string usr, string ofKey)
             {
-                for (var p = parents.GetValueOrDefault(of); p != null; p = parents.GetValueOrDefault(p)) if (p == usr) return true;
+                for (var p = parents.GetValueOrDefault(ofKey); p != null; p = parents.GetValueOrDefault(p)) if (usrOf.GetValueOrDefault(p) == usr) return true;
                 return false;
             }
 
@@ -782,11 +853,7 @@ namespace MdExplorer.Features.Services.CodeGraph.Clang
                     if (externals.Add(id)) script.Symbols.Add(new ScriptSymbol { Id = id, Kind = "external", Name = name, QualifiedName = qualified });
                     return id;
                 }
-                string IdOf(string usr, string name, string qualified)
-                {
-                    usr = Resolved(usr);
-                    return kinds.TryGetValue(usr, out var kind) ? Id(kind, usr) : External(name, qualified);
-                }
+                string IdOf(string key, string name, string qualified) => key != null && kinds.TryGetValue(key, out var kind) ? Id(kind, key) : External(name, qualified);
                 void Edge(string source, string target, string relation, string confidence, int? line)
                 {
                     if (source == null || target == null || source == target) return;
@@ -802,8 +869,8 @@ namespace MdExplorer.Features.Services.CodeGraph.Clang
 
                 foreach (var occ in byFile.GetValueOrDefault(file.LogicalPath) ?? new List<Occurrence>())
                 {
-                    var id = Id(occ.Kind, occ.Usr);
-                    var parentId = occ.ParentUsr == null ? moduleId : IdOf(occ.ParentUsr, occ.ParentName, occ.ParentQualified);
+                    var id = Id(occ.Kind, occ.Key);
+                    var parentId = occ.ParentUsr == null ? moduleId : IdOf(ParentKey(occ), occ.ParentName, occ.ParentQualified);
                     script.Symbols.Add(new ScriptSymbol
                     {
                         Id = id, Kind = occ.Kind, Name = occ.Name, QualifiedName = occ.Qualified, LineStart = occ.LineStart, LineEnd = occ.LineEnd,
@@ -822,11 +889,15 @@ namespace MdExplorer.Features.Services.CodeGraph.Clang
                         var usr = Resolved(r.Usr);
                         if (usr == occ.Usr) continue;
                         // il proprio tipo nominato nella firma (Circle::area, il costruttore) e la base già detta con «inherits» non sono usi
-                        if (r.Relation == "references" && (IsAncestor(usr, occ.Usr) || inherited.Contains(usr))) continue;
-                        Edge(id, IdOf(usr, r.Name, r.Qualified), r.Relation, r.Confidence, r.Line);
+                        if (r.Relation == "references" && (IsAncestor(usr, occ.Key) || inherited.Contains(usr))) continue;
+                        var keys = Keys(usr, r.Chain);
+                        if (keys.Count == 0) Edge(id, External(r.Name, r.Qualified), r.Relation, r.Confidence, r.Line);
+                        // più definizioni e questa unità non vede quale: ognuna è possibile, nessuna è certa
+                        foreach (var k in keys) Edge(id, Id(kinds[k], k), r.Relation, keys.Count > 1 ? "ambiguous" : r.Confidence, r.Line);
                         // chiamata virtuale: gira anche ogni ridefinizione nota (dedotto)
                         if (r.Dynamic)
-                            foreach (var d in Overriders(usr)) if (kinds.TryGetValue(d, out var dk)) Edge(id, Id(dk, d), "calls", "inferred", r.Line);
+                            foreach (var d in Overriders(usr))
+                                foreach (var k in byUsr.GetValueOrDefault(d) ?? new List<string>()) Edge(id, Id(kinds[k], k), "calls", "inferred", r.Line);
                     }
                 }
                 result.Scripts.Add((file, script));

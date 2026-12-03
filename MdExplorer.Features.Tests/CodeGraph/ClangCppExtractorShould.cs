@@ -308,6 +308,39 @@ namespace MdExplorer.Features.Tests.CodeGraph
         }
 
         [TestMethod]
+        public void Keep_apart_a_name_defined_in_several_files_because_they_are_different_programs()
+        {
+            // due programmi nello stesso ambito: ognuno il suo main e la sua run(), dichiarata in un'intestazione comune
+            Directory.CreateDirectory(Path.Combine(_project, "src", "two"));
+            Write("src/two/run.h", "int run(int n);\n");
+            Write("src/two/a.c", "#include \"run.h\"\n\nint run(int n) { return n + 1; }\n\nint main(void) { return run(1); }\n");
+            Write("src/two/b.c", "#include \"run.h\"\n\nint run(int n) { return n + 2; }\n\nint main(void) { return run(2); }\n");
+            Write("src/two/user.c", "#include \"run.h\"\n\nint use(void) { return run(3); }\n");
+
+            var r = Extractor().Extract(Request());
+            var a = Of(r, "src/two/a.c"); var b = Of(r, "src/two/b.c"); var user = Of(r, "src/two/user.c");
+            ScriptSymbol In(CodeScript script, string name) => script.Symbols.Single(s => s.Name == name && s.Kind == "function");
+
+            Assert.AreNotEqual(In(a, "main").Id, In(b, "main").Id, "due main = due simboli");
+            Assert.AreNotEqual(In(a, "run").Id, In(b, "run").Id);
+            // ogni id è scritto da un file solo: nessun nodo con due percorsi e due firme
+            var writers = r.Scripts.SelectMany(x => x.Script.Symbols.Where(s => s.Kind is "function").Select(s => (s.Id, x.File.LogicalPath))).GroupBy(x => x.Id).Where(g => g.Count() > 1).ToList();
+            Assert.AreEqual(0, writers.Count, string.Join(" | ", writers.Select(g => string.Join(",", g.Select(x => x.LogicalPath)))));
+
+            // chi vede la definizione nella sua unità la chiama con certezza…
+            var callA = a.Edges.Single(e => e.SourceId == In(a, "main").Id && e.Relation == "calls");
+            Assert.AreEqual(In(a, "run").Id, callA.TargetId);
+            Assert.AreEqual("extracted", callA.Confidence);
+            Assert.AreEqual(In(b, "run").Id, b.Edges.Single(e => e.SourceId == In(b, "main").Id && e.Relation == "calls").TargetId);
+            // …chi vede solo la dichiarazione non sa quale programma lo collegherà: tutte e due, incerte
+            var calls = user.Edges.Where(e => e.SourceId == In(user, "use").Id && e.Relation == "calls").ToList();
+            CollectionAssert.AreEquivalent(new[] { In(a, "run").Id, In(b, "run").Id }, calls.Select(e => e.TargetId).ToList());
+            Assert.IsTrue(calls.All(e => e.Confidence == "ambiguous"));
+            // la dichiarazione nell'intestazione non è un terzo simbolo
+            Assert.IsFalse(Of(r, "src/two/run.h").Symbols.Any(s => s.Name == "run" && s.Kind == "function"));
+        }
+
+        [TestMethod]
         public void Keep_from_a_compile_line_only_what_changes_the_meaning_of_the_source()
         {
             var dir = Path.Combine(_root, "b");
