@@ -150,7 +150,7 @@ namespace MdExplorer.Features.Services.CodeGraph
             ? UiText.Say("il sorgente è dentro una cartella program ma non è nel grafo: il suo linguaggio non è scelto, o il file è escluso; «Ambiente di sviluppo» della cartella",
                 "the source is inside a program folder but not in the graph: its language is not chosen, or the file is excluded; «Development environment» of the folder")
             : exact
-                ? UiText.Say("il sorgente c'è, fuori dalle cartelle program: marca la cartella program, o collegala come radice esterna (@alias), e rifai «Estrai la struttura»",
+                ? UiText.Say("il sorgente c'è, fuori dalle cartelle program: marca la cartella program, o collegala come radice esterna (@alias), e ripetere «Analizza il codice»",
                     "the source is there, outside the program folders: mark its folder as program, or link it as an external root (@alias), then «Extract the structure»")
                 : UiText.Say("un file con lo stesso nome, in un altro package: forse è lui (copia, package cambiato), da verificare",
                     "a file with the same name, in another package: maybe it is the one (a copy, a moved package), to be checked");

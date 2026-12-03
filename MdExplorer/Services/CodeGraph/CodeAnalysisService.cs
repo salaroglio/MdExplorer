@@ -1014,7 +1014,7 @@ namespace MdExplorer.Services.CodeGraph
                     // estrattore o un'altra sua versione — git non lo sa, il sorgente è fermo ma l'AST va rifatto (12/10/2026:
                     // l'estrattore PowerShell v2 non arrivava agli script dei file non toccati).
                     // All'apertura del progetto (includeExtractorChanges = false) quei file si contano soltanto: li rifà l'utente
-                    // dall'avviso della pagina del grafo, o con «Estrai la struttura».
+                    // dall'avviso della pagina del grafo, o con «Analizza il codice».
                     var candidatePaths = new HashSet<string>(candidates.Select(f => f.AbsolutePath), StringComparer.Ordinal);
                     var outdated = all.Where(f => !candidatePaths.Contains(f.AbsolutePath) && ScriptFromOtherExtractor(projectPath, f, extractor)).ToList();
                     if (!includeExtractorChanges) outcome.OutdatedScripts += outdated.Count;
@@ -1091,7 +1091,7 @@ namespace MdExplorer.Services.CodeGraph
                 }
 
                 if (outcome.UnresolvedTargets > 0)
-                    outcome.Warnings.Add(CodeWarnings.Unresolved, UiText.Say($"{outcome.UnresolvedTargets} riferimenti verso nomi che nessun file analizzato dichiara: archi verso nodi che non esistono",
+                    outcome.Warnings.Add(CodeWarnings.Unresolved, UiText.Say($"{outcome.UnresolvedTargets} riferimenti a nomi che nessun file analizzato dichiara: relazioni verso simboli inesistenti",
                         $"{outcome.UnresolvedTargets} references to names no analysed file declares: edges to nodes that do not exist"));
 
                 // 2b) Le descrizioni seguono i simboli che hanno cambiato id (G4): migrazione esatta, vecchio → nuovo.
@@ -1118,7 +1118,7 @@ namespace MdExplorer.Services.CodeGraph
                     written.AddRange(moved);
                     removed.AddRange(emptied);
                     if (left > 0)
-                        outcome.Warnings.Add(CodeWarnings.Descriptions, UiText.Say($"{left} descrizioni di file spariti non ritrovate (simbolo rinominato o cancellato): restano negli script doc orfani",
+                        outcome.Warnings.Add(CodeWarnings.Descriptions, UiText.Say($"{left} descrizioni di file spariti non ritrovate (simbolo rinominato o cancellato): restano nei file delle descrizioni, senza simbolo",
                             $"{left} descriptions of vanished files not found again (symbol renamed or deleted): they stay in the orphan doc scripts"));
                 }
 
@@ -1145,7 +1145,7 @@ namespace MdExplorer.Services.CodeGraph
                 // Gli script che Fuseki non ha preso: negli avvisi dell'analisi (log, report, code_inventory), così li vede anche
                 // MarkAgent (13/11/2026, dal cliente: «gli strumenti non espongono il conteggio degli script falliti»)
                 foreach (var failed in outcome.Load.Results.Where(r => r.HasError))
-                    outcome.Warnings.Add(CodeWarnings.StepFailed, UiText.Say($"caricamento nel grafo fallito, lo script non c'è: {failed.Error}", $"loading into the graph failed, the script is missing: {failed.Error}"));
+                    outcome.Warnings.Add(CodeWarnings.StepFailed, UiText.Say($"caricamento nel database fallito, il file del grafo non è presente: {failed.Error}", $"loading into the graph failed, the script is missing: {failed.Error}"));
                 // da quale stato dei sorgenti viene il grafo (30/10/2026): git o SVN, rilevati da soli
                 var sourceControl = scope.Remote != null
                     ? new SourceControlInfo { Kind = SourceControlInfo.Unknown, Note = UiText.Say("radice remota: MDE Remote non dice ancora la revisione", "remote root: MDE Remote does not report the revision yet") }
@@ -1551,7 +1551,7 @@ namespace MdExplorer.Services.CodeGraph
                         continue;
                     }
                     try { others.Add((header.Source, CodeScriptTurtle.Read(File.ReadAllText(scriptPath), scriptPath), scriptPath)); }
-                    catch (Exception ex) { outcome.Warnings.Add(CodeWarnings.FileUnreadable, UiText.Say($"{header.Source}: script non leggibile per il ricollegamento ({ex.Message})", $"{header.Source}: script not readable for relinking ({ex.Message})")); }
+                    catch (Exception ex) { outcome.Warnings.Add(CodeWarnings.FileUnreadable, UiText.Say($"{header.Source}: file del grafo non leggibile per il ricollegamento ({ex.Message})", $"{header.Source}: script not readable for relinking ({ex.Message})")); }
                 }
             var otherScripts = others.Select(o => (o.Path, o.Script)).ToList();
             var changed = lang.Definition != null

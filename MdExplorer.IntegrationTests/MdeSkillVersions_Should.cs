@@ -31,7 +31,7 @@ namespace MdExplorer.IntegrationTests
             ["prompt/mde-mark-summarize"] = (2, "39bb16f575d46cbe"),
             ["skill/mde-abox"] = (5, "edc8d8d16eff9edc"),
             ["skill/mde-agent"] = (13, "c426fa3b1cbb4eb2"),
-            ["skill/mde-code"] = (45, "0d11bfca963e5b47"),
+            ["skill/mde-code"] = (46, "a621f58d9e1fe2c9"),
             ["skill/mde-code-check"] = (8, "296e450c3dd75967"),
             ["skill/mde-doc"] = (9, "e9b11ecab1facc82"),
             ["skill/mde-e2e"] = (9, "54dd8a6ffd27fe9b"),

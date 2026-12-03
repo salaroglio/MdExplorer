@@ -181,7 +181,7 @@ namespace MdExplorer.Features.Services.CodeGraph
 
             var found = preview.SymbolsByKind.Values.Sum() + preview.EdgesByRelation.Values.Sum() + scripts.Sum(s => s.CallSites.Count);
             if (found == 0)
-                preview.RejectReasons.Add(UiText.Say($"Letti {preview.FilesRead} file e non trovato niente: nessun simbolo, collegamento o chiamata. Le regole non riconoscono il codice.",
+                preview.RejectReasons.Add(UiText.Say($"Letti {preview.FilesRead} file senza risultati: nessun simbolo, relazione o chiamata. Le regole non riconoscono il codice.",
                     $"Read {preview.FilesRead} files and found nothing: no symbol, link or call. The rules do not recognise the code."));
             if (pages != null)
             {

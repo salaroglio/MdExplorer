@@ -22,7 +22,7 @@ namespace MdExplorer.Features.Services.CodeGraph
     public sealed class CodeGraphWriteTimeoutException : TimeoutException
     {
         public CodeGraphWriteTimeoutException(int characters, TimeSpan timeout, Exception inner)
-            : base(UiText.Say($"Fuseki non ha finito una scrittura nel grafo del codice ({characters / 1_000_000.0:0.0} milioni di caratteri) in {timeout.TotalMinutes:0} minuti. La scrittura può essere ancora in corso: aspetta qualche minuto e rilancia l'analisi. Gli script sono su disco, non si perde niente.",
+            : base(UiText.Say($"Fuseki non ha finito una scrittura nel grafo del codice ({characters / 1_000_000.0:0.0} milioni di caratteri) in {timeout.TotalMinutes:0} minuti. La scrittura può essere ancora in corso: attendere qualche minuto e ripetere l'analisi. I file del grafo sono su disco: nessun dato viene perso.",
                 $"Fuseki did not finish a write to the code graph ({characters / 1_000_000.0:0.0} million characters) in {timeout.TotalMinutes:0} minutes. The write may still be running: wait a few minutes and run the analysis again. The scripts are on disk, nothing is lost."), inner)
         { Characters = characters; Timeout = timeout; }
         public int Characters { get; }

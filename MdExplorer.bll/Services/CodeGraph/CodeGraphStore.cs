@@ -283,8 +283,8 @@ namespace MdExplorer.Features.Services.CodeGraph
 
         /// <summary>Che cosa è scaduto e come restringere davvero: con valori esatti, non con un filtro sul testo del percorso.</summary>
         internal static TimeoutException TooSlow(TimeSpan timeout, Exception inner) => new(UiText.Say(
-            $"Il grafo del codice non ha risposto in {timeout.TotalSeconds:0} secondi a questa domanda: il grafo è molto grande per chiederla così, o Fuseki è occupato (un caricamento in corso?). " +
-            "Restringila: a una cartella o a un file (parametro folder, dove c'è), a un simbolo preciso; in code_sparql parti da valori esatti, per esempio VALUES ?path { \"…\" } con i percorsi dei file, " +
+            $"Il grafo del codice non ha risposto in {timeout.TotalSeconds:0} secondi a questa query: il grafo è troppo grande per eseguirla in questa forma, oppure Fuseki è occupato (un caricamento in corso?). " +
+            "La query va ristretta: a una cartella o a un file (parametro folder, dove previsto), a un simbolo preciso; in code_sparql partire da valori esatti, per esempio VALUES ?path { \"…\" } con i percorsi dei file, " +
             "non da FILTER/STRSTARTS sul percorso, che legge comunque tutto il grafo.",
             $"The code graph did not answer this question within {timeout.TotalSeconds:0} seconds: the graph is too large to ask it this way, or Fuseki is busy (a load in progress?). " +
             "Narrow it: to a folder or a file (the folder parameter, where there is one), to a precise symbol; in code_sparql start from exact values, e.g. VALUES ?path { \"…\" } with the file paths, " +

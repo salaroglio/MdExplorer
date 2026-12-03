@@ -251,7 +251,7 @@ namespace MdExplorer.Services.CodeGraph
             var normalized = CodeAnalysisService.NormalizeRelative(folderRelative);
             var scriptsFolder = Path.Combine(CodeGraphPaths.GetScriptsRoot(projectPath), normalized.Replace('/', Path.DirectorySeparatorChar));
             if (!Directory.Exists(scriptsFolder))
-                throw new InvalidOperationException(UiText.Say($"Nessuno script AST in {scriptsFolder}: prima «Estrai la struttura».", $"No AST script in {scriptsFolder}: first «Extract the structure»."));
+                throw new InvalidOperationException(UiText.Say($"Nessuno script AST in {scriptsFolder}: prima «Analizza il codice».", $"No AST script in {scriptsFolder}: first «Extract the structure»."));
             MarkAgentEngine engine; string model;
             using (var scope = _scopeFactory.CreateScope())
                 (engine, model) = MdExplorer.Service.ProjectsManager.CodeDescriptionEngine(scope.ServiceProvider.GetService<IUserSettingsDB>(), projectPath);
@@ -400,7 +400,7 @@ namespace MdExplorer.Services.CodeGraph
                         if (blocker >= 0)
                         {
                             lock (sync) { notDescribed[group.Index] = true; blockedCount++; progress.FilesFailed++; }
-                            var why = UiText.Say($"non partita: dipende dalla domanda {blocker + 1} ({LabelOf(groups[blocker])}), rimasta senza descrizioni; «Riprendi» le rifà tutte e due",
+                            var why = UiText.Say($"non avviata: dipende dalla richiesta {blocker + 1} ({LabelOf(groups[blocker])}), rimasta senza descrizioni; «Riprendi» le ripete entrambe",
                                 $"not started: it depends on question {blocker + 1} ({LabelOf(groups[blocker])}), left without descriptions; «Resume» redoes both");
                             _logger.LogWarning("[CodeDoc] domanda {Index}/{Total} NON partita: {File} — dipende dalla {Blocker} rimasta senza descrizioni", group.Index + 1, groups.Count, label, blocker + 1);
                             await SendAsync(connectionId, new { phase = "file-blocked", file = label, detail = why });
@@ -539,7 +539,7 @@ namespace MdExplorer.Services.CodeGraph
                     // una ripresa con force riparte dalla prima domanda rimasta indietro
                     run.Status = CodeDescriptionRun.Failed;
                     run.Error = UiText.Say(
-                        $"{failedCount} domande senza risposta, {partialCount} con simboli senza descrizione, {blockedCount} non partite perché dipendono da quelle: «Riprendi» le rifà",
+                        $"{failedCount} richieste senza risposta, {partialCount} con simboli senza descrizione, {blockedCount} non avviate perché dipendono da quelle: «Riprendi» le ripete",
                         $"{failedCount} questions without an answer, {partialCount} with symbols left undescribed, {blockedCount} not started because they depend on those: «Resume» redoes them");
                     run.FileIndex = Array.IndexOf(notDescribed, true) + 1;
                     _logger.LogWarning("[CodeDoc] '{Folder}': {Error}", folderRelative, run.Error);
@@ -678,7 +678,7 @@ namespace MdExplorer.Services.CodeGraph
                     {
                         _logger.LogWarning(ex, "[CodeDoc] collegamenti di '{Rule}': l'AI non ha risposto", rule.Id);
                         failed += points.Count;
-                        await SendAsync(connectionId, new { phase = "file-failed", file = rule.Id, detail = UiText.Say("collegamenti: l'AI non ha risposto — ", "links: the AI did not answer — ") + ex.Message });
+                        await SendAsync(connectionId, new { phase = "file-failed", file = rule.Id, detail = UiText.Say("relazioni: l'AI non ha risposto — ", "links: the AI did not answer — ") + ex.Message });
                         continue;
                     }
                     var answers = CodeLinkDocs.ParseAnswer(answer, points, out var rejected);
@@ -694,7 +694,7 @@ namespace MdExplorer.Services.CodeGraph
                     var missing = points.Count - docs.Count;
                     failed += missing;
                     if (missing > 0)
-                        await SendAsync(connectionId, new { phase = "file-failed", file = rule.Id, detail = UiText.Say($"collegamenti: {missing} punti senza descrizione, «Riprendi» li rifà", $"links: {missing} points without a description, «Resume» redoes them") });
+                        await SendAsync(connectionId, new { phase = "file-failed", file = rule.Id, detail = UiText.Say($"relazioni: {missing} punti senza descrizione, «Riprendi» li ripete", $"links: {missing} points without a description, «Resume» redoes them") });
                     else await SendAsync(connectionId, new { phase = "links-done", rule = rule.Id, described = docs.Count });
                 }
             }
@@ -874,7 +874,7 @@ namespace MdExplorer.Services.CodeGraph
             var normalized = CodeAnalysisService.NormalizeRelative(folderRelative);
             var scriptsFolder = Path.Combine(CodeGraphPaths.GetScriptsRoot(projectPath), normalized.Replace('/', Path.DirectorySeparatorChar));
             if (!Directory.Exists(scriptsFolder))
-                throw new InvalidOperationException(UiText.Say($"Nessuno script AST in {scriptsFolder}: prima «Estrai la struttura».", $"No AST script in {scriptsFolder}: first «Extract the structure»."));
+                throw new InvalidOperationException(UiText.Say($"Nessuno script AST in {scriptsFolder}: prima «Analizza il codice».", $"No AST script in {scriptsFolder}: first «Extract the structure»."));
             var plan = await BuildPlanAsync(projectPath, await _roots.CreateResolverAsync(projectPath, ct), scriptsFolder, force: false, review, PromptVersion(projectPath, "mde-code-doc"), write: false, null, ct);
             var a = plan.Assessment;
             return new CodeDocPreview
@@ -1143,7 +1143,7 @@ namespace MdExplorer.Services.CodeGraph
             if (string.IsNullOrEmpty(symbol.Path)) { outcome.Error = UiText.Say($"'{symbol.QualifiedName}' non ha un file sorgente (è esterno al progetto)", $"'{symbol.QualifiedName}' has no source file (it is outside the project)"); return outcome; }
 
             var astPath = CodeScriptWriter.ScriptPathFor(projectPath, symbol.Path, CodeScriptKind.Ast);
-            if (!File.Exists(astPath)) { outcome.Error = UiText.Say($"manca lo script AST di {symbol.Path}: prima «Estrai la struttura»", $"the AST script of {symbol.Path} is missing: first «Extract the structure»"); return outcome; }
+            if (!File.Exists(astPath)) { outcome.Error = UiText.Say($"manca lo script AST di {symbol.Path}: prima «Analizza il codice»", $"the AST script of {symbol.Path} is missing: first «Extract the structure»"); return outcome; }
             var ast = CodeScriptParser.Parse(File.ReadAllText(astPath, Encoding.UTF8), CodeGraphPaths.ToProjectRelative(projectPath, astPath));
             var docPath = CodeScriptWriter.ScriptPathFor(projectPath, ast.Header.Source, CodeScriptKind.Doc);
             CodeScript existing = null;
@@ -1182,7 +1182,7 @@ namespace MdExplorer.Services.CodeGraph
             if (string.IsNullOrWhiteSpace(logicalPath)) { outcome.Error = UiText.Say("path è obbligatorio (il percorso del file nel grafo)", "path is required (the path of the file in the graph)"); return outcome; }
             logicalPath = logicalPath.Replace('\\', '/').TrimStart('/');
             var astPath = CodeScriptWriter.ScriptPathFor(projectPath, logicalPath, CodeScriptKind.Ast);
-            if (!File.Exists(astPath)) { outcome.Error = UiText.Say($"manca lo script AST di {logicalPath}: prima «Estrai la struttura»", $"the AST script of {logicalPath} is missing: first «Extract the structure»"); return outcome; }
+            if (!File.Exists(astPath)) { outcome.Error = UiText.Say($"manca lo script AST di {logicalPath}: prima «Analizza il codice»", $"the AST script of {logicalPath} is missing: first «Extract the structure»"); return outcome; }
             var ast = CodeScriptParser.Parse(File.ReadAllText(astPath, Encoding.UTF8), CodeGraphPaths.ToProjectRelative(projectPath, astPath));
             var docPath = CodeScriptWriter.ScriptPathFor(projectPath, ast.Header.Source, CodeScriptKind.Doc);
             CodeScript existing = null;
@@ -1226,13 +1226,13 @@ namespace MdExplorer.Services.CodeGraph
             }
             outcome.Path = logicalPath;
             var astPath = CodeScriptWriter.ScriptPathFor(edit.ProjectPath, logicalPath, CodeScriptKind.Ast);
-            if (!File.Exists(astPath)) { outcome.Error = UiText.Say($"manca lo script AST di {logicalPath}: prima «Estrai la struttura»", $"the AST script of {logicalPath} is missing: first «Extract the structure»"); return outcome; }
+            if (!File.Exists(astPath)) { outcome.Error = UiText.Say($"manca lo script AST di {logicalPath}: prima «Analizza il codice»", $"the AST script of {logicalPath} is missing: first «Extract the structure»"); return outcome; }
             var ast = CodeScriptParser.Parse(File.ReadAllText(astPath, Encoding.UTF8), CodeGraphPaths.ToProjectRelative(edit.ProjectPath, astPath));
             var docPath = CodeScriptWriter.ScriptPathFor(edit.ProjectPath, ast.Header.Source, CodeScriptKind.Doc);
             // uno script illeggibile non si riscrive alla cieca: si perderebbero le altre descrizioni
             CodeScript existing;
             try { existing = CodeDocPlanner.ReadScriptOrNull(docPath, CodeGraphPaths.ToProjectRelative(edit.ProjectPath, docPath)); }
-            catch (CodeScriptFormatException ex) { outcome.Error = UiText.Say("lo script delle descrizioni non si legge, correggilo o rigeneralo con «Descrivi con Mark»: ", "the descriptions script cannot be read, fix it or regenerate it with «Describe with Mark»: ") + ex.Message; return outcome; }
+            catch (CodeScriptFormatException ex) { outcome.Error = UiText.Say("il file delle descrizioni non è leggibile: va corretto o rigenerato con «Descrivi con Mark»: ", "the descriptions script cannot be read, fix it or regenerate it with «Describe with Mark»: ") + ex.Message; return outcome; }
 
             var writtenBy = string.IsNullOrWhiteSpace(edit.WrittenBy) ? "code_set_description" : edit.WrittenBy.Trim();
             CodeScript doc;
@@ -1247,7 +1247,7 @@ namespace MdExplorer.Services.CodeGraph
             CodeScriptWriter.WriteIfChanged(docPath, CodeScriptWriter.Serialize(doc));
             outcome.Script = CodeGraphPaths.ToProjectRelative(edit.ProjectPath, docPath);
             var load = await _store.LoadScriptAsync(edit.ProjectPath, docPath, ct);
-            if (load.Error != null) outcome.Error = UiText.Say("script scritto ma non caricato nel grafo: ", "script written but not loaded into the graph: ") + load.Error;
+            if (load.Error != null) outcome.Error = UiText.Say("file del grafo scritto ma non caricato nel database: ", "script written but not loaded into the graph: ") + load.Error;
             _logger.LogInformation("[CodeDoc] descrizione corretta ({Target}) da {Who}: {Outcome}", bySymbol ? edit.SymbolId : logicalPath, writtenBy, outcome.Error ?? "ok");
             return outcome;
         }

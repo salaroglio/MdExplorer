@@ -21,7 +21,7 @@ namespace MdExplorer.Services.CodeGraph
             if (hub == null || outcome == null || outcome.SqlRelinked == 0) return;
             var scripts = outcome.SqlRelinkedScripts.Count;
             var text = UiText.Say(
-                $"MDE ha aggiornato {scripts} script del grafo del codice in .mde-code: {outcome.SqlRelinked} collegamenti dell'SQL agli oggetti del database. Da salvare su Git.",
+                $"MDE ha aggiornato {scripts} file del grafo del codice in .mde-code: {outcome.SqlRelinked} relazioni dall'SQL agli oggetti del database. Da salvare su Git.",
                 $"MDE updated {scripts} code-graph scripts in .mde-code: {outcome.SqlRelinked} links from SQL to database objects. To be committed.");
             try
             {
