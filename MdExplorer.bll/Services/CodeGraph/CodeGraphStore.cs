@@ -42,6 +42,8 @@ namespace MdExplorer.Features.Services.CodeGraph
         /// <summary>Toglie dal grafo tutto ciò che uno script aveva portato.</summary>
         Task<CodeScriptResult> RemoveScriptAsync(string projectPath, string scriptAbsolutePath, CancellationToken ct = default);
         Task<CodeGraphStatus> GetStatusAsync(string projectPath, CancellationToken ct = default);
+        /// <summary>«Salute del database»: le triple di ogni progetto nel database e l'allineamento degli script di <paramref name="projectPath"/>.</summary>
+        Task<CodeDatabaseHealth> DatabaseHealthAsync(string projectPath, CancellationToken ct = default);
         /// <summary>
         /// I punti di chiamata con stringhe di un nome chiamato (D42): quello che leggono le regole di arricchimento.
         /// In ordine di file, riga e ordine sulla riga.
@@ -988,6 +990,47 @@ namespace MdExplorer.Features.Services.CodeGraph
             var map = new Dictionary<string, string>(StringComparer.Ordinal);
             foreach (var r in rows) map[r["p"]] = r["h"];
             return map;
+        }
+
+        public async Task<CodeDatabaseHealth> DatabaseHealthAsync(string projectPath, CancellationToken ct = default)
+        {
+            var g = GraphsOf(projectPath);
+            var health = new CodeDatabaseHealth();
+
+            // Ogni grafo col suo numero di triple: una passata su tutto il database, di tutti i progetti.
+            const string prefix = "urn:mde:code:";
+            var perProject = new Dictionary<string, long>(StringComparer.Ordinal);
+            foreach (var r in await RowsAsync("SELECT ?g (COUNT(*) AS ?n) WHERE { GRAPH ?g { ?s ?p ?o } } GROUP BY ?g", CodeGraphTimeouts.WholeGraph, ct))
+            {
+                var name = SparqlResults.Str(r, "g") ?? string.Empty;
+                var n = long.TryParse(SparqlResults.Str(r, "n"), out var v) ? v : 0;
+                health.TotalTriples += n;
+                var cut = name.StartsWith(prefix, StringComparison.Ordinal) ? name.IndexOf(':', prefix.Length) : -1;
+                if (cut < 0) { health.OtherTriples += n; continue; }
+                var hash = name.Substring(prefix.Length, cut - prefix.Length);
+                perProject[hash] = perProject.TryGetValue(hash, out var had) ? had + n : n;
+            }
+            health.Projects = perProject.OrderByDescending(p => p.Value).ThenBy(p => p.Key, StringComparer.Ordinal)
+                .Select(p => new CodeDatabaseProject { Hash = p.Key, Triples = p.Value }).ToList();
+
+            // Gli script del progetto: su disco, ricordati dal grafo, e quelli che hanno lasciato nodi senza essere ricordati.
+            var remembered = await ReadScriptStatesAsync(g, ct);
+            var onDisk = new HashSet<string>(StringComparer.Ordinal);
+            var root = CodeGraphPaths.GetScriptsRoot(projectPath);
+            if (Directory.Exists(root))
+                foreach (var f in Directory.EnumerateFiles(root, "*.ttl", SearchOption.AllDirectories).Where(CodeGraphPaths.IsLoadableScript))
+                    onDisk.Add(CodeGraphPaths.ToProjectRelative(projectPath, f));
+            var withNodes = (await RowsAsync($"SELECT DISTINCT ?sc WHERE {{ GRAPH {g.DataIri} {{ ?s code:fromScript ?sc }} }}", CodeGraphTimeouts.WholeGraph, ct))
+                .Select(r => r["sc"]).ToList();
+            health.Alignment = new CodeScriptAlignment
+            {
+                OnDisk = onDisk.Count,
+                InGraph = remembered.Count,
+                MissingInGraph = onDisk.Count(s => !remembered.ContainsKey(s)),
+                NotOnDisk = remembered.Keys.Count(s => !onDisk.Contains(s)),
+                DataWithoutState = withNodes.Count(s => !remembered.ContainsKey(s)),
+            };
+            return health;
         }
 
         public async Task<CodeGraphStatus> GetStatusAsync(string projectPath, CancellationToken ct = default)

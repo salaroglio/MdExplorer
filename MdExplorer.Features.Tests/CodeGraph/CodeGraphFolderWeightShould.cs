@@ -70,5 +70,42 @@ namespace MdExplorer.Features.Tests.CodeGraph
             }
             Assert.IsTrue(sum <= (await _store.TripleCountsAsync(_project, "wide")).Total, $"le cartelle insieme non superano il database: {sum}");
         }
+
+        /// <summary>«Salute del database» (03/12/2026): un progetto per impronta con le sue triple, e gli script su disco contro quelli ricordati.</summary>
+        [TestMethod]
+        public async Task Tell_who_fills_the_database_and_whether_the_scripts_match_the_graph()
+        {
+            for (var i = 0; i < 4; i++) Script($"a/A{i}.java", new[] { ($"a{i}", "class", $"a.A{i}") }, new[] { ($"a{i}", $"a{(i + 1) % 4}", "calls") });
+            Assert.AreEqual(0, (await _store.LoadProjectAsync(_project)).Failed);
+
+            // un secondo progetto nello stesso database
+            var first = _project;
+            _project = Path.Combine(Path.GetDirectoryName(first), "other");
+            Directory.CreateDirectory(_project);
+            Script("b/B0.java", new[] { ("b0", "class", "b.B0") });
+            Assert.AreEqual(0, (await _store.LoadProjectAsync(_project)).Failed);
+            var second = _project;
+            _project = first;
+
+            // dopo il caricamento: uno script sparisce dal disco e uno nuovo non è ancora caricato
+            File.Delete(CodeScriptWriter.ScriptPathFor(_project, "a/A3.java", CodeScriptKind.Ast));
+            Script("a/New.java", new[] { ("n0", "class", "a.New") });
+
+            var health = await _store.DatabaseHealthAsync(_project);
+
+            var (_, total) = await _store.TripleCountsAsync(_project, "a");
+            Assert.AreEqual(total, health.TotalTriples, "tutte le triple del database");
+            Assert.AreEqual(health.TotalTriples, health.Projects.Sum(p => p.Triples) + health.OtherTriples, "ogni tripla sta in un progetto o in «altro»");
+            var mine = health.Projects.Single(p => p.Hash == CodeGraphIris.ProjectHash(first));
+            var theirs = health.Projects.Single(p => p.Hash == CodeGraphIris.ProjectHash(second));
+            Assert.IsTrue(mine.Triples > theirs.Triples && theirs.Triples > 0, $"quattro script pesano più di uno: {mine.Triples} e {theirs.Triples}");
+            CollectionAssert.AreEqual(health.Projects.OrderByDescending(p => p.Triples).Select(p => p.Triples).ToList(), health.Projects.Select(p => p.Triples).ToList(), "dal più pesante");
+
+            Assert.AreEqual(4, health.Alignment.OnDisk, "A0, A1, A2 e New");
+            Assert.AreEqual(4, health.Alignment.InGraph, "A0, A1, A2 e A3");
+            Assert.AreEqual(1, health.Alignment.MissingInGraph, "New");
+            Assert.AreEqual(1, health.Alignment.NotOnDisk, "A3");
+            Assert.AreEqual(0, health.Alignment.DataWithoutState);
+        }
     }
 }

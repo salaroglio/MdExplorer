@@ -1438,6 +1438,56 @@ namespace MdExplorer.Controllers.CodeGraph
             return Ok(new { folderTriples = folder, totalTriples = total, datasetMb, preallocatedMb, share, estimatedMb = Math.Max(0, datasetMb - preallocatedMb) * share });
         });
 
+        /// <summary>
+        /// GET /api/codegraph/database-health?projectPath — «Salute del database Fuseki» (03/12/2026): chi occupa il database
+        /// (un progetto per riga, con il nome se è fra i progetti noti a questo MDE), quanto pesa una tripla, e se gli script
+        /// del progetto combaciano col grafo. Legge tutto il database: la finestra lo chiede con «Controlla».
+        /// </summary>
+        [HttpGet("database-health")]
+        public Task<IActionResult> DatabaseHealth([FromQuery] string projectPath, CancellationToken ct = default) => Guarded(async () =>
+        {
+            var bad = ValidateProject(projectPath); if (bad != null) return bad;
+            var health = await _store.DatabaseHealthAsync(projectPath, ct);
+            var code = HttpContext.RequestServices.GetRequiredService<MdExplorer.Features.Services.Fuseki.IFusekiProcessManager>().Storage()
+                .Datasets.FirstOrDefault(d => d.Name == "code");
+            // i dati stanno nella generazione in uso, tolto lo spazio che TDB2 riserva anche da vuoto
+            long inUseMb = code == null || code.GenerationDetails.Count == 0 ? 0 : code.GenerationDetails[^1].Mb;
+            long dataMb = Math.Max(0, inUseMb - PreallocatedMb(code));
+            var known = new Dictionary<string, MdExplorer.Abstractions.Entities.UserDB.Project>(StringComparer.Ordinal);
+            var db = HttpContext.RequestServices.GetRequiredService<MdExplorer.Abstractions.DB.IUserSettingsDB>();
+            foreach (var p in Ad.Tools.Dal.Extensions.SessionExtensions.GetDal<MdExplorer.Abstractions.Entities.UserDB.Project>(db).GetList().ToList().Where(p => !string.IsNullOrWhiteSpace(p.Path)))
+                known[CodeGraphIris.ProjectHash(p.Path)] = p;
+            var current = CodeGraphIris.ProjectHash(projectPath);
+            return Ok(new
+            {
+                totalTriples = health.TotalTriples,
+                otherTriples = health.OtherTriples,
+                dataMb,
+                // sotto il primo blocco di ogni file i dati non si distinguono dallo spazio riservato: nessun numero, non zero
+                bytesPerTriple = health.TotalTriples == 0 || dataMb == 0 ? (long?)null : dataMb * 1024 * 1024 / health.TotalTriples,
+                projects = health.Projects.Select(p =>
+                {
+                    known.TryGetValue(p.Hash, out var project);
+                    // il progetto della finestra si conosce comunque, anche se non è (ancora) nell'elenco dei progetti
+                    var isCurrent = p.Hash == current;
+                    var path = project?.Path ?? (isCurrent ? projectPath : null);
+                    return new
+                    {
+                        hash = p.Hash,
+                        name = project?.Name ?? (isCurrent ? Path.GetFileName(projectPath.TrimEnd('/', '\\')) : null),
+                        path,
+                        known = path != null,
+                        folderExists = path != null && Directory.Exists(path),
+                        current = isCurrent,
+                        triples = p.Triples,
+                        share = health.TotalTriples == 0 ? 0d : (double)p.Triples / health.TotalTriples,
+                        estimatedMb = health.TotalTriples == 0 ? 0d : dataMb * ((double)p.Triples / health.TotalTriples),
+                    };
+                }),
+                alignment = health.Alignment,
+            });
+        });
+
         /// <summary>TDB2 cresce a blocchi da 8 MB: il primo blocco di ogni file della generazione in uso c'è anche senza dati.</summary>
         private const long Tdb2BlockBytes = 8L * 1024 * 1024;
 

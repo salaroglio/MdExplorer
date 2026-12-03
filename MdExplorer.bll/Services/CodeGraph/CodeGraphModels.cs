@@ -40,6 +40,41 @@ namespace MdExplorer.Features.Services.CodeGraph
         public List<string> SqlRelinkedScripts { get; } = new();
     }
 
+    /// <summary>
+    /// «Salute del database» (03/12/2026): che cosa c'è nel database del grafo, che è unico per tutti i progetti, e quanto
+    /// il grafo di un progetto combacia con i suoi script su disco. Costa letture su tutto il database: si chiede, non si
+    /// calcola a ogni apertura.
+    /// </summary>
+    public sealed class CodeDatabaseHealth
+    {
+        /// <summary>Tutte le triple del database, di ogni progetto.</summary>
+        public long TotalTriples { get; set; }
+        /// <summary>Un progetto per impronta (quella di <see cref="CodeGraphIris.ProjectHash"/>), dal più pesante.</summary>
+        public List<CodeDatabaseProject> Projects { get; set; } = new();
+        /// <summary>Triple in grafi che non sono di un progetto del grafo del codice.</summary>
+        public long OtherTriples { get; set; }
+        public CodeScriptAlignment Alignment { get; set; }
+    }
+
+    public sealed class CodeDatabaseProject
+    {
+        public string Hash { get; set; }
+        public long Triples { get; set; }
+    }
+
+    /// <summary>Gli script di un progetto: su disco contro quelli che il grafo ricorda.</summary>
+    public sealed class CodeScriptAlignment
+    {
+        public int OnDisk { get; set; }
+        public int InGraph { get; set; }
+        /// <summary>Su disco, e il grafo non li ha: da caricare.</summary>
+        public int MissingInGraph { get; set; }
+        /// <summary>Il grafo li ricorda, e su disco non ci sono più: il prossimo caricamento li toglie.</summary>
+        public int NotOnDisk { get; set; }
+        /// <summary>Hanno lasciato nodi nel grafo senza esserci fra quelli ricordati: resti di un caricamento interrotto.</summary>
+        public int DataWithoutState { get; set; }
+    }
+
     public sealed class CodeGraphStatus
     {
         public bool ScriptsFolderExists { get; set; }

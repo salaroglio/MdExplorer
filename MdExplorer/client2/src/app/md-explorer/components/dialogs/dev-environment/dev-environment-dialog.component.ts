@@ -5,7 +5,7 @@ import { MatLegacyDialog as MatDialog, MatLegacyDialogRef as MatDialogRef, MAT_L
 import { ShowFileSystemComponent } from '../../../../commons/components/show-file-system/show-file-system.component';
 import { ShowFileMetadata } from '../../../../commons/components/show-file-system/show-file-metadata';
 import { TranslateService } from '@ngx-translate/core';
-import { CodeGraphService, CodeFolderAnalysisOutcome, DescribePreview, DescriptionModelInfo, SourceControlInfo, SourceControlView, FolderWeight, DescriptionRun, DetectedLanguage, OutdatedScripts, LanguageDefinitionProblem, LanguagePackageImported, LanguagePackageExported, ScriptsLoadOutcome, FolderReloadOutcome } from '../../../services/code-graph.service';
+import { CodeGraphService, CodeFolderAnalysisOutcome, DescribePreview, DescriptionModelInfo, SourceControlInfo, SourceControlView, FolderWeight, DescriptionRun, DetectedLanguage, OutdatedScripts, LanguageDefinitionProblem, LanguagePackageImported, LanguagePackageExported, ScriptsLoadOutcome, FolderReloadOutcome, GraphDatasetStorage, DatabaseHealth } from '../../../services/code-graph.service';
 import { AiChatService } from '../../../../services/ai-chat.service';
 import { DevelopmentConfigStateService } from '../../../services/development-config-state.service';
 
@@ -425,6 +425,58 @@ export class DevEnvironmentDialogComponent implements OnInit, OnDestroy {
   }
 
   /** Il database del grafo su disco (tutti i progetti): dimensione e generazioni del dataset del codice, testo pronto. */
+  /** Il dataset del codice su disco: generazioni e ultima compattazione, per la riga «Salute del database Fuseki». */
+  public codeStorage: GraphDatasetStorage | null = null;
+  public health: DatabaseHealth | null = null;
+  public healthLoading = false;
+  public healthError = '';
+  /** Dall'ultima compattazione il database è cresciuto almeno di tanto: conviene compattare. */
+  static readonly GrowthToCompact = 0.25;
+
+  /** La generazione che Fuseki usa: la più alta. */
+  get generationInUse(): { name: string; mb: number } | null {
+    const g = this.codeStorage?.generationDetails ?? [];
+    return g.length ? g[g.length - 1] : null;
+  }
+  /** I MB delle generazioni che non sono quella in uso. */
+  get oldGenerationsMb(): number {
+    const g = this.codeStorage?.generationDetails ?? [];
+    return g.slice(0, -1).reduce((sum, x) => sum + x.mb, 0);
+  }
+  /** La generazione in uso è quella uscita da una compattazione riuscita. */
+  get inUseIsCompacted(): boolean {
+    return !!this.generationInUse && this.codeStorage?.compactedGeneration === this.generationInUse.name;
+  }
+  /** Di quanto è cresciuta la generazione in uso da quando è stata compattata (0,25 = 25%); null se non si sa. */
+  get growthSinceCompaction(): number | null {
+    const now = this.generationInUse, then = this.codeStorage?.compactedMb;
+    if (!now || !this.inUseIsCompacted || !then) { return null; }
+    return (now.mb - then) / then;
+  }
+  get growthPercent(): string { const g = this.growthSinceCompaction; return g === null ? '' : (g * 100).toFixed(0); }
+  get compactedAtText(): string { const at = this.codeStorage?.compactedAt; return at ? new Date(at).toLocaleString() : ''; }
+  get shouldCompact(): boolean { const g = this.growthSinceCompaction; return g !== null && g >= DevEnvironmentDialogComponent.GrowthToCompact; }
+  /** Niente da segnalare fra gli indicatori che non costano: una generazione, segnata, cresciuta poco. */
+  get healthOk(): boolean {
+    return !!this.codeStorage && (this.codeStorage.generationDetails?.length ?? 0) === 1 && this.inUseIsCompacted && !this.shouldCompact;
+  }
+  get scriptsAligned(): boolean {
+    const a = this.health?.alignment;
+    return !!a && a.missingInGraph === 0 && a.notOnDisk === 0 && a.dataWithoutState === 0;
+  }
+  percentOf(share: number): string { const p = share * 100; return p >= 10 ? p.toFixed(0) : p >= 0.1 ? p.toFixed(1) : p.toFixed(2); }
+  mbText(mb: number): string { return mb >= 10 ? mb.toFixed(0) : mb >= 0.1 ? mb.toFixed(1) : mb.toFixed(2); }
+
+  checkHealth(): void {
+    if (this.healthLoading) { return; }
+    this.healthLoading = true;
+    this.healthError = '';
+    this.codeGraph.databaseHealth(this.data.projectRoot).subscribe({
+      next: (h) => { this.healthLoading = false; this.health = h; },
+      error: (err) => { this.healthLoading = false; this.healthError = err?.error?.error || err?.message || this.translate.instant('COMMON.ERROR'); }
+    });
+  }
+
   public storageMb: number | null = null;
   public storageGenerations = 0;
   public storageLoading = false;
@@ -443,6 +495,7 @@ export class DevEnvironmentDialogComponent implements OnInit, OnDestroy {
         const code = (st.datasets ?? []).find(d => d.name === 'code');
         this.storageMb = st.totalMb;
         this.storageGenerations = code ? code.generations.length : 0;
+        this.codeStorage = code ?? null;
         this.storageLoading = false;
       },
       error: () => { this.storageMb = null; this.storageLoading = false; }
