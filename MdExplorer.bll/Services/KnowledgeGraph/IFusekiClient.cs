@@ -61,12 +61,32 @@ namespace MdExplorer.Features.Services.KnowledgeGraph
         public int StatusCode { get; }
         public string ResponseBody { get; }
 
+        /// <summary>
+        /// Fuseki ha finito la memoria Java su questa richiesta (<c>HTTP 500 — Java heap space</c>): il risultato, o ciò che
+        /// serve per calcolarlo (valori distinti, gruppi, ordinamenti su tutto il grafo), non sta nella memoria che ha.
+        /// Fuseki resta acceso e le richieste più piccole rispondono.
+        /// </summary>
+        public bool OutOfMemory { get; }
+
         public FusekiRequestException(string operation, int statusCode, string responseBody)
-            : base($"Fuseki {operation} fallita: HTTP {statusCode} — {Truncate(responseBody)}")
+            : base(IsOutOfMemory(statusCode, responseBody)
+                ? UiText.Say(
+                    $"Fuseki ha esaurito la memoria Java su questa richiesta ({operation}, HTTP {statusCode} — {Truncate(responseBody)}): ciò che deve tenere in memoria per rispondere è troppo per quella che ha. Restringere la richiesta: a una cartella, a un file o a un simbolo.",
+                    $"Fuseki ran out of Java memory on this request ({operation}, HTTP {statusCode} — {Truncate(responseBody)}): what it must keep in memory to answer is too much for what it has. Narrow the request: to a folder, a file or a symbol.")
+                : $"Fuseki {operation} fallita: HTTP {statusCode} — {Truncate(responseBody)}")
         {
             StatusCode = statusCode;
             ResponseBody = responseBody;
+            OutOfMemory = IsOutOfMemory(statusCode, responseBody);
         }
+
+        /// <summary>Le due forme con cui la JVM lo dice: il messaggio (<c>Java heap space</c>, <c>GC overhead limit exceeded</c>) o il nome dell'errore.</summary>
+        public static bool IsOutOfMemory(int statusCode, string text)
+            => statusCode == 500 && IsOutOfMemory(text);
+
+        public static bool IsOutOfMemory(string text)
+            => text != null && (text.Contains("Java heap space", StringComparison.OrdinalIgnoreCase) || text.Contains("OutOfMemoryError", StringComparison.Ordinal)
+                                || text.Contains("GC overhead limit exceeded", StringComparison.OrdinalIgnoreCase));
 
         private static string Truncate(string s)
             => string.IsNullOrEmpty(s) ? UiText.Say("(nessun corpo)", "(no body)") : (s.Length <= 300 ? s : s.Substring(0, 300) + "…");

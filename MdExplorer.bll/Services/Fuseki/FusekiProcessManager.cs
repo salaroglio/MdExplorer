@@ -35,8 +35,28 @@ namespace MdExplorer.Features.Services.Fuseki
         /// <summary>Jena 6 richiede Java 21.</summary>
         public int MinimumJavaMajor { get; set; } = 21;
 
-        /// <summary>Senza -Xmx la JVM prende ~1/4 della RAM fisica per dati che sono piccoli.</summary>
-        public int HeapMegabytes { get; set; } = 512;
+        /// <summary>
+        /// La memoria Java di Fuseki (<c>-Xmx</c>), scelta da MdExplorer sulla RAM del computer (<see cref="HeapFor"/>). Senza
+        /// -Xmx la JVM prenderebbe ~1/4 della RAM fisica.
+        /// </summary>
+        public int HeapMegabytes { get; set; } = HeapFor(GC.GetGCMemoryInfo().TotalAvailableMemoryBytes);
+
+        /// <summary>Sotto questa soglia la compattazione non riesce (misura del 03/12/2026: 384 MB il minimo, a ogni dimensione).</summary>
+        public const int MinimumHeapMegabytes = 512;
+        public const int MaximumHeapMegabytes = 1536;
+
+        /// <summary>
+        /// Un sedicesimo della RAM, fra 512 e 1536 MB, a passi di 64. Misura del 03/12/2026 con dati come quelli di un grafo del
+        /// codice: la compattazione vuole 384 MB e NON cresce col database (4, 8 e 17 GB: sempre 384, mai 256), perché il
+        /// database è letto dai file mappati e in memoria Java stanno solo le cache dei nodi. Chi cresce col grafo sono le
+        /// query che tengono in memoria valori distinti, gruppi o ordinamenti: il margine in più è per loro, senza togliere
+        /// al computer la RAM che serve al resto (i file mappati del database stanno FUORI da questa memoria).
+        /// </summary>
+        public static int HeapFor(long totalRamBytes)
+        {
+            var sixteenth = totalRamBytes / 16 / (1024 * 1024);
+            return (int)Math.Clamp(sixteenth / 64 * 64, MinimumHeapMegabytes, MaximumHeapMegabytes);
+        }
 
         /// <summary>All'avvio: dopo quanto tempo senza una riga nuova nel log di Fuseki né un ping riuscito ci si arrende
         /// (<see cref="FusekiStartupWait"/>). Finché Fuseki scrive, si aspetta.</summary>
@@ -135,6 +155,11 @@ namespace MdExplorer.Features.Services.Fuseki
         }
 
         private readonly ManagedFusekiOptions _options;
+        /// <summary>Quando il log di Fuseki ha detto l'ultima volta di aver finito la memoria Java (tick UTC; 0 = mai).</summary>
+        private long _outOfMemoryTicks;
+
+        /// <summary>La memoria Java data a Fuseki (<c>-Xmx</c>), in MB.</summary>
+        public int HeapMegabytes => _options.HeapMegabytes;
         private readonly IJavaLocator _javaLocator;
         private readonly ILogger<FusekiProcessManager> _logger;
         private readonly SemaphoreSlim _gate = new(1, 1);
@@ -213,8 +238,8 @@ namespace MdExplorer.Features.Services.Fuseki
                 psi.ArgumentList.Add("--compact");
                 psi.Environment["FUSEKI_BASE"] = _options.DataDirectory;
 
-                _logger.LogInformation("[Fuseki] avvio {Jar} con {Java} ({JavaVersion}) su {Base}, dati in {Data}",
-                    jar, java.Path, java.Raw, baseUri, _options.DataDirectory);
+                _logger.LogInformation("[Fuseki] avvio {Jar} con {Java} ({JavaVersion}) su {Base}, dati in {Data}, memoria Java {Heap} MB (RAM del computer {Ram} MB)",
+                    jar, java.Path, java.Raw, baseUri, _options.DataDirectory, _options.HeapMegabytes, GC.GetGCMemoryInfo().TotalAvailableMemoryBytes / (1024 * 1024));
 
                 Process proc;
                 try
@@ -238,6 +263,7 @@ namespace MdExplorer.Features.Services.Fuseki
                 void Keep(string line)
                 {
                     if (line == null) return;
+                    if (KnowledgeGraph.FusekiRequestException.IsOutOfMemory(line)) Interlocked.Exchange(ref _outOfMemoryTicks, DateTime.UtcNow.Ticks);
                     Interlocked.Exchange(ref lastOutputMs, sinceStart.ElapsedMilliseconds);
                     Volatile.Write(ref lastLine, line);
                     lastLines.Enqueue(line);
@@ -444,6 +470,19 @@ namespace MdExplorer.Features.Services.Fuseki
                     success = doc.RootElement.TryGetProperty("success", out var ok) && ok.ValueKind == System.Text.Json.JsonValueKind.True;
                 }
                 catch (System.Text.Json.JsonException) { }
+                // Fuseki del fallimento dice solo «success: false»; il motivo sta nel suo log, che arriva riga per riga
+                if (finished && !success && Interlocked.Read(ref _outOfMemoryTicks) >= started.Ticks)
+                {
+                    // Dopo una compattazione finita così Fuseki resta acceso ma non risponde più bene (sonda del 03/12/2026: un
+                    // conteggio che prima rispondeva in mezzo secondo poi torna «Java heap space» o non torna): si riavvia.
+                    // L'avvio toglie anche la cartella provvisoria della copia a metà.
+                    _logger.LogWarning("[Fuseki] compattazione di '{Dataset}' fallita per memoria Java esaurita ({Heap} MB): riavvio Fuseki", dataset, HeapMegabytes);
+                    await StopAsync();
+                    await EnsureRunningAsync(ct);
+                    throw new InvalidOperationException(UiText.Say(
+                        $"La compattazione di '{dataset}' è fallita: Fuseki ha esaurito la memoria Java ({HeapMegabytes} MB). Le generazioni restano come sono, i dati non sono toccati e Fuseki è stato riavviato.",
+                        $"Compacting '{dataset}' failed: Fuseki ran out of Java memory ({HeapMegabytes} MB). The generations stay as they are, the data is untouched and Fuseki has been restarted."));
+                }
                 if (finished && !success)
                     throw new InvalidOperationException(UiText.Say($"La compattazione di '{dataset}' è fallita dentro Fuseki ({stBody.Trim()}): le generazioni restano come sono.", $"Compacting '{dataset}' failed inside Fuseki ({stBody.Trim()}): the generations are left as they are."));
                 if (finished) break;
