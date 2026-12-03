@@ -87,6 +87,10 @@ namespace MdExplorer.Features.Services.CodeGraph.Clang
             public bool IsStatic, IsDefinition;
             public List<Param> Params = new();
             public HashSet<Ref> Refs = new();
+            /// <summary>Tabelle e procedure nominate dall'SQL scritto nelle stringhe del corpo.</summary>
+            public HashSet<(string Name, SqlAccess Access, bool Dynamic, int Line)> Sql = new();
+            /// <summary>Metodo banale (vuoto, getter, setter, costante): lo descrive MdExplorer, non l'LLM.</summary>
+            public string Trivial, TrivialOf;
         }
 
         private sealed record Include(string From, int Line, string Written, string To, bool Found);
@@ -109,7 +113,7 @@ namespace MdExplorer.Features.Services.CodeGraph.Clang
             {
                 foreach (var (key, occ) in other.Occurrences)
                 {
-                    if (Occurrences.TryGetValue(key, out var mine)) mine.Refs.UnionWith(occ.Refs);
+                    if (Occurrences.TryGetValue(key, out var mine)) { mine.Refs.UnionWith(occ.Refs); mine.Sql.UnionWith(occ.Sql); }
                     else Occurrences[key] = occ;
                 }
                 foreach (var (b, d) in other.Overriders)
@@ -324,6 +328,20 @@ namespace MdExplorer.Features.Services.CodeGraph.Clang
                 return list;
             }
 
+            // Un cursore «assente» di FirstOrDefault NON è il cursore nullo di Clang (IsNull direbbe false): si chiede così
+            private static CXCursor FirstOrNull(IEnumerable<CXCursor> cursors, Func<CXCursor, bool> where = null)
+            {
+                foreach (var c in cursors) if (where == null || where(c)) return c;
+                return CXCursor.Null;
+            }
+
+            private static CXCursor LastOrNull(IEnumerable<CXCursor> cursors, Func<CXCursor, bool> where)
+            {
+                var found = CXCursor.Null;
+                foreach (var c in cursors) if (where(c)) found = c;
+                return found;
+            }
+
             // ---- dichiarazioni
 
             private static bool IsRecord(CXCursorKind k) => k is CXCursorKind.CXCursor_ClassDecl or CXCursorKind.CXCursor_StructDecl or CXCursorKind.CXCursor_UnionDecl
@@ -494,7 +512,146 @@ namespace MdExplorer.Features.Services.CodeGraph.Clang
                 }
                 finally { if (overridden.Length > 0) CXCursor.DisposeOverriddenCursors(overridden); }
 
+                if (occ.Kind == "method" && c.IsDefinition)
+                {
+                    var body = LastOrNull(Children(c), x => x.Kind == CXCursorKind.CXCursor_CompoundStmt);
+                    if (!body.IsNull) occ.Trivial = TrivialShape(body, out occ.TrivialOf);
+                }
                 References(c, occ);
+            }
+
+            /// <summary>Senza parentesi e conversioni implicite: l'espressione che conta.</summary>
+            private static CXCursor Bare(CXCursor e)
+            {
+                while (!e.IsNull && e.Kind is CXCursorKind.CXCursor_UnexposedExpr or CXCursorKind.CXCursor_ParenExpr)
+                {
+                    var inner = Children(e);
+                    if (inner.Count != 1) break;
+                    e = inner[0];
+                }
+                return e;
+            }
+
+            /// <summary>Un campo dell'oggetto stesso (<c>x_</c>, <c>this-&gt;x_</c>) o un membro static: il suo nome; null per tutto il resto.</summary>
+            private static string OwnField(CXCursor e)
+            {
+                if (e.IsNull) return null;
+                var r = e.Referenced;
+                if (e.Kind == CXCursorKind.CXCursor_MemberRefExpr && !r.IsNull && r.Kind == CXCursorKind.CXCursor_FieldDecl)
+                {
+                    var on = FirstOrNull(Children(e).Select(Bare), x => !x.IsNull && x.Kind != CXCursorKind.CXCursor_TypeRef);
+                    return on.IsNull || on.Kind == CXCursorKind.CXCursor_CXXThisExpr ? r.Spelling.CString : null;
+                }
+                if (e.Kind == CXCursorKind.CXCursor_DeclRefExpr && !r.IsNull && r.Kind == CXCursorKind.CXCursor_VarDecl && IsRecord(r.SemanticParent.Kind)) return r.Spelling.CString;
+                return null;
+            }
+
+            /// <summary>
+            /// La forma di un metodo banale, come per Java (D41): <c>empty</c>, <c>getter</c> (torna un proprio campo),
+            /// <c>setter</c> (assegna un parametro a un proprio campo), <c>constant</c> (torna un valore scritto o una
+            /// costante). Un delegante (<c>return other.f();</c>) non lo è: il suo significato dipende da chi riceve la chiamata.
+            /// </summary>
+            private string TrivialShape(CXCursor body, out string of)
+            {
+                of = null;
+                var statements = Children(body);
+                if (statements.Count == 0) return "empty";
+                if (statements.Count != 1) return null;
+                var st = statements[0];
+                if (st.Kind == CXCursorKind.CXCursor_ReturnStmt)
+                {
+                    var e = Bare(FirstOrNull(Children(st)));
+                    if (e.IsNull) return null;
+                    if (OwnField(e) is { } field) { of = field; return "getter"; }
+                    var isLiteral = e.Kind is CXCursorKind.CXCursor_IntegerLiteral or CXCursorKind.CXCursor_FloatingLiteral or CXCursorKind.CXCursor_StringLiteral
+                        or CXCursorKind.CXCursor_CharacterLiteral or CXCursorKind.CXCursor_CXXBoolLiteralExpr or CXCursorKind.CXCursor_CXXNullPtrLiteralExpr;
+                    var isConstant = e.Kind == CXCursorKind.CXCursor_DeclRefExpr && !e.Referenced.IsNull && e.Referenced.Kind == CXCursorKind.CXCursor_EnumConstantDecl;
+                    if (isLiteral || isConstant) { of = Text(e.Extent); return string.IsNullOrEmpty(of) ? null : "constant"; }
+                    return null;
+                }
+                if (st.Kind == CXCursorKind.CXCursor_BinaryOperator && st.BinaryOperatorKind == CXBinaryOperatorKind.CXBinaryOperator_Assign)
+                {
+                    var sides = Children(st);
+                    if (sides.Count != 2) return null;
+                    var right = Bare(sides[1]);
+                    if (right.Kind != CXCursorKind.CXCursor_DeclRefExpr || right.Referenced.IsNull || right.Referenced.Kind != CXCursorKind.CXCursor_ParmDecl) return null;
+                    if (OwnField(Bare(sides[0])) is { } field) { of = field; return "setter"; }
+                }
+                return null;
+            }
+
+            /// <summary>Il testo scritto in un tratto di sorgente, un token dopo l'altro.</summary>
+            private string Text(CXSourceRange range)
+            {
+                var tokens = _tu.Tokenize(range);
+                try
+                {
+                    var sb = new StringBuilder(); string previous = null;
+                    foreach (var token in tokens)
+                    {
+                        var text = token.GetSpelling(_tu).CString;
+                        if (text.Length == 0) continue;
+                        if (previous != null && IsWord(previous[^1]) && IsWord(text[0])) sb.Append(' ');
+                        sb.Append(text); previous = text;
+                    }
+                    return sb.ToString();
+                }
+                finally { if (tokens.Length > 0) _tu.DisposeTokens(tokens); }
+            }
+
+            /// <summary>I segnaposto di printf (<c>%s</c>, <c>%d</c>, <c>%lu</c>…): lì il testo arriva a tempo di esecuzione.</summary>
+            private static readonly System.Text.RegularExpressions.Regex PrintfHole = new(@"%[-+ #0]*(\d+|\*)?(\.(\d+|\*))?(hh|h|ll|l|z|j|t|L)?[sdiuxXfgeEcp]", System.Text.RegularExpressions.RegexOptions.Compiled);
+
+            /// <summary>Il valore di una stringa scritta: i pezzi accostati (<c>"a" "b"</c>) uniti, le sequenze con la barra tradotte, le stringhe grezze <c>R"(…)"</c> così come sono.</summary>
+            private string LiteralValue(CXCursor literal)
+            {
+                var tokens = _tu.Tokenize(literal.Extent);
+                try
+                {
+                    var sb = new StringBuilder();
+                    foreach (var token in tokens)
+                    {
+                        if (token.Kind != CXTokenKind.CXToken_Literal) continue;
+                        var t = token.GetSpelling(_tu).CString;
+                        var quote = t.IndexOf('"');
+                        if (quote < 0 || t.Length < quote + 2) continue;
+                        if (quote > 0 && t[quote - 1] == 'R')
+                        {
+                            var open = t.IndexOf('(', quote); var close = t.LastIndexOf(')');
+                            if (open > 0 && close > open) sb.Append(t, open + 1, close - open - 1);
+                            continue;
+                        }
+                        for (var i = quote + 1; i < t.Length - 1; i++)
+                        {
+                            if (t[i] != '\\' || i + 1 >= t.Length - 1) { sb.Append(t[i]); continue; }
+                            var e = t[++i];
+                            switch (e)
+                            {
+                                case 'n': sb.Append('\n'); break;
+                                case 't': sb.Append('\t'); break;
+                                case 'r': sb.Append('\r'); break;
+                                case '0': sb.Append(' '); break;
+                                case 'x':
+                                    while (i + 1 < t.Length - 1 && Uri.IsHexDigit(t[i + 1])) i++;
+                                    sb.Append(' ');
+                                    break;
+                                default: sb.Append(e); break;   // \\ \" \' e ciò che non cambia il senso di una frase SQL
+                            }
+                        }
+                    }
+                    return sb.Length == 0 ? null : sb.ToString();
+                }
+                finally { if (tokens.Length > 0) _tu.DisposeTokens(tokens); }
+            }
+
+            /// <summary>SQL scritto in una stringa (come per C#): le tabelle lette e scritte e le procedure chiamate, della dichiarazione che la contiene.</summary>
+            private void SqlIn(CXCursor literal, Occurrence owner)
+            {
+                var text = LiteralValue(literal);
+                if (text == null || text.Length < 12 || text.Length > EmbeddedSql.MaxLength || text.IndexOf(' ') < 0) return;
+                text = PrintfHole.Replace(text, EmbeddedSql.Hole.ToString());
+                var line = LineOf(literal);
+                foreach (var o in EmbeddedSql.Analyze(text)) owner.Sql.Add((o.Dynamic ? "?" : o.Name, o.Access, o.Dynamic, line));
             }
 
             /// <summary>Per valore, <c>const&amp;</c>, <c>const*</c> e <c>&amp;&amp;</c> il chiamante non rivede il valore: <c>in</c>; puntatore o riferimento non const: <c>ref</c>, il valore può tornare cambiato (se sia solo <c>out</c> il compilatore non lo sa).</summary>
@@ -667,6 +824,9 @@ namespace MdExplorer.Features.Services.CodeGraph.Clang
                                 if (!r.IsNull && IsTypeLike(r.Kind)) Add(owner, TargetOf(r), "references", "extracted", LineOf(child));
                                 break;
                             }
+                        case CXCursorKind.CXCursor_StringLiteral:
+                            SqlIn(child, owner);
+                            break;
                         case CXCursorKind.CXCursor_CallExpr:
                             {
                                 var saved = _pendingCallee;
@@ -709,12 +869,12 @@ namespace MdExplorer.Features.Services.CodeGraph.Clang
                     return t.Usr;
                 }
                 // non risolta (dentro un template dipende dal tipo): i candidati per nome sono incerti
-                var callee = Children(call).FirstOrDefault();
-                while (!callee.IsNull && callee.Kind == CXCursorKind.CXCursor_UnexposedExpr) callee = Children(callee).FirstOrDefault();
+                var callee = FirstOrNull(Children(call));
+                while (!callee.IsNull && callee.Kind == CXCursorKind.CXCursor_UnexposedExpr) callee = FirstOrNull(Children(callee));
                 if (callee.IsNull) return null;
                 if (callee.Kind is CXCursorKind.CXCursor_DeclRefExpr or CXCursorKind.CXCursor_MemberRefExpr)
                 {
-                    var overloads = Children(callee).FirstOrDefault(x => x.Kind == CXCursorKind.CXCursor_OverloadedDeclRef);
+                    var overloads = FirstOrNull(Children(callee), x => x.Kind == CXCursorKind.CXCursor_OverloadedDeclRef);
                     if (!overloads.IsNull) callee = overloads;
                 }
                 if (callee.Kind == CXCursorKind.CXCursor_OverloadedDeclRef)
@@ -875,13 +1035,21 @@ namespace MdExplorer.Features.Services.CodeGraph.Clang
                     {
                         Id = id, Kind = occ.Kind, Name = occ.Name, QualifiedName = occ.Qualified, LineStart = occ.LineStart, LineEnd = occ.LineEnd,
                         Signature = occ.Signature, ReturnType = occ.ReturnType, ReturnTypeName = occ.ReturnTypeName, Visibility = occ.Visibility,
-                        IsStatic = occ.IsStatic, ParentId = parentId, Comment = occ.Comment,
+                        IsStatic = occ.IsStatic, ParentId = parentId, Comment = occ.Comment, Trivial = occ.Trivial, TrivialOf = occ.TrivialOf,
                     });
                     Edge(parentId, id, "contains", "extracted", occ.LineStart);
                     for (var i = 0; i < occ.Params.Count; i++)
                     {
                         var p = occ.Params[i];
                         script.Parameters.Add(new ScriptParameter { SymbolId = id, Position = i, Name = p.Name, ParameterType = p.Type, Direction = p.Direction, IsNullable = p.Nullable, DefaultValue = p.Default });
+                    }
+                    // SQL nelle stringhe: stessi nodi esterni di C# e VB (li ricollega il caricamento ai simboli veri del database)
+                    foreach (var q in occ.Sql.OrderBy(q => q.Line).ThenBy(q => q.Name, StringComparer.Ordinal).ThenBy(q => q.Access))
+                    {
+                        var key = q.Dynamic ? "dynamic:?" : (q.Access == SqlAccess.Call ? "symbol:" : "table:") + q.Name.ToUpperInvariant();
+                        var sqlId = RoslynCSharpExtractor.StableId(RoslynExtractorBase.SqlLanguage, "external", key);
+                        if (externals.Add(sqlId)) script.Symbols.Add(new ScriptSymbol { Id = sqlId, Kind = "external", Name = q.Name.Split('.').Last(), QualifiedName = q.Name, Language = RoslynExtractorBase.SqlLanguage });
+                        Edge(id, sqlId, q.Access switch { SqlAccess.Write => "writes", SqlAccess.Call => "calls", _ => "reads" }, q.Dynamic ? "ambiguous" : "inferred", q.Line);
                     }
                     var inherited = new HashSet<string>(occ.Refs.Where(r => r.Relation == "inherits").Select(r => Resolved(r.Usr)), StringComparer.Ordinal);
                     foreach (var r in occ.Refs.OrderBy(r => r.Line).ThenBy(r => r.Relation, StringComparer.Ordinal).ThenBy(r => r.Usr, StringComparer.Ordinal))

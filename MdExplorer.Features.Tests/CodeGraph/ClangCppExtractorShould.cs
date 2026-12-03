@@ -341,6 +341,45 @@ namespace MdExplorer.Features.Tests.CodeGraph
         }
 
         [TestMethod]
+        public void Link_the_sql_written_in_strings_and_mark_the_trivial_methods()
+        {
+            Directory.CreateDirectory(Path.Combine(_project, "src", "db"));
+            Write("src/db/store.cpp",
+                "#include <cstdio>\n\n" +
+                "enum Mode { Fast, Slow };\n\n" +
+                "class Store {\n public:\n" +
+                "  int count() const { return count_; }\n" +
+                "  void setCount(int value) { this->count_ = value; }\n" +
+                "  Mode mode() const { return Fast; }\n" +
+                "  const char* name() const { return \"store\"; }\n" +
+                "  void reset() {}\n" +
+                "  int twice() const { return count() * 2; }\n" +
+                "  void load(char* buffer, const char* table);\n" +
+                " private:\n  int count_ = 0;\n};\n\n" +
+                "void Store::load(char* buffer, const char* table) {\n" +
+                "  const char* q = \"SELECT id, name FROM customers \"\n                  \"WHERE active = 1\";\n" +
+                "  std::snprintf(buffer, 100, \"UPDATE orders SET total = %d WHERE id = %ld\", 1, 2L);\n" +
+                "  std::snprintf(buffer, 100, \"DELETE FROM %s WHERE id = 3\", table);\n" +
+                "  std::puts(\"loading the store, please wait\");\n  (void)q;\n}\n");
+
+            var r = Extractor().Extract(Request());
+            var store = Of(r, "src/db/store.cpp");
+            (string, string) Shape(string qualified) { var m = Symbol(store, qualified); return (m.Trivial, m.TrivialOf); }
+            Assert.AreEqual(("getter", "count_"), Shape("Store::count()"));
+            Assert.AreEqual(("setter", "count_"), Shape("Store::setCount(int)"));
+            Assert.AreEqual(("constant", "Fast"), Shape("Store::mode()"));
+            Assert.AreEqual(("constant", "\"store\""), Shape("Store::name()"));
+            Assert.AreEqual(("empty", null), Shape("Store::reset()"));
+            Assert.AreEqual((null, null), Shape("Store::twice()"), "un delegante non è banale");
+
+            var load = Symbol(store, "Store::load(char *, const char *)");
+            Assert.IsNull(load.Trivial);
+            var sql = store.Edges.Where(e => e.SourceId == load.Id && store.Symbols.Any(x => x.Id == e.TargetId && x.Language == "sql"))
+                .Select(e => $"{e.Relation} {store.Symbols.Single(x => x.Id == e.TargetId).QualifiedName} {e.Confidence} {e.Line}").OrderBy(x => x, StringComparer.Ordinal).ToList();
+            Assert.AreEqual("reads customers inferred 19 | writes ? ambiguous 22 | writes orders inferred 21", string.Join(" | ", sql));
+        }
+
+        [TestMethod]
         public void Keep_from_a_compile_line_only_what_changes_the_meaning_of_the_source()
         {
             var dir = Path.Combine(_root, "b");
