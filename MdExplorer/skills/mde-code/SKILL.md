@@ -3,7 +3,7 @@ name: mde-code
 description: Answer questions about the project's source code through MdExplorer's code graph (the `code_*` tools). Use when the user asks what programs or files are in the graph, how far the analysis or the description got, where a class/method/function is, who calls it, what breaks if it changes, how two pieces of code are connected, what a file is for, or to fix a description. Use it to check whether a document (design, analysis, specification) matches the code. Use it also BEFORE changing code or writing the analysis of a change — which files and methods to touch and what depends on them — including the external code roots `@alias/…`, instead of searching the files by hand. Triggers on "grafo del codice", "code graph", "programma", "analisi del codice", "analizza il codice", "analyse the code", "scansione", "scan", "chi chiama", "who calls", "impatto", "impact", "cosa c'è nel grafo", "quali file modificare", "analisi della modifica", "verifica il documento", "document driven", "@alias", "rilevazione", "che cosa manca a MdExplorer", "findings for MdExplorer".
 mde:
   origin: mdexplorer
-  version: 49
+  version: 50
   updatePolicy: replace
 ---
 
@@ -210,7 +210,11 @@ check that no `code_*` tool and no `code_query` query gives the answer — they 
   not symbols; a call through a function pointer or a field has no target. The same name DEFINED in several files (the
   `main` of several programs, the same function in two libraries) is several symbols, one per file: a caller that only
   sees the declaration `calls` all of them as `ambiguous` — say «one of these, depending on what is linked». Options come
-  from `compile_commands.json` (CMake `-DCMAKE_EXPORT_COMPILE_COMMANDS=ON`, Meson, Bear for Makefiles); the warning
+  from `compile_commands.json` (CMake `-DCMAKE_EXPORT_COMPILE_COMMANDS=ON`, Meson, Bear for Makefiles), then from the
+  Visual C++ projects (`.vcxproj`, read in ONE configuration — the warning says which — without running MSBuild: a
+  macro MdExplorer does not know, such as an environment variable, drops that include folder and is listed; the file's
+  project is the one that LISTS it; `ProjectReference` links two program folders; off Windows the Windows headers are
+  missing and the warnings say so); the warning
   `compile-options-assumed` lists the sources analysed WITHOUT it (C17/C++17, no macros, include folders guessed): there
   an `#ifdef` branch may be missing and a library header may not be found (`unresolved-references`, `library-missing`,
   `language-rules` = Clang's compile errors). Getters, setters and constants are marked `trivial` as in Java.
