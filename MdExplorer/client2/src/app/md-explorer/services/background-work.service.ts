@@ -14,6 +14,10 @@ export interface BackgroundRow {
   folder?: string;
   /** Una riga 'scan' che è la ricarica del grafo dagli script (tutto il progetto), con gli script caricati alla fine. */
   reload?: boolean;
+  /** Una riga 'scan' che è la sola compattazione del database, con i MB prima e dopo alla fine. */
+  compact?: boolean;
+  beforeMb?: number;
+  afterMb?: number;
   loaded?: number;
   /** running = lavoro vivo; interrupted = MdExplorer chiuso a metà; stopped = fermata dall'utente; failed; done = appena finita. */
   state: 'running' | 'interrupted' | 'stopped' | 'failed' | 'done';
@@ -118,8 +122,13 @@ export class BackgroundWorkService {
     });
     this.serverMessages.codeScanStatus$.subscribe(e => {
       if (!this.mine(e?.projectPath)) { return; }
-      const id = e.reload ? 'reload:' + (e.folder ?? '') : 'scan:' + e.folder;
-      if (e.reload && e.phase === 'failed') {
+      const id = e.compact ? 'compact' : e.reload ? 'reload:' + (e.folder ?? '') : 'scan:' + e.folder;
+      if (e.compact && e.phase === 'failed') {
+        this.upsert({ id, kind: 'scan', compact: true, state: 'failed', percent: null, error: e.error });
+      } else if (e.compact && e.phase === 'done') {
+        this.upsert({ id, kind: 'scan', compact: true, state: 'done', percent: 100, beforeMb: e.beforeMb ?? 0, afterMb: e.afterMb ?? 0 });
+        this.removeLater(id, 6000);
+      } else if (e.reload && e.phase === 'failed') {
         this.upsert({ id, kind: 'scan', reload: true, folder: e.folder, state: 'failed', percent: null, error: e.error });
       } else if (e.reload && e.phase === 'done') {
         this.upsert({ id, kind: 'scan', reload: true, folder: e.folder, state: 'done', percent: 100, loaded: e.loaded ?? 0 });
@@ -228,7 +237,7 @@ export class BackgroundWorkService {
       etaMs = Math.max(0, elapsed / done * (total - done));
     }
     return {
-      id: p.reload ? 'reload:' + (p.folder ?? '') : 'scan:' + p.folder, kind: 'scan', folder: p.folder, reload: !!p.reload, state: 'running',
+      id: p.compact ? 'compact' : p.reload ? 'reload:' + (p.folder ?? '') : 'scan:' + p.folder, kind: 'scan', folder: p.folder, reload: !!p.reload, compact: !!p.compact, state: 'running',
       percent: total > 0 ? Math.round(done * 100 / total) : null,
       index: done, total, etaMs, phase: p.phase ?? 'scanning', language: p.language, label: p.label,
     };

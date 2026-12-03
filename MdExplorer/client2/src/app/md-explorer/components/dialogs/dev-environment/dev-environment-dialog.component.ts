@@ -467,6 +467,27 @@ export class DevEnvironmentDialogComponent implements OnInit, OnDestroy {
   percentOf(share: number): string { const p = share * 100; return p >= 10 ? p.toFixed(0) : p >= 0.1 ? p.toFixed(1) : p.toFixed(2); }
   mbText(mb: number): string { return mb >= 10 ? mb.toFixed(0) : mb >= 0.1 ? mb.toFixed(1) : mb.toFixed(2); }
 
+  /** «Compatta adesso»: prima la conferma (dura, e alla fine Fuseki si riavvia), poi i MB prima e dopo. */
+  public compactAsking = false;
+  public compacting = false;
+  public compactDone: { databaseMbBefore: number; databaseMbAfter: number } | null = null;
+
+  compactNow(): void {
+    if (this.compacting) { return; }
+    this.compactAsking = false;
+    this.compacting = true;
+    this.compactDone = null;
+    this.errorMessage = '';
+    this.codeGraph.compactDatabase(this.data.projectRoot).subscribe({
+      next: (o) => { this.compacting = false; this.compactDone = o; this.loadStorage(); },
+      error: (err) => {
+        this.compacting = false;
+        this.errorMessage = err?.error?.error || err?.message || this.translate.instant('COMMON.ERROR');
+        this.loadStorage();
+      }
+    });
+  }
+
   checkHealth(): void {
     if (this.healthLoading) { return; }
     this.healthLoading = true;

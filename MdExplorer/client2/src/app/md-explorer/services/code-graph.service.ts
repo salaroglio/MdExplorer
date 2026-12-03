@@ -236,6 +236,8 @@ export interface ScanProgress {
   folder: string;
   /** Non un'analisi: la ricarica del grafo dagli script già scritti, per tutto il progetto. */
   reload?: boolean;
+  /** La sola compattazione del database, chiesta con «Compatta adesso». */
+  compact?: boolean;
   startedAt: string;
   phase?: 'queued' | 'scanning' | 'reading' | 'extracting' | 'writing' | 'removing' | 'loading' | 'relinking' | 'externals' | 'compacting'
     | 'pageScripts' | 'xmlCatalogs' | 'rules' | 'registrations' | 'report';
@@ -495,6 +497,11 @@ export class CodeGraphService {
   /** «Ricarica questa cartella da capo»: una cartella program tolta dal grafo e ricaricata dai suoi script, poi compattato. */
   reloadFolder(projectPath: string, folderPath: string): Observable<FolderReloadOutcome> {
     return this.http.post<FolderReloadOutcome>('../api/codegraph/reload-folder', { projectPath, folderPath });
+  }
+
+  /** «Compatta adesso»: compatta il database Fuseki del grafo (di tutti i progetti); risponde con i MB prima e dopo. */
+  compactDatabase(projectPath: string): Observable<{ databaseMbBefore: number; databaseMbAfter: number }> {
+    return this.http.post<{ databaseMbBefore: number; databaseMbAfter: number }>('../api/codegraph/compact', { projectPath });
   }
 
   /** «Salute del database Fuseki»: legge tutto il database, si chiede con «Controlla». */
