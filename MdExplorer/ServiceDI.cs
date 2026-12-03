@@ -52,6 +52,11 @@ namespace MdExplorer.Service
             services.AddSingleton<MdExplorer.Features.Services.CodeGraph.ICodeExtractor, MdExplorer.Features.Services.CodeGraph.TreeSitterJavaExtractor>();
             services.AddSingleton<MdExplorer.Features.Services.CodeGraph.ICodeExtractor, MdExplorer.Features.Services.CodeGraph.TreeSitterJavaScriptExtractor>();
             services.AddSingleton<MdExplorer.Features.Services.CodeGraph.ICodeExtractor, MdExplorer.Features.Services.CodeGraph.PowerShellExtractor>();
+            // C / C++ (sprint 2026-12-03): Clang come libreria; librerie native e intestazioni interne sono un add-on scaricato a richiesta
+            services.AddSingleton<MdExplorer.Features.Services.CodeGraph.Clang.ClangToolchainStore>(sp =>
+                new MdExplorer.Features.Services.CodeGraph.Clang.ClangToolchainStore(MdExplorer.Utilities.CrossPlatformPath.GetAppDataPath()));
+            services.AddSingleton<MdExplorer.Features.Services.CodeGraph.Clang.IClangToolchainDownloader, MdExplorer.Features.Services.CodeGraph.Clang.ClangToolchainDownloader>();
+            services.AddSingleton<MdExplorer.Features.Services.CodeGraph.ICodeExtractor, MdExplorer.Features.Services.CodeGraph.Clang.ClangCppExtractor>();
             // Radici di codice esterne (sprint 2026-10-12): identità nel .development.yml, posizione nello UserDB
             services.AddSingleton<MdExplorer.Services.CodeGraph.ICodeRootBindingStore, MdExplorer.Services.CodeGraph.UserDbCodeRootBindingStore>();
             services.AddSingleton<MdExplorer.Services.CodeGraph.ICodeRootService, MdExplorer.Services.CodeGraph.CodeRootService>();
