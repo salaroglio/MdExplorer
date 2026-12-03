@@ -33,7 +33,10 @@ namespace MdExplorer.Services.CodeGraph
         /// L'anteprima di «Descrivi con Mark» (F12b): quante descrizioni mancano o vanno rifatte, quante sono «da
         /// rivedere» e perché, quante domande su quanti livelli. Non scrive niente e non chiama l'LLM.
         /// </summary>
-        Task<CodeDocPreview> PreviewAsync(string projectPath, string folderRelative, bool review, CancellationToken ct = default);
+        /// <summary>Rilegge tutti i file del grafo della cartella (su migliaia di file dura), e tiene il risultato con la data.</summary>
+        Task<CodeDocPreview> PreviewAsync(string projectPath, string folderRelative, bool review, CancellationToken ct = default, Action<string, int, int> progress = null);
+        /// <summary>I numeri dell'ultima <see cref="PreviewAsync"/> con la data e se sono da ricalcolare; i soli conti dei file sono di adesso. Non legge i file.</summary>
+        CodeDocPreview LastPreview(string projectPath, string folderRelative);
         /// <summary>Le descrizioni interrotte del progetto: traccia «in corso» senza un lavoro vivo (MdExplorer chiuso o caduto), o fallite.</summary>
         Task<List<CodeDescriptionRun>> InterruptedAsync(string projectPath, CancellationToken ct = default);
         /// <summary>Le stesse, dalle tracce già lette da chi chiama (code_inventory: una lettura invece di due).</summary>
@@ -115,6 +118,10 @@ namespace MdExplorer.Services.CodeGraph
     public sealed class CodeDocPreview
     {
         public string Folder { get; set; }
+        /// <summary>Quando questi numeri sono stati calcolati (03/12/2026: a comando, non a ogni apertura); null = mai.</summary>
+        public string ComputedAt { get; set; }
+        /// <summary>Qualche file del grafo della cartella è cambiato dopo <see cref="ComputedAt"/>: i numeri sono da ricalcolare.</summary>
+        public bool Stale { get; set; }
         public int Questions { get; set; }
         public int Levels { get; set; }
         public int Missing { get; set; }
@@ -547,6 +554,7 @@ namespace MdExplorer.Services.CodeGraph
                 else run.Status = CodeDescriptionRun.Done;
                 run.CurrentFile = null;
                 await SaveRunAsync(projectPath, run, token);
+                await KeepPreviewAfterRunAsync(projectPath, folderRelative, scriptsFolder, docFiles);
                 await SendAsync(connectionId, new { phase = "done", files, described, rejected = rejectedTotal, failed = failedCount, partial = partialCount, blocked = blockedCount, links = linksDone });
                 _logger.LogInformation("[CodeDoc] '{Folder}': {Files} domande, {Described} simboli descritti, {Rejected} righe scartate", folderRelative, files, described, rejectedTotal);
             }
@@ -744,13 +752,22 @@ namespace MdExplorer.Services.CodeGraph
         /// bisogno di TUTTE le sintesi.
         /// </summary>
         private async Task<DocPlan> BuildPlanAsync(string projectPath, CodeRootResolver resolver, string scriptsFolder, bool force, bool review, string promptVersion, bool write,
-            Func<string, string, Task> onSkipped, CancellationToken token)
+            Func<string, string, Task> onSkipped, CancellationToken token, IReadOnlyDictionary<string, DocFile> preloaded = null, Action<string, int, int> progress = null)
         {
             var plan = new DocPlan { DocFiles = new Dictionary<string, DocFile>(StringComparer.Ordinal), Summaries = new ConcurrentDictionary<string, string>(StringComparer.Ordinal), Assessment = new CodeDocAssessment(), Candidates = new List<CodeDocCandidate>(),
                 Prompts = new CodeDocLanguagePrompts(CodeLanguageCatalog.ForProject(projectPath), PromptSections(projectPath, "mde-code-doc")) };
-            foreach (var astPath in Directory.EnumerateFiles(scriptsFolder, "*" + CodeGraphPaths.AstScriptSuffix, SearchOption.AllDirectories).OrderBy(f => f, StringComparer.Ordinal))
+            // quanto dura ogni passo, nel log: su migliaia di file l'anteprima tiene ferma la finestra e va saputo dove (03/12/2026)
+            var clock = System.Diagnostics.Stopwatch.StartNew();
+            var times = new List<string>();
+            void Lap(string step) { times.Add($"{step} {clock.Elapsed.TotalSeconds:0.0} s"); clock.Restart(); }
+            // le analisi già lette da chi chiama (il giro appena finito le ha in memoria): non si rileggono
+            if (preloaded != null) foreach (var kv in preloaded) plan.DocFiles[kv.Key] = kv.Value;
+            var astPaths = preloaded != null ? new List<string>() : Directory.EnumerateFiles(scriptsFolder, "*" + CodeGraphPaths.AstScriptSuffix, SearchOption.AllDirectories).OrderBy(f => f, StringComparer.Ordinal).ToList();
+            var read = 0;
+            foreach (var astPath in astPaths)
             {
                 token.ThrowIfCancellationRequested();
+                progress?.Invoke(PreviewStepAst, ++read, astPaths.Count);
                 var astRel = CodeGraphPaths.ToProjectRelative(projectPath, astPath);
                 CodeScript ast;
                 try { ast = CodeScriptParser.Parse(File.ReadAllText(astPath, Encoding.UTF8), astRel); }
@@ -759,11 +776,14 @@ namespace MdExplorer.Services.CodeGraph
                 plan.DocFiles[ast.Header.Source] = new DocFile { Ast = ast, DocPath = docPath, DocRel = CodeGraphPaths.ToProjectRelative(projectPath, docPath) };
             }
 
+            Lap("lettura delle analisi");
             // 1) le descrizioni che ci sono e quelle fisse dei metodi banali (D41): le sintesi di adesso
             var existingOf = new Dictionary<string, CodeScript>(StringComparer.Ordinal);
+            read = 0;
             foreach (var f in plan.DocFiles.Values)
             {
                 token.ThrowIfCancellationRequested();
+                progress?.Invoke(PreviewStepDoc, ++read, plan.DocFiles.Count);
                 CodeScript existing = null;
                 try { existing = CodeDocPlanner.ReadScriptOrNull(f.DocPath, f.DocRel); }
                 catch (CodeScriptFormatException ex) { _logger.LogWarning("[CodeDoc] doc esistente non leggibile, si riscrive: {Why}", ex.Message); }
@@ -787,6 +807,8 @@ namespace MdExplorer.Services.CodeGraph
                 if (existing != null) foreach (var d in existing.SymbolDocs) plan.Summaries[d.SymbolId] = d.Summary;
             }
 
+            Lap("lettura delle descrizioni");
+            progress?.Invoke(PreviewStepPlan, 0, 0);
             // 2) il giudizio di ogni descrizione e chi entra nel giro
             plan.Graph = new CodeDocGraph(plan.DocFiles.Values.Select(f => f.Ast));
             string Summary(string id) => plan.Summaries.TryGetValue(id, out var x) ? x : null;
@@ -803,6 +825,7 @@ namespace MdExplorer.Services.CodeGraph
                 foreach (var kv in a.Followable) plan.Assessment.Followable[kv.Key] = kv.Value;
                 if (CodeDocPlanner.NeedsFileDoc(existing, force)) askFiles.Add(f.Ast.Header.Source);
             }
+            Lap("giudizio");
             // la cascata (30/10/2026): chi sopra un riscritto sarebbe «da rivedere» al giro dopo; la revisione la prende tutta,
             // dal basso, così un giro solo arriva a zero. Contata anche senza revisione: l'anteprima dice quanto costa.
             if (!force)
@@ -826,7 +849,10 @@ namespace MdExplorer.Services.CodeGraph
                 var last = plan.Groups.LastOrDefault(g => !g.IsCrossFileCycle && g.Sources[0] == source);
                 if (last != null) plan.AskFileIn[last.Index] = source;
             }
+            Lap("cascata e piano");
             plan.Links = await LinkPointsAsync(projectPath, resolver, plan.DocFiles.Values.Select(f => f.Ast.Header.Source), token);
+            Lap("collegamenti delle regole");
+            _logger.LogInformation("[CodeDoc] piano delle descrizioni di {Files} file ({Mode}): {Times}", plan.DocFiles.Count, write ? "giro" : "anteprima", string.Join(", ", times));
             foreach (var w in plan.Graph.Warnings.Take(20)) _logger.LogWarning("[CodeDoc] {Warning}", w);
             if (plan.Realigned > 0)
                 _logger.LogInformation("[CodeDoc] {Count} descrizioni con l'impronta del corpo letta in UTF-8 da un file che non lo è: riallineate, il corpo è lo stesso{Where}",
@@ -869,13 +895,64 @@ namespace MdExplorer.Services.CodeGraph
             catch (InvalidOperationException ex) { return (null, ex.Message); }   // anche MDE Remote: rifiuto o canale caduto
         }
 
-        public async Task<CodeDocPreview> PreviewAsync(string projectPath, string folderRelative, bool review, CancellationToken ct = default)
+        public const string PreviewStepAst = "analyses", PreviewStepDoc = "descriptions", PreviewStepPlan = "plan";
+
+        private static string ScriptsFolderOf(string projectPath, string normalized)
         {
-            var normalized = CodeAnalysisService.NormalizeRelative(folderRelative);
             var scriptsFolder = Path.Combine(CodeGraphPaths.GetScriptsRoot(projectPath), normalized.Replace('/', Path.DirectorySeparatorChar));
             if (!Directory.Exists(scriptsFolder))
                 throw new InvalidOperationException(UiText.Say($"Nessun file del grafo (AST) in {scriptsFolder}: eseguire prima «Analizza il codice».", $"No graph file (AST) in {scriptsFolder}: run «Analyse the code» first."));
-            var plan = await BuildPlanAsync(projectPath, await _roots.CreateResolverAsync(projectPath, ct), scriptsFolder, force: false, review, PromptVersion(projectPath, "mde-code-doc"), write: false, null, ct);
+            return scriptsFolder;
+        }
+
+        public CodeDocPreview LastPreview(string projectPath, string folderRelative)
+        {
+            var normalized = CodeAnalysisService.NormalizeRelative(folderRelative);
+            var scriptsFolder = ScriptsFolderOf(projectPath, normalized);
+            var kept = CodeFolderFiguresStore.Get(projectPath, normalized);
+            var preview = kept?.Preview ?? new CodeDocPreview { Folder = normalized, CascadeByLevel = Array.Empty<int>() };
+            preview.ComputedAt = kept?.Preview == null ? null : kept.PreviewAt;
+            preview.Stale = preview.ComputedAt != null && CodeFolderFiguresStore.ChangedSince(scriptsFolder, preview.ComputedAt);
+            // i conti dei file costano poco e servono alla finestra anche senza anteprima: sempre di adesso
+            preview.AnalyzedFiles = Directory.EnumerateFiles(scriptsFolder, "*" + CodeGraphPaths.AstScriptSuffix, SearchOption.AllDirectories).Count();
+            preview.ScriptsBytes = Directory.EnumerateFiles(scriptsFolder, "*", SearchOption.AllDirectories).Sum(f => new FileInfo(f).Length);
+            return preview;
+        }
+
+        public async Task<CodeDocPreview> PreviewAsync(string projectPath, string folderRelative, bool review, CancellationToken ct = default, Action<string, int, int> progress = null)
+        {
+            var normalized = CodeAnalysisService.NormalizeRelative(folderRelative);
+            var scriptsFolder = ScriptsFolderOf(projectPath, normalized);
+            var at = DateTime.UtcNow.ToString("o");
+            var plan = await BuildPlanAsync(projectPath, await _roots.CreateResolverAsync(projectPath, ct), scriptsFolder, force: false, review, PromptVersion(projectPath, "mde-code-doc"), write: false, null, ct, progress: progress);
+            var preview = PreviewOf(plan, normalized, scriptsFolder);
+            preview.ComputedAt = at;
+            // la revisione è un altro conto (prende anche la cascata): si tiene quello che la finestra mostra
+            if (!review) CodeFolderFiguresStore.SavePreview(projectPath, normalized, preview, at);
+            return preview;
+        }
+
+        /// <summary>
+        /// A giro finito i numeri si rifanno da soli (03/12/2026): le analisi sono quelle che il giro ha già in memoria, si
+        /// rileggono solo le descrizioni, che il giro ha appena scritto. Se non riesce resta la data di prima, e la finestra
+        /// dice «da ricalcolare» perché i file sono più nuovi.
+        /// </summary>
+        private async Task KeepPreviewAfterRunAsync(string projectPath, string normalized, string scriptsFolder, IReadOnlyDictionary<string, DocFile> docFiles)
+        {
+            try
+            {
+                var at = DateTime.UtcNow.ToString("o");
+                var plan = await BuildPlanAsync(projectPath, await _roots.CreateResolverAsync(projectPath, CancellationToken.None), scriptsFolder, force: false, review: false,
+                    PromptVersion(projectPath, "mde-code-doc"), write: false, null, CancellationToken.None, preloaded: docFiles);
+                var preview = PreviewOf(plan, normalized, scriptsFolder);
+                preview.ComputedAt = at;
+                CodeFolderFiguresStore.SavePreview(projectPath, normalized, preview, at);
+            }
+            catch (Exception ex) { _logger.LogWarning(ex, "[CodeDoc] numeri dell'anteprima non aggiornati dopo il giro: restano «da ricalcolare»"); }
+        }
+
+        private static CodeDocPreview PreviewOf(DocPlan plan, string normalized, string scriptsFolder)
+        {
             var a = plan.Assessment;
             return new CodeDocPreview
             {

@@ -128,14 +128,31 @@ namespace MdExplorer.Controllers.CodeGraph
         /// (F12b): quante da descrivere o rifare, quante «da rivedere» e perché, quante domande. Non scrive, non chiama l'LLM.
         /// </summary>
         [HttpGet("describe/preview")]
-        public Task<IActionResult> PreviewDescribe([FromQuery] string projectPath, [FromQuery] string folderPath, [FromQuery] bool review = false, CancellationToken ct = default) => Guarded(async () =>
+        public Task<IActionResult> PreviewDescribe([FromQuery] string projectPath, [FromQuery] string folderPath, [FromQuery] bool review = false, [FromQuery] bool cached = false,
+            [FromQuery] string connectionId = null, CancellationToken ct = default) => Guarded(async () =>
         {
             var bad = ValidateProject(projectPath);
             if (bad != null) return bad;
             var rel = ToRelative(projectPath, folderPath);
             if (rel == null) return BadRequest(new { error = UiText.Say("folderPath deve stare dentro il progetto", "folderPath must be inside the project") });
             var job = HttpContext.RequestServices.GetRequiredService<MdExplorer.Services.CodeGraph.ICodeDocJobService>();
-            try { return Ok(await job.PreviewAsync(projectPath, rel, review, ct)); }
+            // cached (03/12/2026): i numeri dell'ultima volta con la data, senza rileggere i file del grafo; il calcolo è a comando
+            if (cached) { try { return Ok(job.LastPreview(projectPath, rel)); } catch (InvalidOperationException ex) { return Conflict(new { error = ex.Message }); } }
+            Action<string, int, int> progress = null;
+            if (!string.IsNullOrWhiteSpace(connectionId))
+            {
+                var client = HttpContext.RequestServices.GetRequiredService<Microsoft.AspNetCore.SignalR.IHubContext<MdExplorer.Hubs.MonitorMDHub>>().Clients.Client(connectionId);
+                long last = 0;
+                progress = (step, done, of) =>
+                {
+                    // al più due messaggi al secondo, più il primo e l'ultimo di ogni passo
+                    var now = DateTime.UtcNow.Ticks;
+                    if (done != of && done != 1 && now - Interlocked.Read(ref last) < TimeSpan.TicksPerSecond / 2) return;
+                    Interlocked.Exchange(ref last, now);
+                    _ = client.SendAsync("codeDocPreviewProgress", new { projectPath, folderPath, step, done, total = of }, ct);
+                };
+            }
+            try { return Ok(await job.PreviewAsync(projectPath, rel, review, ct, progress)); }
             catch (InvalidOperationException ex) { return Conflict(new { error = ex.Message }); }
         });
 
@@ -1460,11 +1477,21 @@ namespace MdExplorer.Controllers.CodeGraph
         /// Con <c>connectionId</c> l'avanzamento del conteggio arriva a quella connessione via SignalR
         /// (<c>codeFolderWeightProgress</c>: script contati sul totale della cartella, 02/12/2026).
         [HttpGet("folder-weight")]
-        public Task<IActionResult> FolderWeight([FromQuery] string projectPath, [FromQuery] string folderPath, [FromQuery] string connectionId = null, CancellationToken ct = default) => Guarded(async () =>
+        public Task<IActionResult> FolderWeight([FromQuery] string projectPath, [FromQuery] string folderPath, [FromQuery] string connectionId = null, [FromQuery] bool cached = false, CancellationToken ct = default) => Guarded(async () =>
         {
             var bad = ValidateProject(projectPath); if (bad != null) return bad;
             var rel = ToRelative(projectPath, folderPath);
             if (rel == null) return BadRequest(new { error = UiText.Say("folderPath deve stare dentro il progetto", "folderPath must be inside the project") });
+            var figuresFolder = MdExplorer.Services.CodeGraph.CodeAnalysisService.NormalizeRelative(rel);
+            if (cached)
+            {
+                // i numeri dell'ultimo conteggio con la data (03/12/2026): contare le triple a blocchi è a comando
+                var kept = MdExplorer.Services.CodeGraph.CodeFolderFiguresStore.Get(projectPath, figuresFolder);
+                var w = kept?.Weight;
+                if (w == null) return Ok(new { computedAt = (string)null });
+                return Ok(new { folderTriples = w.FolderTriples, totalTriples = w.TotalTriples, datasetMb = w.DatasetMb, preallocatedMb = w.PreallocatedMb, share = w.Share, estimatedMb = w.EstimatedMb, computedAt = kept.WeightAt });
+            }
+            var at = DateTime.UtcNow.ToString("o");
             Action<int, int> progress = null;
             if (!string.IsNullOrWhiteSpace(connectionId))
             {
@@ -1477,7 +1504,10 @@ namespace MdExplorer.Controllers.CodeGraph
             long datasetMb = code == null ? 0 : code.DatabaseMb + code.TextIndexMb;
             var preallocatedMb = PreallocatedMb(code);
             var share = total == 0 ? 0d : (double)folder / total;
-            return Ok(new { folderTriples = folder, totalTriples = total, datasetMb, preallocatedMb, share, estimatedMb = Math.Max(0, datasetMb - preallocatedMb) * share });
+            var estimatedMb = Math.Max(0, datasetMb - preallocatedMb) * share;
+            MdExplorer.Services.CodeGraph.CodeFolderFiguresStore.SaveWeight(projectPath, figuresFolder,
+                new MdExplorer.Services.CodeGraph.CodeFolderWeightFigures { FolderTriples = folder, TotalTriples = total, DatasetMb = datasetMb, PreallocatedMb = preallocatedMb, Share = share, EstimatedMb = estimatedMb }, at);
+            return Ok(new { folderTriples = folder, totalTriples = total, datasetMb, preallocatedMb, share, estimatedMb, computedAt = at });
         });
 
         /// <summary>
