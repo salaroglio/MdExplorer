@@ -3248,6 +3248,8 @@
       "reading": "Lettura dei file",
       "extracting": "Analisi del codice",
       "writing": "Scrittura dei file del grafo",
+      "comparing": "Database: confronto dei file del grafo con quelli già caricati",
+      "compacting-cleanup": "Database: riavvio di Fuseki per togliere la copia vecchia",
       "removing": "Database: rimozione delle triple precedenti della cartella",
       "loading": "Database: caricamento dei file del grafo cambiati",
       "relinking": "Database: ricollegamento dell'SQL del codice agli oggetti del database",

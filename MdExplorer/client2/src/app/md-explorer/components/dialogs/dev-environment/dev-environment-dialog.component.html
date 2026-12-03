@@ -163,6 +163,12 @@
             <span *ngIf="reloadDone">{{ 'DEV_ENV.RELOAD_DONE' | translate: { loaded: reloadDone.loaded, failed: reloadDone.failed } }}</span>
           </span>
         </div>
+        <!-- l'avanzamento della ricarica anche qui, non solo nelle attività in background (03/12/2026) -->
+        <div class="step-hint weight-progress" *ngIf="reloading && reloadProgress as rp">
+          <progress *ngIf="rp.total > 0" [value]="rp.done" [max]="rp.total"></progress>
+          <progress *ngIf="rp.total === 0"></progress>
+          {{ rp.label || (('BACKGROUND_WORK.SCAN_PHASE.' + rp.phase) | translate) }}<ng-container *ngIf="rp.total > 0">: {{ rp.done }} / {{ rp.total }}</ng-container>
+        </div>
       </div>
       <div class="step">
         <div class="step-title">{{ 'DEV_ENV.STEP_MEANING' | translate }}</div>
@@ -399,6 +405,11 @@
               <button mat-button class="folder-reload-button" (click)="folderReloadAsking = false">{{ 'COMMON.CANCEL' | translate }}</button>
             </ng-container>
             <span *ngIf="folderReloading">{{ 'DEV_ENV.FOLDER_RELOAD_RUNNING' | translate }}</span>
+            <div class="weight-progress" *ngIf="folderReloading && reloadProgress as rp">
+              <progress *ngIf="rp.total > 0" [value]="rp.done" [max]="rp.total"></progress>
+              <progress *ngIf="rp.total === 0"></progress>
+              {{ rp.label || (('BACKGROUND_WORK.SCAN_PHASE.' + rp.phase) | translate) }}<ng-container *ngIf="rp.total > 0">: {{ rp.done }} / {{ rp.total }}</ng-container>
+            </div>
             <div *ngIf="folderReloadDone as d">
               {{ 'DEV_ENV.FOLDER_RELOAD_DONE' | translate: { loaded: d.loaded, failed: d.failed, before: d.databaseMbBefore, reloaded: d.databaseMbAfterReload, compacted: d.databaseMbAfterCompact } }}
               <span *ngIf="folderTriplesBeforeReload !== null && folderTriplesNow !== null">{{ 'DEV_ENV.FOLDER_RELOAD_TRIPLES' | translate: { before: folderTriplesBeforeReload, after: folderTriplesNow } }}</span>

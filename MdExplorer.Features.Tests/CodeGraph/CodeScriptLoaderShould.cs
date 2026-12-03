@@ -124,6 +124,10 @@ namespace MdExplorer.Features.Tests.CodeGraph
             Assert.AreEqual(1, outcome.Skipped);
             CollectionAssert.AreEqual(new[] { (CodeGraphStore.StepLoad, 1, 1) }, steps.Where(x => x.Step == CodeGraphStore.StepLoad).ToArray(),
                 "lo script invariato si salta senza contarlo: " + string.Join(", ", steps));
+            // 03/12/2026: il confronto con il database conta tutti i file del grafo, anche quelli che poi si saltano
+            CollectionAssert.AreEqual(new[] { (CodeGraphStore.StepCompare, 1, 2), (CodeGraphStore.StepCompare, 2, 2) },
+                steps.Where(x => x.Step == CodeGraphStore.StepCompare).ToArray(), string.Join(", ", steps));
+            Assert.IsTrue(steps.FindIndex(x => x.Step == CodeGraphStore.StepCompare) < steps.FindIndex(x => x.Step == CodeGraphStore.StepLoad), "prima il confronto, poi il caricamento");
         }
 
         [TestMethod]
