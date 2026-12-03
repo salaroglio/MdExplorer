@@ -40,8 +40,8 @@ namespace MdExplorer.Services.CodeGraph
         public async Task<object> RunAsync(string projectPath, string name, IReadOnlyDictionary<string, string> parameters, CancellationToken ct = default)
         {
             var info = CodeQueryCatalog.All.FirstOrDefault(q => q.Name == name)
-                ?? throw new CodeQueryException(UiText.Say($"Domanda «{name}» sconosciuta. Quelle pronte: {string.Join(", ", CodeQueryCatalog.All.Select(q => q.Name))} (code_ontology le spiega, con i parametri).",
-                    $"Unknown question «{name}». The ready ones: {string.Join(", ", CodeQueryCatalog.All.Select(q => q.Name))} (code_ontology explains them, with their parameters)."));
+                ?? throw new CodeQueryException(UiText.Say($"Query «{name}» sconosciuta. Quelle disponibili: {string.Join(", ", CodeQueryCatalog.All.Select(q => q.Name))} (code_ontology le spiega, con i parametri).",
+                    $"Unknown query «{name}». Available: {string.Join(", ", CodeQueryCatalog.All.Select(q => q.Name))} (code_ontology explains them, with their parameters)."));
             parameters ??= new Dictionary<string, string>();
             var unknown = parameters.Keys.Where(k => !info.Parameters.ContainsKey(k)).ToList();
             if (unknown.Count > 0)
@@ -80,8 +80,8 @@ namespace MdExplorer.Services.CodeGraph
                 CodeQueryCatalog.Unused => new
                 {
                     candidates = (await _store.UnusedAsync(projectPath, prefix, Int("limit", 1, 300, 50), ct)).Select(Brief),
-                    note = UiText.Say("candidati, non certezze: riflessione, configurazione e framework possono usarli senza un arco nel grafo; i file di test sono esclusi",
-                        "candidates, not certainties: reflection, configuration and frameworks can use them without an edge in the graph; test files are excluded"),
+                    note = UiText.Say("candidati, non certezze: riflessione, configurazione e framework possono usarli senza una relazione nel grafo; i file di test sono esclusi",
+                        "candidates, not certainties: reflection, configuration and frameworks can use them without a relation in the graph; test files are excluded"),
                 },
                 CodeQueryCatalog.Uncertain => (await _store.UncertainAsync(projectPath, prefix, Int("limit", 1, 200, 30), ct))
                     .Select(x => new { symbol = Brief(x.Symbol), confidence = x.Confidence, edges = x.Count }),
@@ -101,7 +101,7 @@ namespace MdExplorer.Services.CodeGraph
         }
 
         private static CodeQueryException Required(string key)
-            => new(UiText.Say($"manca «{key}», che questa domanda vuole.", $"«{key}» is missing, and this question needs it."));
+            => new(UiText.Say($"manca «{key}», richiesto da questa query.", $"«{key}» is missing: this query requires it."));
 
         /// <summary>Un simbolo in breve: quello che serve per citarlo e capirlo, senza le impronte.</summary>
         private static object Brief(CodeSymbolView s)
@@ -157,7 +157,7 @@ namespace MdExplorer.Services.CodeGraph
         }
 
         private static string DepthNote(int unexplored, int depth) => unexplored == 0 ? null
-            : UiText.Say($"{unexplored} nodi al limite di {depth} passi hanno ancora archi da seguire: alza depth", $"{unexplored} nodes at the {depth}-hop limit still have edges to follow: raise depth");
+            : UiText.Say($"{unexplored} simboli al limite di {depth} passi hanno ancora relazioni da seguire: alza depth", $"{unexplored} symbols at the {depth}-hop limit still have relations to follow: raise depth");
 
         private async Task<object> DataReachAsync(string projectPath, string symbol, int depth, int limit, CancellationToken ct)
         {
@@ -329,8 +329,8 @@ namespace MdExplorer.Services.CodeGraph
                 }
                 if (check.Found && check.Sure) Add(Answer(i + 1, line, "true", UiText.Say($"cammino di {check.Chain.Count} passi", $"a road of {check.Chain.Count} steps"), Steps(check.Chain)), "true");
                 else if (check.Found) Add(Answer(i + 1, line, "undetermined",
-                    UiText.Say("c'è un cammino, ma solo passando per almeno un arco ambiguo: apri il sorgente di quel passo prima di affermarlo",
-                        "there is a road, but only through at least one ambiguous edge: open the source of that step before stating it"), Steps(check.Chain)), "undetermined");
+                    UiText.Say("c'è un cammino, ma solo passando per almeno una relazione ambigua: apri il sorgente di quel passo prima di affermarlo",
+                        "there is a road, but only through at least one ambiguous relation: open the source of that step before stating it"), Steps(check.Chain)), "undetermined");
                 else Add(Answer(i + 1, line, "false", UiText.Say("nessun cammino nel grafo", "no road in the graph"), caveat: check.UnresolvedStops == 0 ? null
                     : UiText.Say($"{check.UnresolvedStops} strade da «{left}» finiscono su nomi non risolti: una chiamata che il grafo non vede è possibile",
                         $"{check.UnresolvedStops} roads from «{left}» end on unresolved names: a call the graph does not see is possible")), "false");
@@ -338,7 +338,7 @@ namespace MdExplorer.Services.CodeGraph
             return new
             {
                 folder, @checked = results.Count, counts, results,
-                note = UiText.Say("controlla i COLLEGAMENTI, non il significato; «undetermined» non è «false»: riportalo così, con il suo motivo",
+                note = UiText.Say("controlla le RELAZIONI, non il significato; «undetermined» non è «false»: riportalo così, con il suo motivo",
                     "it checks LINKS, not meaning; «undetermined» is not «false»: report it as such, with its reason"),
             };
         }
@@ -383,16 +383,16 @@ namespace MdExplorer.Services.CodeGraph
                 unit = r.UnitKind, from, depth = unit == CodeUnitMap.ByFolder ? depth : (int?)null,
                 // i file il cui script non dice il progetto: scritti prima che si registrasse, o di una radice che non è su questo disco
                 filesWithoutProjectRecorded = r.FilesWithoutRecord == 0 ? (int?)null : r.FilesWithoutRecord,
-                recordNote = r.FilesWithoutRecord == 0 ? null : UiText.Say($"{r.FilesWithoutRecord} file senza progetto registrato, raccolti in «{CodeUnitMap.NotRecorded}»: ripetere «Analizza il codice» (una radice remota non lo registra); intanto usa unit=folder",
-                    $"{r.FilesWithoutRecord} files without a recorded project, gathered in «{CodeUnitMap.NotRecorded}»: run «Extract the structure» again (a remote root does not record it); meanwhile use unit=folder"),
+                recordNote = r.FilesWithoutRecord == 0 ? null : UiText.Say($"{r.FilesWithoutRecord} file senza progetto registrato, raccolti in «{CodeUnitMap.NotRecorded}»: ripeti «Analizza il codice» (una radice remota non lo registra); intanto usa unit=folder",
+                    $"{r.FilesWithoutRecord} files without a recorded project, gathered in «{CodeUnitMap.NotRecorded}»: run «Analyse the code» again (a remote root does not record it); meanwhile use unit=folder"),
                 totals = r.Totals,
                 unitCount = r.UnitCount, units = r.Units, unitsCut = Cut(UiText.Say("unità", "units"), r.UnitCount),
                 rowCount = r.RowCount, rows = r.Rows, rowsCut = Cut(UiText.Say("righe", "rows"), r.RowCount),
                 cycleCount = r.Cycles.Count, cycles = r.Cycles.Take(limit), cyclesCountingAmbiguous = r.CyclesCountingAmbiguous,
                 pair, pairEdges = r.PairEdges, samples = r.Samples,
                 sampleNote = pair == null ? null : SampleNote(sample, seed),
-                next = UiText.Say("pair + sample su una riga per vederne gli archi, poi il sorgente; pages-to-data e unreached-code per la qualità del grafo sotto questa mappa",
-                    "pair + sample on a row to see its edges, then the source; pages-to-data and unreached-code for the quality of the graph under this map"),
+                next = UiText.Say("pair + sample su una riga per vederne le relazioni, poi il sorgente; pages-to-data e unreached-code per la qualità del grafo sotto questa mappa",
+                    "pair + sample on a row to see its relations, then the source; pages-to-data and unreached-code for the quality of the graph under this map"),
             };
         }
 
@@ -516,8 +516,8 @@ namespace MdExplorer.Services.CodeGraph
             return new
             {
                 programs = result,
-                note = UiText.Say("le cartelle di build e delle dipendenze (bin, obj, target, build, node_modules…) non si guardano, come nella scansione",
-                    "build and dependency folders (bin, obj, target, build, node_modules…) are not looked at, as in the scan"),
+                note = UiText.Say("le cartelle di build e delle dipendenze (bin, obj, target, build, node_modules…) non si guardano, come nell'analisi",
+                    "build and dependency folders (bin, obj, target, build, node_modules…) are not looked at, as in the analysis"),
             };
         }
 
@@ -560,8 +560,8 @@ namespace MdExplorer.Services.CodeGraph
             "no-parser" => UiText.Say("nessun lettore per questo tipo di file (configurazione, template, dati): un dialetto di pagine o un linguaggio definito nel progetto può leggerlo, se conta",
                 "no reader for this kind of file (configuration, template, data): a page dialect or a project-defined language can read it, if it matters"),
             "language-not-chosen" => UiText.Say("il linguaggio c'è ma non è scelto per questa cartella: «Ambiente di sviluppo»", "the language exists but is not chosen for this folder: «Development environment»"),
-            "chosen-not-extracted" => UiText.Say("linguaggio scelto ma senza script: estrattore mancante (grammatica non scaricata) o «Analizza il codice» non ancora eseguito",
-                "language chosen but no script: missing extractor (grammar not downloaded) or «Extract the structure» not done yet"),
+            "chosen-not-extracted" => UiText.Say("linguaggio scelto ma senza file del grafo: estrattore mancante (grammatica non scaricata) o «Analizza il codice» non ancora eseguito",
+                "language chosen but no graph file: missing extractor (grammar not downloaded) or «Analyse the code» not run yet"),
             _ => null,
         };
     }

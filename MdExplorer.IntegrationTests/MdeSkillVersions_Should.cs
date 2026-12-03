@@ -23,7 +23,7 @@ namespace MdExplorer.IntegrationTests
         private static readonly Dictionary<string, (int Version, string Hash)> Known = new()
         {
             ["agent/mde-skillcreator"] = (4, "d6ff9cc4732bcc5c"),
-            ["prompt/mde-code-doc"] = (12, "cd4ca488bd2264fb"),
+            ["prompt/mde-code-doc"] = (13, "7d83c7b81440c52e"),
             ["prompt/mde-codegen-graph"] = (1, "4321e161ac595062"),
             ["prompt/mde-doc-tidy"] = (2, "3991d6b084912880"),
             ["prompt/mde-doc-tidy-redraw"] = (1, "199b3b7ae0e68bea"),
@@ -31,8 +31,8 @@ namespace MdExplorer.IntegrationTests
             ["prompt/mde-mark-summarize"] = (2, "39bb16f575d46cbe"),
             ["skill/mde-abox"] = (5, "edc8d8d16eff9edc"),
             ["skill/mde-agent"] = (13, "c426fa3b1cbb4eb2"),
-            ["skill/mde-code"] = (46, "a621f58d9e1fe2c9"),
-            ["skill/mde-code-check"] = (8, "296e450c3dd75967"),
+            ["skill/mde-code"] = (47, "5f07b8b05fe9c355"),
+            ["skill/mde-code-check"] = (9, "caeeb8ee6635805b"),
             ["skill/mde-doc"] = (9, "e9b11ecab1facc82"),
             ["skill/mde-e2e"] = (9, "54dd8a6ffd27fe9b"),
             ["skill/mde-e2e-signals"] = (1, "f5c70a65468fa8f0"),

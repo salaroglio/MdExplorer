@@ -127,8 +127,8 @@ namespace MdExplorer.Features.Services.CodeGraph
                 throw new CodeScriptFormatException(scriptPath, 1, headerLine.Schema > CodeScriptParser.CurrentSchema
                     ? UiText.Say($"schema {headerLine.Schema} più nuovo di quello che questo MdExplorer sa leggere ({CodeScriptParser.CurrentSchema}). Aggiorna MdExplorer.",
                         $"schema {headerLine.Schema} is newer than this MdExplorer can read ({CodeScriptParser.CurrentSchema}). Update MdExplorer.")
-                    : UiText.Say($"schema {headerLine.Schema} ritirato (atteso {CodeScriptParser.CurrentSchema}): lo script si cancella alla prossima analisi e si rifà.",
-                        $"schema {headerLine.Schema} is retired (expected {CodeScriptParser.CurrentSchema}): the script is deleted at the next analysis and made again."));
+                    : UiText.Say($"schema {headerLine.Schema} ritirato (atteso {CodeScriptParser.CurrentSchema}): il file del grafo viene cancellato e rigenerato alla prossima analisi.",
+                        $"schema {headerLine.Schema} is retired (expected {CodeScriptParser.CurrentSchema}): the graph file is deleted and regenerated at the next analysis."));
 
             var graph = new Graph();
             try { new TurtleParser().Load(graph, new StringReader(content)); }
@@ -243,7 +243,7 @@ namespace MdExplorer.Features.Services.CodeGraph
             {
                 var of = n.IriValue("argumentOf", path);
                 if (!sites.TryGetValue(of, out var site))
-                    throw new CodeScriptFormatException(path, 0, UiText.Say($"<{n.Iri}>: code:argumentOf <{of}> non è un code:CallSite dello script", $"<{n.Iri}>: code:argumentOf <{of}> is not a code:CallSite of the script"));
+                    throw new CodeScriptFormatException(path, 0, UiText.Say($"<{n.Iri}>: code:argumentOf <{of}> non è un code:CallSite del file del grafo", $"<{n.Iri}>: code:argumentOf <{of}> is not a code:CallSite of the graph file"));
                 var value = n.OptStr("value");
                 var fileName = n.OptStr("fileName");
                 if ((value == null) == (fileName == null))
@@ -254,7 +254,7 @@ namespace MdExplorer.Features.Services.CodeGraph
             {
                 var of = n.IriValue("argumentOf", path);
                 if (!sites.TryGetValue(of, out var site))
-                    throw new CodeScriptFormatException(path, 0, UiText.Say($"<{n.Iri}>: code:argumentOf <{of}> non è un code:CallSite dello script", $"<{n.Iri}>: code:argumentOf <{of}> is not a code:CallSite of the script"));
+                    throw new CodeScriptFormatException(path, 0, UiText.Say($"<{n.Iri}>: code:argumentOf <{of}> non è un code:CallSite del file del grafo", $"<{n.Iri}>: code:argumentOf <{of}> is not a code:CallSite of the graph file"));
                 site.TypeArguments.Add(new ScriptTypeArgument { Position = n.Int("position", path), TypeName = n.Str("typeName", path), Confidence = n.Str("confidence", path) });
             }
             foreach (var c in script.CallSites)
@@ -277,7 +277,7 @@ namespace MdExplorer.Features.Services.CodeGraph
             {
                 var of = n.IriValue("argumentOf", path);
                 if (!annotations.TryGetValue(of, out var a))
-                    throw new CodeScriptFormatException(path, 0, UiText.Say($"<{n.Iri}>: code:argumentOf <{of}> non è un code:Annotation dello script", $"<{n.Iri}>: code:argumentOf <{of}> is not a code:Annotation of the script"));
+                    throw new CodeScriptFormatException(path, 0, UiText.Say($"<{n.Iri}>: code:argumentOf <{of}> non è un code:Annotation del file del grafo", $"<{n.Iri}>: code:argumentOf <{of}> is not a code:Annotation of the graph file"));
                 a.Arguments.Add(new ScriptAnnotationArgument { Index = n.Int("position", path), Element = n.Str("element", path), Value = n.OptStr("value"), TypeName = n.OptStr("typeName") });
             }
             foreach (var a in script.Annotations) a.Arguments.Sort((x, y) => x.Index.CompareTo(y.Index));
@@ -295,14 +295,14 @@ namespace MdExplorer.Features.Services.CodeGraph
             foreach (var n in nodes.Where(n => n.Class == "Symbol"))
             {
                 if (n.Str("kind", path) != "external")
-                    throw new CodeScriptFormatException(path, 0, UiText.Say($"<{n.Iri}>: in uno script di regola un simbolo può essere solo external", $"<{n.Iri}>: in a rule script a symbol can only be external"));
+                    throw new CodeScriptFormatException(path, 0, UiText.Say($"<{n.Iri}>: in un file del grafo di una regola un simbolo può essere solo external", $"<{n.Iri}>: in a rule graph file a symbol can only be external"));
                 script.Header.Language = n.Str("language", path);
                 script.Symbols.Add(new ScriptSymbol { Id = SymbolId(n.Iri), Kind = "external", Name = n.Str("name", path), QualifiedName = n.Str("qualifiedName", path) });
             }
             foreach (var n in nodes.Where(n => n.Class == "Edge"))
             {
                 if (n.IriValue("rule", path) != set.Iri)
-                    throw new CodeScriptFormatException(path, 0, UiText.Say($"<{n.Iri}>: code:rule non è la regola dello script", $"<{n.Iri}>: code:rule is not the script's rule"));
+                    throw new CodeScriptFormatException(path, 0, UiText.Say($"<{n.Iri}>: code:rule non è la regola del file del grafo", $"<{n.Iri}>: code:rule is not the rule of the graph file"));
                 script.Edges.Add(new ScriptEdge
                 {
                     SourceId = SymbolId(n.IriValue("source", path)), TargetId = SymbolId(n.IriValue("target", path)),
@@ -313,7 +313,7 @@ namespace MdExplorer.Features.Services.CodeGraph
             foreach (var n in nodes.Where(n => n.Class == "LinkDescription"))
             {
                 if (n.IriValue("rule", path) != set.Iri)
-                    throw new CodeScriptFormatException(path, 0, UiText.Say($"<{n.Iri}>: code:rule non è la regola dello script", $"<{n.Iri}>: code:rule is not the script's rule"));
+                    throw new CodeScriptFormatException(path, 0, UiText.Say($"<{n.Iri}>: code:rule non è la regola del file del grafo", $"<{n.Iri}>: code:rule is not the rule of the graph file"));
                 script.LinkDocs.Add(new ScriptLinkDoc
                 {
                     Path = n.Str("path", path), Line = n.Int("line", path), Summary = n.Str("summary", path), WrittenBy = n.OptStr("writtenBy"), WrittenAt = n.OptStr("writtenAt"),
@@ -340,19 +340,19 @@ namespace MdExplorer.Features.Services.CodeGraph
                     BodyHash = n.OptStr("bodyHash"), ContextHash = n.OptStr("contextHash"), PromptVersion = n.OptStr("promptVersion"),
                 });
             var fileDocs = nodes.Where(n => n.Class == "FileDescription").ToList();
-            if (fileDocs.Count > 1) throw new CodeScriptFormatException(path, 0, UiText.Say("più di un code:FileDescription: uno solo per script", "more than one code:FileDescription: only one per script"));
+            if (fileDocs.Count > 1) throw new CodeScriptFormatException(path, 0, UiText.Say("più di un code:FileDescription: uno solo per file del grafo", "more than one code:FileDescription: only one per graph file"));
             if (fileDocs.Count == 1)
             {
                 var described = fileDocs[0].IriValue("describes", path);
                 if (Uri.UnescapeDataString(described) != Uri.UnescapeDataString(CodeGraphIris.File(script.Header.Source)))
-                    throw new CodeScriptFormatException(path, 0, UiText.Say($"code:FileDescription descrive <{described}>, non il file dello script «{script.Header.Source}»", $"code:FileDescription describes <{described}>, not the script's file «{script.Header.Source}»"));
+                    throw new CodeScriptFormatException(path, 0, UiText.Say($"code:FileDescription descrive <{described}>, non il file sorgente «{script.Header.Source}»", $"code:FileDescription describes <{described}>, not the source file «{script.Header.Source}»"));
                 script.FileDoc = new ScriptFileDoc { Summary = fileDocs[0].Str("summary", path) };
             }
             foreach (var n in nodes.Where(n => n.Class == "CallResolution"))
             {
                 var r = new ScriptCallResolution { SourceId = SymbolId(n.IriValue("source", path)), TargetId = SymbolId(n.IriValue("target", path)), Line = n.OptInt("line", path) };
                 foreach (var e in n.IriValues("rejects"))
-                    r.Rejected.Add(CodeGraphIris.ParseEdge(e)?.Target ?? throw new CodeScriptFormatException(path, 0, UiText.Say($"<{n.Iri}>: code:rejects <{e}> non è un arco", $"<{n.Iri}>: code:rejects <{e}> is not an edge")));
+                    r.Rejected.Add(CodeGraphIris.ParseEdge(e)?.Target ?? throw new CodeScriptFormatException(path, 0, UiText.Say($"<{n.Iri}>: code:rejects <{e}> non è un code:Edge", $"<{n.Iri}>: code:rejects <{e}> is not a code:Edge")));
                 script.CallResolutions.Add(r);
             }
             foreach (var n in nodes.Where(n => n.Class == "ParameterDescription"))

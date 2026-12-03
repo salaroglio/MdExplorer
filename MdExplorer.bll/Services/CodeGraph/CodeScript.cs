@@ -23,7 +23,7 @@ namespace MdExplorer.Features.Services.CodeGraph
     {
         public CodeGraphWriteTimeoutException(int characters, TimeSpan timeout, Exception inner)
             : base(UiText.Say($"Fuseki non ha finito una scrittura nel grafo del codice ({characters / 1_000_000.0:0.0} milioni di caratteri) in {timeout.TotalMinutes:0} minuti. La scrittura può essere ancora in corso: attendere qualche minuto e ripetere l'analisi. I file del grafo sono su disco: nessun dato viene perso.",
-                $"Fuseki did not finish a write to the code graph ({characters / 1_000_000.0:0.0} million characters) in {timeout.TotalMinutes:0} minutes. The write may still be running: wait a few minutes and run the analysis again. The scripts are on disk, nothing is lost."), inner)
+                $"Fuseki did not finish a write to the code graph ({characters / 1_000_000.0:0.0} million characters) in {timeout.TotalMinutes:0} minutes. The write may still be running: wait a few minutes and run the analysis again. The graph files are on disk: no data is lost."), inner)
         { Characters = characters; Timeout = timeout; }
         public int Characters { get; }
         public TimeSpan Timeout { get; }
@@ -449,7 +449,7 @@ namespace MdExplorer.Features.Services.CodeGraph
                 WrittenAt = OptString(root, "writtenAt"),
             };
             if (h.Schema != LegacyJsonSchema)
-                throw new CodeScriptFormatException(path, line, UiText.Say($"schema {h.Schema} in JSON Lines non supportato: il JSON Lines è solo lo schema {LegacyJsonSchema}, gli script nuovi sono Turtle.", $"schema {h.Schema} in JSON Lines not supported: JSON Lines is only schema {LegacyJsonSchema}, new scripts are Turtle."));
+                throw new CodeScriptFormatException(path, line, UiText.Say($"schema {h.Schema} in JSON Lines non supportato: il JSON Lines è solo lo schema {LegacyJsonSchema}, i file del grafo nuovi sono Turtle.", $"schema {h.Schema} in JSON Lines not supported: JSON Lines is only schema {LegacyJsonSchema}, new graph files are Turtle."));
             var kind = RequireString(root, "kind", path, line);
             switch (kind)
             {
@@ -530,7 +530,7 @@ namespace MdExplorer.Features.Services.CodeGraph
                     RejectUnknown(root, FileDocFields, path, line, type);
                     var fd = new ScriptFileDoc { Summary = OptString(root, "summary") };
                     if (string.IsNullOrWhiteSpace(fd.Summary)) throw Missing(path, line, "summary", "fileDoc");
-                    if (script.FileDoc != null) throw new CodeScriptFormatException(path, line, UiText.Say("un solo fileDoc per script", "only one fileDoc per script"));
+                    if (script.FileDoc != null) throw new CodeScriptFormatException(path, line, UiText.Say("un solo fileDoc per file del grafo", "only one fileDoc per graph file"));
                     script.FileDoc = fd;
                     break;
                 case "callResolution":
@@ -590,7 +590,7 @@ namespace MdExplorer.Features.Services.CodeGraph
             => new(path, line, UiText.Say($"manca il campo obbligatorio '{field}' in '{what}'", $"required field '{field}' missing in '{what}'"));
 
         private static CodeScriptFormatException WrongKind(string path, int line, string type, string expectedKind)
-            => new(path, line, UiText.Say($"il record '{type}' sta solo in uno script '{expectedKind}'", $"the record '{type}' belongs only in a '{expectedKind}' script"));
+            => new(path, line, UiText.Say($"il record '{type}' sta solo in un file del grafo '{expectedKind}'", $"the record '{type}' belongs only in a '{expectedKind}' graph file"));
 
         private static string RequireString(JsonElement root, string name, string path, int line)
         {

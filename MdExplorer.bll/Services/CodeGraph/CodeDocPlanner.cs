@@ -327,8 +327,8 @@ namespace MdExplorer.Features.Services.CodeGraph
         {
             if (source.Length <= MaxSourceChars) return null;
             var who = string.Join(", ", candidates.Select(c => c.Symbol.QualifiedName).Take(3));
-            return UiText.Say($"{who}: {source.Length:N0} caratteri di sorgente, oltre i {MaxSourceChars:N0} che una domanda porta; non si manda tagliato. Va diviso: un linguaggio definito nel progetto con fragments nella definizione, gli altri nel codice",
-                $"{who}: {source.Length:N0} characters of source, more than the {MaxSourceChars:N0} a question carries; it is not sent truncated. It must be split: a project-defined language with fragments in its definition, the others in the code");
+            return UiText.Say($"{who}: {source.Length:N0} caratteri di sorgente, oltre i {MaxSourceChars:N0} che una richiesta porta; non si manda tagliato. Va diviso: un linguaggio definito nel progetto con fragments nella definizione, gli altri nel codice",
+                $"{who}: {source.Length:N0} characters of source, more than the {MaxSourceChars:N0} a request carries; it is not sent truncated. It must be split: a project-defined language with fragments in its definition, the others in the code");
         }
 
         /// <summary>Quello che si sa intorno a un simbolo quando lo si descrive dal basso (F12a): chi chiama e, per un tipo, i membri.</summary>

@@ -286,7 +286,7 @@ namespace MdExplorer.Features.Services.CodeGraph
             $"Il grafo del codice non ha risposto in {timeout.TotalSeconds:0} secondi a questa query: il grafo è troppo grande per eseguirla in questa forma, oppure Fuseki è occupato (un caricamento in corso?). " +
             "La query va ristretta: a una cartella o a un file (parametro folder, dove previsto), a un simbolo preciso; in code_sparql partire da valori esatti, per esempio VALUES ?path { \"…\" } con i percorsi dei file, " +
             "non da FILTER/STRSTARTS sul percorso, che legge comunque tutto il grafo.",
-            $"The code graph did not answer this question within {timeout.TotalSeconds:0} seconds: the graph is too large to ask it this way, or Fuseki is busy (a load in progress?). " +
+            $"The code graph did not answer this query within {timeout.TotalSeconds:0} seconds: the graph is too large to run it in this form, or Fuseki is busy (a load in progress?). " +
             "Narrow it: to a folder or a file (the folder parameter, where there is one), to a precise symbol; in code_sparql start from exact values, e.g. VALUES ?path { \"…\" } with the file paths, " +
             "not from FILTER/STRSTARTS on the path, which still reads the whole graph."), inner);
 

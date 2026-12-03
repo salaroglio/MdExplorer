@@ -33,13 +33,13 @@ namespace MdExplorer.Features.Services.CodeGraph
             string remarks, IReadOnlyDictionary<string, string> parameters, string writtenBy)
         {
             var symbol = ast.Symbols.FirstOrDefault(s => s.Id == symbolId)
-                ?? throw new CodeDocEditException(UiText.Say($"il simbolo '{symbolId}' non è nello script AST di {ast.Header.Source}: rianalizza il codice.", $"symbol '{symbolId}' is not in the AST script of {ast.Header.Source}: analyze the code again."));
+                ?? throw new CodeDocEditException(UiText.Say($"il simbolo '{symbolId}' non è nel file del grafo (AST) di {ast.Header.Source}: rianalizza il codice.", $"symbol '{symbolId}' is not in the graph file (AST) of {ast.Header.Source}: analyze the code again."));
             var candidate = CodeDocPlanner.Select(ast, null, force: true).FirstOrDefault(c => c.Symbol.Id == symbolId)
                 ?? throw new CodeDocEditException(symbol.Kind == "module"
                     ? UiText.Say($"«{symbol.Name}» è lo script stesso e non ha parametri: per dire a che cosa serve usa la descrizione del file (file = {ast.Header.Source}).",
                         $"«{symbol.Name}» is the script itself and has no parameters: to say what it is for, use the file description (file = {ast.Header.Source}).")
-                    : UiText.Say($"«{symbol.Name}» è un {symbol.Kind}: i campi e i nodi esterni non si descrivono.",
-                        $"«{symbol.Name}» is a {symbol.Kind}: fields and external nodes are not described."));
+                    : UiText.Say($"«{symbol.Name}» è un {symbol.Kind}: i campi e i simboli esterni non si descrivono.",
+                        $"«{symbol.Name}» is a {symbol.Kind}: fields and external symbols are not described."));
             if (summary != null && summary.Trim().Length == 0)
                 throw new CodeDocEditException(UiText.Say("summary non può essere vuoto: ometti il campo per lasciarlo com'è.", "summary cannot be empty: leave the field out to keep it as it is."));
 

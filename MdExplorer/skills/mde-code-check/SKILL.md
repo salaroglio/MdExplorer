@@ -3,7 +3,7 @@ name: mde-code-check
 description: Check whether the relations of MdExplorer's code graph are TRUE against the source, and correct what produced a wrong one. Use when the user asks a precise question whose answer rests on a link of the graph («is it true that X calls Y?», «does this button really reach this procedure?», «who really handles this event?»), doubts an answer taken from the graph, asks to validate an enrichment rule, a language package or a kind of relation (events, dependency injection, calls to the database, project references), or wants to know how far the graph of a new language or of a new MdExplorer feature can be trusted. Triggers on "è giusta questa relazione", "verifica la relazione", "verifica il grafo", "controlla la regola", "valida le regole", "la regola è sbagliata", "il collegamento è sbagliato", "manca un collegamento", "posso fidarmi del grafo", "quanto è affidabile il grafo", "check the rule", "validate the rules", "validate the graph", "missing edge", "can I trust the graph".
 mde:
   origin: mdexplorer
-  version: 8
+  version: 9
   updatePolicy: replace
 ---
 
@@ -40,7 +40,7 @@ Two things can be wrong, and you look for both:
    the edges from the graph with `code_neighbors`, `code_path` or `code_impact`: for each, the relation, the
    **confidence** and `path:line`. For counts over a whole folder that no tool gives (edges by relation and by kind of
    target, how many reach real symbols and how many stay on external nodes), write a query with `code_sparql` — only
-   when no `code_*` tool and no `code_query` question answers.
+   when no `code_*` tool and no `code_query` query answers.
 2. **The sample.** One link asked by the user: that link. A rule, a package or a kind of relation: at least 10 points,
    or all of them when fewer, **spread over different files and folders** — never the first ten of one file. Take half
    from the graph (to find false links) and half from the source (to find missing ones: search the construct in the
@@ -84,7 +84,7 @@ asks how far the graph can be trusted, or an answer goes through one of them, ch
 - **Types of another project of the solution**: a call into a referenced project must end on the real symbol, not on an
   `external` with the same name. An `external` there means the project file or its reference was not read.
 - **Types of .NET Framework** (`System.Web`, `System.Data`, Windows Forms): when the framework libraries are missing on
-  the computer the scan warns and these stay `ambiguous`. Look at the scan's warnings before trusting the base classes.
+  the computer the analysis warns and these stay `ambiguous`. Look at the analysis warnings before trusting the base classes.
 - **Events**: `Handles`, `AddHandler`, `+=`, `RaiseEvent`; in VB the `WithEvents` field → its handler. Missing by
   design: a handler named only in the markup (`OnClick="…"` in an `.aspx`) or by convention (`Page_Load`).
 - **Visual Basic forms that are not C#**: calls without parentheses, `x(i)` that is an index and not a call, members
