@@ -1078,7 +1078,7 @@ namespace MdExplorer.Services.CodeGraph
                         CodeBodyHash.Apply(script, sourceText);
                         script.Header.SourceHash = CodeSourceText.Hash(sourceText);
                         script.Header.ExtractorVersion = emitter;
-                        script.Header.Project = CodeProjectFiles.Of(file, lang.Id, projectPath, projectFiles);
+                        script.Header.Project = extracted.Projects.TryGetValue(file.LogicalPath, out var listedIn) ? listedIn : CodeProjectFiles.Of(file, lang.Id, projectPath, projectFiles);
                         // sorgente fermo: lo script cambia solo se è cambiato il file che dichiara una sua destinazione
                         if (!fromSource) script.Header.GeneratedAt = onDisk.GeneratedAt;
                         if (CodeScriptWriter.WriteIfChanged(scriptPath, CodeScriptWriter.Serialize(script)))
@@ -1419,7 +1419,7 @@ namespace MdExplorer.Services.CodeGraph
                     CodeBodyHash.Apply(script, text);
                     script.Header.SourceHash = CodeSourceText.Hash(text);
                     script.Header.ExtractorVersion = emitter;
-                    script.Header.Project = CodeProjectFiles.Of(file, lang.Id, projectPath, seedProjectFiles);
+                    script.Header.Project = extracted.Projects.TryGetValue(file.LogicalPath, out var listedIn) ? listedIn : CodeProjectFiles.Of(file, lang.Id, projectPath, seedProjectFiles);
                     // sorgente e estrattore fermi: lo script cambia solo se cambia un collegamento, e tiene la sua data
                     var same = onDisk != null && onDisk.SourceHash == script.Header.SourceHash && onDisk.ExtractorVersion == emitter;
                     if (same) script.Header.GeneratedAt = onDisk.GeneratedAt; else outcome.Reparsed++;

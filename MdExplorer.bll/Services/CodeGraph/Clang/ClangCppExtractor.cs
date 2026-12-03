@@ -156,18 +156,24 @@ namespace MdExplorer.Features.Services.CodeGraph.Clang
 
             // D3: le opzioni di ogni sorgente dal file di progetto; chi non c'è si analizza con le predefinite, e si dice (D4)
             var commands = ClangCompileCommands.Find(request.ProjectPath, units.Select(u => u.AbsolutePath));
+            // …poi dai progetti di Visual C++, che in più dicono di quale progetto è ogni file
+            var vcx = ClangVcxProjects.Find(perimeter.Keys);
+            string[] OptionsOf(string path) => commands.For(path) ?? vcx.For(path);
+            if (vcx.Any)
+                foreach (var f in request.AllFiles)
+                    result.Projects[f.LogicalPath] = vcx.Of(f.AbsolutePath) is { } owner ? LogicalOf(f, owner.File) : CodeProjectFiles.None;
 
             var all = new Collected();
             var done = 0;
-            ParseAll(units, u => IsC(u.AbsolutePath), commands, perimeter, includeDirs, all, () => request.Report("clang", Interlocked.Increment(ref done), units.Count), ct);
+            ParseAll(units, u => IsC(u.AbsolutePath), OptionsOf, true, perimeter, includeDirs, all, () => request.Report("clang", Interlocked.Increment(ref done), units.Count), ct);
 
             // le intestazioni che nessuna unità include: analizzate da sole, come C solo se nell'ambito non c'è C++
             var orphans = request.AllFiles.Where(f => !IsSource(f.AbsolutePath) && !all.Seen.Contains(f.LogicalPath)).OrderBy(f => f.LogicalPath, StringComparer.Ordinal).ToList();
-            ParseAll(orphans, _ => !anyCpp && units.Count > 0, null, perimeter, includeDirs, all, null, ct);
+            ParseAll(orphans, _ => !anyCpp && units.Count > 0, vcx.For, false, perimeter, includeDirs, all, null, ct);
 
             Assemble(request, all, result);
             Warn(all, result.Warnings);
-            WarnOptions(request, units, commands, all, result.Warnings, anyCpp, ct);
+            WarnOptions(request, units, commands, vcx, all, result.Warnings, anyCpp, ct);
             return result;
         }
 
@@ -178,7 +184,22 @@ namespace MdExplorer.Features.Services.CodeGraph.Clang
         /// Le unità in parallelo, ognuna col suo indice di Clang, su thread con una pila grande: la visita è ricorsiva e un
         /// albero profondo (una lunga catena di else-if, un inizializzatore enorme) non deve far cadere il processo.
         /// </summary>
-        private void ParseAll(List<CodeSourceFile> files, Func<CodeSourceFile, bool> asC, ClangCompileCommands commands, Dictionary<string, CodeSourceFile> perimeter,
+        /// <summary>Il percorso logico di un file di progetto, a partire da quello di un suo sorgente (vale anche per le radici esterne <c>@alias</c>).</summary>
+        private static string LogicalOf(CodeSourceFile source, string projectFile)
+        {
+            var parts = source.LogicalPath.Split('/').ToList();
+            parts.RemoveAt(parts.Count - 1);
+            var relative = Path.GetRelativePath(Path.GetDirectoryName(Path.GetFullPath(source.AbsolutePath)), projectFile).Replace('\\', '/');
+            foreach (var piece in relative.Split('/'))
+            {
+                if (piece == ".") continue;
+                if (piece == ".." && parts.Count > 0 && parts[^1] != ".." && !(parts.Count == 1 && parts[0].StartsWith("@", StringComparison.Ordinal))) parts.RemoveAt(parts.Count - 1);
+                else parts.Add(piece);
+            }
+            return string.Join("/", parts);
+        }
+
+        private void ParseAll(List<CodeSourceFile> files, Func<CodeSourceFile, bool> asC, Func<string, string[]> options, bool areUnits, Dictionary<string, CodeSourceFile> perimeter,
             List<string> includeDirs, Collected all, Action progress, CancellationToken ct)
         {
             if (files.Count == 0) return;
@@ -193,7 +214,7 @@ namespace MdExplorer.Features.Services.CodeGraph.Clang
                     {
                         var i = Interlocked.Increment(ref next);
                         if (i >= files.Count) break;
-                        var local = new UnitWalker(this, perimeter, files[i], asC(files[i])).Parse(index, commands?.For(files[i].AbsolutePath), commands != null, includeDirs, _store.ResourceDir);
+                        var local = new UnitWalker(this, perimeter, files[i], asC(files[i])).Parse(index, options(files[i].AbsolutePath), areUnits, includeDirs, _store.ResourceDir);
                         lock (all) all.Merge(local);
                         progress?.Invoke();
                     }
@@ -1096,16 +1117,31 @@ namespace MdExplorer.Features.Services.CodeGraph.Clang
         /// Che opzioni sono state usate (D4) e se le intestazioni di sistema ci sono: senza, ogni nome di libreria resta non
         /// risolto e i tipi che ne dipendono escono sbagliati, quindi si dice che cosa installare.
         /// </summary>
-        private void WarnOptions(CodeExtractionRequest request, List<CodeSourceFile> units, ClangCompileCommands commands, Collected all, CodeWarnings warnings, bool anyCpp, CancellationToken ct)
+        private void WarnOptions(CodeExtractionRequest request, List<CodeSourceFile> units, ClangCompileCommands commands, ClangVcxProjects vcx, Collected all, CodeWarnings warnings, bool anyCpp, CancellationToken ct)
         {
-            foreach (var problem in commands.Problems)
+            string Rel(string path) => CodeGraphPaths.ToProjectRelative(request.ProjectPath, path);
+            foreach (var problem in commands.Problems.Concat(vcx.Projects.SelectMany(p => p.Problems)))
                 warnings.Add(CodeWarnings.FileUnreadable, UiText.Say($"C/C++: {problem}", $"C/C++: {problem}"));
+            // un progetto di Visual C++ si legge in UNA configurazione: quale, quando ne ha più d'una
+            foreach (var p in vcx.Projects.Where(p => p.Configurations.Count > 1 && p.Sources.Count > 0))
+                warnings.Add(CodeWarnings.OptionsAssumed, UiText.Say(
+                    $"C/C++: {Rel(p.File)} analizzato nella configurazione {p.Configuration} (ne ha {p.Configurations.Count}: {string.Join(", ", p.Configurations)}); macro e sorgenti delle altre non sono nel grafo.",
+                    $"C/C++: {Rel(p.File)} analysed in the {p.Configuration} configuration (it has {p.Configurations.Count}: {string.Join(", ", p.Configurations)}); macros and sources of the others are not in the graph."));
+            foreach (var p in vcx.Projects.Where(p => p.UnknownMacros.Count > 0))
+                warnings.Add(CodeWarnings.LibraryMissing, UiText.Say(
+                    $"C/C++: {Rel(p.File)} usa macro di MSBuild che MdExplorer non conosce ({string.Join(", ", p.UnknownMacros)}): le cartelle di inclusione e le definizioni che le contengono sono saltate.",
+                    $"C/C++: {Rel(p.File)} uses MSBuild macros MdExplorer does not know ({string.Join(", ", p.UnknownMacros)}): the include folders and the definitions containing them are skipped."));
+            if (vcx.Projects.Any(p => p.Sources.Count > 0) && !OperatingSystem.IsWindows())
+                warnings.Add(CodeWarnings.LibraryMissing, UiText.Say(
+                    "C/C++: progetti di Visual C++ analizzati fuori da Windows: le intestazioni di Windows e di Visual C++ qui non ci sono, quindi ciò che dichiarano resta non risolto. L'analisi completa si fa su Windows con Visual Studio installato.",
+                    "C/C++: Visual C++ projects analysed outside Windows: the Windows and Visual C++ headers are not here, so what they declare stays unresolved. The complete analysis is done on Windows with Visual Studio installed."));
             var assumed = all.Assumed.OrderBy(f => f, StringComparer.Ordinal).ToList();
             if (assumed.Count > 0)
             {
-                var from = commands.Files.Count == 0
-                    ? UiText.Say($"nessun {ClangCompileCommands.FileName} nel progetto", $"no {ClangCompileCommands.FileName} in the project")
-                    : UiText.Say($"non nominati in {string.Join(", ", commands.Files.Select(f => CodeGraphPaths.ToProjectRelative(request.ProjectPath, f)))}", $"not named in {string.Join(", ", commands.Files.Select(f => CodeGraphPaths.ToProjectRelative(request.ProjectPath, f)))}");
+                var read = commands.Files.Concat(vcx.Projects.Select(p => p.File)).Select(Rel).ToList();
+                var from = read.Count == 0
+                    ? UiText.Say($"nessun {ClangCompileCommands.FileName} né .vcxproj nel progetto", $"no {ClangCompileCommands.FileName} or .vcxproj in the project")
+                    : UiText.Say($"non nominati in {string.Join(", ", read)}", $"not named in {string.Join(", ", read)}");
                 warnings.Add(CodeWarnings.OptionsAssumed, UiText.Say(
                     $"C/C++: {assumed.Count} sorgenti su {units.Count} analizzati con le opzioni predefinite (C17/C++17, inclusioni = le cartelle delle intestazioni dell'ambito, nessuna macro): {from}. {Some(assumed)}",
                     $"C/C++: {assumed.Count} sources out of {units.Count} analysed with the default options (C17/C++17, include folders = the folders of the headers in scope, no macros): {from}. {Some(assumed)}"));
