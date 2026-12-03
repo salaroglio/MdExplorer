@@ -1,6 +1,6 @@
 {
   "name": "client2",
-  "version": "2026.12.02.5",
+  "version": "2026.12.03.1",
   "scripts": {
     "ng": "ng",
     "start": "ng serve",
