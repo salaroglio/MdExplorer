@@ -308,6 +308,59 @@ namespace MdExplorer.IntegrationTests
             }
         }
 
+        /// <summary>
+        /// Fuseki della compattazione dice solo «finita»: l'avanzamento è il peso della copia nuova contro la generazione di
+        /// partenza. Con <c>MDE_COMPACT_PROBE_TRIPLES</c> (per esempio 3000000) la prova diventa una sonda su un database
+        /// grande e stampa ogni misura.
+        /// </summary>
+        [TestMethod]
+        public async Task Report_how_far_a_compaction_is_from_the_size_of_the_new_copy()
+        {
+            if (!Java21Available(out var why)) { Assert.Inconclusive(why); return; }
+            var dataDir = NewDataDir();
+            var triples = int.TryParse(Environment.GetEnvironmentVariable("MDE_COMPACT_PROBE_TRIPLES"), out var asked) ? asked : 60_000;
+            var options = OptionsIn(dataDir);
+            // la sonda su un database grande con la memoria che Fuseki ha in MdExplorer: con quella dei test la compattazione fallisce
+            if (asked > 0) options.HeapMegabytes = new ManagedFusekiOptions().HeapMegabytes;
+            using var manager = new FusekiProcessManager(options, new PathJavaLocator("java"), NullLogger<FusekiProcessManager>.Instance);
+            try
+            {
+                var baseUri = await manager.EnsureRunningAsync();
+                using var http = new HttpClient { Timeout = TimeSpan.FromMinutes(20) };
+                for (var from = 0; from < triples; from += 200_000)
+                {
+                    var nt = new System.Text.StringBuilder();
+                    for (var i = from; i < Math.Min(triples, from + 200_000); i++)
+                        nt.Append("<urn:mde:sym:").Append(i).Append("> <https://mdexplorer.net/ns/code#name> \"simbolo numero ").Append(i).Append("\" .\n");
+                    var loaded = await http.PostAsync(baseUri + "/code/data?graph=urn:mde:code:test:data", new StringContent(nt.ToString(), System.Text.Encoding.UTF8, "application/n-triples"));
+                    Assert.IsTrue(loaded.IsSuccessStatusCode, await loaded.Content.ReadAsStringAsync());
+                }
+
+                var seen = new System.Collections.Generic.List<FusekiCompactProgress>();
+                var clock = System.Diagnostics.Stopwatch.StartNew();
+                await manager.CompactAsync(FusekiManagedConfig.CodeDataset, default, p =>
+                {
+                    lock (seen) seen.Add(p);
+                    if (asked > 0) Console.WriteLine($"{clock.Elapsed.TotalSeconds,6:0.0} s  {p.Stage}  {p.WrittenMb} / {p.SourceMb} MB");
+                });
+
+                var copying = seen.Where(p => p.Stage == FusekiCompactProgress.Copying).ToList();
+                Assert.IsTrue(copying.Count >= 1, "almeno la misura di partenza");
+                Assert.AreEqual(0, copying[0].WrittenMb, "si parte da zero");
+                Assert.IsTrue(copying[0].SourceMb > 0, "il totale è la generazione che si compatta");
+                Assert.IsTrue(copying.All(p => p.SourceMb == copying[0].SourceMb), "il totale non cambia durante la copia");
+                Assert.IsTrue(copying.All(p => p.WrittenMb >= 0 && p.WrittenMb <= p.SourceMb), "mai oltre il totale: " + string.Join(", ", copying.Select(p => p.WrittenMb)));
+                CollectionAssert.AreEqual(copying.Select(p => p.WrittenMb).OrderBy(x => x).ToList(), copying.Select(p => p.WrittenMb).ToList(), "non torna indietro");
+                // dopo la copia può esserci solo il passo che toglie le generazioni vecchie
+                Assert.IsTrue(seen.SkipWhile(p => p.Stage == FusekiCompactProgress.Copying).All(p => p.Stage == FusekiCompactProgress.RemovingOld));
+            }
+            finally
+            {
+                await manager.StopAsync();
+                try { Directory.Delete(dataDir, true); } catch { }
+            }
+        }
+
         [TestMethod]
         public async Task Keep_only_the_newest_tdb2_generation_after_compaction_and_at_start()
         {

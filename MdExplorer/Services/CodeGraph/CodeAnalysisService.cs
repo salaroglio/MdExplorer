@@ -340,6 +340,11 @@ namespace MdExplorer.Services.CodeGraph
         private void Step(CodeScanInProgress p, string phase, string language = null, int done = 0, int total = 0, string label = null)
         {
             if (p == null) return;
+            // la compattazione si misura in MB, non in file: l'unità sta nella dicitura, che il pannello mostra prima dei numeri
+            if (label == null && phase == CodeGraphStore.StepCompact && total > 0)
+                label = UiText.Say("Database del grafo: compattazione, MB scritti nella copia nuova (al più quelli di partenza)", "Graph database: compacting, MB written to the new copy (at most the starting ones)");
+            else if (label == null && phase == CodeGraphStore.StepCompactCleanup)
+                label = UiText.Say("Database del grafo: riavvio di Fuseki per togliere la copia vecchia", "Graph database: restarting Fuseki to remove the old copy");
             var changed = p.Phase != phase || p.Language != language || p.Label != label;
             if (changed) { p.Phase = phase; p.Language = language; p.Label = label; p.PhaseStartedAt = DateTime.UtcNow.ToString("o"); }
             p.Done = done; p.Total = total;
@@ -404,7 +409,7 @@ namespace MdExplorer.Services.CodeGraph
                 entered = true;
                 outcome.DatabaseMbBefore = CodeDatabaseMb();
                 Step(progress, CodeGraphStore.StepCompact);
-                await _store.CompactAsync(ct);
+                await _store.CompactAsync(ct, (step, done, total) => Step(progress, step, null, done, total));
                 outcome.DatabaseMbAfter = CodeDatabaseMb();
                 _logger.LogInformation("[CodeGraph] «Compatta adesso»: database {Before} → {After} MB", outcome.DatabaseMbBefore, outcome.DatabaseMbAfter);
                 return outcome;
@@ -458,7 +463,7 @@ namespace MdExplorer.Services.CodeGraph
                 outcome.DatabaseMbAfterReload = CodeDatabaseMb();
                 await CodeSqlRelinkNotice.SendAsync(_hub, projectPath, load);
                 Step(progress, CodeGraphStore.StepCompact);
-                await _store.CompactAsync(ct);
+                await _store.CompactAsync(ct, (step, done, total) => Step(progress, step, null, done, total));
                 outcome.DatabaseMbAfterCompact = CodeDatabaseMb();
                 _logger.LogInformation("[CodeGraph] '{Project}': cartella '{Folder}' ricaricata da capo dagli script: {Loaded} caricati, {Failed} falliti; database {Before} → {Reloaded} → {Compacted} MB",
                     projectPath, folderRelative, load.Loaded, load.Failed, outcome.DatabaseMbBefore, outcome.DatabaseMbAfterReload, outcome.DatabaseMbAfterCompact);

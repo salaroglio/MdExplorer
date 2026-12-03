@@ -70,10 +70,23 @@ namespace MdExplorer.Features.Services.Fuseki
         /// Compatta un dataset TDB2 (<c>POST /$/compact/{dataset}?deleteOld=true</c>): TDB2 è copy-on-write e i blocchi
         /// vecchi restano su disco finché non si compatta. Aspetta la fine del task; un rifiuto è un'eccezione, non un silenzio.
         /// </summary>
-        Task CompactAsync(string dataset, CancellationToken ct = default);
+        /// <param name="progress">A che punto è: i MB scritti nella copia nuova contro quelli della generazione di partenza.</param>
+        Task CompactAsync(string dataset, CancellationToken ct = default, Action<FusekiCompactProgress> progress = null);
 
         /// <summary>Quanto occupa su disco la cartella dei dati di Fuseki, per dataset e generazione (22/10/2026: un database arrivato a 35 GB senza che nessuno lo vedesse).</summary>
         FusekiStorage Storage();
+    }
+
+    /// <summary>
+    /// A che punto è una compattazione. <see cref="WrittenMb"/> è il peso della copia nuova, <see cref="SourceMb"/> quello della
+    /// generazione che si compatta: la copia finita pesa al più quanto la partenza, quindi il rapporto è un avanzamento
+    /// prudente (una compattazione che toglie molto finisce prima del 100%).
+    /// </summary>
+    public sealed record FusekiCompactProgress(string Stage, long WrittenMb, long SourceMb)
+    {
+        public const string Copying = "copying";
+        /// <summary>Copia finita: Fuseki si riavvia per togliere le generazioni vecchie.</summary>
+        public const string RemovingOld = "removing-old";
     }
 
     public sealed class FusekiStorage
@@ -388,10 +401,20 @@ namespace MdExplorer.Features.Services.Fuseki
             }
         }
 
-        public async Task CompactAsync(string dataset, CancellationToken ct = default)
+        public async Task CompactAsync(string dataset, CancellationToken ct = default, Action<FusekiCompactProgress> progress = null)
         {
             var before = Generations(DatasetDirectory(dataset)).LastOrDefault();
             var beforeMb = before == null ? 0 : SizeMb(before);
+            // La copia nuova è ogni cartella Data-* che prima non c'era: Fuseki 6.2 scrive in Data-000N-tmp e la rinomina alla
+            // fine. Quanto pesa, contro la generazione di partenza, è l'avanzamento: Fuseki del suo lavoro dice solo «finito».
+            var datasetDir = new DirectoryInfo(DatasetDirectory(dataset));
+            var existing = datasetDir.Exists ? datasetDir.GetDirectories("Data-*").Select(d => d.Name).ToHashSet(StringComparer.OrdinalIgnoreCase) : new HashSet<string>();
+            long Written()
+            {
+                try { return datasetDir.GetDirectories("Data-*").Where(d => !existing.Contains(d.Name)).Sum(d => Math.Max(0, SizeMb(d))); }
+                catch (IOException) { return 0; } // la cartella provvisoria rinominata mentre la si legge: si rimisura al prossimo giro
+            }
+            progress?.Invoke(new FusekiCompactProgress(FusekiCompactProgress.Copying, 0, beforeMb));
             var baseUri = await EnsureRunningAsync(ct);
             using var http = new HttpClient { Timeout = TimeSpan.FromMinutes(5) };
             var started = DateTime.UtcNow;
@@ -424,6 +447,8 @@ namespace MdExplorer.Features.Services.Fuseki
                 if (finished && !success)
                     throw new InvalidOperationException(UiText.Say($"La compattazione di '{dataset}' è fallita dentro Fuseki ({stBody.Trim()}): le generazioni restano come sono.", $"Compacting '{dataset}' failed inside Fuseki ({stBody.Trim()}): the generations are left as they are."));
                 if (finished) break;
+                // la copia nuova non supera la generazione di partenza: se la misura la passa (file riservati in anticipo), vale il tetto
+                if (progress != null && beforeMb > 0) progress(new FusekiCompactProgress(FusekiCompactProgress.Copying, Math.Min(Written(), beforeMb), beforeMb));
                 await Task.Delay(500, ct);
             }
             var gens = Generations(DatasetDirectory(dataset));
@@ -440,6 +465,7 @@ namespace MdExplorer.Features.Services.Fuseki
             // deleteOld non ce l'ha fatta (Windows: file ancora aperti): si spegne Fuseki, si cancellano, si riaccende
             if (gens.Count > 1)
             {
+                progress?.Invoke(new FusekiCompactProgress(FusekiCompactProgress.RemovingOld, 0, 0));
                 _logger.LogInformation("[Fuseki] {Count} generazioni vecchie di '{Dataset}' rimaste dopo la compattazione ({Mb} MB): riavvio Fuseki per toglierle",
                     gens.Count - 1, dataset, gens.Take(gens.Count - 1).Sum(SizeMb));
                 await StopAsync();

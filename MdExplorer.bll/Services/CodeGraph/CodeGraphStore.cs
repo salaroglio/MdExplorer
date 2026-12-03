@@ -36,7 +36,8 @@ namespace MdExplorer.Features.Services.CodeGraph
         /// </summary>
         Task<CodeScriptLoadOutcome> ReloadFolderAsync(string projectPath, string folderRelative, CancellationToken ct = default, Action<string, int, int> progress = null, bool compact = true);
         /// <summary>Compatta il dataset del grafo del codice (TDB2 copy-on-write): alla fine di un giro che ha caricato a lotti senza compattare.</summary>
-        Task CompactAsync(CancellationToken ct = default);
+        /// <param name="progress">Passo (<see cref="CodeGraphStore.StepCompact"/> con i MB scritti e quelli di partenza, poi <see cref="CodeGraphStore.StepCompactCleanup"/>).</param>
+        Task CompactAsync(CancellationToken ct = default, Action<string, int, int> progress = null);
         /// <summary>Carica (o ricarica, se l'hash è diverso) un singolo script.</summary>
         Task<CodeScriptResult> LoadScriptAsync(string projectPath, string scriptAbsolutePath, CancellationToken ct = default);
         /// <summary>Toglie dal grafo tutto ciò che uno script aveva portato.</summary>
@@ -203,6 +204,12 @@ namespace MdExplorer.Features.Services.CodeGraph
         public const string StepLoad = "loading";
         public const string StepRelinkSql = "relinking";
         public const string StepCompact = "compacting";
+        /// <summary>Copia finita: Fuseki si riavvia per togliere le generazioni vecchie.</summary>
+        public const string StepCompactCleanup = "compacting-cleanup";
+
+        /// <summary>L'avanzamento di Fuseki (MB) nei passi del pannello: fatto / totale.</summary>
+        private static Action<FusekiCompactProgress> CompactSteps(Action<string, int, int> progress)
+            => progress == null ? null : p => progress(p.Stage == FusekiCompactProgress.RemovingOld ? StepCompactCleanup : StepCompact, (int)p.WrittenMb, (int)p.SourceMb);
         public const string StepOrphanExternals = "externals";
 
         /// <summary>
@@ -466,7 +473,7 @@ namespace MdExplorer.Features.Services.CodeGraph
                 if (compact && outcome.Loaded + outcome.Removed >= CompactAfterScripts)
                 {
                     progress?.Invoke(StepCompact, 0, 0);
-                    await _fuseki.CompactAsync(CodeOntology.Dataset, ct);
+                    await _fuseki.CompactAsync(CodeOntology.Dataset, ct, CompactSteps(progress));
                 }
                 return outcome;
             }
@@ -793,7 +800,7 @@ namespace MdExplorer.Features.Services.CodeGraph
             return N(nodes) + N(edges);
         }
 
-        public Task CompactAsync(CancellationToken ct = default) => _fuseki.CompactAsync(CodeOntology.Dataset, ct);
+        public Task CompactAsync(CancellationToken ct = default, Action<string, int, int> progress = null) => _fuseki.CompactAsync(CodeOntology.Dataset, ct, CompactSteps(progress));
 
         public async Task<CodeScriptLoadOutcome> ReloadFolderAsync(string projectPath, string folderRelative, CancellationToken ct = default, Action<string, int, int> progress = null, bool compact = true)
         {
