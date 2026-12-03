@@ -13,6 +13,8 @@ export interface DetectedLanguage {
   /** La grammatica tree-sitter da scaricare per renderlo pronto, se è questo il motivo. */
   grammarId?: string | null;
   grammarSizeKb?: number | null;
+  /** C / C++: il compilatore è da scaricare e pesa circa tanti MB. */
+  compilerSizeMb?: number | null;
   /** Linguaggio definito nel progetto: la cartella del suo pacchetto (`.mde-languages/<id>/`). */
   definitionPath?: string | null;
 }
@@ -612,6 +614,11 @@ export class CodeGraphService {
 
   exportLanguagePackage(projectPath: string, id: string, destinationFolder: string): Observable<LanguagePackageExported> {
     return this.http.post<LanguagePackageExported>('../api/codegraph/language-packages/export', { projectPath, id, destinationFolder });
+  }
+
+  /** Scarica il compilatore C/C++ (Clang) da mdexplorer.net: può durare minuti. */
+  downloadCompiler(): Observable<any> {
+    return this.http.post('../api/codegraph/compiler/download', {});
   }
 
   downloadGrammar(grammarId: string): Observable<any> {

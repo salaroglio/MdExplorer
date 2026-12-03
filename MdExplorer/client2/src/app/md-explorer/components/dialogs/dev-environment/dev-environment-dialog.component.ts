@@ -636,7 +636,9 @@ export class DevEnvironmentDialogComponent implements OnInit, OnDestroy {
 
   isReady(d: DetectedLanguage): boolean { return d.availability === 'ready'; }
 
-  canDownload(d: DetectedLanguage): boolean { return !this.isReady(d) && !!d.grammarId; }
+  canDownload(d: DetectedLanguage): boolean { return !this.isReady(d) && (!!d.grammarId || !!d.compilerSizeMb); }
+  /** Che cosa si sta scaricando per questa riga: la grammatica, o il compilatore del linguaggio. */
+  downloadKey(d: DetectedLanguage): string { return d.grammarId || 'compiler:' + d.id; }
 
   /** Le definizioni di linguaggio del progetto che non si possono usare: si mostrano col motivo, non si ignorano. */
   public definitionProblems: LanguageDefinitionProblem[] = [];
@@ -724,12 +726,12 @@ export class DevEnvironmentDialogComponent implements OnInit, OnDestroy {
     });
   }
 
-  /** Scarica la grammatica (D8) e rilegge i linguaggi: la riga passa a «pronto» e resta selezionabile. */
+  /** Scarica la grammatica (D8) o il compilatore C/C++ e rilegge i linguaggi: la riga passa a «pronto» e resta selezionabile. */
   download(d: DetectedLanguage): void {
-    if (!d.grammarId || this.downloading) { return; }
-    this.downloading = d.grammarId;
+    if (!this.canDownload(d) || this.downloading) { return; }
+    this.downloading = this.downloadKey(d);
     this.errorMessage = '';
-    this.codeGraph.downloadGrammar(d.grammarId).subscribe({
+    (d.grammarId ? this.codeGraph.downloadGrammar(d.grammarId) : this.codeGraph.downloadCompiler()).subscribe({
       next: () => {
         this.downloading = null;
         this.selected.add(d.id);

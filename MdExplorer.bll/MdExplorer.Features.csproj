@@ -7,6 +7,8 @@
     <TargetFramework>net10.0</TargetFramework>
     <ImplicitUsings>disable</ImplicitUsings>
     <Nullable>annotations</Nullable>
+    <!-- libclang chiama indietro con puntatori grezzi (visita dei figli di un cursore): un solo metodo, in ClangCppExtractor -->
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
   </PropertyGroup>
 
   <ItemGroup>
@@ -55,6 +57,13 @@
          Il core va accanto all'eseguibile: con ExcludeAssets=native il runtime non cerca più in runtimes/<rid>/native
          (provato il 10/10/2026: DllNotFoundException con il core messo lì, ok nella cartella dell'app). -->
     <PackageReference Include="TreeSitter.DotNet" Version="1.3.0" ExcludeAssets="native" />
+    <!-- C/C++ (grafo del codice): Clang come libreria, l'equivalente di Roslyn. Qui solo la parte gestita (0,7 MB):
+         libclang e libClangSharp nativi (284 MB su Linux) e le intestazioni interne di Clang sono l'add-on clang-<rid>,
+         scaricato a richiesta (ClangToolchainStore). libclang e libClangSharp sono riferiti apposta, per escluderne i
+         nativi anche in un publish per RID. La versione è ClangToolchain.Version: cambiano insieme. -->
+    <PackageReference Include="ClangSharp" Version="23.1.5" ExcludeAssets="native" />
+    <PackageReference Include="libclang" Version="23.1.5" ExcludeAssets="native;runtime" />
+    <PackageReference Include="libClangSharp" Version="23.1.5" ExcludeAssets="native;runtime" />
     <!-- PowerShell (grafo del codice): il parser ufficiale del linguaggio, in-process come Roslyn. Basta S.M.A, non il
          Microsoft.PowerShell.SDK: +10 MB Linux / +13 MB Windows contro +45/+50 (misurato il 12/10/2026 su un publish
          self-contained net8). La serie segue il framework: 7.4 per net8, 7.6 per net10 (la 7.7 è net11.0). -->

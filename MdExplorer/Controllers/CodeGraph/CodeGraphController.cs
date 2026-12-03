@@ -277,6 +277,48 @@ namespace MdExplorer.Controllers.CodeGraph
             catch (InvalidOperationException ex) { return BadRequest(new { error = ex.Message }); }
         }
 
+        /// <summary>GET /api/codegraph/compiler — il compilatore C/C++ (Clang) sul disco: c'è, quale versione, dove; se manca, che cosa.</summary>
+        [HttpGet("compiler")]
+        public IActionResult Compiler()
+        {
+            var store = HttpContext.RequestServices.GetRequiredService<MdExplorer.Features.Services.CodeGraph.Clang.ClangToolchainStore>();
+            var installed = store.Installed();
+            return Ok(new
+            {
+                rid = store.Rid, version = MdExplorer.Features.Services.CodeGraph.Clang.ClangToolchain.Version, home = store.Home,
+                installed = installed != null, installedAt = installed?.InstalledAt, fromVariable = installed?.FromVariable ?? false,
+                missing = store.Missing(), approxDownloadMb = MdExplorer.Features.Services.CodeGraph.Clang.ClangToolchain.ApproxDownloadMb(store.Rid),
+            });
+        }
+
+        /// <summary>POST /api/codegraph/compiler/download — scarica e installa il compilatore C/C++ da mdexplorer.net.</summary>
+        [HttpPost("compiler/download")]
+        public async Task<IActionResult> DownloadCompiler(CancellationToken ct)
+        {
+            try
+            {
+                var installed = await HttpContext.RequestServices.GetRequiredService<MdExplorer.Features.Services.CodeGraph.Clang.IClangToolchainDownloader>().DownloadAsync(ct);
+                return Ok(installed);
+            }
+            catch (InvalidOperationException ex)
+            {
+                _logger.LogWarning("[CodeGraph] download del compilatore C/C++ fallito: {Why}", ex.Message);
+                return BadRequest(new { error = ex.Message });
+            }
+            catch (System.Net.Http.HttpRequestException ex)
+            {
+                return BadRequest(new { error = UiText.Say($"Rete: {ex.Message}", $"Network: {ex.Message}") });
+            }
+        }
+
+        /// <summary>DELETE /api/codegraph/compiler — toglie dal disco il compilatore C/C++ scaricato.</summary>
+        [HttpDelete("compiler")]
+        public IActionResult RemoveCompiler()
+        {
+            HttpContext.RequestServices.GetRequiredService<MdExplorer.Features.Services.CodeGraph.Clang.ClangToolchainStore>().Remove();
+            return Ok(new { removed = true });
+        }
+
         public class GenerateRequest { public string ProjectPath { get; set; } }
         // FolderPath annullabile: con <Nullable>annotations</Nullable> una string non annullabile diventa [Required] e «analizza tutto il progetto» (FolderPath assente) rispondeva 400
         // ------------------------------------------------------------------ regole di arricchimento (D42)

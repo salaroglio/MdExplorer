@@ -1121,6 +1121,7 @@
       "OUTCOME_NO_EXTRACTOR": "{{language}}: {{files}} file non analizzati, estrattore non ancora disponibile",
       "SAVE": "Salva",
       "DOWNLOAD_GRAMMAR": "Scarica la grammatica ({{size}} MB)",
+      "DOWNLOAD_COMPILER": "Scarica il compilatore ({{size}} MB)",
       "DEFINITION_PROBLEM": "Definizione di linguaggio non usabile ({{path}}):",
       "DEFINED_IN": "definito in {{path}}",
       "EXPORT_LANGUAGE": "Esporta…",

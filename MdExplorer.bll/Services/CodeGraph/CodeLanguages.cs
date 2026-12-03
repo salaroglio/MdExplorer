@@ -10,7 +10,7 @@ namespace MdExplorer.Features.Services.CodeGraph
     /// Come si analizza un linguaggio: Roslyn o il parser di PowerShell (nel pacchetto), tree-sitter (grammatica da scaricare,
     /// F3), o le regole di una definizione nel progetto (<see cref="DeclarativeLanguage"/>).
     /// </summary>
-    public enum CodeExtractorKind { Roslyn, TreeSitter, PowerShell, Declarative }
+    public enum CodeExtractorKind { Roslyn, TreeSitter, PowerShell, Declarative, Clang }
 
     public sealed class CodeLanguage
     {
@@ -41,6 +41,8 @@ namespace MdExplorer.Features.Services.CodeGraph
         public const string Go = "go";
         public const string Rust = "rust";
         public const string PowerShell = "powershell";
+        /// <summary>C e C++ insieme (D1 dello sprint 2026-12-03): un `.h` non ha una lingua propria, e i due si chiamano a vicenda.</summary>
+        public const string Cpp = "cpp";
 
         public static readonly IReadOnlyList<CodeLanguage> All = new[]
         {
@@ -52,6 +54,7 @@ namespace MdExplorer.Features.Services.CodeGraph
             new CodeLanguage { Id = Java, DisplayName = "Java", Extensions = new[] { ".java" }, ExtractorKind = CodeExtractorKind.TreeSitter, GrammarId = "java" },
             new CodeLanguage { Id = Go, DisplayName = "Go", Extensions = new[] { ".go" }, ExtractorKind = CodeExtractorKind.TreeSitter, GrammarId = "go" },
             new CodeLanguage { Id = Rust, DisplayName = "Rust", Extensions = new[] { ".rs" }, ExtractorKind = CodeExtractorKind.TreeSitter, GrammarId = "rust" },
+            new CodeLanguage { Id = Cpp, DisplayName = "C / C++", Extensions = new[] { ".c", ".cc", ".cpp", ".cxx", ".c++", ".h", ".hh", ".hpp", ".hxx", ".inl", ".ipp" }, ExtractorKind = CodeExtractorKind.Clang },
             new CodeLanguage { Id = PowerShell, DisplayName = "PowerShell", Extensions = new[] { ".ps1", ".psm1" }, ExtractorKind = CodeExtractorKind.PowerShell },
         };
 
@@ -223,6 +226,8 @@ namespace MdExplorer.Features.Services.CodeGraph
         /// <summary>La grammatica tree-sitter da scaricare per renderlo pronto, se è questo il motivo; null altrimenti.</summary>
         public string GrammarId { get; set; }
         public int? GrammarSizeKb { get; set; }
+        /// <summary>C / C++: il compilatore (Clang) è da scaricare, e pesa circa tanti MB; null se c'è già o se non è questo il motivo.</summary>
+        public int? CompilerSizeMb { get; set; }
         /// <summary>Linguaggio definito nel progetto: la cartella del suo pacchetto, relativa al progetto (<c>.mde-languages/toy/</c>).</summary>
         public string DefinitionPath { get; set; }
     }
@@ -258,6 +263,7 @@ namespace MdExplorer.Features.Services.CodeGraph
                     DefinitionPath = l.Package != null ? $"{DeclarativeLanguage.FolderName}/{l.Id}/" : null,
                     GrammarId = extractors.Availability(l.Id) != "ready" && l.ExtractorKind == CodeExtractorKind.TreeSitter ? Grammars.GrammarCatalog.ForLanguage(l.Id)?.Id : null,
                     GrammarSizeKb = extractors.Availability(l.Id) != "ready" && l.ExtractorKind == CodeExtractorKind.TreeSitter ? Grammars.GrammarCatalog.ForLanguage(l.Id)?.ApproxSizeKb : null,
+                    CompilerSizeMb = extractors.Availability(l.Id) != "ready" && l.ExtractorKind == CodeExtractorKind.Clang ? Clang.ClangToolchain.ApproxDownloadMb(Grammars.GrammarCatalog.CurrentRid()) : null,
                 })
                 .OrderByDescending(d => d.Files)
                 .ToList();

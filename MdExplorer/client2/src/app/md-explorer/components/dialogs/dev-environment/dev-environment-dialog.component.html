@@ -79,9 +79,10 @@
             </button>
             <button mat-stroked-button color="primary" class="download" *ngIf="canDownload(d)"
                     (click)="download(d)" [disabled]="downloading !== null || saving || analyzing">
-              <mat-spinner diameter="16" *ngIf="downloading === d.grammarId"></mat-spinner>
-              <mat-icon *ngIf="downloading !== d.grammarId">download</mat-icon>
-              {{ 'DEV_ENV.DOWNLOAD_GRAMMAR' | translate: { size: ((d.grammarSizeKb || 0) / 1024).toFixed(1) } }}
+              <mat-spinner diameter="16" *ngIf="downloading === downloadKey(d)"></mat-spinner>
+              <mat-icon *ngIf="downloading !== downloadKey(d)">download</mat-icon>
+              <ng-container *ngIf="d.grammarId">{{ 'DEV_ENV.DOWNLOAD_GRAMMAR' | translate: { size: ((d.grammarSizeKb || 0) / 1024).toFixed(1) } }}</ng-container>
+              <ng-container *ngIf="!d.grammarId">{{ 'DEV_ENV.DOWNLOAD_COMPILER' | translate: { size: d.compilerSizeMb } }}</ng-container>
             </button>
           </span>
         </div>

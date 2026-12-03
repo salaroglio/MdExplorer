@@ -3,7 +3,7 @@ name: mde-code
 description: Answer questions about the project's source code through MdExplorer's code graph (the `code_*` tools). Use when the user asks what programs or files are in the graph, how far the analysis or the description got, where a class/method/function is, who calls it, what breaks if it changes, how two pieces of code are connected, what a file is for, or to fix a description. Use it to check whether a document (design, analysis, specification) matches the code. Use it also BEFORE changing code or writing the analysis of a change — which files and methods to touch and what depends on them — including the external code roots `@alias/…`, instead of searching the files by hand. Triggers on "grafo del codice", "code graph", "programma", "analisi del codice", "analizza il codice", "analyse the code", "scansione", "scan", "chi chiama", "who calls", "impatto", "impact", "cosa c'è nel grafo", "quali file modificare", "analisi della modifica", "verifica il documento", "document driven", "@alias", "rilevazione", "che cosa manca a MdExplorer", "findings for MdExplorer".
 mde:
   origin: mdexplorer
-  version: 48
+  version: 49
   updatePolicy: replace
 ---
 
@@ -40,7 +40,7 @@ MdExplorer reads the folders the user marked as **program** and keeps a graph of
 `implements`, `imports`, `instantiates`, `references`, `contains`, and `jumps` between the `fragment`s of a block too
 long to describe in one go — a GOTO, or the code running on into the next piece). Two steps fill it:
 
-- **analysis** (*analisi del codice*, the button «Analizza il codice» / «Analyse the code»): a parser (Roslyn for C#, tree-sitter for the other languages) reads the source and writes
+- **analysis** (*analisi del codice*, the button «Analizza il codice» / «Analyse the code»): a parser (Roslyn for C# and Visual Basic, Clang for C / C++, tree-sitter for the other languages) reads the source and writes
   the structure. Deterministic, no AI.
 - **description** (*descrizione*): an LLM writes what each file and symbol is for. Slow; it may be partial.
 
@@ -189,7 +189,7 @@ check that no `code_*` tool and no `code_query` query gives the answer — they 
   library (`Button.Click`) is ONE external node shared by every control of that type: follow the field, not the event.
   A handler wired only in the markup (`OnClick="…"` in an `.aspx`) or by naming convention (`Page_Load` with
   `AutoEventWireup`) has no such edge.
-- **SQL written in the code** (C#, Visual Basic): the method (or constant) whose string holds SQL `reads` the tables
+- **SQL written in the code** (C#, Visual Basic; C / C++ for the strings written in the body, where a `printf` placeholder such as `%s` in place of a table gives the `?` node): the method (or constant) whose string holds SQL `reads` the tables
   after `FROM` / `JOIN`, `writes` those of `INSERT INTO`, `UPDATE`, `DELETE FROM`, `MERGE INTO`, `TRUNCATE`, and `calls`
   the procedures of `CALL x(…)`, `BEGIN x(…); END;`, `EXEC x`. It is where the SQL is WRITTEN, wherever the string then
   goes (a variable, a parameter, a `StringBuilder`); pieces of a statement count too (`" FROM ORDERS O "`). Tables and
@@ -202,6 +202,18 @@ check that no `code_*` tool and no `code_query` query gives the answer — they 
   whenever graph files change (after «Analizza il codice», at project open, after a pull), in whichever order the two
   folders were analysed, matching the name without case and without the schema in front; a name that fits two symbols
   stays on the external node. The rewritten `.mde-code` graph files are changes to commit.
+- **C and C++** (one language, `cpp`, compiled by Clang: `.c` as C, the rest as C++; the file node says «(C)», «(C++)»
+  or both): every file is a node (kind `module`) and `#include` is `imports` between files; namespaces are NOT nodes,
+  they are in the qualified name (`geo::Circle::area()`). Declaration and definition are ONE symbol, in the file of the
+  definition (the `.cpp`, not the header). A call through a base pointer is `calls` the base method (certain) plus
+  `calls` every known override (`inferred`); a function passed as a value (callback) is `calls` `inferred`. Macros are
+  not symbols; a call through a function pointer or a field has no target. The same name DEFINED in several files (the
+  `main` of several programs, the same function in two libraries) is several symbols, one per file: a caller that only
+  sees the declaration `calls` all of them as `ambiguous` — say «one of these, depending on what is linked». Options come
+  from `compile_commands.json` (CMake `-DCMAKE_EXPORT_COMPILE_COMMANDS=ON`, Meson, Bear for Makefiles); the warning
+  `compile-options-assumed` lists the sources analysed WITHOUT it (C17/C++17, no macros, include folders guessed): there
+  an `#ifdef` branch may be missing and a library header may not be found (`unresolved-references`, `library-missing`,
+  `language-rules` = Clang's compile errors). Getters, setters and constants are marked `trivial` as in Java.
 - **.NET projects**: C# and VB are read one project file at a time (`.csproj`, `.vbproj`: root namespace, project
   imports, referenced libraries and projects). For a .NET Framework project the framework libraries must be on the
   computer; when they are not, the analysis warns and what the code inherits or calls from the framework stays an

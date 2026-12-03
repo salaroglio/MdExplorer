@@ -175,7 +175,7 @@ public sealed class CodeTools : McpToolsBase
         "(`outdatedScripts.files`: how many files were extracted by a previous extractor version and not redone yet — 0 = up to date; `changes` says per language " +
         "from which version to which; if it is not 0 the graph of those files is the OLD one: say so and ask the user to press «Aggiorna» / re-extract before measuring), a SUMMARY of the warnings of the last extraction that reread files " +
         "(`lastExtraction.warningsByKind`: per kind — referenced-project-missing, referenced-project-ambiguous, library-missing, files-not-compiled, " +
-        "unresolved-references, names-declared-in-several-files, language-rules, bridges… — how many and one example; `warningCount` counts them all; " +
+        "unresolved-references, names-declared-in-several-files, language-rules, compile-options-assumed (C / C++ sources analysed without compile_commands.json), bridges… — how many and one example; `warningCount` counts them all; " +
         "null = none recorded yet, not «no warnings»; `reparsed` of `files` says how much was reread). To read the warnings of ONE kind in full call again with " +
         "`warnings` = that kind (`all` = every warning: it can be very long). The programs it USES according to its build " +
         "files (`uses`: pom.xml / Gradle / .csproj, with the line that says so; `linked` = calls into it reach that program's real symbols), the last description run (`interrupted` = " +

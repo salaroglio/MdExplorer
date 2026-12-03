@@ -47,6 +47,8 @@ namespace MdExplorer.Features.Services.CodeGraph
         public const string Descriptions = "descriptions";
         /// <summary>Una cartella che su questa macchina non si analizza (non collegata, non raggiungibile).</summary>
         public const string NotAnalyzedHere = "not-analysed-here";
+        /// <summary>Sorgenti analizzati con opzioni di compilazione predefinite: nessun file di progetto li nomina (C / C++ senza <c>compile_commands.json</c>).</summary>
+        public const string OptionsAssumed = "compile-options-assumed";
         public const string Other = "other";
 
         private readonly List<string> _texts = new();
