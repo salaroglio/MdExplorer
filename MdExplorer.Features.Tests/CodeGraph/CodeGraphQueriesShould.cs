@@ -184,6 +184,16 @@ namespace MdExplorer.Features.Tests.CodeGraph
             Assert.IsTrue(overview.SymbolsByLanguage["csharp"] >= 9);
             Assert.IsTrue(overview.MostConnected.Count > 0 && overview.MostConnected[0].Symbol.Kind != "external");
             Assert.IsTrue(overview.EdgesByRelation.ContainsKey("calls"));
+
+            // 03/12/2026: i più collegati di tutto il grafo si chiedono a blocchi di file (un gruppo per simbolo, tutti insieme,
+            // finiva la memoria di Fuseki): gli stessi gradi della cartella che contiene tutto, chiesta nel modo di prima
+            var everywhere = await _repo.MostConnectedAsync(_project, null);
+            var underSrc = await _repo.MostConnectedAsync(_project, "src");
+            Assert.IsTrue(everywhere.Count > 1, $"tutto il grafo {everywhere.Count}, sotto src {underSrc.Count}");
+            CollectionAssert.AreEqual(underSrc.Select(x => x.Degree).ToList(), everywhere.Select(x => x.Degree).ToList());
+            CollectionAssert.AreEqual(everywhere.Select(x => x.Degree).OrderByDescending(d => d).ToList(), everywhere.Select(x => x.Degree).ToList(), "dal più collegato");
+            CollectionAssert.AreEquivalent(underSrc.Where(x => x.Degree > underSrc[^1].Degree).Select(x => x.Symbol.Id).ToList(),
+                everywhere.Where(x => x.Degree > everywhere[^1].Degree).Select(x => x.Symbol.Id).ToList(), "a parte i pari merito in coda, gli stessi simboli");
         }
     }
 }

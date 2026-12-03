@@ -362,6 +362,81 @@ namespace MdExplorer.IntegrationTests
         }
 
         [TestMethod]
+        public void Size_the_java_memory_of_fuseki_on_the_ram_of_the_computer()
+        {
+            const long gb = 1024L * 1024 * 1024;
+            Assert.AreEqual(512, ManagedFusekiOptions.HeapFor(4 * gb), "mai sotto il minimo con cui la compattazione riesce con margine");
+            Assert.AreEqual(512, ManagedFusekiOptions.HeapFor(8 * gb));
+            Assert.AreEqual(1024, ManagedFusekiOptions.HeapFor(16 * gb));
+            Assert.AreEqual(1536, ManagedFusekiOptions.HeapFor(32 * gb), "mai sopra il tetto");
+            Assert.AreEqual(960, ManagedFusekiOptions.HeapFor(15_800L * 1024 * 1024), "16 GB nominali ne mostrano un po' meno: passi di 64 MB");
+            Assert.IsTrue(new ManagedFusekiOptions().HeapMegabytes is >= 512 and <= 1536);
+        }
+
+        [TestMethod]
+        public void Recognise_a_request_that_ran_out_of_java_memory()
+        {
+            var oom = new MdExplorer.Features.Services.KnowledgeGraph.FusekiRequestException("query", 500, "Java heap space");
+            Assert.IsTrue(oom.OutOfMemory);
+            StringAssert.Contains(oom.Message, "Java");
+            StringAssert.Contains(oom.Message, "HTTP 500");
+            Assert.IsFalse(new MdExplorer.Features.Services.KnowledgeGraph.FusekiRequestException("query", 500, "Internal error").OutOfMemory);
+            // la stessa frase in un errore di sintassi (400) è il testo della query, non la memoria finita
+            Assert.IsFalse(new MdExplorer.Features.Services.KnowledgeGraph.FusekiRequestException("query", 400, "Parse error near \"Java heap space\"").OutOfMemory);
+            Assert.IsTrue(MdExplorer.Features.Services.KnowledgeGraph.FusekiRequestException.IsOutOfMemory("java.lang.OutOfMemoryError: Java heap space"));
+        }
+
+        /// <summary>
+        /// Sonda, solo con <c>MDE_COMPACT_OOM_PROBE=1</c> (carica quattro milioni di triple, dura minuti): con 256 MB la
+        /// compattazione finisce la memoria Java; MdExplorer lo dice, riavvia Fuseki e i dati restano quelli di prima.
+        /// </summary>
+        [TestMethod]
+        public async Task Say_so_and_restart_fuseki_when_a_compaction_runs_out_of_java_memory()
+        {
+            if (Environment.GetEnvironmentVariable("MDE_COMPACT_OOM_PROBE") != "1") { Assert.Inconclusive("sonda: MDE_COMPACT_OOM_PROBE=1"); return; }
+            if (!Java21Available(out var why)) { Assert.Inconclusive(why); return; }
+            var dataDir = NewDataDir();
+            var options = OptionsIn(dataDir);
+            options.HeapMegabytes = 256;
+            using var manager = new FusekiProcessManager(options, new PathJavaLocator("java"), NullLogger<FusekiProcessManager>.Instance);
+            var codeDir = Path.Combine(dataDir, "databases", FusekiManagedConfig.CodeDataset);
+            try
+            {
+                var baseUri = await manager.EnsureRunningAsync();
+                using var http = new HttpClient { Timeout = TimeSpan.FromMinutes(20) };
+                for (var from = 0; from < 4_000_000; from += 200_000)
+                {
+                    var nt = new System.Text.StringBuilder();
+                    for (var i = from; i < from + 200_000; i++)
+                        nt.Append("<urn:mde:sym:").Append(i).Append("> <https://mdexplorer.net/ns/code#name> \"simbolo numero ").Append(i).Append("\" .\n");
+                    Assert.IsTrue((await http.PostAsync(baseUri + "/code/data?graph=urn:mde:code:test:data", new StringContent(nt.ToString(), System.Text.Encoding.UTF8, "application/n-triples"))).IsSuccessStatusCode);
+                }
+                var before = FusekiProcessManager.Generations(codeDir).Select(g => g.Name).ToArray();
+
+                InvalidOperationException failure = null;
+                try { await manager.CompactAsync(FusekiManagedConfig.CodeDataset); }
+                catch (InvalidOperationException ex) { failure = ex; }
+                Assert.IsNotNull(failure, "con 256 MB la compattazione di questo database non riesce");
+                Console.WriteLine(failure.Message);
+                StringAssert.Contains(failure.Message, "256 MB");
+
+                CollectionAssert.AreEqual(before, FusekiProcessManager.Generations(codeDir).Select(g => g.Name).ToArray(), "le generazioni restano come sono");
+                Assert.AreEqual(0, new DirectoryInfo(codeDir).GetDirectories("Data-*-tmp").Length, "la copia a metà non resta su disco");
+                var restarted = manager.RunningBaseUri;
+                Assert.IsNotNull(restarted, "Fuseki è stato riavviato");
+                var clock = System.Diagnostics.Stopwatch.StartNew();
+                var count = await http.GetStringAsync(restarted + "/code/query?query=" + Uri.EscapeDataString("SELECT (COUNT(*) AS ?n) WHERE { GRAPH <urn:mde:code:test:data> { ?s ?p ?o } }"));
+                Console.WriteLine($"conteggio dopo il riavvio in {clock.Elapsed.TotalSeconds:0.0} s");
+                StringAssert.Contains(count, "4000000");
+            }
+            finally
+            {
+                await manager.StopAsync();
+                try { Directory.Delete(dataDir, true); } catch { }
+            }
+        }
+
+        [TestMethod]
         public async Task Keep_only_the_newest_tdb2_generation_after_compaction_and_at_start()
         {
             if (!Java21Available(out var why)) { Assert.Inconclusive(why); return; }

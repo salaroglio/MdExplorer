@@ -1192,8 +1192,20 @@ namespace MdExplorer.Features.Services.CodeGraph
                   "UNION " + Branch(scope, "?e code:path ?p ; a code:Edge .", "?e a code:Edge ; code:path ?p .") +
                   "UNION " + Branch(scope, "?ds code:path ?p . ?d code:describes ?ds ; a code:Description .", "?d a code:Description ; code:describes ?ds . ?ds code:path ?p .") +
                   "UNION " + Branch(scope, "?df code:path ?p . ?fd code:describes ?df ; a code:FileDescription .", "?fd a code:FileDescription ; code:describes ?df . ?df code:path ?p .");
-            var counts = (await RowsAsync(
-                $"SELECT (COUNT(DISTINCT ?f) AS ?files) (COUNT(DISTINCT ?sym) AS ?symbols) (COUNT(DISTINCT ?ext) AS ?externals) (COUNT(DISTINCT ?e) AS ?edges) (COUNT(DISTINCT ?d) AS ?described) (COUNT(DISTINCT ?fd) AS ?describedFiles) WHERE {{ GRAPH {g.DataIri} {{ " +
+            // Tutto il grafo: ogni conteggio per conto suo e senza DISTINCT. Per contare i distinti Fuseki tiene in memoria ogni
+            // valore visto, e con milioni di relazioni finisce la memoria Java (02/12/2026, dal cliente: «Java heap space» a ogni
+            // rapporto di fine analisi). Qui i distinti non servono: «?e a code:Edge» dà una riga per relazione, e per i simboli
+            // non esterni l'EXISTS dà una riga per simbolo anche se avesse più di un tipo. Stessi numeri, memoria costante.
+            const string wholeCounts =
+                "{ SELECT (COUNT(*) AS ?files) WHERE { ?f a code:File } } " +
+                "{ SELECT (COUNT(*) AS ?symbols) WHERE { ?sym a code:Symbol . FILTER EXISTS { ?sym code:kind ?k . FILTER(?k != \"external\") } } } " +
+                "{ SELECT (COUNT(*) AS ?externals) WHERE { ?ext a code:Symbol . FILTER EXISTS { ?ext code:kind \"external\" } } } " +
+                "{ SELECT (COUNT(*) AS ?edges) WHERE { ?e a code:Edge } } " +
+                "{ SELECT (COUNT(*) AS ?described) WHERE { ?d a code:Description } } " +
+                "{ SELECT (COUNT(*) AS ?describedFiles) WHERE { ?fd a code:FileDescription } }";
+            var counts = (await RowsAsync(whole
+                ? $"SELECT ?files ?symbols ?externals ?edges ?described ?describedFiles WHERE {{ GRAPH {g.DataIri} {{ {wholeCounts} }} }}"
+                : $"SELECT (COUNT(DISTINCT ?f) AS ?files) (COUNT(DISTINCT ?sym) AS ?symbols) (COUNT(DISTINCT ?ext) AS ?externals) (COUNT(DISTINCT ?e) AS ?edges) (COUNT(DISTINCT ?d) AS ?described) (COUNT(DISTINCT ?fd) AS ?describedFiles) WHERE {{ GRAPH {g.DataIri} {{ " +
                 countsWhere + " } }", CodeGraphTimeouts.WholeGraph, ct)).FirstOrDefault();
             if (counts != null)
             {
@@ -1222,11 +1234,28 @@ namespace MdExplorer.Features.Services.CodeGraph
         {
             var g = GraphsOf(projectPath);
             var scope = await ScopeAsync(g, folder, "?p", ct);
-            var where = !scope.Exact && scope.Filter.Length == 0
-                ? $"?e a code:Edge ; code:relation ?r . FILTER(?r != \"contains\") {NotRejected}{{ ?e code:source ?s }} UNION {{ ?e code:target ?s }} ?s code:kind ?k . FILTER(?k != \"external\")"
-                : (scope.Exact ? $"{scope.Values}?s code:path ?p ; code:kind ?k . " : $"?s code:kind ?k ; code:path ?p . {scope.Filter}") +
-                  $"FILTER(?k != \"external\") {{ ?e code:source ?s }} UNION {{ ?e code:target ?s }} ?e a code:Edge ; code:relation ?r . FILTER(?r != \"contains\") {NotRejected}";
-            var degrees = await RowsAsync($"SELECT ?s (COUNT(?e) AS ?n) WHERE {{ GRAPH {g.DataIri} {{ {where} }} }} GROUP BY ?s ORDER BY DESC(?n) LIMIT 15", CodeGraphTimeouts.WholeGraph, ct);
+            const string edgesOf = "{ ?e code:source ?s } UNION { ?e code:target ?s } ?e a code:Edge ; code:relation ?r . FILTER(?r != \"contains\") ";
+            List<Dictionary<string, string>> degrees;
+            if (!scope.Exact && scope.Filter.Length == 0)
+            {
+                // Tutto il grafo: un gruppo per simbolo, tutti insieme, non sta nella memoria Java di Fuseki (sonda del 03/12/2026:
+                // due milioni di simboli, «Java heap space» anche con 1 GB). I simboli si prendono per file, a blocchi: il grado di
+                // un simbolo si conta tutto nel blocco del suo file, quindi i primi 15 del grafo sono fra i primi 15 di ogni blocco.
+                var paths = (await RowsAsync($"SELECT DISTINCT ?p WHERE {{ GRAPH {g.DataIri} {{ ?s a code:Symbol ; code:path ?p }} }}", CodeGraphTimeouts.WholeGraph, ct))
+                    .Select(r => Str(r, "p")).Where(x => x != null).OrderBy(x => x, StringComparer.Ordinal).ToList();
+                degrees = new List<Dictionary<string, string>>();
+                foreach (var chunk in paths.Chunk(MapFilesPerQuery))
+                    degrees.AddRange(await RowsAsync(
+                        $"SELECT ?s (COUNT(?e) AS ?n) WHERE {{ GRAPH {g.DataIri} {{ VALUES ?p {{ {string.Join(" ", chunk.Select(Lit))} }} ?s code:path ?p ; code:kind ?k . FILTER(?k != \"external\") {edgesOf}{NotRejected}}} }} GROUP BY ?s ORDER BY DESC(?n) ?s LIMIT 15",
+                        CodeGraphTimeouts.WholeGraph, ct));
+                degrees = degrees.OrderByDescending(r => Count(r, "n")).ThenBy(r => r["s"], StringComparer.Ordinal).Take(15).ToList();
+            }
+            else
+            {
+                var where = (scope.Exact ? $"{scope.Values}?s code:path ?p ; code:kind ?k . " : $"?s code:kind ?k ; code:path ?p . {scope.Filter}") +
+                    $"FILTER(?k != \"external\") {edgesOf}{NotRejected}";
+                degrees = await RowsAsync($"SELECT ?s (COUNT(?e) AS ?n) WHERE {{ GRAPH {g.DataIri} {{ {where} }} }} GROUP BY ?s ORDER BY DESC(?n) LIMIT 15", CodeGraphTimeouts.WholeGraph, ct);
+            }
             var symbols = await SymbolsByIdsAsync(g, degrees.Select(r => SymbolId(r["s"])), ct);
             var list = new List<(CodeSymbolView, int)>();
             foreach (var r in degrees)
