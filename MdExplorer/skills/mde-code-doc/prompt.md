@@ -1,8 +1,8 @@
 ---
-description: "Prompt usato dall'azione «Analizza il codice con Mark» del grafo del codice: per ogni simbolo di un file sorgente scrive la descrizione funzionale, quella di ogni parametro di ingresso e quella del valore di uscita."
+description: "Prompt usato dall'azione «Descrivi con Mark» del grafo del codice: per ogni simbolo di un file sorgente scrive la descrizione funzionale, quella di ogni parametro di ingresso e quella del valore di uscita."
 mde:
   origin: mdexplorer
-  version: 12
+  version: 13
   updatePolicy: replace
 promptVersions:
   base: 10
@@ -18,14 +18,14 @@ modifiche, rimuovi il blocco `mde:` (o cambia `origin`).
 USO: il backend di MdExplorer accoda, dopo questo testo, il sorgente del file
 (`---- FILE ----`), i simboli da descrivere già estratti dall'AST
 (`---- SIMBOLI DA DESCRIVERE ----`, uno per riga in JSON) e la riga
-`---- RISPOSTA ----`. La risposta entra negli script `.mde-code/**/*.doc.ttl`
+`---- RISPOSTA ----`. La risposta entra nei file del grafo `.mde-code/**/*.doc.ttl`
 e da lì nel database del grafo del codice: gli agenti la leggono quando chiedono
 «che cosa fa X, che cosa gli passo, che cosa torna».
 
 VERSIONI: `mde: version` è quella del file (si alza a ogni modifica, perché
 arrivi ai progetti); `promptVersions` dice quando è cambiato il testo che
 l'LLM legge: `base` per tutto il resto, una voce per ogni sezione
-`mde-section`, che va all'LLM solo se la domanda la riguarda. Una descrizione
+`mde-section`, che va all'LLM solo se la richiesta la riguarda. Una descrizione
 risulta «prompt più vecchio» solo se è cambiata una parte che il suo file usa:
 cambiando la base alza `base`, cambiando una sezione alza la sua voce.
 -->
@@ -70,7 +70,7 @@ chiamata hai nome, firma, riga della chiamata e la sua `summary` già scritta. U
 dire che cosa fa il simbolo **nell'insieme**, mettendo insieme quello che fanno i pezzi:
 è il valore di questa descrizione, non ripetere le sintesi una per una.
 - `external: true`: funzione fuori dal progetto (libreria): sai solo il nome.
-- `notYetDescribed: true`: la sua descrizione non c'è ancora (sta nella tua stessa domanda,
+- `notYetDescribed: true`: la sua descrizione non c'è ancora (sta nella tua stessa richiesta,
   in un ciclo di chiamate, o non è riuscita): ricavala dal sorgente se lo vedi.
 - `ambiguous: [...]`: il parser non sa quale di queste candidate venga chiamata davvero.
   Se dal sorgente si capisce quale (il tipo dell'oggetto, il contesto), descrivi con quella
@@ -83,7 +83,7 @@ metodi con la `summary` già scritta. La `summary` del tipo dice la sua responsa
 nell'insieme, non l'elenco dei metodi.
 
 <!-- mde-section: fragments -->
-**I frammenti di un blocco lungo** — kind `fragment`: un blocco troppo lungo per una domanda
+**I frammenti di un blocco lungo** — kind `fragment`: un blocco troppo lungo per una richiesta
 sola (per esempio un blocco di migliaia di righe) è spezzato a ogni etichetta, e ogni
 pezzo va dalla sua etichetta alla successiva. Il campo `jumps` di un frammento dice dove passa
 il codice: i salti (`GOTO`) con la riga, e il pezzo che segue se il codice ci arriva

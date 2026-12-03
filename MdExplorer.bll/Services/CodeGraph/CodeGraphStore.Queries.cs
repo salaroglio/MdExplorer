@@ -541,7 +541,7 @@ namespace MdExplorer.Features.Services.CodeGraph
             {
                 throw new TimeoutException(UiText.Say(
                     "La navigazione del grafo del codice è in preparazione (tutte le relazioni: il grafo è grande) e non è stata completata in tempo per questa risposta. La preparazione prosegue automaticamente: ripetere la stessa richiesta fra un minuto.",
-                    "I am preparing the navigation of the code graph (every edge: the graph is large) and it was not ready in time for this answer. It goes on by itself: ask the same question again in a minute."), ex);
+                    "The navigation of the code graph is being prepared (every relation: the graph is large) and was not ready in time for this answer. Preparation continues automatically: repeat the same request in a minute."), ex);
             }
         }
 

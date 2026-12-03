@@ -344,7 +344,7 @@ namespace MdExplorer.Features.Services.CodeGraph
         /// </summary>
         public async Task SaveLinkDocsAsync(string projectPath, string ruleId, IEnumerable<ScriptLinkDoc> docs, CancellationToken ct = default)
         {
-            var script = ReadScript(projectPath, ruleId) ?? throw new CodeRuleException(UiText.Say($"La regola «{ruleId}» non ha archi su disco.", $"The rule «{ruleId}» has no edges on disk."));
+            var script = ReadScript(projectPath, ruleId) ?? throw new CodeRuleException(UiText.Say($"La regola «{ruleId}» non ha relazioni su disco.", $"The rule «{ruleId}» has no relations on disk."));
             foreach (var d in docs)
             {
                 script.LinkDocs.RemoveAll(x => x.Path == d.Path && x.Line == d.Line);

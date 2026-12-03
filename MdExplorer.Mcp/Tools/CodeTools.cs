@@ -31,8 +31,8 @@ public sealed class CodeTools : McpToolsBase
     /// (20/11/2026, dal cliente). Il servizio di norma risponde prima, con il suo messaggio: questo è il caso in cui non ci è riuscito.
     /// </summary>
     private static string NoAnswerInTime(string toolName) =>
-        $"Error: MdExplorer did not answer {toolName} within 30 seconds. The code graph is probably very large for this question as asked, " +
-        "or Fuseki is busy (a load or an analysis in progress). Narrow the question (a folder or a file, a precise symbol; in code_sparql " +
+        $"Error: MdExplorer did not answer {toolName} within 30 seconds. The code graph is probably very large for this request as made, " +
+        "or Fuseki is busy (a load or an analysis in progress). Narrow the request (a folder or a file, a precise symbol; in code_sparql " +
         "exact values with VALUES, not FILTER/STRSTARTS on the path) or ask again in a minute. Do not repeat the same call at once.";
 
     private async Task<string> GetAsync(HttpClient client, string url, string toolName, string project, string request)
@@ -171,7 +171,7 @@ public sealed class CodeTools : McpToolsBase
 
     [McpServerTool, Description(
         "What is in the project's code graph, per program folder: languages, whether the folder is linked on this machine, how many files " +
-        "and symbols were scanned and how many already have a description, when it was last scanned, whether the graph is of TODAY'S extractors " +
+        "and symbols were analysed and how many already have a description, when it was last analysed, whether the graph is of TODAY'S extractors " +
         "(`outdatedScripts.files`: how many files were extracted by a previous extractor version and not redone yet — 0 = up to date; `changes` says per language " +
         "from which version to which; if it is not 0 the graph of those files is the OLD one: say so and ask the user to press «Aggiorna» / re-extract before measuring), a SUMMARY of the warnings of the last extraction that reread files " +
         "(`lastExtraction.warningsByKind`: per kind — referenced-project-missing, referenced-project-ambiguous, library-missing, files-not-compiled, " +
@@ -197,7 +197,7 @@ public sealed class CodeTools : McpToolsBase
         "Edge, CallSite, Annotation, Description…), every property with its domain, range and meaning, the allowed values of kind and confidence — " +
         "the same for every parser; `languagePackages`: for each language added with a package (.mde-languages/<id>/) its own TBox, which kinds and " +
         "relations its rules produce and from which rule of language.yml; `symbolKinds`, `relations`, `confidences`: what each one means, in words; " +
-        "`queries`: the catalog of ready-made questions for code_query, with their parameters. Then `parsers`, COUNTED NOW (exact, never cached or " +
+        "`queries`: the catalog of ready-made queries for code_query, with their parameters. Then `parsers`, COUNTED NOW (exact, never cached or " +
         "estimated): per language of this project, which parser wrote the graph (name, version, files) and which symbol kinds and relations it really " +
         "produced, with counts — a kind or relation absent there does not exist for that language: say so and read the source. On a large project the " +
         "count over the whole project may not fit in the time: then `parsers` is null and `parsersNote` lists the program folders — call again with " +
@@ -221,7 +221,7 @@ public sealed class CodeTools : McpToolsBase
         "What the project's code graph CONTAINS, in words and numbers COUNTED NOW (exact, never cached or estimated): each symbol kind, relation and " +
         "confidence with what it means and its count; how many symbols and files are described; the facts enrichment rules can read (calls with X.class " +
         "arguments, calls with string arguments, annotations — most frequent first —, chains, resolved return types); the active rules with how many " +
-        "edges they make; the catalog of ready-made questions for code_query (also in code_ontology). `folder` restricts every number to the files " +
+        "edges they make; the catalog of ready-made queries for code_query (also in code_ontology). `folder` restricts every number to the files " +
         "under that folder. On a large project a part may not fit in the time over the whole project: it comes back null with its note (`countsNote`, " +
         "`ruleFactsNote`) listing the program folders — call again with `folder`; the parts that are there are exact. " +
         "Call it before writing a rule, before answering «what would you have needed in the graph?», and when you are unsure what a relation means.")]
@@ -235,7 +235,7 @@ public sealed class CodeTools : McpToolsBase
     }
 
     [McpServerTool, Description(
-        "A READY-MADE QUESTION on the code graph, by name: MdExplorer checks the parameters and runs it. Prefer it to code_sparql. The catalog with " +
+        "A READY-MADE QUERY on the code graph, by name: MdExplorer checks the parameters and runs it. Prefer it to code_sparql. The catalog with " +
         "the parameters is in code_ontology (and code_schema). unknown-externals: what the code uses that the graph knows only by name, by type and package. " +
         "where-is-it: WHERE in the repository that information is although it was not analyzed (source outside the program folders, a jar, a .class, " +
         "a configuration file) with the remedy. not-analyzed: files on disk not in the graph and symbols without a description, per program folder. " +
@@ -261,7 +261,7 @@ public sealed class CodeTools : McpToolsBase
         "Use them to state the LIMITS of an analysis honestly, and to answer «what would you have needed in the graph?».")]
     public async Task<string> code_query(
         [Description("Project name.")] string project,
-        [Description("The question's name, from the catalog in code_ontology or code_schema (e.g. unknown-externals).")] string name,
+        [Description("The query's name, from the catalog in code_ontology or code_schema (e.g. unknown-externals).")] string name,
         [Description("Optional parameters as a JSON object of strings, e.g. {\"folder\": \"program\", \"limit\": \"20\"}.")] Dictionary<string, string> parameters = null)
     {
         var (client, path, error) = await ProjectAsync(project);
@@ -272,7 +272,7 @@ public sealed class CodeTools : McpToolsBase
 
     [McpServerTool, Description(
         "LAST RESORT: a read-only SPARQL SELECT (or ASK) that YOU write on the project's code graph, when no other code_* tool and no " +
-        "code_query question answers (a count across relations, a combination the tools do not offer). First read the schema with code_ontology: " +
+        "code_query query answers (a count across relations, a combination the tools do not offer). First read the schema with code_ontology: " +
         "classes, properties and values are there (an edge is a node `?e a code:Edge ; code:source ?s ; code:target ?t ; code:relation \"calls\"`). " +
         "Write only the patterns: the prefixes code:, text:, rdf:, rdfs:, owl:, xsd: are already declared, and MdExplorer puts the " +
         "block in the project's graph — GRAPH, FROM, SERVICE and every update are refused. At most 25 seconds when you ask (60 otherwise) and `limit` rows " +

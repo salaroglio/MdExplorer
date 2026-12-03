@@ -1,9 +1,9 @@
 ---
 name: mde-code
-description: Answer questions about the project's source code through MdExplorer's code graph (the `code_*` tools). Use when the user asks what programs or files are in the graph, how far the scan or the description got, where a class/method/function is, who calls it, what breaks if it changes, how two pieces of code are connected, what a file is for, or to fix a description. Use it to check whether a document (design, analysis, specification) matches the code. Use it also BEFORE changing code or writing the analysis of a change — which files and methods to touch and what depends on them — including the external code roots `@alias/…`, instead of searching the files by hand. Triggers on "grafo del codice", "code graph", "programma", "scansione", "scan", "chi chiama", "who calls", "impatto", "impact", "cosa c'è nel grafo", "quali file modificare", "analisi della modifica", "verifica il documento", "document driven", "@alias", "rilevazione", "che cosa manca a MdExplorer", "findings for MdExplorer".
+description: Answer questions about the project's source code through MdExplorer's code graph (the `code_*` tools). Use when the user asks what programs or files are in the graph, how far the analysis or the description got, where a class/method/function is, who calls it, what breaks if it changes, how two pieces of code are connected, what a file is for, or to fix a description. Use it to check whether a document (design, analysis, specification) matches the code. Use it also BEFORE changing code or writing the analysis of a change — which files and methods to touch and what depends on them — including the external code roots `@alias/…`, instead of searching the files by hand. Triggers on "grafo del codice", "code graph", "programma", "scansione", "scan", "chi chiama", "who calls", "impatto", "impact", "cosa c'è nel grafo", "quali file modificare", "analisi della modifica", "verifica il documento", "document driven", "@alias", "rilevazione", "che cosa manca a MdExplorer", "findings for MdExplorer".
 mde:
   origin: mdexplorer
-  version: 46
+  version: 47
   updatePolicy: replace
 ---
 
@@ -19,12 +19,28 @@ file alone.
 
 # The code graph of an MdExplorer project
 
+## Words: the data and the interface
+
+This skill and the `code_*` tools name things as the graph stores them; MdExplorer's interface and messages use the
+words below. **When you write to the user, use the interface's words** (Italian or English, as the user writes):
+
+| In the data and in this skill | To the user (it / en) |
+|---|---|
+| edge (class `code:Edge`); its type is the property `relation` (`calls`, `inherits`…) | *relazione* / relation; the type: *tipo di relazione* / relation type |
+| the `.ttl` files of `.mde-code` (fields such as `outdatedScripts`) | *file del grafo* / graph files |
+| the Fuseki dataset | *database del grafo* / graph database |
+| external symbol (`external: true`), external node | *simbolo esterno* / external symbol |
+| `bodyHash` and the other hashes | *hash* (never «impronta») |
+| the analysis (`lastScan`, `lastExtraction`) | *analisi del codice* / code analysis; the button «Analizza il codice» / «Analyse the code» |
+| a ready-made query of `code_query` | *query* |
+| folder, program or root being analysed | *ambito* / scope |
+
 MdExplorer reads the folders the user marked as **program** and keeps a graph of their code: files, symbols
 (classes, methods, functions, components…), their parameters, and the edges between them (`calls`, `inherits`,
 `implements`, `imports`, `instantiates`, `references`, `contains`, and `jumps` between the `fragment`s of a block too
 long to describe in one go — a GOTO, or the code running on into the next piece). Two steps fill it:
 
-- **scan** (*scansione*): a parser (Roslyn for C#, tree-sitter for the other languages) reads the source and writes
+- **analysis** (*analisi del codice*, the button «Analizza il codice» / «Analyse the code»): a parser (Roslyn for C#, tree-sitter for the other languages) reads the source and writes
   the structure. Deterministic, no AI.
 - **description** (*descrizione*): an LLM writes what each file and symbol is for. Slow; it may be partial.
 
@@ -39,17 +55,17 @@ exist, is it really called, does it do that?).
 
 The graph is a tool you read, not a deliverable to complete. What it does not have — files of a language with no parser
 (configuration, generated classes, templates), calls made through a string, implementations chosen by a DI container —
-is a limit of the scan: say so, and read the source for that part. Do not fill it on your own initiative; when the user
+is a limit of the analysis: say so, and read the source for that part. Do not fill it on your own initiative; when the user
 asks what the graph lacked, follow «What the graph lacked» below.
 
 ## The one rule: ask the `code_*` tools
 
 The graph lives in a database **MdExplorer runs and manages itself**. Its address changes at every start and is
 not for you. **Never** reach it with `curl`, an HTTP call, or a Fuseki URL such as `localhost:3030`; never read the
-scripts under `.mde-code/` to answer. Use the `code_*` tools: they answer in milliseconds and give `path:line` to
+graph files under `.mde-code/` to answer. Use the `code_*` tools: they answer in milliseconds and give `path:line` to
 open the source when you really need it.
 
-In this order: the tool made for the question (table below); then a ready-made question (`code_query`); only when
+In this order: the tool made for the question (table below); then a ready-made query (`code_query`); only when
 **neither answers**, a SPARQL query you write yourself with **`code_sparql`** (see «When no tool answers»).
 
 A Fuseki server on `localhost:3030` and the skills `mde-tbox` / `mde-abox` / `mde-shacl` are a **different thing**:
@@ -74,7 +90,7 @@ Before the first `code_*` question of a conversation, call **`code_ontology`** o
 TBox — every class of node, every property with its domain, range and meaning, the relations, the allowed values — and,
 per language of this project, which parser wrote the graph and which kinds and relations it really produced. From then
 on you know exactly what a symbol, an edge, a call site or a description carries. The TBox, the language packages, the
-meaning of kinds and relations and the catalog of ready-made questions come at once; `parsers` is COUNTED when you ask
+meaning of kinds and relations and the catalog of ready-made queries come at once; `parsers` is COUNTED when you ask
 (exact, never cached). On a large project the count over the whole project may not fit in the time: `parsers` is then
 null and `parsersNote` lists the program folders — call `code_ontology` again with `folder` = the one you work on. Two
 things follow:
@@ -95,7 +111,7 @@ relations its rules produce, each with the rule of `language.yml` it comes from.
 it in the package zip. Never edit it: change the rules (`code_language_try` → `code_language_propose`) and it follows.
 
 `code_ontology` is the structure; `code_schema` is the content of this project (counts, facts for rules, active rules;
-the ready-made questions are in both). The structure does not change during a conversation: once is enough.
+the ready-made queries are in both). The structure does not change during a conversation: once is enough.
 
 **Every number is counted when you ask, never cached, never estimated.** `code_ontology`, `code_schema` and
 `code_overview` take `folder` (a program folder or a sub-folder): the numbers are then of the files under it, and they
@@ -107,7 +123,7 @@ yourself, and never sum or estimate it from other answers.
 ## When no tool answers: `code_sparql`
 
 `code_sparql` runs a SELECT (or ASK) **you write**, read-only, on this project's graph. It is the last resort: first
-check that no `code_*` tool and no `code_query` question gives the answer — they are tested, faster and cheaper.
+check that no `code_*` tool and no `code_query` query gives the answer — they are tested, faster and cheaper.
 
 - Write it from the TBox of `code_ontology`, never from a guess: classes, properties and values are there. An edge is
   a node: `?e a code:Edge ; code:source ?s ; code:target ?t ; code:relation "calls" ; code:confidence ?c ; code:path ?p`.
@@ -120,20 +136,20 @@ check that no `code_*` tool and no `code_query` question gives the answer — th
   (`truncated` says there were more): narrow the query rather than raise the limit.
 - A refused query comes back with the reason: fix it and run it again; do not fall back to guessing the number.
 - In the answer, say that the number comes from a query you wrote, and give the query when the user may want to check it.
-- A question you had to answer with `code_sparql` is worth a finding («What the graph lacked»): it may become a ready-made question.
+- A question you had to answer with `code_sparql` is worth a finding («What the graph lacked»): it may become a ready-made query.
 
 ## Which tool
 
 | The user asks | Tool |
 |---|---|
-| What is in the graph? Which programs? How far did the scan / description get? Is it done? | `code_inventory` |
+| What is in the graph? Which programs? How far did the analysis / description get? Is it done? | `code_inventory` |
 | Was the graph recomputed after MdExplorer was updated? | `code_inventory`: `outdatedScripts.files` of each folder — 0 = every file is of today's extractor; otherwise `changes` says per language from which version to which. Not 0 = the graph of those files is the OLD one: tell the user to press «Aggiorna» in the background-work panel (or «Analizza il codice») BEFORE you measure anything |
 | Which limits did the last analysis report (missing projects or libraries, files not compiled, unresolved references…)? | `code_inventory`: `lastExtraction.warningsByKind` is a SUMMARY — per kind, how many and one example. Read it first; then, only for the kind you need, call `code_inventory` again with `warnings` = that kind to get those warnings in full (`all` gives every warning and can be very long) |
-| Which revision of the sources is the graph from? Is it behind? | `code_inventory`: `lastScan.sourceControl` — `kind` (git, svn, none, unknown), `revision` (commit or SVN revision, `1230:1240` = mixed working copy), `branch`, `localChanges` (files modified and not yet committed at scan time), `note` (why something is missing). Say it in the document you write |
+| Which revision of the sources is the graph from? Is it behind? | `code_inventory`: `lastScan.sourceControl` — `kind` (git, svn, none, unknown), `revision` (commit or SVN revision, `1230:1240` = mixed working copy), `branch`, `localChanges` (files modified and not yet committed at analysis time), `note` (why something is missing). Say it in the document you write |
 | The shape of an unknown codebase, the most connected symbols, the biggest files | `code_overview` (`folder` for one program or sub-folder) |
-| How the graph is organised: classes of nodes, their properties, what each kind and relation means, the ready-made questions, what each parser of this project produces | `code_ontology` (once, first; `folder` when `parsers` comes back null) |
+| How the graph is organised: classes of nodes, their properties, what each kind and relation means, the ready-made queries, what each parser of this project produces | `code_ontology` (once, first; `folder` when `parsers` comes back null) |
 | How many of each kind and relation; which facts a rule can read (X.class calls, annotations, strings), the active rules | `code_schema` (`folder` for one program or sub-folder) |
-| A ready-made question (the catalog is in `code_ontology` and `code_schema`): what the code uses that the graph knows only by name, where in the repository that information is although not analyzed, what is on disk but not in the graph | `code_query` |
+| A ready-made query (the catalog is in `code_ontology` and `code_schema`): what the code uses that the graph knows only by name, where in the repository that information is although not analyzed, what is on disk but not in the graph | `code_query` |
 | A question no tool above answers: a count across relations or languages, a combination of conditions | `code_sparql` (last resort, read-only) |
 | Where is X? Find a class/method by name or by what it does | `code_find_symbol` (`folder` = a program or sub-folder and `kind` = class, method, module… when the name exists in several places) |
 | Is this document true to the code? Many statements to check | `code_query` → `check-claims`: all the link claims in one call (see «Checking a document against the code») |
@@ -163,7 +179,7 @@ check that no `code_*` tool and no `code_query` question gives the answer — th
   matters to the answer. An edge made by a rule with a `describe` question may carry a `description` (in
   `code_neighbors`): the answer to that question for that point — use it, it is what the user wanted to know there.
 - **Registrations** (`resolvesTo`): an interface — and each of its methods — resolves into the implementations
-  *registered* elsewhere (today Java `META-INF/services`, read by MdExplorer at every scan; `path:line` is the
+  *registered* elsewhere (today Java `META-INF/services`, read by MdExplorer at every analysis; `path:line` is the
   registration file). `implements` says who could run; `resolvesTo` says who is registered to run: a class that
   implements but is not registered is not loaded by that mechanism. A call that ends on an abstract method continues
   through `resolvesTo`; `code_impact` of an implementation climbs back to whoever calls the interface.
@@ -183,12 +199,12 @@ check that no `code_*` tool and no `code_query` question gives the answer — th
   so. Not seen: SQL kept outside the code (configuration, XML files, the database), views and synonyms behind a name.
   When the database sources are in the graph too — a language package with `database: true` in its `language.yml`
   (PL/SQL) — these arrows go to the real procedure or table instead of the external node: MdExplorer relinks them
-  whenever scripts change (after «Extract the structure», at project open, after a pull), in whichever order the two
+  whenever graph files change (after «Analizza il codice», at project open, after a pull), in whichever order the two
   folders were analysed, matching the name without case and without the schema in front; a name that fits two symbols
-  stays on the external node. The rewritten `.mde-code` scripts are changes to commit.
+  stays on the external node. The rewritten `.mde-code` graph files are changes to commit.
 - **.NET projects**: C# and VB are read one project file at a time (`.csproj`, `.vbproj`: root namespace, project
   imports, referenced libraries and projects). For a .NET Framework project the framework libraries must be on the
-  computer; when they are not, the scan warns and what the code inherits or calls from the framework stays an
+  computer; when they are not, the analysis warns and what the code inherits or calls from the framework stays an
   `ambiguous` external written as in the source — say so instead of treating those names as resolved types.
 - **Pages** (when the project has a page dialect): a page is a `module`; its `control` symbols are the elements with an
   event (`onclick`…); `includes` links a page to the pages it includes; `guard` on a control or an `includes` edge is the
@@ -240,7 +256,7 @@ Do not propose changes to the graph or to its rules unless the user asks: the qu
 ## Writing the functional analysis of a program
 
 When the user asks for a summary, an analysis or a document about what a program DOES, build it from the graph with the
-ready-made questions (`code_query`, catalog in `code_ontology`), then read the source only where they point:
+ready-made queries (`code_query`, catalog in `code_ontology`), then read the source only where they point:
 
 1. `program-outline` (`folder`): the files with what each is for and the main types — the structure of the document.
 2. `entry-points` (`folder`): where the program starts (called by a framework, a UI, a job, `main`) — one section each.
@@ -257,7 +273,7 @@ candidates only) are for change analyses and reviews. Cite every claim with `pat
 ## Navigating the methods: from a page to its tables, and back
 
 For «what does this screen touch», «which pages write table X», «how much of the data layer do the pages reach», use the
-three navigation questions of `code_query` — one call each, exact counts, no SPARQL to write:
+three navigation queries of `code_query` — one call each, exact counts, no SPARQL to write:
 
 - `data-reach` (`symbol`: a page module, a control or a method): every table reached, with the method/query/procedure that
   holds the SQL and ONE shortest chain (`path:line` of every step, `weakest` confidence of the chain); then every point
@@ -309,7 +325,7 @@ Work in three steps, each a `code_query` call:
    - `unreached-code` (`to`: the layer's folder, `from`: the pages' folder): the methods, constructors and queries the
      pages do not reach, by cause — `no-callers`, `started-by-other-pages`, `started-by-external` (the road starts at a
      framework event or a library callback), `started-by-uncalled-code`, `only-in-a-cycle` — by kind and by folder.
-2. **Sample** — only for the outcome or cause you need to check: the same question with `sample` and `outcome` /
+2. **Sample** — only for the outcome or cause you need to check: the same query with `sample` and `outcome` /
    `cause`. `sample` is the number of cases PER outcome or cause: `sample=10` without a filter returns up to 10 cases for
    each of them, not 10 in all. The cases are the same for the same `seed`: write the seed in your report, so the sample can be
    checked again in another session. The counts in the answer stay those of ALL the cases, not of the sample.
@@ -335,7 +351,7 @@ symbols: ask `code_query unit-map`. It adds up the edges of the graph per pair o
   directly, `LibraryCalls`, `UnresolvedCalls` / `UnresolvedNames` (gaps of the graph), `StartedByExternal`.
 - `cycles`: units that call each other in a circle over certain edges; `cyclesCountingAmbiguous` with the others too.
 - `totals` puts every edge in exactly one bucket: check that your numbers add up to it.
-- Units in brackets are not projects. `(project not recorded)` means the scripts were written before the project was
+- Units in brackets are not projects. `(project not recorded)` means the graph files were written before the project was
   recorded: tell the user to run «Analizza il codice» again, and use `unit=folder` meanwhile.
 
 Then sample: `pair` = `UnitA -> UnitB` (written exactly as in `rows`) with `sample` and `seed` gives edges of that row
@@ -536,7 +552,7 @@ stops before the user's click. Only for a concrete question of the user:
 3. Open every file of the returned `sample` and check the facts (controls, conditions, included pages).
 4. `code_language_propose` with the problem in plain words. The user decides in the MarkAgent tab; MdExplorer writes
    `.mde-languages/<id>/` and re-analyzes. Never write that folder yourself.
-5. After the scan MdExplorer links by itself a control to the function of a JS file the page loads (or of a page it
+5. After the analysis MdExplorer links by itself a control to the function of a JS file the page loads (or of a page it
    includes); for Angular, the component to its template (`renders`), `(click)="save()"` to the component's method, and
    `<app-x>` to the component with that selector (`instantiates`). The rest are call sites for enrichment rules: a string naming a controller method → a rule as above; a string
    naming the page shown next (`nextPage("orders")`, `return View("Orders")`) → a rule with `owner.from: page`.

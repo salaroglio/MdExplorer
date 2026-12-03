@@ -176,7 +176,7 @@ namespace MdExplorer.Features.Tests.CodeGraph
             using (CodeQueryBudget.Begin(TimeSpan.FromSeconds(1)))
             {
                 var ex = await Assert.ThrowsExactlyAsync<TimeoutException>(() => _store.NavigationEdgesAsync(_project));
-                Assert.IsTrue(ex.Message.Contains("riprova", StringComparison.OrdinalIgnoreCase) || ex.Message.Contains("again", StringComparison.OrdinalIgnoreCase), ex.Message);
+                Assert.IsTrue(ex.Message.Contains("ripetere", StringComparison.OrdinalIgnoreCase) || ex.Message.Contains("repeat", StringComparison.OrdinalIgnoreCase), ex.Message);
             }
             await Task.Delay(TimeSpan.FromSeconds(4));   // la lettura finisce da sola
             var clock = Stopwatch.StartNew();

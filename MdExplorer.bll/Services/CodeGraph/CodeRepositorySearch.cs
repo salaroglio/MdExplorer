@@ -139,8 +139,8 @@ namespace MdExplorer.Features.Services.CodeGraph
                     var i = Array.FindIndex(lines, l => l.Contains(t, StringComparison.Ordinal));
                     if (i >= 0)
                         add(new CodeDefinitionHit { Type = t, Kind = "config", File = file, Detail = $"{i + 1}: {lines[i].Trim()}", InProgram = program,
-                            Remedy = UiText.Say("nominato in configurazione: il legame è dichiarato lì (una regola o un dialetto può leggerlo); la classe va cercata altrove",
-                                "named in configuration: the link is declared there (a rule or a dialect can read it); the class itself is elsewhere") });
+                            Remedy = UiText.Say("nominato in configurazione: la relazione è dichiarata lì (una regola o un dialetto può leggerlo); la classe va cercata altrove",
+                                "named in configuration: the relation is declared there (a rule or a dialect can read it); the class itself is elsewhere") });
                 }
             }
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { }
@@ -150,8 +150,8 @@ namespace MdExplorer.Features.Services.CodeGraph
             ? UiText.Say("il sorgente è dentro una cartella program ma non è nel grafo: il suo linguaggio non è scelto, o il file è escluso; «Ambiente di sviluppo» della cartella",
                 "the source is inside a program folder but not in the graph: its language is not chosen, or the file is excluded; «Development environment» of the folder")
             : exact
-                ? UiText.Say("il sorgente c'è, fuori dalle cartelle program: marca la cartella program, o collegala come radice esterna (@alias), e ripetere «Analizza il codice»",
-                    "the source is there, outside the program folders: mark its folder as program, or link it as an external root (@alias), then «Extract the structure»")
+                ? UiText.Say("il sorgente c'è, fuori dalle cartelle program: marca la cartella program, o collegala come radice esterna (@alias), e ripeti «Analizza il codice»",
+                    "the source is there, outside the program folders: mark its folder as program, or link it as an external root (@alias), then run «Analyse the code»")
                 : UiText.Say("un file con lo stesso nome, in un altro package: forse è lui (copia, package cambiato), da verificare",
                     "a file with the same name, in another package: maybe it is the one (a copy, a moved package), to be checked");
 
