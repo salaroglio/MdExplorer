@@ -330,7 +330,12 @@ namespace MdExplorer.IntegrationTests
 
                 // una generazione vecchia rimasta da un avvio precedente (Windows) si toglie all'avvio, la più alta resta:
                 // la più alta è quella segnata dalla compattazione riuscita
-                Assert.AreEqual("Data-0002", File.ReadAllText(Path.Combine(codeDir, FusekiProcessManager.CompactedMarkerName)));
+                Assert.AreEqual("Data-0002", File.ReadAllLines(Path.Combine(codeDir, FusekiProcessManager.CompactedMarkerName))[0]);
+                // il segno porta anche quanto pesava la generazione appena compattata e quando: la «salute del database»
+                var code = manager.Storage().Datasets.Single(d => d.Name == "code");
+                Assert.AreEqual("Data-0002", code.CompactedGeneration);
+                Assert.AreEqual(code.GenerationDetails.Single().Mb, code.CompactedMb, "appena compattato: il peso segnato è quello di adesso");
+                Assert.IsTrue(code.CompactedAt.HasValue && (DateTime.UtcNow - code.CompactedAt.Value.ToUniversalTime()).TotalMinutes < 5, "la data della compattazione");
                 await manager.StopAsync();
                 var stale = Directory.CreateDirectory(Path.Combine(codeDir, "Data-0001"));
                 File.WriteAllText(Path.Combine(stale.FullName, "nodes.dat"), new string('x', 1024));

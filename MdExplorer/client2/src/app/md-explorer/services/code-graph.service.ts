@@ -251,7 +251,30 @@ export interface ScanProgress {
 export interface GraphStorage {
   dataDirectory: string;
   totalMb: number;
-  datasets: { name: string; generations: string[]; databaseMb: number; textIndexMb: number }[];
+  datasets: GraphDatasetStorage[];
+}
+
+export interface GraphDatasetStorage {
+  name: string;
+  generations: string[];
+  databaseMb: number;
+  textIndexMb: number;
+  /** Ogni generazione col suo peso: l'ultima è quella in uso. */
+  generationDetails: { name: string; mb: number }[];
+  /** La generazione dell'ultima compattazione riuscita, quanto pesava appena compattata e quando; null se non segnata. */
+  compactedGeneration: string | null;
+  compactedMb: number | null;
+  compactedAt: string | null;
+}
+
+/** «Salute del database Fuseki»: chi lo occupa, quanto pesa una tripla, se gli script del progetto combaciano col grafo. */
+export interface DatabaseHealth {
+  totalTriples: number;
+  otherTriples: number;
+  dataMb: number;
+  bytesPerTriple: number | null;
+  projects: { hash: string; name: string | null; path: string | null; known: boolean; folderExists: boolean; current: boolean; triples: number; share: number; estimatedMb: number }[];
+  alignment: { onDisk: number; inGraph: number; missingInGraph: number; notOnDisk: number; dataWithoutState: number };
 }
 
 /** L'anteprima di un giro di descrizioni (F12b), come la calcola il backend (CodeDocPreview). */
@@ -472,6 +495,11 @@ export class CodeGraphService {
   /** «Ricarica questa cartella da capo»: una cartella program tolta dal grafo e ricaricata dai suoi script, poi compattato. */
   reloadFolder(projectPath: string, folderPath: string): Observable<FolderReloadOutcome> {
     return this.http.post<FolderReloadOutcome>('../api/codegraph/reload-folder', { projectPath, folderPath });
+  }
+
+  /** «Salute del database Fuseki»: legge tutto il database, si chiede con «Controlla». */
+  databaseHealth(projectPath: string): Observable<DatabaseHealth> {
+    return this.http.get<DatabaseHealth>('../api/codegraph/database-health', { params: { projectPath } });
   }
 
   /** Quanto occupa il database del grafo su disco (non avvia Fuseki). */

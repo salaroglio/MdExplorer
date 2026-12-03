@@ -90,6 +90,19 @@ namespace MdExplorer.Features.Services.Fuseki
         public List<string> Generations { get; set; } = new();
         public long DatabaseMb { get; set; }
         public long TextIndexMb { get; set; }
+        /// <summary>Ogni generazione col suo peso: la più alta è quella che Fuseki usa.</summary>
+        public List<FusekiGenerationStorage> GenerationDetails { get; set; } = new();
+        /// <summary>La generazione uscita dall'ultima compattazione che Fuseki ha dichiarato riuscita; null se MDE non ne ha segnata nessuna.</summary>
+        public string CompactedGeneration { get; set; }
+        /// <summary>Quanto pesava quella generazione appena compattata; null se il segno è di prima che MDE lo scrivesse.</summary>
+        public long? CompactedMb { get; set; }
+        public DateTime? CompactedAt { get; set; }
+    }
+
+    public sealed class FusekiGenerationStorage
+    {
+        public string Name { get; set; }
+        public long Mb { get; set; }
     }
 
     public class FusekiProcessManager : IFusekiProcessManager, IDisposable
@@ -283,6 +296,10 @@ namespace MdExplorer.Features.Services.Fuseki
                     {
                         Name = ds.Name,
                         Generations = Generations(ds.FullName).Select(g => g.Name).ToList(),
+                        GenerationDetails = Generations(ds.FullName).Select(g => new FusekiGenerationStorage { Name = g.Name, Mb = SizeMb(g) }).ToList(),
+                        CompactedGeneration = ReadCompactedMarker(ds.FullName),
+                        CompactedMb = ReadCompactedDetails(ds.FullName).Mb,
+                        CompactedAt = ReadCompactedDetails(ds.FullName).At,
                         DatabaseMb = SizeMb(ds),
                         TextIndexMb = SizeMb(new DirectoryInfo(Path.Combine(_options.DataDirectory, "lucene", ds.Name))),
                     });
@@ -297,8 +314,25 @@ namespace MdExplorer.Features.Services.Fuseki
 
         private static string ReadCompactedMarker(string datasetDirectory)
         {
-            try { return File.Exists(CompactedMarkerPath(datasetDirectory)) ? File.ReadAllText(CompactedMarkerPath(datasetDirectory)).Trim() : null; }
+            try { return File.Exists(CompactedMarkerPath(datasetDirectory)) ? File.ReadAllLines(CompactedMarkerPath(datasetDirectory)).FirstOrDefault()?.Trim() : null; }
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { return null; }
+        }
+
+        /// <summary>
+        /// Le righe dopo il nome nel segno: i MB della generazione appena compattata e quando (03/12/2026, per dire quanto
+        /// è cresciuto il database da allora). Un segno scritto prima ha solo il nome: tutti e due null.
+        /// </summary>
+        private static (long? Mb, DateTime? At) ReadCompactedDetails(string datasetDirectory)
+        {
+            try
+            {
+                if (!File.Exists(CompactedMarkerPath(datasetDirectory))) return (null, null);
+                var lines = File.ReadAllLines(CompactedMarkerPath(datasetDirectory));
+                long? mb = lines.Length > 1 && long.TryParse(lines[1].Trim(), System.Globalization.NumberStyles.Integer, System.Globalization.CultureInfo.InvariantCulture, out var m) ? m : null;
+                DateTime? at = lines.Length > 2 && DateTime.TryParse(lines[2].Trim(), System.Globalization.CultureInfo.InvariantCulture, System.Globalization.DateTimeStyles.RoundtripKind, out var d) ? d : null;
+                return (mb, at);
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { return (null, null); }
         }
 
         /// <summary>
@@ -394,7 +428,13 @@ namespace MdExplorer.Features.Services.Fuseki
             }
             var gens = Generations(DatasetDirectory(dataset));
             // Fuseki l'ha dichiarata riuscita: la generazione più alta è quella buona, e solo ora le vecchie si possono togliere
-            if (gens.Count > 0) File.WriteAllText(CompactedMarkerPath(DatasetDirectory(dataset)), gens[^1].Name);
+            if (gens.Count > 0)
+                File.WriteAllLines(CompactedMarkerPath(DatasetDirectory(dataset)), new[]
+                {
+                    gens[^1].Name,
+                    SizeMb(gens[^1]).ToString(System.Globalization.CultureInfo.InvariantCulture),
+                    DateTime.UtcNow.ToString("o", System.Globalization.CultureInfo.InvariantCulture),
+                });
             _logger.LogInformation("[Fuseki] dataset '{Dataset}' compattato in {Seconds:0.0} s: {Before} MB → {After} MB",
                 dataset, (DateTime.UtcNow - started).TotalSeconds, beforeMb, gens.Count == 0 ? 0 : SizeMb(gens[^1]));
             // deleteOld non ce l'ha fatta (Windows: file ancora aperti): si spegne Fuseki, si cancellano, si riaccende

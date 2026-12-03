@@ -312,6 +312,55 @@
           </ng-container>
         </td>
       </tr>
+      <!-- Salute del database Fuseki (03/12/2026): sempre gli indicatori che non costano, con «Controlla» quelli che leggono tutto -->
+      <tr *ngIf="codeStorage && generationInUse">
+        <th>{{ 'DEV_ENV.HEALTH' | translate }}</th>
+        <td>
+          <span class="health-dot" [class.ok]="healthOk" [class.attention]="!healthOk"></span>
+          {{ (healthOk ? 'DEV_ENV.HEALTH_OK' : 'DEV_ENV.HEALTH_ATTENTION') | translate }}
+          <div class="sub" [class.warn]="codeStorage.generationDetails.length > 1">
+            {{ 'DEV_ENV.HEALTH_GENERATIONS' | translate: { count: codeStorage.generationDetails.length, inUse: generationInUse.name, mb: generationInUse.mb } }}
+            <span *ngIf="codeStorage.generationDetails.length > 1">{{ 'DEV_ENV.HEALTH_GENERATIONS_OLD' | translate: { mb: oldGenerationsMb } }}</span>
+          </div>
+          <div class="sub" *ngIf="inUseIsCompacted && codeStorage.compactedMb !== null" [class.warn]="shouldCompact">
+            {{ 'DEV_ENV.HEALTH_COMPACTED' | translate: { at: compactedAtText, then: codeStorage.compactedMb, now: generationInUse.mb, percent: growthPercent } }}
+            <span *ngIf="shouldCompact">{{ 'DEV_ENV.HEALTH_SHOULD_COMPACT' | translate }}</span>
+          </div>
+          <div class="sub" *ngIf="inUseIsCompacted && codeStorage.compactedMb === null">{{ 'DEV_ENV.HEALTH_COMPACTED_NO_SIZE' | translate }}</div>
+          <div class="sub warn" *ngIf="!inUseIsCompacted">{{ 'DEV_ENV.HEALTH_NOT_COMPACTED' | translate }}</div>
+          <div class="sub folder-reload">
+            <button mat-stroked-button class="folder-reload-button" (click)="checkHealth()" [disabled]="healthLoading">
+              <mat-icon>fact_check</mat-icon> {{ 'DEV_ENV.HEALTH_CHECK' | translate }}
+            </button>
+            <span *ngIf="healthLoading">{{ 'DEV_ENV.HEALTH_CHECKING' | translate }}</span>
+            <span class="warn" *ngIf="healthError">{{ healthError }}</span>
+          </div>
+          <ng-container *ngIf="health as h">
+            <div class="sub">{{ 'DEV_ENV.HEALTH_TRIPLES' | translate: { triples: h.totalTriples.toLocaleString(), mb: h.dataMb } }}<span *ngIf="h.bytesPerTriple !== null">{{ 'DEV_ENV.HEALTH_BYTES_PER_TRIPLE' | translate: { bytes: h.bytesPerTriple } }}</span></div>
+            <div class="sub" [class.warn]="!scriptsAligned">
+              {{ 'DEV_ENV.HEALTH_SCRIPTS' | translate: { onDisk: h.alignment.onDisk, inGraph: h.alignment.inGraph } }}
+              <span *ngIf="scriptsAligned">{{ 'DEV_ENV.HEALTH_SCRIPTS_ALIGNED' | translate }}</span>
+              <span *ngIf="h.alignment.missingInGraph > 0">{{ 'DEV_ENV.HEALTH_SCRIPTS_MISSING' | translate: { count: h.alignment.missingInGraph } }}</span>
+              <span *ngIf="h.alignment.notOnDisk > 0">{{ 'DEV_ENV.HEALTH_SCRIPTS_GONE' | translate: { count: h.alignment.notOnDisk } }}</span>
+              <span *ngIf="h.alignment.dataWithoutState > 0">{{ 'DEV_ENV.HEALTH_SCRIPTS_LEFTOVERS' | translate: { count: h.alignment.dataWithoutState } }}</span>
+            </div>
+            <div class="sub">{{ 'DEV_ENV.HEALTH_PROJECTS' | translate: { count: h.projects.length } }}</div>
+            <table class="health-projects">
+              <tr *ngFor="let p of h.projects" [class.warn]="!p.known || !p.folderExists">
+                <td>
+                  <ng-container *ngIf="p.known">{{ p.name }}<span *ngIf="p.current">{{ 'DEV_ENV.HEALTH_PROJECT_CURRENT' | translate }}</span><span *ngIf="!p.folderExists">{{ 'DEV_ENV.HEALTH_PROJECT_NO_FOLDER' | translate }}</span></ng-container>
+                  <ng-container *ngIf="!p.known">{{ 'DEV_ENV.HEALTH_PROJECT_UNKNOWN' | translate: { hash: p.hash } }}</ng-container>
+                  <div class="path" *ngIf="p.path">{{ p.path }}</div>
+                </td>
+                <td class="num">{{ p.triples.toLocaleString() }}</td>
+                <td class="num">{{ percentOf(p.share) }}%</td>
+                <td class="num">{{ 'DEV_ENV.HEALTH_PROJECT_MB' | translate: { mb: mbText(p.estimatedMb) } }}</td>
+              </tr>
+              <tr *ngIf="h.otherTriples > 0"><td>{{ 'DEV_ENV.HEALTH_OTHER' | translate }}</td><td class="num">{{ h.otherTriples.toLocaleString() }}</td><td></td><td></td></tr>
+            </table>
+          </ng-container>
+        </td>
+      </tr>
       <tr>
         <th>{{ 'DEV_ENV.T_FOLDER' | translate }}</th>
         <!-- il peso si conta dopo l'anteprima: finché l'anteprima gira, anche lui è da ricalcolare -->
