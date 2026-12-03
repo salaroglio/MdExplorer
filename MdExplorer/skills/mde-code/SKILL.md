@@ -1,9 +1,9 @@
 ---
 name: mde-code
-description: Answer questions about the project's source code through MdExplorer's code graph (the `code_*` tools). Use when the user asks what programs or files are in the graph, how far the analysis or the description got, where a class/method/function is, who calls it, what breaks if it changes, how two pieces of code are connected, what a file is for, or to fix a description. Use it to check whether a document (design, analysis, specification) matches the code. Use it also BEFORE changing code or writing the analysis of a change — which files and methods to touch and what depends on them — including the external code roots `@alias/…`, instead of searching the files by hand. Triggers on "grafo del codice", "code graph", "programma", "scansione", "scan", "chi chiama", "who calls", "impatto", "impact", "cosa c'è nel grafo", "quali file modificare", "analisi della modifica", "verifica il documento", "document driven", "@alias", "rilevazione", "che cosa manca a MdExplorer", "findings for MdExplorer".
+description: Answer questions about the project's source code through MdExplorer's code graph (the `code_*` tools). Use when the user asks what programs or files are in the graph, how far the analysis or the description got, where a class/method/function is, who calls it, what breaks if it changes, how two pieces of code are connected, what a file is for, or to fix a description. Use it to check whether a document (design, analysis, specification) matches the code. Use it also BEFORE changing code or writing the analysis of a change — which files and methods to touch and what depends on them — including the external code roots `@alias/…`, instead of searching the files by hand. Triggers on "grafo del codice", "code graph", "programma", "analisi del codice", "analizza il codice", "analyse the code", "scansione", "scan", "chi chiama", "who calls", "impatto", "impact", "cosa c'è nel grafo", "quali file modificare", "analisi della modifica", "verifica il documento", "document driven", "@alias", "rilevazione", "che cosa manca a MdExplorer", "findings for MdExplorer".
 mde:
   origin: mdexplorer
-  version: 47
+  version: 48
   updatePolicy: replace
 ---
 
@@ -75,7 +75,7 @@ If no `code_*` tool is available, the code graph is off for this project: say so
 languages of a program folder in «Ambiente di sviluppo» (Development environment). Do not look for another way in.
 
 How the user turns the graph on, from the tree (right click): on a folder of the project, or on an external root `@alias`
-or one of its folders, «Marca come ambiente di sviluppo» (Mark as development environment), then the languages in
+or one of its folders, «Segna come ambiente di sviluppo» (Mark as development environment), then the languages in
 «Ambiente di sviluppo…». A huge root is analysed in parts: either the whole root is a program (`program` in its `tags`) or
 some of its subfolders are, listed in `programs` by `code_roots`, never one inside another.
 
