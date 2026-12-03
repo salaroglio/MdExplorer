@@ -1121,6 +1121,7 @@
       "OUTCOME_NO_EXTRACTOR": "{{language}}: {{files}} files not analysed, extractor not available yet",
       "SAVE": "Save",
       "DOWNLOAD_GRAMMAR": "Download the grammar ({{size}} MB)",
+      "DOWNLOAD_COMPILER": "Download the compiler ({{size}} MB)",
       "DEFINITION_PROBLEM": "Language definition cannot be used ({{path}}):",
       "DEFINED_IN": "defined in {{path}}",
       "EXPORT_LANGUAGE": "Export…",
