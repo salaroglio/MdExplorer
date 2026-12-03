@@ -621,20 +621,29 @@ namespace MdExplorer.Services.CodeGraph
         /// nel conto con le righe vuote: alla domanda fallisce e lo si dice.
         /// </summary>
         private async Task<List<(CodeEnrichmentRule Rule, CodeLinkPoint Point, List<ScriptEdge> Edges)>> LinkPointsAsync(string projectPath, CodeRootResolver resolver,
-            IEnumerable<string> sources, CancellationToken token)
+            IEnumerable<string> sources, CancellationToken token, Action<string, int, int> progress = null)
         {
             var result = new List<(CodeEnrichmentRule, CodeLinkPoint, List<ScriptEdge>)>();
             var mine = sources.ToHashSet(StringComparer.Ordinal);
             var texts = new Dictionary<string, string[]>(StringComparer.Ordinal);
+            // prima che cosa c'è da leggere: i sorgenti dei punti (via MDE Remote per una radice remota, uno alla volta) sono il
+            // tratto che può durare, e chi guarda la barra deve vedere a che punto è (03/12/2026)
+            var work = new List<(CodeEnrichmentRule Rule, CodeScript Script, string Version, List<(string Path, int Line, List<ScriptEdge> Edges)> Points)>();
             foreach (var rule in _rules.List(projectPath).Where(r => r.Describe != null))
             {
                 var script = CodeRuleService.ReadScript(projectPath, rule.Id);
                 if (script == null) continue;
-                var version = CodeLinkDocs.PromptVersion(rule.Describe);
-                foreach (var (path, line, edges) in CodeLinkDocs.Points(script).Where(p => mine.Contains(p.Path)))
+                work.Add((rule, script, CodeLinkDocs.PromptVersion(rule.Describe), CodeLinkDocs.Points(script).Where(p => mine.Contains(p.Path)).Select(p => (p.Path, p.Line, p.Edges)).ToList()));
+            }
+            var toRead = work.SelectMany(w => w.Points.Select(p => p.Path)).Distinct(StringComparer.Ordinal).Count();
+            foreach (var (rule, script, version, points) in work)
+            {
+                foreach (var (path, line, edges) in points)
                 {
                     if (!texts.TryGetValue(path, out var lines))
                     {
+                        token.ThrowIfCancellationRequested();
+                        progress?.Invoke(PreviewStepLinks, texts.Count + 1, toRead);
                         var (text, error) = await SourceTextAsync(resolver, path, token);
                         if (error != null) _logger.LogWarning("[CodeDoc] collegamenti di '{Rule}': {Path} non si legge — {Error}", rule.Id, path, error);
                         texts[path] = lines = (text ?? string.Empty).Replace("\r\n", "\n").Split('\n');
@@ -850,7 +859,7 @@ namespace MdExplorer.Services.CodeGraph
                 if (last != null) plan.AskFileIn[last.Index] = source;
             }
             Lap("cascata e piano");
-            plan.Links = await LinkPointsAsync(projectPath, resolver, plan.DocFiles.Values.Select(f => f.Ast.Header.Source), token);
+            plan.Links = await LinkPointsAsync(projectPath, resolver, plan.DocFiles.Values.Select(f => f.Ast.Header.Source), token, progress);
             Lap("collegamenti delle regole");
             _logger.LogInformation("[CodeDoc] piano delle descrizioni di {Files} file ({Mode}): {Times}", plan.DocFiles.Count, write ? "giro" : "anteprima", string.Join(", ", times));
             foreach (var w in plan.Graph.Warnings.Take(20)) _logger.LogWarning("[CodeDoc] {Warning}", w);
@@ -895,7 +904,7 @@ namespace MdExplorer.Services.CodeGraph
             catch (InvalidOperationException ex) { return (null, ex.Message); }   // anche MDE Remote: rifiuto o canale caduto
         }
 
-        public const string PreviewStepAst = "analyses", PreviewStepDoc = "descriptions", PreviewStepPlan = "plan";
+        public const string PreviewStepAst = "analyses", PreviewStepDoc = "descriptions", PreviewStepPlan = "plan", PreviewStepLinks = "links";
 
         private static string ScriptsFolderOf(string projectPath, string normalized)
         {
