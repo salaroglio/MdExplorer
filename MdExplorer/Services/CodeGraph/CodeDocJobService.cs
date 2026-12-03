@@ -748,6 +748,10 @@ namespace MdExplorer.Services.CodeGraph
         {
             var plan = new DocPlan { DocFiles = new Dictionary<string, DocFile>(StringComparer.Ordinal), Summaries = new ConcurrentDictionary<string, string>(StringComparer.Ordinal), Assessment = new CodeDocAssessment(), Candidates = new List<CodeDocCandidate>(),
                 Prompts = new CodeDocLanguagePrompts(CodeLanguageCatalog.ForProject(projectPath), PromptSections(projectPath, "mde-code-doc")) };
+            // quanto dura ogni passo, nel log: su migliaia di file l'anteprima tiene ferma la finestra e va saputo dove (03/12/2026)
+            var clock = System.Diagnostics.Stopwatch.StartNew();
+            var times = new List<string>();
+            void Lap(string step) { times.Add($"{step} {clock.Elapsed.TotalSeconds:0.0} s"); clock.Restart(); }
             foreach (var astPath in Directory.EnumerateFiles(scriptsFolder, "*" + CodeGraphPaths.AstScriptSuffix, SearchOption.AllDirectories).OrderBy(f => f, StringComparer.Ordinal))
             {
                 token.ThrowIfCancellationRequested();
@@ -759,6 +763,7 @@ namespace MdExplorer.Services.CodeGraph
                 plan.DocFiles[ast.Header.Source] = new DocFile { Ast = ast, DocPath = docPath, DocRel = CodeGraphPaths.ToProjectRelative(projectPath, docPath) };
             }
 
+            Lap("lettura delle analisi");
             // 1) le descrizioni che ci sono e quelle fisse dei metodi banali (D41): le sintesi di adesso
             var existingOf = new Dictionary<string, CodeScript>(StringComparer.Ordinal);
             foreach (var f in plan.DocFiles.Values)
@@ -787,6 +792,7 @@ namespace MdExplorer.Services.CodeGraph
                 if (existing != null) foreach (var d in existing.SymbolDocs) plan.Summaries[d.SymbolId] = d.Summary;
             }
 
+            Lap("lettura delle descrizioni");
             // 2) il giudizio di ogni descrizione e chi entra nel giro
             plan.Graph = new CodeDocGraph(plan.DocFiles.Values.Select(f => f.Ast));
             string Summary(string id) => plan.Summaries.TryGetValue(id, out var x) ? x : null;
@@ -803,6 +809,7 @@ namespace MdExplorer.Services.CodeGraph
                 foreach (var kv in a.Followable) plan.Assessment.Followable[kv.Key] = kv.Value;
                 if (CodeDocPlanner.NeedsFileDoc(existing, force)) askFiles.Add(f.Ast.Header.Source);
             }
+            Lap("giudizio");
             // la cascata (30/10/2026): chi sopra un riscritto sarebbe «da rivedere» al giro dopo; la revisione la prende tutta,
             // dal basso, così un giro solo arriva a zero. Contata anche senza revisione: l'anteprima dice quanto costa.
             if (!force)
@@ -826,7 +833,10 @@ namespace MdExplorer.Services.CodeGraph
                 var last = plan.Groups.LastOrDefault(g => !g.IsCrossFileCycle && g.Sources[0] == source);
                 if (last != null) plan.AskFileIn[last.Index] = source;
             }
+            Lap("cascata e piano");
             plan.Links = await LinkPointsAsync(projectPath, resolver, plan.DocFiles.Values.Select(f => f.Ast.Header.Source), token);
+            Lap("collegamenti delle regole");
+            _logger.LogInformation("[CodeDoc] piano delle descrizioni di {Files} file ({Mode}): {Times}", plan.DocFiles.Count, write ? "giro" : "anteprima", string.Join(", ", times));
             foreach (var w in plan.Graph.Warnings.Take(20)) _logger.LogWarning("[CodeDoc] {Warning}", w);
             if (plan.Realigned > 0)
                 _logger.LogInformation("[CodeDoc] {Count} descrizioni con l'impronta del corpo letta in UTF-8 da un file che non lo è: riallineate, il corpo è lo stesso{Where}",
