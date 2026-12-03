@@ -200,6 +200,8 @@ namespace MdExplorer.Features.Services.CodeGraph
     public sealed partial class CodeGraphStore : ICodeGraphStore
     {
         /// <summary>I passi del caricamento su Fuseki per il pannello dei lavori in sfondo (13/11/2026).</summary>
+        /// <summary>Il confronto dei file del grafo su disco con quelli che il database ricorda (hash): file letti su file da leggere.</summary>
+        public const string StepCompare = "comparing";
         public const string StepRemove = "removing";
         public const string StepLoad = "loading";
         public const string StepRelinkSql = "relinking";
@@ -410,9 +412,12 @@ namespace MdExplorer.Features.Services.CodeGraph
                 // (13/11/2026, utente: il conteggio su tutti gli script del progetto partiva «da 1500»: i saltati passano in un lampo).
                 var toLoad = new List<(string File, string Rel)>();
                 var unchanged = new List<CodeScriptResult>();
+                var compared = 0;
                 foreach (var file in ordered)
                 {
                     ct.ThrowIfCancellationRequested();
+                    // 03/12/2026: su migliaia di file questo tratto dura, e il contatore del caricamento restava a zero
+                    progress?.Invoke(StepCompare, ++compared, ordered.Count);
                     var rel = CodeGraphPaths.ToProjectRelative(projectPath, file);
                     string hash = null;
                     try { hash = Sha256(File.ReadAllText(file, Encoding.UTF8)); }

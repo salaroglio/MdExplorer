@@ -3248,6 +3248,8 @@
       "reading": "Reading the files",
       "extracting": "Analysing the code",
       "writing": "Writing the graph files",
+      "comparing": "Database: comparing the graph files with those already loaded",
+      "compacting-cleanup": "Database: restarting Fuseki to remove the old copy",
       "removing": "Database: removing the folder's previous triples",
       "loading": "Database: loading the changed graph files",
       "relinking": "Database: relinking the code's SQL to the database objects",

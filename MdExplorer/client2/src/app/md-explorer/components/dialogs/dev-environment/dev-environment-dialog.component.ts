@@ -98,6 +98,7 @@ export class DevEnvironmentDialogComponent implements OnInit, OnDestroy {
     // offre di lanciarne un'altra; si aggiorna a ogni avanzamento e si riattiva quando finisce (22/10/2026)
     this.loadRunning();
     this.serverMessages.codeDescriptionStatus$.pipe(takeUntil(this.destroy$)).subscribe(s => this.onRunStatus(s));
+    this.serverMessages.codeScanStatus$.pipe(takeUntil(this.destroy$)).subscribe(e => this.onReloadStatus(e));
   }
 
   /** La descrizione in corso su QUESTA cartella, se c'è (null altrimenti). */
@@ -351,6 +352,7 @@ export class DevEnvironmentDialogComponent implements OnInit, OnDestroy {
     this.folderReloadAsking = false;
     this.folderReloading = true;
     this.folderReloadDone = null;
+    this.reloadProgress = null;
     this.folderTriplesBeforeReload = this.folderTriples;
     this.errorMessage = '';
     this.codeGraph.reloadFolder(this.data.projectRoot, this.data.folderPath).subscribe({
@@ -368,11 +370,21 @@ export class DevEnvironmentDialogComponent implements OnInit, OnDestroy {
     });
   }
 
+  /** Il passo della ricarica in corso (del progetto o della cartella) e i suoi numeri, dagli stessi eventi del pannello delle attività. */
+  public reloadProgress: { phase: string; label: string; done: number; total: number } | null = null;
+
+  private onReloadStatus(e: any): void {
+    if (!e || !e.reload || e.projectPath !== this.data.projectRoot || !(this.reloading || this.folderReloading)) { return; }
+    const p = e.phase === 'progress' ? e.progress : null;
+    this.reloadProgress = p ? { phase: p.phase || 'loading', label: p.label || '', done: p.done || 0, total: p.total || 0 } : null;
+  }
+
   /** «Ricarica il grafo dai file»: gli script già scritti di tutto il progetto, senza rileggere i sorgenti. */
   reloadFromFiles(): void {
     if (this.reloading) { return; }
     this.reloading = true;
     this.reloadDone = null;
+    this.reloadProgress = null;
     this.errorMessage = '';
     this.codeGraph.generate(this.data.projectRoot).subscribe({
       next: (o) => {
