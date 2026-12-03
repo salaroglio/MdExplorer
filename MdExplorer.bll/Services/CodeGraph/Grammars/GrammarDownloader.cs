@@ -58,7 +58,7 @@ namespace MdExplorer.Features.Services.CodeGraph.Grammars
             var g = GrammarCatalog.Require(grammarId);
             var addonId = g.AddonId(_store.Rid);
             var baseUrl = (_options.GrammarApiUrl ?? string.Empty).TrimEnd('/');
-            if (baseUrl.Length == 0) throw new InvalidOperationException(UiText.Say("MdExplorer:GrammarApiUrl non è configurato: non so da dove scaricare le grammatiche.", "MdExplorer:GrammarApiUrl is not configured: I do not know where to download the grammars from."));
+            if (baseUrl.Length == 0) throw new InvalidOperationException(UiText.Say("MdExplorer:GrammarApiUrl non è configurato: impossibile determinare da dove scaricare le grammatiche.", "MdExplorer:GrammarApiUrl is not configured: I do not know where to download the grammars from."));
             var manifestUrl = $"{baseUrl}/{addonId}/manifest";
 
             var client = _http.CreateClient("MdExplorerGrammars");

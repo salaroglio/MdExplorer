@@ -383,7 +383,7 @@ namespace MdExplorer.Services.CodeGraph
                 unit = r.UnitKind, from, depth = unit == CodeUnitMap.ByFolder ? depth : (int?)null,
                 // i file il cui script non dice il progetto: scritti prima che si registrasse, o di una radice che non è su questo disco
                 filesWithoutProjectRecorded = r.FilesWithoutRecord == 0 ? (int?)null : r.FilesWithoutRecord,
-                recordNote = r.FilesWithoutRecord == 0 ? null : UiText.Say($"{r.FilesWithoutRecord} file senza progetto registrato, raccolti in «{CodeUnitMap.NotRecorded}»: rifai «Estrai la struttura» (una radice remota non lo registra); intanto usa unit=folder",
+                recordNote = r.FilesWithoutRecord == 0 ? null : UiText.Say($"{r.FilesWithoutRecord} file senza progetto registrato, raccolti in «{CodeUnitMap.NotRecorded}»: ripetere «Analizza il codice» (una radice remota non lo registra); intanto usa unit=folder",
                     $"{r.FilesWithoutRecord} files without a recorded project, gathered in «{CodeUnitMap.NotRecorded}»: run «Extract the structure» again (a remote root does not record it); meanwhile use unit=folder"),
                 totals = r.Totals,
                 unitCount = r.UnitCount, units = r.Units, unitsCut = Cut(UiText.Say("unità", "units"), r.UnitCount),
@@ -560,7 +560,7 @@ namespace MdExplorer.Services.CodeGraph
             "no-parser" => UiText.Say("nessun lettore per questo tipo di file (configurazione, template, dati): un dialetto di pagine o un linguaggio definito nel progetto può leggerlo, se conta",
                 "no reader for this kind of file (configuration, template, data): a page dialect or a project-defined language can read it, if it matters"),
             "language-not-chosen" => UiText.Say("il linguaggio c'è ma non è scelto per questa cartella: «Ambiente di sviluppo»", "the language exists but is not chosen for this folder: «Development environment»"),
-            "chosen-not-extracted" => UiText.Say("linguaggio scelto ma senza script: estrattore mancante (grammatica non scaricata) o «Estrai la struttura» non ancora fatto",
+            "chosen-not-extracted" => UiText.Say("linguaggio scelto ma senza script: estrattore mancante (grammatica non scaricata) o «Analizza il codice» non ancora eseguito",
                 "language chosen but no script: missing extractor (grammar not downloaded) or «Extract the structure» not done yet"),
             _ => null,
         };

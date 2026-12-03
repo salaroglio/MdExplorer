@@ -45,7 +45,7 @@ namespace MdExplorer.Services.CodeGraph
             Stamps = stamps.ToString();
             Scan.Reason = previous.Count == 0
                 ? UiText.Say($"radice remota {root.Remote}: prima analisi, tutti i file sono candidati", $"remote root {root.Remote}: first analysis, every file is a candidate")
-                : UiText.Say($"radice remota {root.Remote}: {Scan.Candidates.Count} file cambiati sul server dall'ultima analisi (impronte)", $"remote root {root.Remote}: {Scan.Candidates.Count} files changed on the server since the last analysis (stamps)");
+                : UiText.Say($"radice remota {root.Remote}: {Scan.Candidates.Count} file cambiati sul server dall'ultima analisi (hash)", $"remote root {root.Remote}: {Scan.Candidates.Count} files changed on the server since the last analysis (stamps)");
         }
 
         /// <summary>

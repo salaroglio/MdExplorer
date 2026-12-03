@@ -436,7 +436,7 @@ namespace MdExplorer.Features.Services.CodeGraph
         /// la forma lenta: un filtro sul testo legge comunque tutto il grafo; valori esatti (VALUES) usano l'indice.
         /// </summary>
         private static CodeSparqlException SparqlTooSlow(TimeSpan timeout) => new(UiText.Say(
-            $"la query ha superato {timeout.TotalSeconds:0} secondi. Restringila partendo da valori esatti: VALUES ?path {{ \"@alias/cartella/file.bs\" … }} con i percorsi dei file, " +
+            $"la query ha superato {timeout.TotalSeconds:0} secondi. Va ristretta partendo da valori esatti: VALUES ?path {{ \"@alias/cartella/file.bs\" … }} con i percorsi dei file, " +
             "o un simbolo preciso (il suo IRI); un FILTER o STRSTARTS sul percorso NON restringe la lettura, legge comunque tutto il grafo. Oppure usa uno strumento code_* che risponde già alla domanda.",
             $"the query took more than {timeout.TotalSeconds:0} seconds. Narrow it by starting from exact values: VALUES ?path {{ \"@alias/folder/file.bs\" … }} with the file paths, " +
             "or a precise symbol (its IRI); a FILTER or STRSTARTS on the path does NOT narrow the reading, it still reads the whole graph. Or use a code_* tool that already answers the question."));
@@ -540,7 +540,7 @@ namespace MdExplorer.Features.Services.CodeGraph
             catch (TimeoutException ex)
             {
                 throw new TimeoutException(UiText.Say(
-                    "Sto preparando la navigazione del grafo del codice (tutti gli archi: il grafo è grande) e non ha fatto in tempo per questa risposta. Continua da sola: riprova la stessa domanda fra un minuto.",
+                    "La navigazione del grafo del codice è in preparazione (tutte le relazioni: il grafo è grande) e non è stata completata in tempo per questa risposta. La preparazione prosegue automaticamente: ripetere la stessa richiesta fra un minuto.",
                     "I am preparing the navigation of the code graph (every edge: the graph is large) and it was not ready in time for this answer. It goes on by itself: ask the same question again in a minute."), ex);
             }
         }

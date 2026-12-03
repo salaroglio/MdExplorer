@@ -126,7 +126,7 @@ namespace MdExplorer.Controllers.CodeGraph
         public Task<IActionResult> Link([FromBody] LinkRequest request, CancellationToken ct) => Guarded(async () =>
         {
             var state = await _roots.LinkAsync(request.ProjectPath, request.Alias, request.LocalPath, ct);
-            // una radice porta gli strumenti remote_* a MarkAgent subito (F4): come «Estrai la struttura» per code_*. Dal
+            // una radice porta gli strumenti remote_* a MarkAgent subito (F4): come «Analizza il codice» per code_*. Dal
             // 27/11/2026 anche una locale: le sue modifiche passano dai remote_* per la revisione (Modifiche-Da-Approvare, D5).
             TurnOnRemoteTools(request.ProjectPath);
             return Ok(View(state));
@@ -313,7 +313,7 @@ namespace MdExplorer.Controllers.CodeGraph
             {
                 // un MDE Remote di prima del 20/11/2026 ancora acceso sul server: la ricerca per nome non la conosce
                 throw new RemoteOperationException(ex.Code, UiText.Say(
-                    $"Sul server di @{target.Root.Alias} gira un MDE Remote vecchio, che non sa cercare i file per nome. Riavvia MDE: al prossimo collegamento carica quello nuovo.",
+                    $"Sul server di @{target.Root.Alias} è in esecuzione una versione precedente di MDE Remote, che non supporta la ricerca dei file per nome. Riavviare MDE: al prossimo collegamento viene caricata la versione aggiornata.",
                     $"The server of @{target.Root.Alias} runs an old MDE Remote that cannot search files by name. Restart MDE: the next connection uploads the new one."));
             }
             var alias = target.Root.Alias;

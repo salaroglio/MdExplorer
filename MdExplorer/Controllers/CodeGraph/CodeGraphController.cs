@@ -820,7 +820,7 @@ namespace MdExplorer.Controllers.CodeGraph
         }
 
         /// <summary>
-        /// POST /api/codegraph/analyze {projectPath, folderPath?} — «Estrai la struttura»: scanner → estrattori → script →
+        /// POST /api/codegraph/analyze {projectPath, folderPath?} — «Analizza il codice»: scanner → estrattori → script →
         /// caricatore. Senza folderPath: tutte le cartelle program con dei linguaggi scelti.
         /// </summary>
         [HttpPost("analyze")]
@@ -1088,7 +1088,7 @@ namespace MdExplorer.Controllers.CodeGraph
                     files = counts.Files, describedFiles = counts.DescribedFiles, symbols = counts.Symbols, describedSymbols = counts.DescribedSymbols,
                     lastScan = scan == null ? null : new { at = scan.ScannedAt, mode = scan.Mode, commit = scan.AnalyzedCommit, bridges = scan.Bridges, sourceControl = scan.SourceControl },
                     // 0 = tutti gli script sono dell'estrattore di oggi; altrimenti il grafo di quei file è quello di prima
-                    // dell'aggiornamento, e la cartella va rianalizzata («Aggiorna» nel pannello dei lavori, o «Estrai la struttura»)
+                    // dell'aggiornamento, e la cartella va rianalizzata («Aggiorna» nel pannello dei lavori, o «Analizza il codice»)
                     outdatedScripts = new
                     {
                         files = old?.Count ?? 0,

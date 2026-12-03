@@ -199,7 +199,7 @@ namespace MdExplorer.Features.Services.AI.ClaudeCode
 
         /// <summary>
         /// I gruppi MCP di MdExplorer con cui parte la sessione (l'argomento <c>--groups</c> del server in
-        /// <see cref="McpConfigPath"/>). Il server li legge solo all'avvio: se cambiano (es. «Estrai la struttura»
+        /// <see cref="McpConfigPath"/>). Il server li legge solo all'avvio: se cambiano (es. «Analizza il codice»
         /// accende il gruppo <c>code</c>), il pool riavvia la sessione riprendendo la conversazione, così gli
         /// strumenti nuovi ci sono alla domanda successiva (grafo del codice, D28, 12/10/2026).
         /// </summary>
