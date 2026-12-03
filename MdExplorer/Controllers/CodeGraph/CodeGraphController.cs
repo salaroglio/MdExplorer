@@ -1463,6 +1463,22 @@ namespace MdExplorer.Controllers.CodeGraph
         /// POST /api/codegraph/generate {projectPath} — «Ricarica il grafo dai file»: carica gli script cambiati o mancanti e
         /// toglie quelli spariti, senza leggere i sorgenti. L'avanzamento va al pannello dei lavori in sfondo.
         /// </summary>
+        /// <summary>
+        /// POST /api/codegraph/reload-folder {projectPath, folderPath} — «Ricarica questa cartella da capo»: una cartella
+        /// program tolta dal grafo e ricaricata dai suoi script, poi il database compattato; risponde con i MB del database
+        /// prima, dopo la ricarica e dopo la compattazione.
+        /// </summary>
+        [HttpPost("reload-folder")]
+        public Task<IActionResult> ReloadFolder([FromBody] FolderRequest request, CancellationToken ct) => Guarded(async () =>
+        {
+            var bad = ValidateProject(request?.ProjectPath);
+            if (bad != null) return bad;
+            var rel = ToRelative(request.ProjectPath, request.FolderPath);
+            if (string.IsNullOrEmpty(rel)) return BadRequest(new { error = UiText.Say("folderPath deve essere una cartella program dentro il progetto", "folderPath must be a program folder inside the project") });
+            try { return Ok(await _analysis.ReloadFolderFromFilesAsync(request.ProjectPath, rel, ct)); }
+            catch (ArgumentException ex) { return BadRequest(new { error = ex.Message }); }
+        });
+
         [HttpPost("generate")]
         public Task<IActionResult> Generate([FromBody] GenerateRequest request, CancellationToken ct) => Guarded(async () =>
         {

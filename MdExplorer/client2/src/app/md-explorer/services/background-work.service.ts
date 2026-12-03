@@ -118,11 +118,11 @@ export class BackgroundWorkService {
     });
     this.serverMessages.codeScanStatus$.subscribe(e => {
       if (!this.mine(e?.projectPath)) { return; }
-      const id = e.reload ? 'reload' : 'scan:' + e.folder;
+      const id = e.reload ? 'reload:' + (e.folder ?? '') : 'scan:' + e.folder;
       if (e.reload && e.phase === 'failed') {
-        this.upsert({ id, kind: 'scan', reload: true, state: 'failed', percent: null, error: e.error });
+        this.upsert({ id, kind: 'scan', reload: true, folder: e.folder, state: 'failed', percent: null, error: e.error });
       } else if (e.reload && e.phase === 'done') {
-        this.upsert({ id, kind: 'scan', reload: true, state: 'done', percent: 100, loaded: e.loaded ?? 0 });
+        this.upsert({ id, kind: 'scan', reload: true, folder: e.folder, state: 'done', percent: 100, loaded: e.loaded ?? 0 });
         this.removeLater(id, 6000);
       } else if (e.phase === 'started') {
         this.upsert(this.scanRow(e.progress ?? { folder: e.folder, startedAt: '' }));
@@ -228,7 +228,7 @@ export class BackgroundWorkService {
       etaMs = Math.max(0, elapsed / done * (total - done));
     }
     return {
-      id: p.reload ? 'reload' : 'scan:' + p.folder, kind: 'scan', folder: p.folder, reload: !!p.reload, state: 'running',
+      id: p.reload ? 'reload:' + (p.folder ?? '') : 'scan:' + p.folder, kind: 'scan', folder: p.folder, reload: !!p.reload, state: 'running',
       percent: total > 0 ? Math.round(done * 100 / total) : null,
       index: done, total, etaMs, phase: p.phase ?? 'scanning', language: p.language, label: p.label,
     };

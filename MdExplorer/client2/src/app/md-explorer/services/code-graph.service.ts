@@ -211,6 +211,17 @@ export interface BackgroundWork {
  * A che punto è la scansione di una cartella (13/11/2026): queued (aspetta un'altra analisi), scanning, reading/extracting
  * (per linguaggio), writing, su Fuseki removing/loading/relinking/externals/compacting, poi pageScripts/xmlCatalogs/rules/registrations/report; total 0 = la fase non si conta.
  */
+/** L'esito di «Ricarica questa cartella da capo»: gli script e i MB del database nei tre momenti. */
+export interface FolderReloadOutcome {
+  folder: string;
+  loaded: number;
+  failed: number;
+  firstError?: string;
+  databaseMbBefore: number;
+  databaseMbAfterReload: number;
+  databaseMbAfterCompact: number;
+}
+
 /** L'esito di una ricarica del grafo dagli script. */
 export interface ScriptsLoadOutcome {
   scriptsFolderMissing: boolean;
@@ -456,6 +467,11 @@ export class CodeGraphService {
 
   describe(projectPath: string, folderPath: string, connectionId: string, force = false, review = false): Observable<any> {
     return this.http.post('../api/codegraph/describe', { projectPath, folderPath, connectionId, force, review });
+  }
+
+  /** «Ricarica questa cartella da capo»: una cartella program tolta dal grafo e ricaricata dai suoi script, poi compattato. */
+  reloadFolder(projectPath: string, folderPath: string): Observable<FolderReloadOutcome> {
+    return this.http.post<FolderReloadOutcome>('../api/codegraph/reload-folder', { projectPath, folderPath });
   }
 
   /** Quanto occupa il database del grafo su disco (non avvia Fuseki). */
