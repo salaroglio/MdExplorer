@@ -257,6 +257,29 @@
     <div class="recalculating" *ngIf="recalculating && (preview || storageMb !== null)">
       <mat-spinner diameter="14"></mat-spinner>{{ 'DEV_ENV.T_RECALCULATING' | translate }}
     </div>
+    <!-- I numeri che costano si calcolano a comando (03/12/2026): qui la data dell'ultima volta e «Ricalcola» -->
+    <ng-template #previewPending>
+      <span class="running-value pending" *ngIf="previewLoading"><mat-spinner diameter="14"></mat-spinner>{{ 'DEV_ENV.T_CALCULATING' | translate }}</span>
+      <span class="pending" *ngIf="!previewLoading">{{ 'DEV_ENV.T_NOT_COMPUTED' | translate }}</span>
+    </ng-template>
+    <ng-template #weightPending>
+      <span class="running-value pending" *ngIf="folderWeightLoading"><mat-spinner diameter="14"></mat-spinner>{{ 'DEV_ENV.T_CALCULATING' | translate }}</span>
+      <span class="pending" *ngIf="!folderWeightLoading">{{ 'DEV_ENV.T_NOT_COMPUTED' | translate }}</span>
+    </ng-template>
+    <div class="figures-age" *ngIf="configured && preview && !runningRun">
+      <span *ngIf="previewAt && !preview.stale">{{ 'DEV_ENV.FIGURES_AT' | translate: { at: previewAt } }}</span>
+      <span class="warn" *ngIf="previewAt && preview.stale">{{ 'DEV_ENV.FIGURES_STALE' | translate: { at: previewAt } }}</span>
+      <span *ngIf="!previewAt">{{ 'DEV_ENV.FIGURES_NEVER' | translate }}</span>
+      <button mat-stroked-button class="figures-button" (click)="recalculate()"
+              [disabled]="previewLoading || folderWeightLoading || saving || analyzing || upgrading || describing || reloading || folderReloading">
+        <mat-icon>refresh</mat-icon> {{ 'DEV_ENV.FIGURES_RECALC' | translate }}
+      </button>
+      <span class="weight-progress" *ngIf="previewLoading && previewProgress as pp">
+        <progress *ngIf="pp.total > 0" [value]="pp.done" [max]="pp.total"></progress>
+        <progress *ngIf="pp.total === 0"></progress>
+        {{ ('DEV_ENV.FIGURES_STEP.' + pp.step) | translate }}<ng-container *ngIf="pp.total > 0">: {{ pp.done }} / {{ pp.total }}</ng-container>
+      </span>
+    </div>
     <table class="info-table" *ngIf="(configured && (preview || previewLoading)) || runningRun">
       <tr>
         <th>{{ 'DEV_ENV.T_SOURCES' | translate }}</th>
@@ -274,7 +297,7 @@
       <tr>
         <th>{{ 'DEV_ENV.T_TODO' | translate }}</th>
         <td [class.stale]="previewLoading">
-          <ng-container *ngIf="preview; else calculating">
+          <ng-container *ngIf="preview && preview.computedAt; else previewPending">
             {{ 'DEV_ENV.T_TODO_VALUE' | translate: { todo: previewTodo, files: preview.files } }}
             <div class="sub" *ngIf="previewTodo > 0">{{ 'DEV_ENV.T_TODO_DETAIL' | translate: { missing: preview.missing, signature: preview.signatureChanged, body: preview.bodyChanged, incomplete: preview.incomplete ?? 0 } }}</div>
             <div class="sub" *ngIf="preview.links > 0">{{ 'DEV_ENV.T_TODO_LINKS' | translate: { count: preview.links } }}</div>
@@ -284,7 +307,7 @@
       <tr>
         <th>{{ 'DEV_ENV.T_REVIEW' | translate }}</th>
         <td [class.stale]="previewLoading">
-          <ng-container *ngIf="preview; else calculating">
+          <ng-container *ngIf="preview && preview.computedAt; else previewPending">
             {{ previewReview }}
             <div class="sub" *ngIf="previewReview > 0">{{ 'DEV_ENV.T_REVIEW_DETAIL' | translate: { context: preview.reviewContext, prompt: preview.reviewPrompt, none: preview.reviewNoFingerprint } }}</div>
             <div class="sub" *ngIf="previewReview > 0 && preview.cascade > 0">{{ 'DEV_ENV.T_REVIEW_CASCADE' | translate: { count: preview.cascade, levels: preview.cascadeByLevel.length, detail: cascadeDetail } }}</div>
@@ -298,7 +321,7 @@
           <div class="sub">{{ 'DEV_ENV.T_QUESTIONS_CURRENT' | translate: { engine: runningRun.engine, current: runningRun.currentFile || '—' } }}</div>
         </td>
         <td *ngIf="!runningRun" [class.stale]="previewLoading">
-          <ng-container *ngIf="preview; else calculating">
+          <ng-container *ngIf="preview && preview.computedAt; else previewPending">
             {{ 'DEV_ENV.T_QUESTIONS_TODO' | translate: { questions: preview.questions } }}
             <div class="sub" *ngIf="preview.questions > 0">{{ 'DEV_ENV.T_QUESTIONS_LEVELS' | translate: { levels: preview.levels } }}</div>
           </ng-container>
@@ -376,10 +399,11 @@
       <tr>
         <th>{{ 'DEV_ENV.T_FOLDER' | translate }}</th>
         <!-- il peso si conta dopo l'anteprima: finché l'anteprima gira, anche lui è da ricalcolare -->
-        <td [class.stale]="folderWeightLoading || previewLoading">
-          <ng-container *ngIf="folderWeight; else calculating">
+        <td [class.stale]="folderWeightLoading">
+          <ng-container *ngIf="folderWeight; else weightPending">
             {{ 'DEV_ENV.T_FOLDER_ESTIMATE' | translate: { mb: folderWeight.estimated, percent: folderWeight.percent } }}
             <div class="sub">{{ 'DEV_ENV.T_FOLDER_TRIPLES' | translate: { triples: folderWeight.triples, total: folderWeight.total, preallocated: folderWeight.preallocatedMb } }}</div>
+            <div class="sub" *ngIf="folderWeightAt">{{ 'DEV_ENV.T_FOLDER_AT' | translate: { at: folderWeightAt } }}</div>
           </ng-container>
           <div class="sub" *ngIf="preview">{{ 'DEV_ENV.T_FOLDER_VALUE' | translate: { mb: scriptsMb, files: preview.analyzedFiles } }}</div>
           <div class="sub weight-progress" *ngIf="folderWeightLoading && folderWeightProgress && folderWeightProgress.total > 0">

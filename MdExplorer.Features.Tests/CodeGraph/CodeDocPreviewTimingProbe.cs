@@ -21,7 +21,9 @@ namespace MdExplorer.Features.Tests.CodeGraph
         {
             if (!int.TryParse(Environment.GetEnvironmentVariable("MDE_PREVIEW_PROBE_FILES"), out var files) || files <= 0) { Assert.Inconclusive("sonda: MDE_PREVIEW_PROBE_FILES=N"); return; }
             const int perFile = 8;
-            var project = Path.Combine(Path.GetTempPath(), "mde-preview-probe-" + Guid.NewGuid().ToString("N"));
+            // MDE_PREVIEW_PROBE_KEEP=cartella: i file restano lì, per provare il servizio vero su una cartella di quelle dimensioni
+            var keep = Environment.GetEnvironmentVariable("MDE_PREVIEW_PROBE_KEEP");
+            var project = !string.IsNullOrEmpty(keep) ? keep : Path.Combine(Path.GetTempPath(), "mde-preview-probe-" + Guid.NewGuid().ToString("N"));
             try
             {
                 var rnd = new Random(7);
@@ -102,7 +104,7 @@ namespace MdExplorer.Features.Tests.CodeGraph
                 var bytes = Directory.EnumerateFiles(root, "*", SearchOption.AllDirectories).Sum(x => new FileInfo(x).Length);
                 Console.WriteLine($"7 peso dei file su disco: {sw.Elapsed.TotalSeconds:0.0} s");
             }
-            finally { try { Directory.Delete(project, true); } catch (IOException) { } }
+            finally { if (string.IsNullOrEmpty(keep)) try { Directory.Delete(project, true); } catch (IOException) { } }
         }
     }
 }

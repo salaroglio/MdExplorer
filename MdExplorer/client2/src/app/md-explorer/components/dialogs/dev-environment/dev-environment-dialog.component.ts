@@ -91,6 +91,9 @@ export class DevEnvironmentDialogComponent implements OnInit, OnDestroy {
     this.loadLanguages();
     this.loadDescriptionModel();
     this.serverMessages.codeDocProgress$.pipe(takeUntil(this.destroy$)).subscribe(p => this.onDescribeProgress(p));
+    this.serverMessages.codeDocPreviewProgress$.pipe(takeUntil(this.destroy$)).subscribe(p => {
+      if (this.previewLoading && p.projectPath === this.data.projectRoot && p.folderPath === this.data.folderPath) { this.previewProgress = { step: p.step, done: p.done, total: p.total }; }
+    });
     this.serverMessages.codeFolderWeightProgress$.pipe(takeUntil(this.destroy$)).subscribe(p => {
       if (this.folderWeightLoading && p.projectPath === this.data.projectRoot && p.folderPath === this.data.folderPath) { this.folderWeightProgress = { done: p.done, total: p.total }; }
     });
@@ -358,7 +361,7 @@ export class DevEnvironmentDialogComponent implements OnInit, OnDestroy {
         this.folderReloading = false;
         this.folderReloadDone = o;
         if (o.failed > 0 && o.firstError) { this.errorMessage = o.firstError; }
-        this.loadPreview(); this.loadSourceControl();
+        this.loadPreview(false, true); this.loadSourceControl();
       },
       error: (err) => {
         this.folderReloading = false;
@@ -379,7 +382,7 @@ export class DevEnvironmentDialogComponent implements OnInit, OnDestroy {
         this.reloading = false;
         this.reloadDone = o;
         if (o.failed > 0 && o.firstError) { this.errorMessage = o.firstError; }
-        this.loadPreview(); this.loadSourceControl();
+        this.loadPreview(false, true); this.loadSourceControl();
       },
       error: (err) => {
         this.reloading = false;
@@ -390,14 +393,20 @@ export class DevEnvironmentDialogComponent implements OnInit, OnDestroy {
   /** Gli script della cartella già contati sul totale, mentre il conteggio gira. */
   public folderWeightProgress: { done: number; total: number } | null = null;
 
-  private loadFolderWeight(): void {
+  /** Quando le triple della cartella sono state contate l'ultima volta, già scritto; vuoto = mai. */
+  public folderWeightAt = '';
+
+  /** Il peso della cartella: l'ultimo conteggio con la sua data, oppure (<paramref name="count"/>) contato adesso a blocchi. */
+  private loadFolderWeight(count = false): void {
     this.folderWeightLoading = true;
     this.folderWeightError = '';
     this.folderWeightProgress = null;
-    this.codeGraph.folderWeight(this.data.projectRoot, this.data.folderPath, this.serverMessages.connectionId || '').subscribe({
+    this.codeGraph.folderWeight(this.data.projectRoot, this.data.folderPath, count ? (this.serverMessages.connectionId || '') : '', !count).subscribe({
       next: (w: FolderWeight) => {
         this.folderWeightLoading = false;
         this.folderWeightProgress = null;
+        this.folderWeightAt = w.computedAt ? new Date(w.computedAt).toLocaleString() : '';
+        if (!w.computedAt) { this.folderTriples = null; this.folderWeight = null; return; }
         this.folderTriples = w.folderTriples;
         const pct = w.share * 100;
         this.folderWeight = {
@@ -523,24 +532,42 @@ export class DevEnvironmentDialogComponent implements OnInit, OnDestroy {
     });
   }
 
-  /** Quante da descrivere e quante da rivedere: si chiede quando la cartella è già configurata e dopo ogni giro. */
-  private loadPreview(): void {
+  /** Quando i numeri delle descrizioni sono stati calcolati, già scritto; vuoto = mai. */
+  public previewAt = '';
+  /** Il passo del ricalcolo in corso e i file letti sul totale. */
+  public previewProgress: { step: string; done: number; total: number } | null = null;
+
+  /** «Ricalcola»: l'unico punto in cui si rileggono i file del grafo della cartella e si contano le triple (03/12/2026). */
+  recalculate(): void {
+    if (this.previewLoading || this.folderWeightLoading) { return; }
+    this.loadPreview(true);
+  }
+
+  /**
+   * Quante da descrivere e quante da rivedere. Di norma i numeri dell'ultima volta con la data: rileggere migliaia di file
+   * del grafo a ogni apertura teneva ferma la finestra. <paramref name="recalculate"/> li rifà (e conta le triple, insieme);
+   * <paramref name="countWeight"/> conta solo le triple, dopo una ricarica del database.
+   */
+  private loadPreview(recalculate = false, countWeight = false): void {
     this.loadStorage();
     this.previewLoading = true;
-    this.codeGraph.describePreview(this.data.projectRoot, this.data.folderPath).subscribe({
+    this.previewProgress = null;
+    this.loadFolderWeight(recalculate || countWeight);
+    this.codeGraph.describePreview(this.data.projectRoot, this.data.folderPath, !recalculate, recalculate ? (this.serverMessages.connectionId || '') : '').subscribe({
       next: (p) => {
         this.previewLoading = false;
+        this.previewProgress = null;
         this.preview = p;
+        this.previewAt = p.computedAt ? new Date(p.computedAt).toLocaleString() : '';
         this.noStructure = false;
         this.previewTodo = p.missing + p.signatureChanged + p.bodyChanged + (p.incomplete ?? 0);
         this.previewReview = p.reviewContext + p.reviewPrompt + p.reviewNoFingerprint;
         this.cascadeDetail = this.cascadeLevels(p.cascadeByLevel);
         this.scriptsMb = this.formatMb(p.scriptsBytes ?? 0);
-        this.loadFolderWeight();
         this.updateEstimate();
       },
       // niente script ancora (mai analizzata): l'anteprima non c'è, la finestra funziona lo stesso
-      error: (err) => { this.previewLoading = false; this.noStructure = err?.status === 409; this.preview = null; this.previewTodo = 0; this.previewReview = 0; this.updateEstimate(); }
+      error: (err) => { this.previewLoading = false; this.previewProgress = null; this.noStructure = err?.status === 409; this.preview = null; this.previewTodo = 0; this.previewReview = 0; this.updateEstimate(); }
     });
   }
 

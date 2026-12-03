@@ -146,6 +146,8 @@ export interface FolderWeight {
   preallocatedMb: number;
   share: number;
   estimatedMb: number;
+  /** Quando è stato contato; null = mai (e gli altri campi mancano). */
+  computedAt?: string | null;
 }
 
 /** Il modello di «Descrivi con Mark» (22/10/2026): l'harness è quello del progetto, il modello si sceglie a parte. */
@@ -284,6 +286,10 @@ export interface DatabaseHealth {
 /** L'anteprima di un giro di descrizioni (F12b), come la calcola il backend (CodeDocPreview). */
 export interface DescribePreview {
   folder: string;
+  /** Quando i numeri sono stati calcolati; null = mai. */
+  computedAt?: string | null;
+  /** I file del grafo della cartella sono cambiati dopo il calcolo. */
+  stale?: boolean;
   questions: number;
   levels: number;
   missing: number;
@@ -517,8 +523,10 @@ export class CodeGraphService {
   }
 
   /** Quanto della cartella sta nel database del grafo, stimato dalle triple (22/10/2026). */
-  folderWeight(projectPath: string, folderPath: string, connectionId = ''): Observable<FolderWeight> {
+  folderWeight(projectPath: string, folderPath: string, connectionId = '', cached = false): Observable<FolderWeight> {
     const params: { [k: string]: string } = { projectPath, folderPath };
+    // cached: l'ultimo conteggio con la sua data, senza contare (03/12/2026)
+    if (cached) { params['cached'] = 'true'; }
     if (connectionId) { params['connectionId'] = connectionId; }
     return this.http.get<FolderWeight>('../api/codegraph/folder-weight', { params });
   }
@@ -548,8 +556,12 @@ export class CodeGraphService {
   }
 
   /** L'anteprima di «Descrivi con Mark» (F12b): da descrivere, da rivedere e perché. Non scrive niente. */
-  describePreview(projectPath: string, folderPath: string): Observable<DescribePreview> {
-    return this.http.get<DescribePreview>('../api/codegraph/describe/preview', { params: { projectPath, folderPath } });
+  describePreview(projectPath: string, folderPath: string, cached = true, connectionId = ''): Observable<DescribePreview> {
+    // cached (03/12/2026): i numeri dell'ultima volta con la data; senza, il servizio rilegge tutti i file del grafo della cartella
+    const params: { [k: string]: string } = { projectPath, folderPath };
+    if (cached) { params['cached'] = 'true'; }
+    if (connectionId) { params['connectionId'] = connectionId; }
+    return this.http.get<DescribePreview>('../api/codegraph/describe/preview', { params });
   }
 
   /** Il pannello dei lavori in sfondo: descrizioni in corso o da riprendere, scansioni in corso (punto 2d). */

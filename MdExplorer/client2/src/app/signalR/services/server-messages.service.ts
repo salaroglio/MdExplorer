@@ -49,6 +49,8 @@ export class MdServerMessagesService {
   public codeDocProgress$ = new Subject<any>();
   /** Peso di una cartella nel grafo: script contati sul totale, alla sola finestra che l'ha chiesto. */
   public codeFolderWeightProgress$ = new Subject<{ projectPath: string; folderPath: string; done: number; total: number }>();
+  /** L'avanzamento del ricalcolo dell'anteprima delle descrizioni: passo (analyses, descriptions, plan) e file letti sul totale. */
+  public codeDocPreviewProgress$ = new Subject<{ projectPath: string; folderPath: string; step: string; done: number; total: number }>();
   /** «Analizza questo programma»: i passi della scoperta delle dipendenze (CodeSeedService, 20/11/2026). */
   public seedProgress$ = new Subject<any>();
   /** Stato di una descrizione del codice, a TUTTE le finestre: il pannello dei lavori in sfondo filtra per progetto (punto 2d). */
@@ -345,6 +347,9 @@ export class MdServerMessagesService {
       });
       this.hubConnection.on('codeDocProgress', (data) => {
         this.codeDocProgress$.next(data);
+      });
+      this.hubConnection.on('codeDocPreviewProgress', (data) => {
+        this.codeDocPreviewProgress$.next(data);
       });
       this.hubConnection.on('codeFolderWeightProgress', (data) => {
         this.codeFolderWeightProgress$.next(data);
