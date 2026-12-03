@@ -1,6 +1,6 @@
 // Questo file è generato automaticamente dallo script update-version.js
 // Non modificarlo manualmente.
 export const versionInfo = {
-  version: '2026.12.03.1',
-  buildTime: '2026.12.03 08:10:26'
+  version: '2026.12.03.2',
+  buildTime: '2026.12.03 08:20:40'
 };
