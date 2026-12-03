@@ -104,6 +104,12 @@ namespace MdExplorer.Features.Services.CodeGraph
         /// linguaggio: senza questo elenco l'arco restava sulla chiave, un nodo che non esiste.
         /// </summary>
         public Dictionary<string, (string Language, SortedSet<string> Files)> ForeignDeclarations { get; } = new(StringComparer.Ordinal);
+        /// <summary>
+        /// Il progetto di ogni file dell'ambito (percorso logico del sorgente → percorso logico del file di progetto, vuoto =
+        /// nessuno) quando l'estrattore lo SA perché il progetto elenca i suoi file (Visual C++). Vuoto = non lo sa: vale la
+        /// regola del file di progetto più vicino (<see cref="CodeProjectFiles"/>).
+        /// </summary>
+        public Dictionary<string, string> Projects { get; } = new(StringComparer.Ordinal);
     }
 
     /// <summary>Un produttore di script AST per un linguaggio (D1): Roslyn per il C#, tree-sitter per gli altri.</summary>

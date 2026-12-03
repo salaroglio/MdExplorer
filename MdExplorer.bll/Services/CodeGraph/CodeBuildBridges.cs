@@ -17,7 +17,7 @@ namespace MdExplorer.Features.Services.CodeGraph
     /// I ponti fra programmi letti dai file di build (punto 3b del 14/10/2026): lo sviluppatore li ha già scritti e li
     /// tiene aggiornati, ridichiararli in MdExplorer sarebbe un doppione che invecchia. Deterministico, niente LLM.
     /// Maven (<c>pom.xml</c>: dipendenze per groupId:artifactId), Gradle (<c>settings.gradle</c> + <c>project(':x')</c>
-    /// nei <c>build.gradle</c>), .NET (<c>ProjectReference</c> nei <c>.csproj</c> e <c>.vbproj</c>). Mai un ponte per solo nome di classe:
+    /// nei <c>build.gradle</c>), .NET (<c>ProjectReference</c> nei <c>.csproj</c> e <c>.vbproj</c>), Visual C++ (<c>ProjectReference</c> nei <c>.vcxproj</c>). Mai un ponte per solo nome di classe:
     /// rifarebbe il calderone di prima del 3a. Quello che non si riesce a leggere finisce negli avvisi, non si salta zitto.
     /// </summary>
     public static class CodeBuildBridges
@@ -34,6 +34,7 @@ namespace MdExplorer.Features.Services.CodeGraph
             Maven(usable, files, bridges, warnings);
             Gradle(usable, files, bridges, warnings);
             DotNet(usable, files, bridges, warnings);
+            VisualCpp(usable, files, bridges, warnings);
 
             return bridges.GroupBy(b => (b.From, b.To, b.Language)).Select(g => g.First()).ToList();
         }
@@ -70,7 +71,8 @@ namespace MdExplorer.Features.Services.CodeGraph
                         continue;
                     }
                     if (name == "pom.xml" || name.StartsWith("settings.gradle", StringComparison.Ordinal) || name.StartsWith("build.gradle", StringComparison.Ordinal)
-                        || name.EndsWith(".csproj", StringComparison.OrdinalIgnoreCase) || name.EndsWith(".vbproj", StringComparison.OrdinalIgnoreCase))
+                        || name.EndsWith(".csproj", StringComparison.OrdinalIgnoreCase) || name.EndsWith(".vbproj", StringComparison.OrdinalIgnoreCase)
+                        || name.EndsWith(".vcxproj", StringComparison.OrdinalIgnoreCase))
                         yield return e;
                 }
             }
@@ -248,6 +250,25 @@ namespace MdExplorer.Features.Services.CodeGraph
                     bridges.Add(new CodeBridge(p.Key, others[0], language, $"{Rel(csproj)}: Reference Project {name} {{{guid}}}"));
                 }
             }
+        }
+
+        // ------------------------------------------------------------------ Visual C++
+
+        /// <summary><c>ProjectReference</c> nei <c>.vcxproj</c> (03/12/2026): un programma C / C++ che usa la libreria di un'altra cartella program.</summary>
+        private static void VisualCpp(List<CodeProgramLocation> programs, Dictionary<string, List<string>> files, List<CodeBridge> bridges, List<string> warnings)
+        {
+            foreach (var p in programs)
+                foreach (var vcxproj in files[p.Key].Where(f => f.EndsWith(".vcxproj", StringComparison.OrdinalIgnoreCase)))
+                {
+                    var project = Clang.ClangVcxProjects.Load(vcxproj);
+                    foreach (var problem in project.Problems.Where(x => x.StartsWith(Path.GetFullPath(vcxproj) + ":", StringComparison.Ordinal)))
+                        warnings.Add($"{p.Key}: {problem}: i suoi ponti C / C++ non ci sono");
+                    foreach (var target in project.References)
+                    {
+                        var to = OwnerOf(programs, target);
+                        if (to != null && to != p.Key) bridges.Add(new CodeBridge(p.Key, to, CodeLanguages.Cpp, $"{Rel(vcxproj)}: ProjectReference {Path.GetFileName(target)}"));
+                    }
+                }
         }
 
         private static string Rel(string path) => Path.GetFileName(Path.GetDirectoryName(path)) + "/" + Path.GetFileName(path);

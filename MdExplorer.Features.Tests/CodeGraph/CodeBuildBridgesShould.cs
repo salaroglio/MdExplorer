@@ -82,6 +82,22 @@ namespace MdExplorer.Features.Tests.CodeGraph
         }
 
         [TestMethod]
+        public void Read_visual_cpp_project_references()
+        {
+            const string ns = "xmlns=\"http://schemas.microsoft.com/developer/msbuild/2003\"";
+            Put("src/acme-lib/lib.vcxproj", $"<Project {ns}><ItemGroup><ClCompile Include=\"lib.c\" /></ItemGroup></Project>");
+            Put("src/acme-app/app.vcxproj", $"<Project {ns}><ItemGroup><ProjectReference Include=\"..\\acme-lib\\lib.vcxproj\" /></ItemGroup></Project>");
+            Put("src/acme-app/broken.vcxproj", "<Project");
+            var warnings = new List<string>();
+
+            var bridges = CodeBuildBridges.Find(Programs("src/acme-lib", "src/acme-app"), warnings);
+
+            Assert.AreEqual(1, bridges.Count);
+            Assert.AreEqual(("src/acme-app", "src/acme-lib", CodeLanguages.Cpp), (bridges[0].From, bridges[0].To, bridges[0].Language));
+            Assert.IsTrue(warnings.Any(w => w.Contains("broken.vcxproj")), "un progetto che non si legge si dice: " + string.Join("; ", warnings));
+        }
+
+        [TestMethod]
         public void Read_visual_basic_project_references()
         {
             Put("src/Acme.Core/Acme.Core.vbproj", "<Project Sdk=\"Microsoft.NET.Sdk\"></Project>");

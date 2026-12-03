@@ -380,6 +380,82 @@ namespace MdExplorer.Features.Tests.CodeGraph
         }
 
         [TestMethod]
+        public void Read_visual_cpp_projects_for_the_options_and_the_project_of_each_file()
+        {
+            string Vcx(string body) => "<?xml version=\"1.0\" encoding=\"utf-8\"?>\n<Project DefaultTargets=\"Build\" xmlns=\"http://schemas.microsoft.com/developer/msbuild/2003\">\n" +
+                "  <ItemGroup Label=\"ProjectConfigurations\">\n" +
+                "    <ProjectConfiguration Include=\"Debug|Win32\"><Configuration>Debug</Configuration><Platform>Win32</Platform></ProjectConfiguration>\n" +
+                "    <ProjectConfiguration Include=\"Debug|x64\"><Configuration>Debug</Configuration><Platform>x64</Platform></ProjectConfiguration>\n" +
+                "    <ProjectConfiguration Include=\"Release|x64\"><Configuration>Release</Configuration><Platform>x64</Platform></ProjectConfiguration>\n" +
+                "  </ItemGroup>\n" +
+                "  <Import Project=\"$(VCTargetsPath)\\Microsoft.Cpp.Default.props\" />\n" + body + "</Project>\n";
+            foreach (var d in new[] { "vs/app", "vs/lib/include", "vs/lib/src", "vs/props" }) Directory.CreateDirectory(Path.Combine(_project, "src", d));
+            Write("src/vs/props/common.props", "<Project xmlns=\"http://schemas.microsoft.com/developer/msbuild/2003\">\n  <PropertyGroup><LibRoot>$(MSBuildThisFileDirectory)..\\lib\\</LibRoot></PropertyGroup>\n" +
+                "  <ItemDefinitionGroup><ClCompile><PreprocessorDefinitions>FROM_SHEET;%(PreprocessorDefinitions)</PreprocessorDefinitions></ClCompile></ItemDefinitionGroup>\n</Project>\n");
+            Write("src/vs/lib/include/lib.h", "#ifdef LIB_FAST\nint lib_fast(void);\n#endif\nint lib_slow(void);\n");
+            Write("src/vs/lib/src/lib.c", "#include \"lib.h\"\n#ifdef LIB_FAST\nint lib_fast(void) { return 1; }\n#endif\nint lib_slow(void) { return 2; }\n");
+            Write("src/vs/lib/src/old.c", "int old_code(void) { return 0; }\n");
+            Write("src/vs/lib/lib.vcxproj", Vcx(
+                "  <ItemDefinitionGroup><ClCompile><AdditionalIncludeDirectories>include;$(BOOST_ROOT)\\include;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories></ClCompile></ItemDefinitionGroup>\n" +
+                "  <ItemDefinitionGroup Condition=\"'$(Configuration)|$(Platform)'=='Debug|x64'\"><ClCompile><PreprocessorDefinitions>LIB_FAST;%(PreprocessorDefinitions)</PreprocessorDefinitions></ClCompile></ItemDefinitionGroup>\n" +
+                "  <ItemDefinitionGroup Condition=\"'$(Configuration)|$(Platform)'=='Release|x64'\"><ClCompile><PreprocessorDefinitions>LIB_NEVER</PreprocessorDefinitions></ClCompile></ItemDefinitionGroup>\n" +
+                "  <ItemGroup>\n    <ClCompile Include=\"src\\lib.c\" />\n    <ClCompile Include=\"src\\old.c\"><ExcludedFromBuild Condition=\"'$(Configuration)'=='Debug'\">true</ExcludedFromBuild></ClCompile>\n" +
+                "    <ClInclude Include=\"include\\lib.h\" />\n  </ItemGroup>\n"));
+            Write("src/vs/app/app.cpp", "extern \"C\" {\n#include \"lib.h\"\n}\n#if defined(FROM_SHEET) && defined(APP_ONLY) && defined(_DEBUG) && defined(UNICODE)\nint start() { return lib_slow(); }\n#endif\n");
+            Write("src/vs/app/app.vcxproj", Vcx(
+                "  <PropertyGroup Label=\"Configuration\"><CharacterSet>Unicode</CharacterSet></PropertyGroup>\n" +
+                "  <PropertyGroup Condition=\"'$(Configuration)'=='Debug'\" Label=\"Configuration\"><UseDebugLibraries>true</UseDebugLibraries></PropertyGroup>\n" +
+                "  <ImportGroup Label=\"PropertySheets\"><Import Project=\"..\\props\\common.props\" /><Import Project=\"$(UserRootDir)\\Microsoft.Cpp.$(Platform).user.props\" Condition=\"exists('$(UserRootDir)\\Microsoft.Cpp.$(Platform).user.props')\" /></ImportGroup>\n" +
+                "  <ItemDefinitionGroup><ClCompile><AdditionalIncludeDirectories>$(LibRoot)include</AdditionalIncludeDirectories><PreprocessorDefinitions>APP_ONLY;%(PreprocessorDefinitions)</PreprocessorDefinitions><LanguageStandard>stdcpp20</LanguageStandard></ClCompile></ItemDefinitionGroup>\n" +
+                "  <ItemGroup><ClCompile Include=\"app.cpp\" /></ItemGroup>\n" +
+                "  <ItemGroup><ProjectReference Include=\"..\\lib\\lib.vcxproj\"><Project>{11111111-2222-3333-4444-555555555555}</Project></ProjectReference></ItemGroup>\n"));
+
+            var r = Extractor().Extract(Request());
+            // le opzioni: macro del foglio di proprietà, del progetto e della configurazione scelta (Debug|x64, la prima per x64)
+            var app = Of(r, "src/vs/app/app.cpp");
+            var start = Symbol(app, "start()");
+            Assert.AreEqual("function", start.Kind, "FROM_SHEET, APP_ONLY, _DEBUG e UNICODE ci sono tutte");
+            var lib = Of(r, "src/vs/lib/src/lib.c");
+            Assert.IsTrue(lib.Symbols.Any(s => s.Name == "lib_fast" && s.Kind == "function"), "LIB_FAST è della configurazione letta");
+            Assert.AreEqual(Symbol(lib, "lib_slow()").Id, app.Edges.Single(e => e.SourceId == start.Id && e.Relation == "calls").TargetId, "l'intestazione della libreria si trova con la cartella del progetto");
+
+            // di quale progetto è ogni file: quello che lo ELENCA; chi non è elencato da nessuno non ha progetto
+            Assert.AreEqual("src/vs/app/app.vcxproj", r.Projects["src/vs/app/app.cpp"]);
+            Assert.AreEqual("src/vs/lib/lib.vcxproj", r.Projects["src/vs/lib/src/lib.c"]);
+            Assert.AreEqual("src/vs/lib/lib.vcxproj", r.Projects["src/vs/lib/include/lib.h"]);
+            Assert.AreEqual("", r.Projects["src/geo/main.cpp"]);
+            // escluso dalla compilazione in Debug: nessuna opzione del progetto, come un sorgente che il progetto non nomina
+            Assert.AreEqual("", r.Projects["src/vs/lib/src/old.c"]);
+
+            string Of2(string kind, string piece) => Enumerable.Range(0, r.Warnings.Count).Where(k => r.Warnings.KindAt(k) == kind).Select(k => r.Warnings[k]).SingleOrDefault(w => w.Contains(piece));
+            StringAssert.Contains(Of2(CodeWarnings.OptionsAssumed, "app.vcxproj analysed"), "Debug|x64 configuration (it has 3: Debug|Win32, Debug|x64, Release|x64)");
+            StringAssert.Contains(Of2(CodeWarnings.LibraryMissing, "MSBuild macros"), "$(BOOST_ROOT)");
+            Assert.IsNull(Of2(CodeWarnings.LibraryMissing, "$(UserRootDir)"), "un foglio di Microsoft che non c'è non è un problema del progetto");
+            var assumed = Of2(CodeWarnings.OptionsAssumed, "default options");
+            StringAssert.Contains(assumed, "4 sources out of 6");
+            StringAssert.Contains(assumed, "src/vs/lib/src/old.c");
+            if (!OperatingSystem.IsWindows()) Assert.IsNotNull(Of2(CodeWarnings.LibraryMissing, "outside Windows"));
+
+            var loaded = ClangVcxProjects.Load(Path.Combine(_project, "src", "vs", "app", "app.vcxproj"));
+            CollectionAssert.AreEqual(new[] { Path.Combine(_project, "src", "vs", "lib", "lib.vcxproj") }, loaded.References);
+            CollectionAssert.Contains(loaded.Sources.Values.Single(), "-std=c++20");
+            CollectionAssert.Contains(loaded.Sources.Values.Single(), "--target=x86_64-pc-windows-msvc");
+        }
+
+        [TestMethod]
+        public void Evaluate_the_conditions_visual_cpp_projects_really_use()
+        {
+            Assert.IsTrue(ClangVcxProjects.Condition("'Debug|x64'=='Debug|x64'"));
+            Assert.IsTrue(ClangVcxProjects.Condition("'debug' == 'Debug' And 'x64'!='Win32'"));
+            Assert.IsFalse(ClangVcxProjects.Condition("'Release|x64'=='Debug|x64'"));
+            Assert.IsTrue(ClangVcxProjects.Condition("'a'=='b' Or ('c'=='c')"));
+            Assert.IsTrue(ClangVcxProjects.Condition("'$(NeverDefined)'==''"), "una proprietà mai definita vale la stringa vuota");
+            Assert.IsFalse(ClangVcxProjects.Condition("exists('$(UserRootDir)\\x.props')"));
+            Assert.IsTrue(ClangVcxProjects.Condition($"Exists('{_project}')"));
+            Assert.IsFalse(ClangVcxProjects.Condition("$([System.String]::Copy('x').Contains('x'))"), "una forma che non si sa leggere non vale");
+        }
+
+        [TestMethod]
         public void Keep_from_a_compile_line_only_what_changes_the_meaning_of_the_source()
         {
             var dir = Path.Combine(_root, "b");
