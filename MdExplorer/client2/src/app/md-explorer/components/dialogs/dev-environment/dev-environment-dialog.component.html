@@ -329,12 +329,23 @@
           <div class="sub" *ngIf="inUseIsCompacted && codeStorage.compactedMb === null">{{ 'DEV_ENV.HEALTH_COMPACTED_NO_SIZE' | translate }}</div>
           <div class="sub warn" *ngIf="!inUseIsCompacted">{{ 'DEV_ENV.HEALTH_NOT_COMPACTED' | translate }}</div>
           <div class="sub folder-reload">
-            <button mat-stroked-button class="folder-reload-button" (click)="checkHealth()" [disabled]="healthLoading">
+            <button mat-stroked-button class="folder-reload-button" [color]="shouldCompact ? 'warn' : undefined" *ngIf="!compactAsking && !compacting" (click)="compactAsking = true"
+                    [disabled]="saving || analyzing || upgrading || describing || reloading || folderReloading">
+              <mat-icon>compress</mat-icon> {{ 'DEV_ENV.COMPACT_NOW' | translate }}
+            </button>
+            <button mat-stroked-button class="folder-reload-button" (click)="checkHealth()" [disabled]="healthLoading || compacting">
               <mat-icon>fact_check</mat-icon> {{ 'DEV_ENV.HEALTH_CHECK' | translate }}
             </button>
             <span *ngIf="healthLoading">{{ 'DEV_ENV.HEALTH_CHECKING' | translate }}</span>
             <span class="warn" *ngIf="healthError">{{ healthError }}</span>
           </div>
+          <div class="sub folder-reload" *ngIf="compactAsking">
+            <span class="warn">{{ 'DEV_ENV.COMPACT_ASK' | translate: { mb: generationInUse.mb } }}</span>
+            <button mat-stroked-button color="warn" class="folder-reload-button" (click)="compactNow()">{{ 'DEV_ENV.COMPACT_YES' | translate }}</button>
+            <button mat-button class="folder-reload-button" (click)="compactAsking = false">{{ 'COMMON.CANCEL' | translate }}</button>
+          </div>
+          <div class="sub" *ngIf="compacting">{{ 'DEV_ENV.COMPACT_RUNNING' | translate }}</div>
+          <div class="sub" *ngIf="compactDone as c">{{ 'DEV_ENV.COMPACT_DONE' | translate: { before: c.databaseMbBefore, after: c.databaseMbAfter } }}</div>
           <ng-container *ngIf="health as h">
             <div class="sub">{{ 'DEV_ENV.HEALTH_TRIPLES' | translate: { triples: h.totalTriples.toLocaleString(), mb: h.dataMb } }}<span *ngIf="h.bytesPerTriple !== null">{{ 'DEV_ENV.HEALTH_BYTES_PER_TRIPLE' | translate: { bytes: h.bytesPerTriple } }}</span></div>
             <div class="sub" [class.warn]="!scriptsAligned">

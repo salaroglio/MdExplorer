@@ -1529,6 +1529,18 @@ namespace MdExplorer.Controllers.CodeGraph
             catch (ArgumentException ex) { return BadRequest(new { error = ex.Message }); }
         });
 
+        /// <summary>
+        /// POST /api/codegraph/compact {projectPath} — «Compatta adesso»: compatta il database del grafo (di tutti i progetti)
+        /// e risponde con i MB prima e dopo. Su un database grande dura decine di minuti; alla fine Fuseki si riavvia.
+        /// </summary>
+        [HttpPost("compact")]
+        public Task<IActionResult> Compact([FromBody] FolderRequest request, CancellationToken ct) => Guarded(async () =>
+        {
+            var bad = ValidateProject(request?.ProjectPath);
+            if (bad != null) return bad;
+            return Ok(await _analysis.CompactDatabaseAsync(request.ProjectPath, ct));
+        });
+
         [HttpPost("generate")]
         public Task<IActionResult> Generate([FromBody] GenerateRequest request, CancellationToken ct) => Guarded(async () =>
         {

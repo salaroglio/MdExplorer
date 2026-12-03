@@ -119,6 +119,11 @@ namespace MdExplorer.Services.CodeGraph
         /// dopo la compattazione (02/12/2026). <see cref="ArgumentException"/> se la cartella non è <c>program</c>.
         /// </summary>
         Task<CodeFolderReloadOutcome> ReloadFolderFromFilesAsync(string projectPath, string folderRelative, CancellationToken ct = default);
+        /// <summary>
+        /// «Compatta adesso»: la sola compattazione del database del grafo, che è di tutti i progetti; dice i MB prima e dopo.
+        /// <paramref name="projectPath"/> serve solo a mostrare l'avanzamento fra i lavori in sfondo di quel progetto.
+        /// </summary>
+        Task<CodeDatabaseCompactOutcome> CompactDatabaseAsync(string projectPath, CancellationToken ct = default);
         /// <summary>Da quale stato dei sorgenti viene il grafo della cartella (all'ultima scansione) e com'è adesso: la riga «Sorgenti» della finestra.</summary>
         Task<CodeSourceControlView> SourceControlAsync(string projectPath, string folderRelative, CancellationToken ct = default);
         /// <summary>Salva la scelta in <c>.development.yml</c> (voce della cartella, <c>codeGraph.languages</c>). Lista vuota = toglie la voce.</summary>
@@ -166,6 +171,13 @@ namespace MdExplorer.Services.CodeGraph
         Task<List<CodeLanguageFiles>> FilesOfLanguageAsync(string projectPath, CodeLanguageCatalog catalog, string languageId, CancellationToken ct = default);
     }
 
+    /// <summary>L'esito di «Compatta adesso»: i MB del database del grafo prima e dopo.</summary>
+    public sealed class CodeDatabaseCompactOutcome
+    {
+        public long DatabaseMbBefore { get; set; }
+        public long DatabaseMbAfter { get; set; }
+    }
+
     /// <summary>L'esito di «Ricarica questa cartella da capo»: il caricamento e il database su disco nei tre momenti.</summary>
     public sealed class CodeFolderReloadOutcome
     {
@@ -187,6 +199,8 @@ namespace MdExplorer.Services.CodeGraph
         public string Folder { get; set; }
         /// <summary>Non è un'analisi: è la ricarica del grafo dagli script già scritti, per tutto il progetto.</summary>
         public bool Reload { get; set; }
+        /// <summary>Né analisi né ricarica: la sola compattazione del database, chiesta con «Compatta adesso».</summary>
+        public bool Compact { get; set; }
         public string StartedAt { get; set; }
         /// <summary>
         /// A che punto è (13/11/2026, utente: «una misura di quanto devo aspettare»): <c>queued</c> (aspetta che finisca
@@ -334,10 +348,10 @@ namespace MdExplorer.Services.CodeGraph
             Interlocked.Exchange(ref p.LastSentTicks, now);
             var snapshot = new CodeScanInProgress
             {
-                ProjectPath = p.ProjectPath, Folder = p.Folder, Reload = p.Reload, StartedAt = p.StartedAt, Phase = p.Phase, Language = p.Language,
+                ProjectPath = p.ProjectPath, Folder = p.Folder, Reload = p.Reload, Compact = p.Compact, StartedAt = p.StartedAt, Phase = p.Phase, Language = p.Language,
                 Done = p.Done, Total = p.Total, PhaseStartedAt = p.PhaseStartedAt, Label = p.Label,
             };
-            _ = p.Reload ? AnnounceReloadAsync(p.ProjectPath, "progress", progress: snapshot, folder: p.Folder) : AnnounceScanAsync(p.ProjectPath, p.Folder, "progress", progress: snapshot);
+            _ = p.Compact ? AnnounceCompactAsync(p.ProjectPath, "progress", progress: snapshot) : p.Reload ? AnnounceReloadAsync(p.ProjectPath, "progress", progress: snapshot, folder: p.Folder) : AnnounceScanAsync(p.ProjectPath, p.Folder, "progress", progress: snapshot);
         }
 
         /// <summary>La chiave della ricarica fra i lavori in corso: una per progetto, non è una cartella.</summary>
@@ -356,6 +370,56 @@ namespace MdExplorer.Services.CodeGraph
                 });
             }
             catch (Exception ex) { _logger.LogWarning(ex, "[CodeGraph] SignalR codeScanStatus non inviato"); }
+        }
+
+        /// <summary>Come <see cref="AnnounceReloadAsync"/>, per la sola compattazione: <c>compact</c> la distingue, con i MB prima e dopo.</summary>
+        private async Task AnnounceCompactAsync(string projectPath, string phase, CodeDatabaseCompactOutcome outcome = null, string error = null, CodeScanInProgress progress = null)
+        {
+            try
+            {
+                await _hub.Clients.All.SendAsync("codeScanStatus", new
+                {
+                    projectPath, folder = string.Empty, compact = true, phase,
+                    beforeMb = outcome?.DatabaseMbBefore, afterMb = outcome?.DatabaseMbAfter, error,
+                    progress,
+                });
+            }
+            catch (Exception ex) { _logger.LogWarning(ex, "[CodeGraph] SignalR codeScanStatus non inviato"); }
+        }
+
+        public async Task<CodeDatabaseCompactOutcome> CompactDatabaseAsync(string projectPath, CancellationToken ct = default)
+        {
+            var now = DateTime.UtcNow.ToString("o");
+            var progress = new CodeScanInProgress { ProjectPath = projectPath, Folder = string.Empty, Compact = true, StartedAt = now, Phase = "queued", PhaseStartedAt = now };
+            var key = projectPath + "|compact";
+            _scanning[key] = progress;
+            await AnnounceCompactAsync(projectPath, "started", progress: progress);
+            var outcome = new CodeDatabaseCompactOutcome();
+            string error = null;
+            var entered = false;
+            try
+            {
+                // una alla volta con analisi e ricariche: scrivono nello stesso database
+                await _gate.WaitAsync(ct);
+                entered = true;
+                outcome.DatabaseMbBefore = CodeDatabaseMb();
+                Step(progress, CodeGraphStore.StepCompact);
+                await _store.CompactAsync(ct);
+                outcome.DatabaseMbAfter = CodeDatabaseMb();
+                _logger.LogInformation("[CodeGraph] «Compatta adesso»: database {Before} → {After} MB", outcome.DatabaseMbBefore, outcome.DatabaseMbAfter);
+                return outcome;
+            }
+            catch (Exception ex)
+            {
+                error = ex is OperationCanceledException ? UiText.Say("annullata", "cancelled") : ex.Message;
+                throw;
+            }
+            finally
+            {
+                if (entered) _gate.Release();
+                _scanning.TryRemove(key, out _);
+                await AnnounceCompactAsync(projectPath, error == null ? "done" : "failed", error == null ? outcome : null, error);
+            }
         }
 
         /// <summary>MB su disco del dataset del codice, generazioni comprese (non avvia Fuseki).</summary>
