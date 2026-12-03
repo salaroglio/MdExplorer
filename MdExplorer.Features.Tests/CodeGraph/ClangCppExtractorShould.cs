@@ -198,10 +198,14 @@ namespace MdExplorer.Features.Tests.CodeGraph
 
             // un #include che non si trova: detto negli avvisi, e l'analisi prosegue
             Assert.IsTrue(Has(r, "src/geo/main.cpp", "src/geo/main.cpp", "imports", "<missing.h>", "ambiguous", 2));
-            Assert.AreEqual(2, r.Warnings.Count, string.Join(" | ", r.Warnings));
+            Assert.AreEqual(3, r.Warnings.Count, string.Join(" | ", r.Warnings));
             Assert.AreEqual(CodeWarnings.Unresolved, r.Warnings.KindAt(0));
             StringAssert.Contains(r.Warnings[0], "src/geo/main.cpp:2 <missing.h>");
             Assert.AreEqual(CodeWarnings.LanguageRules, r.Warnings.KindAt(1));
+            // D4: senza file di progetto si analizza lo stesso, e si dice con quali opzioni
+            Assert.AreEqual(CodeWarnings.OptionsAssumed, r.Warnings.KindAt(2));
+            StringAssert.Contains(r.Warnings[2], "3 sources out of 3");
+            StringAssert.Contains(r.Warnings[2], "no compile_commands.json");
         }
 
         [TestMethod]
@@ -257,6 +261,65 @@ namespace MdExplorer.Features.Tests.CodeGraph
             var total = cpp.Symbols.Single(s => s.Name == "total").Id;
             var main = Of(r, "src/geo/main.cpp");
             Assert.IsTrue(main.Edges.Any(e => e.TargetId == total && e.Relation == "calls"));
+        }
+
+        [TestMethod]
+        public void Take_each_source_options_from_compile_commands_and_say_which_sources_have_none()
+        {
+            // una libreria fuori dall'ambito e un sorgente che esiste davvero solo con la macro del progetto
+            Directory.CreateDirectory(Path.Combine(_root, "sdk"));
+            File.WriteAllText(Path.Combine(_root, "sdk", "sdk.h"), "int sdk_value(void);\n");
+            Write("src/c/feature.c", "#include <sdk.h>\n\n#ifdef WITH_EXTRA\nint extra(void) { return sdk_value() + WITH_EXTRA; }\n#endif\n");
+            Directory.CreateDirectory(Path.Combine(_project, "build"));
+
+            var without = Extractor().Extract(Request());
+            Assert.IsFalse(Of(without, "src/c/feature.c").Symbols.Any(s => s.Name == "extra"), "senza le opzioni del progetto la macro non c'è");
+            StringAssert.Contains(without.Warnings[0], "src/c/feature.c:1 <sdk.h>");
+
+            // una voce con «command» (percorsi relativi alla cartella della voce), una con «arguments»
+            var build = Path.Combine(_project, "build");
+            var json = "[\n" +
+                " { \"directory\": " + System.Text.Json.JsonSerializer.Serialize(build) + ", \"file\": \"../src/c/feature.c\",\n" +
+                "   \"command\": \"cc -O2 -Wall -DWITH_EXTRA=1 -isystem ../../sdk -c ../src/c/feature.c -o feature.o\" },\n" +
+                " { \"directory\": " + System.Text.Json.JsonSerializer.Serialize(build) + ", \"file\": " + System.Text.Json.JsonSerializer.Serialize(Path.Combine(_project, "src", "c", "log.c")) + ",\n" +
+                "   \"arguments\": [\"cc\", \"-std=c11\", \"-I\", \"../src/c\", \"-c\", \"log.c\"] }\n]\n";
+            File.WriteAllText(Path.Combine(build, "compile_commands.json"), json);
+
+            var r = Extractor().Extract(Request());
+            var feature = Of(r, "src/c/feature.c");
+            var extra = Symbol(feature, "extra()");
+            Assert.AreEqual("function", extra.Kind);
+            Assert.AreEqual("external", Symbol(feature, "sdk_value").Kind, "la libreria è fuori dall'ambito: esterna, ma trovata");
+            Assert.IsTrue(feature.Edges.Any(e => e.SourceId == extra.Id && e.Relation == "calls" && e.TargetId == Symbol(feature, "sdk_value").Id));
+            Assert.IsFalse(r.Warnings.Any(w => w.Contains("<sdk.h>")), string.Join(" | ", r.Warnings));
+            Assert.IsTrue(Of(r, "src/c/log.c").Symbols.Any(s => s.Name == "log_line"));
+
+            var i = Enumerable.Range(0, r.Warnings.Count).Single(k => r.Warnings.KindAt(k) == CodeWarnings.OptionsAssumed);
+            StringAssert.Contains(r.Warnings[i], "2 sources out of 4");
+            StringAssert.Contains(r.Warnings[i], "not named in build/compile_commands.json");
+            StringAssert.Contains(r.Warnings[i], "src/geo/main.cpp; src/geo/shape.cpp");
+            Assert.IsFalse(r.Warnings.Any(w => w.Contains("system headers")), "le intestazioni di sistema di questa macchina ci sono");
+
+            // un file di progetto rotto si dice, e i sorgenti tornano alle opzioni predefinite
+            File.WriteAllText(Path.Combine(build, "compile_commands.json"), "{ non è json");
+            var broken = Extractor().Extract(Request());
+            Assert.IsTrue(Enumerable.Range(0, broken.Warnings.Count).Any(k => broken.Warnings.KindAt(k) == CodeWarnings.FileUnreadable && broken.Warnings[k].Contains("compile_commands.json")));
+            Assert.IsTrue(broken.Warnings.Any(w => w.Contains("4 sources out of 4")));
+        }
+
+        [TestMethod]
+        public void Keep_from_a_compile_line_only_what_changes_the_meaning_of_the_source()
+        {
+            var dir = Path.Combine(_root, "b");
+            string Abs(string rel) => Path.GetFullPath(rel, dir);
+            CollectionAssert.AreEqual(
+                new[] { "-DNAME=\"a b\"", "-DX", "-I", Abs("inc"), "-isystem", Abs("../sdk"), "-std=gnu++20", "-include", Abs("pre.h"), "-fno-rtti", "-UDEBUG" },
+                ClangCompileCommands.Meaningful(ClangCompileCommands.Split("/usr/bin/g++ -O2 -g -Wall '-DNAME=\"a b\"' -D X -Iinc -isystem ../sdk -std=gnu++20 -include pre.h -fno-rtti -fPIC -MD -MF x.d -UDEBUG -c a.cpp -o a.o", windows: false), dir));
+            // cl.exe: le opzioni con la barra si traducono; su Windows la barra rovesciata è un percorso, non una protezione
+            var cl = ClangCompileCommands.Split("\"C:\\VS\\cl.exe\" /nologo /Zi /Iinc /DWIN32 /D \"NAME=\\\"x\\\"\" /std:c++latest /FIpre.h /EHsc /c a.cpp", windows: true);
+            Assert.AreEqual("C:\\VS\\cl.exe", cl[0]);
+            CollectionAssert.AreEqual(new[] { "-I", Abs("inc"), "-DWIN32", "-DNAME=\"x\"", "-std=c++23", "-include", Abs("pre.h") }, ClangCompileCommands.Meaningful(cl, dir));
+            CollectionAssert.AreEqual(new[] { "a b", "c\\d", "e'f" }, ClangCompileCommands.Split("\"a b\" c\\\\d \"e'f\"", windows: false));
         }
 
         /// <summary>

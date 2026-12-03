@@ -93,6 +93,8 @@ namespace MdExplorer.Features.Services.CodeGraph.Clang
             public readonly HashSet<string> Seen = new(StringComparer.Ordinal);
             public readonly Dictionary<string, (int Errors, string First)> Errors = new(StringComparer.Ordinal);
             public readonly List<string> Failed = new();
+            /// <summary>I sorgenti che nessun file di progetto nomina: analizzati con le opzioni predefinite (D4).</summary>
+            public readonly List<string> Assumed = new();
 
             public void Merge(Collected other)
             {
@@ -117,6 +119,7 @@ namespace MdExplorer.Features.Services.CodeGraph.Clang
                 foreach (var (f, e) in other.Errors)
                     Errors[f] = Errors.TryGetValue(f, out var had) ? (Math.Max(had.Errors, e.Errors), had.First ?? e.First) : e;
                 Failed.AddRange(other.Failed);
+                Assumed.AddRange(other.Assumed);
             }
         }
 
@@ -138,16 +141,20 @@ namespace MdExplorer.Features.Services.CodeGraph.Clang
                 .Distinct(comparer).OrderBy(d => d, StringComparer.Ordinal).ToList();
             var anyCpp = units.Any(u => !IsC(u.AbsolutePath));
 
+            // D3: le opzioni di ogni sorgente dal file di progetto; chi non c'è si analizza con le predefinite, e si dice (D4)
+            var commands = ClangCompileCommands.Find(request.ProjectPath, units.Select(u => u.AbsolutePath));
+
             var all = new Collected();
             var done = 0;
-            ParseAll(units, u => IsC(u.AbsolutePath), request, perimeter, includeDirs, all, () => request.Report("clang", Interlocked.Increment(ref done), units.Count), ct);
+            ParseAll(units, u => IsC(u.AbsolutePath), commands, perimeter, includeDirs, all, () => request.Report("clang", Interlocked.Increment(ref done), units.Count), ct);
 
             // le intestazioni che nessuna unità include: analizzate da sole, come C solo se nell'ambito non c'è C++
             var orphans = request.AllFiles.Where(f => !IsSource(f.AbsolutePath) && !all.Seen.Contains(f.LogicalPath)).OrderBy(f => f.LogicalPath, StringComparer.Ordinal).ToList();
-            ParseAll(orphans, _ => !anyCpp && units.Count > 0, request, perimeter, includeDirs, all, null, ct);
+            ParseAll(orphans, _ => !anyCpp && units.Count > 0, null, perimeter, includeDirs, all, null, ct);
 
             Assemble(request, all, result);
             Warn(all, result.Warnings);
+            WarnOptions(request, units, commands, all, result.Warnings, anyCpp, ct);
             return result;
         }
 
@@ -158,7 +165,7 @@ namespace MdExplorer.Features.Services.CodeGraph.Clang
         /// Le unità in parallelo, ognuna col suo indice di Clang, su thread con una pila grande: la visita è ricorsiva e un
         /// albero profondo (una lunga catena di else-if, un inizializzatore enorme) non deve far cadere il processo.
         /// </summary>
-        private void ParseAll(List<CodeSourceFile> files, Func<CodeSourceFile, bool> asC, CodeExtractionRequest request, Dictionary<string, CodeSourceFile> perimeter,
+        private void ParseAll(List<CodeSourceFile> files, Func<CodeSourceFile, bool> asC, ClangCompileCommands commands, Dictionary<string, CodeSourceFile> perimeter,
             List<string> includeDirs, Collected all, Action progress, CancellationToken ct)
         {
             if (files.Count == 0) return;
@@ -173,7 +180,7 @@ namespace MdExplorer.Features.Services.CodeGraph.Clang
                     {
                         var i = Interlocked.Increment(ref next);
                         if (i >= files.Count) break;
-                        var local = new UnitWalker(this, perimeter, files[i], asC(files[i])).Parse(index, includeDirs, _store.ResourceDir);
+                        var local = new UnitWalker(this, perimeter, files[i], asC(files[i])).Parse(index, commands?.For(files[i].AbsolutePath), commands != null, includeDirs, _store.ResourceDir);
                         lock (all) all.Merge(local);
                         progress?.Invoke();
                     }
@@ -206,14 +213,24 @@ namespace MdExplorer.Features.Services.CodeGraph.Clang
                 _x = x; _perimeter = perimeter; _unit = unit; _asC = asC;
             }
 
-            public Collected Parse(CXIndex index, List<string> includeDirs, string resourceDir)
+            /// <param name="project">Le opzioni del sorgente dal file di progetto; null = nessuna voce lo nomina.</param>
+            /// <param name="isUnit">Un sorgente (non un'intestazione analizzata da sola): senza voce va fra gli «analizzati con le predefinite».</param>
+            public Collected Parse(CXIndex index, string[] project, bool isUnit, List<string> includeDirs, string resourceDir)
             {
-                var args = new List<string>
+                var args = new List<string> { _asC ? "-xc" : "-xc++" };
+                if (project != null)
                 {
-                    _asC ? "-xc" : "-xc++", _asC ? "-std=c17" : "-std=c++17",
-                    "-resource-dir", resourceDir, "-fparse-all-comments", "-ferror-limit=0", "-Wno-everything",
-                };
-                args.AddRange(includeDirs.Select(d => "-I" + d));
+                    // lo standard solo se il progetto non lo dice; le sue cartelle di inclusione bastano, nell'ordine in cui le ha scritte
+                    if (!project.Any(a => a.StartsWith("-std=", StringComparison.Ordinal))) args.Add(_asC ? "-std=c17" : "-std=c++17");
+                    args.AddRange(project);
+                }
+                else
+                {
+                    if (isUnit) _out.Assumed.Add(_unit.LogicalPath);
+                    args.Add(_asC ? "-std=c17" : "-std=c++17");
+                    args.AddRange(includeDirs.Select(d => "-I" + d));
+                }
+                args.AddRange(new[] { "-resource-dir", resourceDir, "-fparse-all-comments", "-ferror-limit=0", "-Wno-everything" });
                 var flags = CXTranslationUnit_Flags.CXTranslationUnit_DetailedPreprocessingRecord | CXTranslationUnit_Flags.CXTranslationUnit_KeepGoing;
                 var error = CXTranslationUnit.TryParse(index, Path.GetFullPath(_unit.AbsolutePath), args.ToArray(), ReadOnlySpan<CXUnsavedFile>.Empty, flags, out _tu);
                 _out.Seen.Add(_unit.LogicalPath);
@@ -834,6 +851,70 @@ namespace MdExplorer.Features.Services.CodeGraph.Clang
                     $"C/C++: {all.Errors.Values.Sum(e => e.Errors)} errori di compilazione in {files.Count} file; l'analisi prosegue con ciò che Clang ricostruisce: {Some(files)}",
                     $"C/C++: {all.Errors.Values.Sum(e => e.Errors)} compile errors in {files.Count} files; the analysis goes on with what Clang recovers: {Some(files)}"));
             }
+        }
+
+        /// <summary>
+        /// Che opzioni sono state usate (D4) e se le intestazioni di sistema ci sono: senza, ogni nome di libreria resta non
+        /// risolto e i tipi che ne dipendono escono sbagliati, quindi si dice che cosa installare.
+        /// </summary>
+        private void WarnOptions(CodeExtractionRequest request, List<CodeSourceFile> units, ClangCompileCommands commands, Collected all, CodeWarnings warnings, bool anyCpp, CancellationToken ct)
+        {
+            foreach (var problem in commands.Problems)
+                warnings.Add(CodeWarnings.FileUnreadable, UiText.Say($"C/C++: {problem}", $"C/C++: {problem}"));
+            var assumed = all.Assumed.OrderBy(f => f, StringComparer.Ordinal).ToList();
+            if (assumed.Count > 0)
+            {
+                var from = commands.Files.Count == 0
+                    ? UiText.Say($"nessun {ClangCompileCommands.FileName} nel progetto", $"no {ClangCompileCommands.FileName} in the project")
+                    : UiText.Say($"non nominati in {string.Join(", ", commands.Files.Select(f => CodeGraphPaths.ToProjectRelative(request.ProjectPath, f)))}", $"not named in {string.Join(", ", commands.Files.Select(f => CodeGraphPaths.ToProjectRelative(request.ProjectPath, f)))}");
+                warnings.Add(CodeWarnings.OptionsAssumed, UiText.Say(
+                    $"C/C++: {assumed.Count} sorgenti su {units.Count} analizzati con le opzioni predefinite (C17/C++17, inclusioni = le cartelle delle intestazioni dell'ambito, nessuna macro): {from}. {Some(assumed)}",
+                    $"C/C++: {assumed.Count} sources out of {units.Count} analysed with the default options (C17/C++17, include folders = the folders of the headers in scope, no macros): {from}. {Some(assumed)}"));
+            }
+            var missing = MissingSystemHeaders(units.Any(u => IsC(u.AbsolutePath)), anyCpp, ct);
+            if (missing.Count > 0)
+            {
+                var install = OperatingSystem.IsWindows()
+                    ? UiText.Say("installare Visual Studio (o i Build Tools) con «Sviluppo di applicazioni desktop con C++»", "install Visual Studio (or the Build Tools) with «Desktop development with C++»")
+                    : OperatingSystem.IsMacOS()
+                        ? UiText.Say("installare gli strumenti da riga di comando di Xcode (xcode-select --install)", "install the Xcode command line tools (xcode-select --install)")
+                        : UiText.Say("installare il compilatore di sistema (Debian/Ubuntu: build-essential; Fedora: gcc-c++)", "install the system compiler (Debian/Ubuntu: build-essential; Fedora: gcc-c++)");
+                warnings.Add(CodeWarnings.LibraryMissing, UiText.Say(
+                    $"C/C++: le intestazioni di sistema non si trovano ({string.Join(", ", missing)}): i nomi di libreria restano non risolti e i tipi che ne dipendono possono essere sbagliati; {install}.",
+                    $"C/C++: the system headers cannot be found ({string.Join(", ", missing)}): library names stay unresolved and the types depending on them may be wrong; {install}."));
+            }
+        }
+
+        /// <summary>Prova a compilare un sorgente di una riga per lingua con le sole opzioni predefinite: le intestazioni che Clang non trova.</summary>
+        private List<string> MissingSystemHeaders(bool c, bool cpp, CancellationToken ct)
+        {
+            var missing = new List<string>();
+            var folder = Path.Combine(Path.GetTempPath(), "mde-clang-probe", Guid.NewGuid().ToString("N"));
+            Directory.CreateDirectory(folder);
+            try
+            {
+                using var index = CXIndex.Create(false, false);
+                foreach (var (use, file, header, language) in new[] { (c, "probe.c", "stdio.h", "-xc"), (cpp, "probe.cpp", "vector", "-xc++") })
+                {
+                    if (!use) continue;
+                    ct.ThrowIfCancellationRequested();
+                    var path = Path.Combine(folder, file);
+                    File.WriteAllText(path, $"#include <{header}>\n");
+                    var error = CXTranslationUnit.TryParse(index, path, new[] { language, "-resource-dir", _store.ResourceDir }, ReadOnlySpan<CXUnsavedFile>.Empty, CXTranslationUnit_Flags.CXTranslationUnit_KeepGoing, out var tu);
+                    if (error != CXErrorCode.CXError_Success || tu.Handle == IntPtr.Zero) { missing.Add($"<{header}>"); continue; }
+                    try
+                    {
+                        for (uint i = 0; i < tu.NumDiagnostics; i++)
+                        {
+                            using var d = tu.GetDiagnostic(i);
+                            if (d.Severity >= CXDiagnosticSeverity.CXDiagnostic_Error) { missing.Add($"<{header}>"); break; }
+                        }
+                    }
+                    finally { tu.Dispose(); }
+                }
+            }
+            finally { try { Directory.Delete(folder, true); } catch (IOException) { /* temporanei */ } }
+            return missing;
         }
 
         /// <summary>I primi dieci, e quanti ne restano: mai un taglio senza dirlo.</summary>
