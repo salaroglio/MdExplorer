@@ -571,5 +571,78 @@ Giro g1, passo «sintesi».".Replace("\r\n", "\n"), MdExplorer.Features.Agents.A
             Assert.AreEqual("manca il RPO", again.ReworkNote);
             Assert.AreEqual("NC-1", again.Inputs.Single(i => i.Id == "codice").Text, "prima ripartiva senza ingressi");
         }
+        /// <summary>Il prompt della scheda del tecnico com'è nella sua copia, con i parametri dichiarati e, volendo, uno in più.</summary>
+        private static string CopyPrompt(string extraParam = null, string task = "Scrivi la scheda tecnica del bando <codice> per il criterio <criterio>.")
+            => "# Scheda tecnica\n\n## Parameters\n\n```params\n"
+               + "# @param CODICE — il codice del bando\n# @param CAPITOLATO — il documento di gara\n"
+               + "# @param RICERCA — la ricerca\n# @param CRITERIO — il criterio che ti spetta\n"
+               + (extraParam == null ? "" : extraParam + "\n")
+               + "```\n\n## Task\n\n" + task;
+
+        /// <summary>La scheda tecnica consegnata nel giro sul bando NC-1: il passo da rifare nella copia.</summary>
+        private (WorkflowDescriptor Wf, RoundState Round) TechnicalDelivered(string json = null)
+        {
+            var wf = Parse(json ?? Gara);
+            var round = RoundStarted();
+            Add(round, "tecnica", "responsabile-tecnico", RoundEventType.Held);
+            Add(round, "tecnica", "responsabile-tecnico", RoundEventType.Started);
+            Add(round, "tecnica", "responsabile-tecnico", RoundEventType.Delivered, files: new() { "gara/schede/tecnica.md" });
+            return (wf, round);
+        }
+
+        [TestMethod]
+        public void Redo_a_delivered_step_with_the_prompt_of_the_copy_and_the_values_of_the_round()
+        {
+            // «Rilancia l'agente qui» (04/12/2026): il prompt è quello ritoccato nella copia, i valori sono quelli del giro.
+            var (wf, round) = TechnicalDelivered();
+            var prompt = CopyPrompt(task: "Scrivi la scheda tecnica del bando <codice> per il criterio <criterio>, in MAIUSCOLO.");
+
+            var redo = WorkflowScheduler.Redo(wf, round, wf.Step("tecnica"), prompt);
+            Assert.AreEqual(SchedulerActionKind.Start, redo.Kind, "chi rilancia l'ha già avviato");
+            Assert.AreEqual(prompt, redo.Prompt, "il prompt è quello della copia, non quello con cui il giro è nato");
+            Assert.AreEqual(0, redo.MissingEntries.Count, "nessun parametro nuovo: non c'è niente da chiedere");
+            Assert.AreEqual(1, redo.Attempt, "lo stesso tentativo: il passo non riparte nel registro");
+            StringAssert.Contains(MdExplorer.Features.Agents.AgentTexts.Assignment("it", redo, "g1"),
+                "Scrivi la scheda tecnica del bando NC-1 per il criterio 2, in MAIUSCOLO.");
+        }
+
+        [TestMethod]
+        public void Ask_whoever_redoes_a_step_for_a_parameter_the_round_does_not_have()
+        {
+            var (wf, round) = TechnicalDelivered();
+            var prompt = CopyPrompt("# @param RISCHI — i rischi da guardare", "Scheda del bando <codice>: guarda <rischi>.");
+
+            var asked = WorkflowScheduler.Redo(wf, round, wf.Step("tecnica"), prompt);
+            Assert.AreEqual("rischi", asked.MissingEntries.Single().Id, "il giro non ha un valore: lo dà chi rilancia");
+            Assert.AreEqual("i rischi da guardare", asked.MissingEntries.Single().Label);
+            StringAssert.Contains(MdExplorer.Features.Agents.AgentTexts.Assignment("it", asked, "g1"), "‹rischi:", "l'anteprima lo mostra da indicare");
+
+            var given = WorkflowScheduler.Redo(wf, round, wf.Step("tecnica"), prompt, new Dictionary<string, string> { ["rischi"] = "il RPO" });
+            Assert.AreEqual(0, given.MissingEntries.Count);
+            StringAssert.Contains(MdExplorer.Features.Agents.AgentTexts.Assignment("it", given, "g1"), "Scheda del bando NC-1: guarda il RPO.");
+        }
+
+        [TestMethod]
+        public void Keep_the_entry_points_given_when_the_step_was_started()
+        {
+            // Il valore dato avviando il passo è del giro: il rilancio lo tiene, anche col prompt nuovo.
+            var json = Gara.Replace(@"""criterio"": ""2"" } },
+    { ""id"": ""contratto""", @"""criterio"": { ""ask"": ""required"", ""label"": ""il criterio"" } } },
+    { ""id"": ""contratto""");
+            Assert.AreNotEqual(Gara, json, "il criterio del tecnico è diventato un entry point");
+            var (wf, round) = TechnicalDelivered(json);
+            round.Steps["tecnica"].Events.Single(e => e.Type == RoundEventType.Started).Inputs = new Dictionary<string, string> { ["criterio"] = "affidabilità" };
+
+            var redo = WorkflowScheduler.Redo(wf, round, wf.Step("tecnica"), CopyPrompt());
+            Assert.AreEqual(0, redo.MissingEntries.Count, "il valore dato all'avvio c'è ancora");
+            StringAssert.Contains(MdExplorer.Features.Agents.AgentTexts.Assignment("it", redo, "g1"), "del bando NC-1 per il criterio affidabilità.");
+        }
+
+        [TestMethod]
+        public void Refuse_to_redo_without_a_prompt()
+        {
+            var (wf, round) = TechnicalDelivered();
+            Assert.ThrowsExactly<ArgumentException>(() => WorkflowScheduler.Redo(wf, round, wf.Step("tecnica"), "  "));
+        }
     }
 }

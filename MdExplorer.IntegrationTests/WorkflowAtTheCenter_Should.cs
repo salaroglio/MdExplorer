@@ -190,6 +190,51 @@ namespace MdExplorer.IntegrationTests
             Assert.AreEqual(0, ctx.Factory.Services.GetRequiredService<IAgentWorkflowExecutor>().Rounds(path).Count, "il lancio a mano non fa partire niente");
         }
 
+        /// <summary>
+        /// «Rilancia l'agente qui» (04/12/2026): l'incarico si ricompone dal prompt della scheda DELLA COPIA, con i valori del
+        /// giro di allora (variabili e entry point dati all'avvio); un parametro nuovo lo dà chi rilancia.
+        /// </summary>
+        [TestMethod]
+        public async Task Recompose_the_assignment_from_the_prompt_of_the_copy_with_the_values_of_the_round()
+        {
+            using var ctx = new AgentCityContext();
+            var path = Setup(ctx, "rilancio-prompt-copia");
+            var (status, body) = await ctx.PostJson("/api/A2A/workflow/start", Json(new { projectPath = path, workflow = "workflow.md", values = new { iniziativa = "Acme", documenti = "docs/guida" } }));
+            Assert.AreEqual(HttpStatusCode.OK, status, body);
+            var held = (await ctx.WaitForMessages(m => m.Any(x => x.ToAgent == "capo" && x.WorkflowRound != null))).Single(x => x.ToAgent == "capo");
+            (status, body) = await ctx.PostJson($"/api/A2A/mailbox/to-start/{held.Id}/start", Json(new { entries = new { taglio = "funzionale" } }));
+            Assert.AreEqual(HttpStatusCode.OK, status, body);
+            await ctx.WaitForMessages(m => m.Any(x => x.ToAgent == "tecnico" && x.WorkflowRound != null));
+            var started = ctx.Messages().Single(x => x.Id == held.Id);
+            var executor = ctx.Factory.Services.GetRequiredService<IAgentWorkflowExecutor>();
+
+            // La scheda com'è nella copia: il task ritoccato e un parametro in più.
+            var original = File.ReadAllText(Path.Combine(path, "capo.agent.md"));
+            var head = original.Substring(0, original.IndexOf("<!-- mde:prompt-template:start -->", StringComparison.Ordinal));
+            var copy = head + Prompt("Delimita il collaudo",
+                "# @param INIZIATIVA — l'iniziativa\n# @param DOCUMENTI — i documenti guida, type: dir\n# @param TAGLIO — il taglio del perimetro\n# @param NOTA — una nota\n# @param ESCLUSI — che cosa resta fuori\n",
+                "Delimita SOLO il collaudo di <iniziativa> leggendo <documenti>, con taglio <taglio>, lasciando fuori <esclusi>.");
+
+            var asked = executor.RedoInCopy(started, copy, null);
+            Assert.AreEqual("esclusi", asked.NewValues.Single().Id, "il giro non ha il parametro nuovo: lo dà chi rilancia");
+            Assert.AreEqual("che cosa resta fuori", asked.Missing.Single());
+
+            var redo = executor.RedoInCopy(started, copy, new System.Collections.Generic.Dictionary<string, string> { ["esclusi"] = "la parte mobile" });
+            Assert.AreEqual(0, redo.Missing.Count);
+            StringAssert.Contains(redo.Body, "Delimita SOLO il collaudo di Acme leggendo docs/guida, con taglio funzionale, lasciando fuori la parte mobile.",
+                "il prompt della copia, con le variabili del giro e l'entry point dato all'avvio");
+
+            // Una scheda della copia senza un lavoro solo, o senza prompt: non si rilancia, e si dice che cosa sistemare.
+            var noPrompt = Assert.ThrowsExactly<InvalidOperationException>(() => executor.RedoInCopy(started, head, null));
+            StringAssert.Contains(noPrompt.Message, "Prompt template");
+            var twoJobs = Assert.ThrowsExactly<InvalidOperationException>(() => executor.RedoInCopy(started,
+                head.Replace("---\n# capo", AgentCityContext.TecnicoJobs(false) + "---\n# capo"), null));
+            StringAssert.Contains(twoJobs.Message, "skills");
+
+            // Un incarico che non viene da un giro resta il suo testo.
+            Assert.IsNull(executor.RedoInCopy(new AgentMessage { ProjectPath = path, ToAgent = "capo", Body = "fai" }, copy, null));
+        }
+
         [TestMethod]
         public async Task Start_by_itself_the_steps_of_an_agent_whose_owner_chose_so_unless_an_entry_point_is_missing()
         {

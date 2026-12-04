@@ -16,11 +16,16 @@ export interface CopyRerunPlan {
   cardChanged: boolean;
   toolsTrusted: string[];
   toolsNow: string[];
+  /** L'incarico che l'agente riceverà: per un passo di un giro, ricomposto dal prompt della scheda della copia. */
+  assignment: string | null;
+  /** I parametri che il prompt della copia ha in più del giro: li dà chi rilancia. */
+  newValues: { id: string; label: string }[];
 }
 
 export interface CopyRerunAnswer {
   note: string;
   acceptCardChanges: boolean;
+  values: Record<string, string>;
 }
 
 /**
@@ -36,6 +41,7 @@ export interface CopyRerunAnswer {
 export class RerunAgentCopyDialogComponent {
   note = '';
   accept = false;
+  values: Record<string, string> = {};
 
   constructor(
     public dialogRef: MatDialogRef<RerunAgentCopyDialogComponent, CopyRerunAnswer | null>,
@@ -48,11 +54,12 @@ export class RerunAgentCopyDialogComponent {
   }
 
   get canStart(): boolean {
-    return !this.plan.whyNot && !this.plan.running && (!this.plan.cardChanged || this.accept);
+    return !this.plan.whyNot && !this.plan.running && (!this.plan.cardChanged || this.accept)
+      && (this.plan.newValues || []).every(v => !!(this.values[v.id] || '').trim());
   }
 
   start(): void {
-    if (this.canStart) this.dialogRef.close({ note: this.note.trim(), acceptCardChanges: this.accept });
+    if (this.canStart) this.dialogRef.close({ note: this.note.trim(), acceptCardChanges: this.accept, values: this.values });
   }
 
   cancel(): void {

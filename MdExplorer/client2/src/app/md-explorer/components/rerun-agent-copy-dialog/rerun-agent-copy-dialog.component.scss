@@ -42,5 +42,22 @@
 
   .rerun-copy-label { display: block; margin: 16px 0 4px; font-size: 13px; font-weight: 600; }
   .rerun-copy-note { width: 100%; }
+  .rerun-copy-hint { font-size: 12px; opacity: 0.75; margin: 0 0 4px; }
+  .rerun-copy-assignment {
+    margin-top: 14px;
+    font-size: 13px;
+    summary { cursor: pointer; font-weight: 600; }
+    pre {
+      white-space: pre-wrap;
+      word-break: break-word;
+      max-height: 260px;
+      overflow: auto;
+      margin: 6px 0 0;
+      padding: 8px 10px;
+      font-size: 12px;
+      border-radius: 4px;
+      background: rgba(127, 127, 127, 0.1);
+    }
+  }
   .rerun-copy-after { font-size: 12px; opacity: 0.75; margin: 0; }
 }
