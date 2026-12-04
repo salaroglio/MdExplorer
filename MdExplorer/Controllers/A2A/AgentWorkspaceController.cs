@@ -209,6 +209,9 @@ namespace MdExplorer.Controllers.A2A
                 cardChanged = plan.CardChanged,
                 toolsTrusted = plan.ToolsTrusted,
                 toolsNow = plan.ToolsNow,
+                // L'incarico che l'agente riceverà, e i parametri nuovi del prompt della copia da dare (04/12/2026).
+                assignment = plan.AssignmentText,
+                newValues = plan.NewValues.Select(v => new { id = v.Id, label = v.Label }).ToList(),
             });
         }
 
@@ -219,6 +222,8 @@ namespace MdExplorer.Controllers.A2A
             public string? ConnectionId { get; set; }
             public string? Note { get; set; }
             public bool AcceptCardChanges { get; set; }
+            /// <summary>I valori dei parametri che il prompt della copia ha in più del giro.</summary>
+            public System.Collections.Generic.Dictionary<string, string>? Values { get; set; }
         }
 
         /// <summary>«Rilancia l'agente qui»: l'agente rifà il suo incarico nella copia, con la scheda della copia.</summary>
@@ -227,7 +232,7 @@ namespace MdExplorer.Controllers.A2A
         {
             if (string.IsNullOrWhiteSpace(body?.ProjectPath) || string.IsNullOrWhiteSpace(body.AgentName))
                 return BadRequest(new { error = UiText.Say("projectPath e agentName sono obbligatori.", "projectPath and agentName are required.") });
-            var problem = await _dispatcher.StartCopyRerunAsync(body.ProjectPath, body.AgentName, body.Note, body.AcceptCardChanges);
+            var problem = await _dispatcher.StartCopyRerunAsync(body.ProjectPath, body.AgentName, body.Note, body.AcceptCardChanges, body.Values);
             if (problem != null) return UnprocessableEntity(new { error = problem });
             if (!string.IsNullOrWhiteSpace(body.ConnectionId))
                 _briefings.Add(body.ConnectionId, UiText.Say(

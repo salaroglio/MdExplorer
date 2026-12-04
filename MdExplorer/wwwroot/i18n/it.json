@@ -1290,7 +1290,7 @@
   },
   "RERUN_COPY": {
     "TITLE": "Rilancia {{agent}} in questa copia",
-    "INTRO": "L'agente rifà lo stesso incarico, qui nella sua copia, leggendo la scheda com'è adesso. Il tuo progetto non cambia finché non autorizzi la consegna.",
+    "INTRO": "L'agente rifà lo stesso passo, qui nella sua copia, con la scheda com'è adesso: istruzioni e prompt. I valori del giro restano quelli di quando il passo è partito. Il tuo progetto non cambia finché non autorizzi la consegna.",
     "RUNNING": "{{agent}} sta già lavorando in questa copia: aspetta che finisca.",
     "WHAT": "Che cosa rifà",
     "STEP": "Passo",
@@ -1304,6 +1304,9 @@
     "NOTE_LABEL": "Indicazioni per l'agente (facoltative)",
     "NOTE_PLACEHOLDER": "Per esempio: tieni la struttura di prima, rifai solo la tabella dei rischi",
     "AFTER": "Alla fine il lavoro è salvato e pubblicato sul ramo dell'agente: la consegna da approvare resta una, aggiornata.",
+    "NEW_VALUES": "Valori nuovi del prompt",
+    "NEW_VALUES_TEXT": "Il prompt della scheda in questa copia ha dei parametri che il giro non ha: scrivi il loro valore per questo rilancio.",
+    "ASSIGNMENT": "L'incarico che riceverà l'agente",
     "START": "Rilancia"
   },
   "LEAVE_COPY": {

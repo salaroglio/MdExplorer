@@ -389,6 +389,41 @@ namespace MdExplorer.Features.Agents.Workflow.Scheduler
         }
 
         /// <summary>
+        /// «Rilancia l'agente qui» (04/12/2026): un passo di un agente, già consegnato, rifatto nella sua copia con il prompt
+        /// della scheda <b>della copia</b>, dove la persona l'ha ritoccato. Del lancio di prima si tengono i valori del giro: le
+        /// variabili, gli entry point dati all'avvio del passo, i file approvati dei passi da cui parte. Un parametro che il
+        /// prompt della copia ha in più lo dà chi rilancia (<paramref name="newValues"/>); finché manca resta tra
+        /// <see cref="SchedulerAction.MissingEntries"/>, e l'incarico lo mostra «da indicare».
+        /// </summary>
+        /// <exception cref="InvalidOperationException">L'incarico non si compone più (un ingresso non c'è): il motivo.</exception>
+        public static SchedulerAction Redo(WorkflowDescriptor wf, RoundState round, WorkflowStep step, string copyPrompt,
+            IReadOnlyDictionary<string, string> newValues = null)
+        {
+            if (string.IsNullOrWhiteSpace(copyPrompt))
+                throw new ArgumentException("the card of the copy has no prompt: there is nothing to redo with.", nameof(copyPrompt));
+            if (step.IsPerson) throw new InvalidOperationException($"step '{step.Id}' is a person's step, not an agent's.");
+            var views = Views(wf, round);
+            var v = views[step.Id];
+            var action = Begin(wf, step, views, round.Variables, v.Round, v.Attempt, null, round.EntriesOf(step.Id));
+            if (action.Kind == SchedulerActionKind.Blocked) throw new InvalidOperationException(action.Reason);
+            action.Kind = SchedulerActionKind.Start;   // chi preme «Rilancia l'agente qui» l'ha già avviato
+            action.Prompt = copyPrompt;
+
+            var inputs = action.Inputs.ToList();
+            var known = new HashSet<string>(inputs.Select(i => i.Id), StringComparer.OrdinalIgnoreCase);
+            foreach (var p in MdExplorer.Features.Execution.ParameterExtractor.Extract(copyPrompt, "markdown"))
+            {
+                var id = Yaml.YamlAgentCardParser.InputId(p.Name);
+                if (!known.Add(id)) continue;
+                var added = new AssignmentInput { Id = id, Description = p.Description, Ask = WorkflowInput.AskRequired, Label = p.Description ?? id };
+                if (newValues != null && newValues.TryGetValue(id, out var given) && !string.IsNullOrWhiteSpace(given)) added.Text = given.Trim();
+                inputs.Add(added);
+            }
+            action.Inputs = inputs;
+            return action;
+        }
+
+        /// <summary>
         /// Il «tocca a te» di un passo di una persona, ricomposto dal registro: per rimetterlo in posta su un computer che
         /// non l'ha (un cambio di responsabile) e per sapere, quando chiude, quali versioni ha ricevuto.
         /// </summary>

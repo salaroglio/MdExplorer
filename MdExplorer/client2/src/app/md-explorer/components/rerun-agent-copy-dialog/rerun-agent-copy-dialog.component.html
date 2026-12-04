@@ -33,6 +33,22 @@
       </div>
     </section>
 
+    <section *ngIf="plan.newValues?.length">
+      <h3>{{ 'RERUN_COPY.NEW_VALUES' | translate }}</h3>
+      <p class="rerun-copy-hint">{{ 'RERUN_COPY.NEW_VALUES_TEXT' | translate }}</p>
+      <ng-container *ngFor="let v of plan.newValues">
+        <label class="rerun-copy-label" [attr.for]="'rerunNew_' + v.id">{{ v.label }} ({{ v.id }})</label>
+        <mat-form-field appearance="outline" class="rerun-copy-note">
+          <input matInput [id]="'rerunNew_' + v.id" class="input-rerun-new-value" [(ngModel)]="values[v.id]" />
+        </mat-form-field>
+      </ng-container>
+    </section>
+
+    <details class="rerun-copy-assignment" *ngIf="plan.assignment">
+      <summary>{{ 'RERUN_COPY.ASSIGNMENT' | translate }}</summary>
+      <pre>{{ plan.assignment }}</pre>
+    </details>
+
     <section class="rerun-copy-changed" *ngIf="plan.cardChanged">
       <h3><mat-icon>warning</mat-icon> {{ 'RERUN_COPY.CARD_CHANGED' | translate }}</h3>
       <p>{{ 'RERUN_COPY.CARD_CHANGED_TEXT' | translate }}</p>

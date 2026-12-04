@@ -134,6 +134,14 @@ namespace MdExplorer.Services.AgentRun
         /// </summary>
         string StartBody(AgentMessage held, IReadOnlyDictionary<string, string> entries);
 
+        /// <summary>
+        /// «Rilancia l'agente qui» (04/12/2026): l'incarico di un passo già consegnato, ricomposto con il prompt della scheda
+        /// <b>della copia</b> e i valori del giro di allora. Null se l'incarico non viene da un giro (resta il suo testo).
+        /// Throws <see cref="InvalidOperationException"/>, con che cosa fare, se la scheda della copia non ha più un lavoro
+        /// solo con il suo prompt o l'incarico non si compone più.
+        /// </summary>
+        CopyRedo RedoInCopy(AgentMessage assignment, string copyCardContent, IReadOnlyDictionary<string, string> newValues);
+
         /// <summary>Il responsabile ha scelto l'avvio automatico dei passi di questo agente (D7/D9: una scelta sua, nel suo MDE).</summary>
         bool AutoStart(string projectPath, string agent);
         void SetAutoStart(string projectPath, string agent, bool enabled);
@@ -197,6 +205,16 @@ namespace MdExplorer.Services.AgentRun
         public IReadOnlyList<MdExplorer.Features.Agents.Workflow.WorkflowVariableSources.LaunchVariable> Variables { get; init; }
         /// <summary>I passi che partono con l'avvio, con il loro agente.</summary>
         public IReadOnlyList<string> FirstSteps { get; init; }
+    }
+
+    /// <summary>L'incarico ricomposto per il rilancio nella copia: il testo, e i parametri nuovi del prompt della copia.</summary>
+    public sealed class CopyRedo
+    {
+        public string Body { get; init; }
+        /// <summary>I parametri che il prompt della copia ha in più del giro: il valore lo dà chi rilancia.</summary>
+        public IReadOnlyList<EntryPoint> NewValues { get; init; } = Array.Empty<EntryPoint>();
+        /// <summary>Quelli ancora senza valore: finché ce n'è uno non si rilancia.</summary>
+        public IReadOnlyList<string> Missing { get; init; } = Array.Empty<string>();
     }
 
     /// <summary>Un entry point di un passo: un valore che dà il responsabile avviandolo.</summary>
@@ -927,6 +945,40 @@ namespace MdExplorer.Services.AgentRun
                     $"Per avviare «{step.Label}» {(missing.Count == 1 ? "manca" : "mancano")}: {string.Join(", ", missing.Select(m => m.Label ?? m.Description ?? m.Id))}.",
                     $"To start «{step.Label}» {(missing.Count == 1 ? "this is" : "these are")} missing: {string.Join(", ", missing.Select(m => m.Label ?? m.Description ?? m.Id))}."));
             return MdExplorer.Features.Agents.AgentTexts.Assignment(_language.Current, action, held.WorkflowRound);
+        }
+
+        public CopyRedo RedoInCopy(AgentMessage assignment, string copyCardContent, IReadOnlyDictionary<string, string> newValues)
+        {
+            if (assignment?.WorkflowRound == null) return null;
+            var agent = assignment.ToAgent;
+            var parsed = new MdExplorer.Features.Yaml.YamlAgentCardParser().GetDescriptor(copyCardContent ?? "");
+            if (!parsed.SingleJob)
+                throw new InvalidOperationException(MdExplorer.Features.Services.UiText.Say(
+                    $"Nella copia la scheda di «{agent}» non ha più un lavoro solo: un agente fa un lavoro, con un prompt. Togli 'skills' dalla scheda e rilancia.",
+                    $"In the copy the card of «{agent}» no longer has a single job: an agent does one job, with one prompt. Remove 'skills' from the card and relaunch."));
+            if (string.IsNullOrWhiteSpace(parsed.Prompt))
+                throw new InvalidOperationException(MdExplorer.Features.Services.UiText.Say(
+                    $"Nella copia la scheda di «{agent}» non ha più il prompt (la sezione «Prompt template» in fondo): rimettilo e rilancia.",
+                    $"In the copy the card of «{agent}» no longer has its prompt (the «Prompt template» section at the end): put it back and relaunch."));
+
+            var wf = WorkflowFor(assignment.ProjectPath, assignment.WorkflowRound)
+                ?? throw new InvalidOperationException(MdExplorer.Features.Services.UiText.Say(
+                    $"Il workflow del giro {assignment.WorkflowRound} non si legge: l'incarico non si ricompone.",
+                    $"The workflow of round {assignment.WorkflowRound} cannot be read: the assignment cannot be recomposed."));
+            var step = wf.Step(assignment.WorkflowStep)
+                ?? throw new InvalidOperationException(MdExplorer.Features.Services.UiText.Say(
+                    $"Il giro {assignment.WorkflowRound} non ha il passo «{assignment.WorkflowStep}»: l'incarico non si ricompone.",
+                    $"Round {assignment.WorkflowRound} has no step «{assignment.WorkflowStep}»: the assignment cannot be recomposed."));
+            var round = RoundLedger.Load(_store.Root(assignment.ProjectPath), assignment.WorkflowRound);
+            var action = WorkflowScheduler.Redo(wf, round, step, parsed.Prompt, newValues);
+            return new CopyRedo
+            {
+                Body = MdExplorer.Features.Agents.AgentTexts.Assignment(_language.Current, action, assignment.WorkflowRound),
+                // Nuovo = il passo del workflow non lo conosce: gli altri ingressi vengono tutti dal passo (Begin).
+                NewValues = action.Inputs.Where(i => !step.Inputs.ContainsKey(i.Id))
+                    .Select(i => new EntryPoint { Id = i.Id, Label = i.Label, Required = true, Value = i.Text }).ToList(),
+                Missing = action.MissingEntries.Select(i => i.Label ?? i.Id).ToList(),
+            };
         }
 
         private static string AutoStartKey(string projectPath, string agent)

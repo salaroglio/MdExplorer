@@ -33,6 +33,12 @@ namespace MdExplorer.Services.AgentRun
         public IReadOnlyList<string> ToolsTrusted { get; init; } = Array.Empty<string>();
         public IReadOnlyList<string> ToolsNow { get; init; } = Array.Empty<string>();
         public bool Running { get; init; }
+        /// <summary>L'incarico che l'agente riceverà: per un passo di un giro, ricomposto dal prompt della scheda della copia.</summary>
+        public string AssignmentText { get; init; }
+        /// <summary>I parametri che il prompt della copia ha in più del giro: li dà chi rilancia.</summary>
+        public IReadOnlyList<EntryPoint> NewValues { get; init; } = Array.Empty<EntryPoint>();
+        /// <summary>Quelli ancora senza valore: finché ce n'è uno non si rilancia.</summary>
+        public IReadOnlyList<string> Missing { get; init; } = Array.Empty<string>();
 
         internal AgentMergeRequest Request { get; init; }
         internal AgentMessage Assignment { get; init; }
@@ -66,7 +72,8 @@ namespace MdExplorer.Services.AgentRun
         public bool IsRerunningInCopy(string projectPath, string agentName) => _copyReruns.ContainsKey(RerunKey(projectPath, agentName));
 
         /// <summary>Che cosa si rilancerebbe nella copia di <paramref name="agentName"/>, o perché non si può.</summary>
-        public async Task<CopyRerunPlan> PlanCopyRerunAsync(string projectPath, string agentName, CancellationToken ct = default)
+        /// <param name="newValues">I valori dei parametri nuovi del prompt della copia, se chi rilancia li ha già dati.</param>
+        public async Task<CopyRerunPlan> PlanCopyRerunAsync(string projectPath, string agentName, IReadOnlyDictionary<string, string> newValues = null, CancellationToken ct = default)
         {
             CopyRerunPlan No(string it, string en) => new CopyRerunPlan { Agent = agentName, WhyNot = UiText.Say(it, en) };
 
@@ -121,6 +128,14 @@ namespace MdExplorer.Services.AgentRun
             if (cardError != null)
                 return new CopyRerunPlan { Agent = agentName, WhyNot = cardError };
 
+            // L'incarico: per un passo di un giro si ricompone dal prompt della scheda DELLA COPIA, con i valori del giro di
+            // allora (04/12/2026); un incarico che non viene da un giro resta il suo testo.
+            CopyRedo redo;
+            try { redo = _workflow.RedoInCopy(assignment, content, newValues); }
+            catch (InvalidOperationException ex) { return No(ex.Message, ex.Message); }
+            catch (ArgumentException ex) { return No(ex.Message, ex.Message); }
+            if (redo != null) assignment.Body = redo.Body;
+
             var toolsNow = (parsed.Tools ?? new List<string>()).ToList();
             var hashNow = AgentTrustHasher.ComputeHash(parsed.Card, parsed.Tools);
             // La fiducia è stata data alla scheda del progetto: quella della copia la eredita finché la parte importante
@@ -138,6 +153,9 @@ namespace MdExplorer.Services.AgentRun
                 ToolsTrusted = entry.Tools?.ToList() ?? new List<string>(),
                 ToolsNow = toolsNow,
                 Running = desk.Running || IsRerunningInCopy(projectPath, entry.Name),
+                AssignmentText = WithOwnerNote(assignment, WithReworkNote(assignment)),
+                NewValues = redo?.NewValues ?? Array.Empty<EntryPoint>(),
+                Missing = redo?.Missing ?? Array.Empty<string>(),
                 Request = request,
                 Assignment = assignment,
                 Entry = entry,
@@ -153,10 +171,15 @@ namespace MdExplorer.Services.AgentRun
         /// <param name="note">Indicazioni di chi rilancia: l'agente le riceve dopo l'incarico.</param>
         /// <param name="acceptCardChanges">La persona ha visto che strumenti o interfaccia sono cambiati e si fida per questo rilancio.</param>
         /// <returns>Null se è partito, altrimenti il perché.</returns>
-        public async Task<string> StartCopyRerunAsync(string projectPath, string agentName, string note, bool acceptCardChanges, CancellationToken ct = default)
+        public async Task<string> StartCopyRerunAsync(string projectPath, string agentName, string note, bool acceptCardChanges,
+            IReadOnlyDictionary<string, string> newValues = null, CancellationToken ct = default)
         {
-            var plan = await PlanCopyRerunAsync(projectPath, agentName, ct);
+            var plan = await PlanCopyRerunAsync(projectPath, agentName, newValues, ct);
             if (plan.WhyNot != null) return plan.WhyNot;
+            if (plan.Missing.Count > 0)
+                return UiText.Say(
+                    $"Il prompt della scheda nella copia chiede {(plan.Missing.Count == 1 ? "un valore" : "dei valori")} che il giro non ha: {string.Join(", ", plan.Missing)}. Scrivilo nella finestra del rilancio.",
+                    $"The prompt of the card in the copy asks for {(plan.Missing.Count == 1 ? "a value" : "values")} the round does not have: {string.Join(", ", plan.Missing)}. Write it in the relaunch window.");
             if (plan.CardChanged && !acceptCardChanges)
                 return UiText.Say(
                     $"Nella copia la scheda di «{plan.Agent}» chiede strumenti o un'interfaccia diversi da quelli di cui ti sei fidato: serve la tua conferma per questo rilancio.",
@@ -211,7 +234,7 @@ namespace MdExplorer.Services.AgentRun
                 }
 
                 var catalog = _registry.GetCatalog(projectPath);
-                var body = WithOwnerNote(snapshot, WithReworkNote(snapshot)) + UiText.Say(
+                var body = plan.AssignmentText + UiText.Say(
                     "\n\n---\nStai RIFACENDO questo incarico nella tua copia di lavoro, su richiesta di chi ne risponde: il lavoro che avevi " +
                     "consegnato è già qui, e la tua scheda può essere stata ritoccata. Rifai il lavoro secondo la scheda di adesso, " +
                     "aggiornando o sostituendo ciò che avevi consegnato.",
