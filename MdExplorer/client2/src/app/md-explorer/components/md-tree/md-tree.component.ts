@@ -1197,7 +1197,8 @@ export class MdTreeComponent implements OnInit, AfterViewInit, OnDestroy {
         return;
       }
       if (res?.started)
-        this.snackBar.open(this.translate.instant('MD_TREE.WORKFLOW_STARTED', { name: res.title }), 'OK', { duration: 6000 });
+        this.snackBar.open(this.translate.instant('MD_TREE.WORKFLOW_STARTED', { name: res.title }) + (res.where ? ' ' + res.where : ''), 'OK',
+          { duration: res.notes?.length ? 15000 : 8000 });
     });
   }
 

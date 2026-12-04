@@ -7,6 +7,7 @@ import { firstValueFrom } from 'rxjs';
 import { MailboxService, StartableWorkflow } from '../../services/mailbox.service';
 import { ShowFileSystemComponent } from '../../../commons/components/show-file-system/show-file-system.component';
 import { ShowFileMetadata } from '../../../commons/components/show-file-system/show-file-metadata';
+import { BranchPickerDialogComponent } from '../branch-picker-dialog/branch-picker-dialog.component';
 
 export interface WorkflowStartDialogData {
   projectPath: string;
@@ -36,6 +37,10 @@ export class WorkflowStartDialogComponent implements OnInit {
   error: string | null = null;
   /** Il documento chiesto non è tra i workflow che si possono avviare (ha errori, o non è registrato). */
   notStartable = false;
+  /** «Crea un ramo per il workflow» (ramo del workflow, D1): selezionata di default. */
+  ownBranch = true;
+  /** Il ramo di partenza (D2): il corrente, o quello scelto con «Cambia». */
+  baseBranch: string | null = null;
 
   constructor(
     @Inject(MAT_DIALOG_DATA) public data: WorkflowStartDialogData,
@@ -50,6 +55,7 @@ export class WorkflowStartDialogComponent implements OnInit {
       next: r => {
         this.loading = false;
         this.workflows = r.workflows || [];
+        this.baseBranch = r.currentBranch || null;
         const wanted = this.data.document ? this.same(this.data.document) : null;
         const found = wanted ? this.workflows.find(w => this.same(w.document) === wanted) : null;
         this.notStartable = !!wanted && !found;
@@ -141,9 +147,17 @@ export class WorkflowStartDialogComponent implements OnInit {
     return v.type === 'files' ? (this.lists[v.name] || []).join('\n') : (this.values[v.name] || '').trim();
   }
 
-  /** Le variabili iniziali servono tutte. */
+  /** «Cambia»: l'elenco dei rami con la loro parentela e la ricerca. */
+  async changeBranch(): Promise<void> {
+    const chosen = await firstValueFrom(this.dialog.open(BranchPickerDialogComponent, {
+      width: '640px', data: { projectPath: this.data.projectPath, selected: this.baseBranch },
+    }).afterClosed());
+    if (chosen) this.baseBranch = chosen;
+  }
+
+  /** Le variabili iniziali servono tutte, e un ramo da cui partire. */
   canStart(): boolean {
-    return !!this.workflow && !this.busy && this.workflow.variables.every(v => this.valueOf(v).length > 0);
+    return !!this.workflow && !this.busy && !!this.baseBranch && this.workflow.variables.every(v => this.valueOf(v).length > 0);
   }
 
   start(): void {
@@ -153,8 +167,12 @@ export class WorkflowStartDialogComponent implements OnInit {
     this.error = null;
     const values: { [name: string]: string } = {};
     for (const v of w.variables) values[v.name] = this.valueOf(v);
-    this.mailbox.startWorkflow(this.data.projectPath, w.document, values, this.remember).subscribe({
-      next: r => this.dialogRef.close({ started: true, round: r.round, title: w.title }),
+    this.mailbox.startWorkflow(this.data.projectPath, w.document, values, this.remember, this.ownBranch, this.baseBranch).subscribe({
+      next: r => {
+        // Dove lavora il giro, da aggiungere all'avviso di chi ha aperto la finestra; e che cosa non è andato.
+        const where = [this.translate.instant(r.ownBranch ? 'WORKFLOW_START.STARTED_OWN' : 'WORKFLOW_START.STARTED_SAME', { branch: r.branch }), ...(r.notes || [])].join(' ');
+        this.dialogRef.close({ started: true, round: r.round, title: w.title, branch: r.branch, ownBranch: r.ownBranch, where, notes: r.notes || [] });
+      },
       error: err => { this.busy = false; this.error = err?.error?.error || err?.message || String(err); },
     });
   }

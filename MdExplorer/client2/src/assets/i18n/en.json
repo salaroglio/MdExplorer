@@ -2699,6 +2699,16 @@
     "CHOOSE": "Choose"
   },
   "WORKFLOW_START": {
+    "STARTED_OWN": "The round works in the branch «{{branch}}».",
+    "STARTED_SAME": "The round's work goes into «{{branch}}».",
+    "BRANCH": "Branch",
+    "OWN_BRANCH": "Create a branch for the workflow",
+    "BASE_BRANCH": "Starting branch",
+    "ROUND_BRANCH": "Branch the round works in",
+    "CHANGE_BRANCH": "Change",
+    "NO_BRANCH": "The project is not on a branch: choose one",
+    "OWN_BRANCH_HINT": "The round's work goes into a new branch, workflow/…, born from «{{branch}}». At the end you merge it into «{{branch}}» or keep it as a project branch. Your folder does not switch branch.",
+    "SAME_BRANCH_HINT": "The round's work goes straight into «{{branch}}», step by step, as you approve it.",
     "TITLE": "Start a workflow",
     "PROPOSED_HINT": "The fields already filled in are the values the workflow proposes: change them if needed.",
     "REMEMBER": "Remember these values in the workflow",

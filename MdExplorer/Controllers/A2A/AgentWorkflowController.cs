@@ -63,6 +63,8 @@ namespace MdExplorer.Controllers.A2A
                 return BadRequest(new { error = UiText.Say("projectPath è obbligatorio.", "projectPath is required.") });
             return Ok(new
             {
+                // Il ramo di partenza proposto (D2): quello corrente.
+                currentBranch = _executor.CurrentBranchOf(projectPath),
                 workflows = _executor.Startable(projectPath).Select(w => new
                 {
                     document = w.Document, title = w.Title, description = w.Description, firstSteps = w.FirstSteps,
@@ -104,11 +106,11 @@ namespace MdExplorer.Controllers.A2A
                 return BadRequest(new { error = UiText.Say("projectPath e workflow sono obbligatori.", "projectPath and workflow are required.") });
             try
             {
-                var round = _executor.StartWorkflow(body.ProjectPath, body.Workflow, body.Values);
+                var started = _executor.StartWorkflow(body.ProjectPath, body.Workflow, body.Values, body.OwnBranch, body.BaseBranch);
                 // «Ricorda questi valori nel workflow»: il giro è partito, i valori diventano quelli proposti la prossima volta.
                 if (body.Remember && body.Values != null)
                     MdExplorer.Services.AgentRun.WorkflowSettings.SetDefaults(body.ProjectPath, body.Workflow, body.Values);
-                return Ok(new { started = true, round });
+                return Ok(new { started = true, round = started.Round, branch = started.Branch, ownBranch = started.OwnBranch, notes = started.Notes });
             }
             catch (InvalidOperationException ex) { return BadRequest(new { error = ex.Message }); }
         }
@@ -208,6 +210,10 @@ namespace MdExplorer.Controllers.A2A
             public System.Collections.Generic.Dictionary<string, string>? Values { get; set; }
             /// <summary>Scrive i valori nel workflow come valori proposti per i prossimi avvii.</summary>
             public bool Remember { get; set; }
+            /// <summary>Il giro lavora in un ramo suo, che nasce dal ramo di partenza (F3 del ramo del workflow, D1).</summary>
+            public bool OwnBranch { get; set; }
+            /// <summary>Il ramo di partenza; assente = il ramo corrente del progetto (D2).</summary>
+            public string? BaseBranch { get; set; }
         }
 
         public class RoundValueRequest

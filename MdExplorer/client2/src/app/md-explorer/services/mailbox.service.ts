@@ -234,6 +234,15 @@ export interface ConversationThread {
  * indirizzati a `user`, li marca letti e risponde risvegliando l'agente nella stessa
  * conversazione. Speculare a MailboxController lato Service (/api/A2A/mailbox).
  */
+/** Un giro appena avviato: il ramo in cui lavora e se è un ramo suo. */
+export interface StartedWorkflow {
+  started: boolean;
+  round: string;
+  branch: string;
+  ownBranch: boolean;
+  notes: string[];
+}
+
 /** Un ramo da cui può partire un giro: da dove nasce e quanto lo si sa (radice, certa, dedotta, ambigua). */
 export interface WorkflowBranch {
   name: string;
@@ -270,9 +279,9 @@ export class MailboxService {
 
   /** Avvia un incarico in attesa del responsabile, con le sue indicazioni e il motore e il modello scelti. */
   /** I workflow del progetto che si possono avviare (si avvia il workflow, non un agente). */
-  startableWorkflows(projectPath: string): Observable<{ workflows: StartableWorkflow[] }> {
+  startableWorkflows(projectPath: string): Observable<{ workflows: StartableWorkflow[]; currentBranch: string | null }> {
     const params = new HttpParams().set('projectPath', projectPath);
-    return this.http.get<{ workflows: StartableWorkflow[] }>('/api/A2A/workflow/startable', { params });
+    return this.http.get<{ workflows: StartableWorkflow[]; currentBranch: string | null }>('/api/A2A/workflow/startable', { params });
   }
 
   /** I rami da cui può partire un giro, con la loro parentela (ramo del workflow, F2). */
@@ -304,8 +313,10 @@ export class MailboxService {
 
   /** Avvia un workflow con le sue variabili iniziali: apre un giro. */
   /** `remember`: i valori dati diventano quelli proposti del workflow per i prossimi avvii. */
-  startWorkflow(projectPath: string, workflow: string, values: { [name: string]: string }, remember = false): Observable<{ started: boolean; round: string }> {
-    return this.http.post<{ started: boolean; round: string }>('/api/A2A/workflow/start', { projectPath, workflow, values, remember });
+  /** Avvia un workflow; con `ownBranch` il giro lavora in un ramo suo, nato da `baseBranch` (assente = il ramo corrente). */
+  startWorkflow(projectPath: string, workflow: string, values: { [name: string]: string }, remember = false,
+                ownBranch = false, baseBranch: string | null = null): Observable<StartedWorkflow> {
+    return this.http.post<StartedWorkflow>('/api/A2A/workflow/start', { projectPath, workflow, values, remember, ownBranch, baseBranch });
   }
 
   /** I valori proposti delle variabili iniziali, scritti nel workflow (vuoto = tolto). */

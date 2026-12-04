@@ -116,6 +116,87 @@ namespace MdExplorer.IntegrationTests
             Assert.AreEqual("funzionale", round.EventsOf("perimetro").Single(e => e.Type == RoundEventType.Started).Inputs["taglio"]);
         }
 
+        private static string GitIn(string cwd, params string[] args)
+        {
+            var psi = new System.Diagnostics.ProcessStartInfo("git") { WorkingDirectory = cwd, RedirectStandardOutput = true, RedirectStandardError = true };
+            foreach (var x in new[] { "-c", "user.name=Io", "-c", "user.email=io@test.local", "-c", "commit.gpgsign=false" }.Concat(args)) psi.ArgumentList.Add(x);
+            using var p = System.Diagnostics.Process.Start(psi);
+            var o = p.StandardOutput.ReadToEnd(); p.StandardError.ReadToEnd(); p.WaitForExit();
+            return o.Trim();
+        }
+
+        /// <summary>Il progetto con un origin e main pubblicato.</summary>
+        private static string Publish(AgentCityContext ctx, string path)
+        {
+            var origin = Path.Combine(ctx.Factory.DataDir, "origins", Path.GetFileName(path) + ".git");
+            Directory.CreateDirectory(origin); GitIn(origin, "init", "-q", "--bare", "-b", "main");
+            GitIn(path, "add", "-A"); GitIn(path, "commit", "-qm", "base");
+            GitIn(path, "remote", "add", "origin", origin); GitIn(path, "push", "-q", "-u", "origin", "main");
+            return origin;
+        }
+
+        /// <summary>F3 del ramo del workflow (04/12/2026): con la spunta il giro nasce su un ramo suo, pubblicato, senza toccare la cartella.</summary>
+        [TestMethod]
+        public async Task Start_the_round_on_its_own_branch_born_from_the_starting_branch()
+        {
+            using var ctx = new AgentCityContext();
+            var path = Setup(ctx, "giro-sul-suo-ramo");
+            var origin = Publish(ctx, path);
+            var q = "?projectPath=" + Uri.EscapeDataString(path);
+
+            var (_, startable) = await ctx.GetJson("/api/A2A/workflow/startable" + q);
+            Assert.AreEqual("main", startable.RootElement.GetProperty("currentBranch").GetString(), "si propone il ramo corrente");
+
+            var (status, body) = await ctx.PostJson("/api/A2A/workflow/start", Json(new
+            {
+                projectPath = path, workflow = "workflow.md", values = new { iniziativa = "Acme", documenti = "docs/guida" }, ownBranch = true,
+            }));
+            Assert.AreEqual(HttpStatusCode.OK, status, body);
+            using var started = System.Text.Json.JsonDocument.Parse(body);
+            var roundId = started.RootElement.GetProperty("round").GetString();
+            var branch = started.RootElement.GetProperty("branch").GetString();
+            Assert.AreEqual("workflow/" + roundId, branch);
+            Assert.IsTrue(started.RootElement.GetProperty("ownBranch").GetBoolean());
+            Assert.AreEqual(0, started.RootElement.GetProperty("notes").GetArrayLength(), body);
+
+            Assert.AreEqual(GitIn(path, "rev-parse", "main"), GitIn(origin, "rev-parse", branch), "il ramo del giro nasce da main, su origin");
+            Assert.AreEqual("main", GitIn(path, "branch", "--show-current"), "la cartella non cambia ramo");
+            Assert.AreEqual(string.Empty, GitIn(path, "branch", "--list", branch), "nessun ramo locale in più");
+
+            var round = RoundLedger.Load(ctx.Factory.Services.GetRequiredService<IRoundStore>().Root(path), roundId);
+            Assert.AreEqual(branch, round.Header.Branch, "il lavoro del giro entra nel suo ramo");
+            Assert.AreEqual("main", round.Header.BaseBranch);
+            var origins = ctx.Factory.Services.GetRequiredService<IBranchLineage>().All(path);
+            Assert.AreEqual("main", origins[branch].From);
+            Assert.AreEqual(BranchKind.Round, origins[branch].Kind);
+            Assert.AreEqual(roundId, origins[branch].Round);
+        }
+
+        [TestMethod]
+        public async Task Refuse_a_round_branch_from_a_branch_that_is_not_on_origin_and_leave_nothing_behind()
+        {
+            using var ctx = new AgentCityContext();
+            var path = Setup(ctx, "giro-senza-origin");
+            var origin = Publish(ctx, path);
+            GitIn(path, "checkout", "-q", "-b", "solo-qui");
+
+            var (status, body) = await ctx.PostJson("/api/A2A/workflow/start", Json(new
+            {
+                projectPath = path, workflow = "workflow.md", values = new { iniziativa = "Acme", documenti = "docs/guida" }, ownBranch = true,
+            }));
+            Assert.AreEqual(HttpStatusCode.BadRequest, status, body);
+            StringAssert.Contains(body, "solo-qui");
+            Assert.AreEqual(string.Empty, GitIn(origin, "branch", "--list", "workflow/*"));
+
+            // Senza spunta il giro lavora nel ramo scelto, anche se non è su origin: il controllo lo fa ogni agente quando parte.
+            (status, body) = await ctx.PostJson("/api/A2A/workflow/start", Json(new
+            {
+                projectPath = path, workflow = "workflow.md", values = new { iniziativa = "Acme", documenti = "docs/guida" },
+            }));
+            Assert.AreEqual(HttpStatusCode.OK, status, body);
+            StringAssert.Contains(body, "\"branch\":\"solo-qui\"");
+        }
+
         [TestMethod]
         public async Task Say_what_is_written_in_each_initial_variable_declared_or_taken_from_the_agents_parameter()
         {
