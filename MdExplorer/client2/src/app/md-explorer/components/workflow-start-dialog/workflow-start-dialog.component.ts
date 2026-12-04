@@ -41,6 +41,12 @@ export class WorkflowStartDialogComponent implements OnInit {
   ownBranch = true;
   /** Il ramo di partenza (D2): il corrente, o quello scelto con «Cambia». */
   baseBranch: string | null = null;
+  /** Il ramo corrente della cartella. */
+  currentBranch: string | null = null;
+  /** Le modifiche non salvate della cartella (D13). */
+  changes: string[] = [];
+  /** D13: spostarle nel ramo del giro (o salvarle nel ramo corrente). Già spuntata: di solito si prepara e poi si avvia. */
+  carryChanges = true;
 
   constructor(
     @Inject(MAT_DIALOG_DATA) public data: WorkflowStartDialogData,
@@ -51,18 +57,54 @@ export class WorkflowStartDialogComponent implements OnInit {
   ) {}
 
   ngOnInit(): void {
-    this.mailbox.startableWorkflows(this.data.projectPath).subscribe({
+    this.load(null);
+  }
+
+  /**
+   * I workflow del ramo di partenza (F4a): il corrente dalla cartella, un altro dal suo commit. Cambiando ramo si tiene il
+   * workflow scelto, se nel ramo c'è, e i valori già scritti delle variabili che hanno lo stesso nome.
+   */
+  private load(branch: string | null): void {
+    this.loading = true;
+    this.error = null;
+    const keep = this.workflow ? this.same(this.workflow.document) : (this.data.document ? this.same(this.data.document) : null);
+    const values = { ...this.values };
+    const lists = { ...this.lists };
+    this.mailbox.startableWorkflows(this.data.projectPath, branch).subscribe({
       next: r => {
         this.loading = false;
         this.workflows = r.workflows || [];
-        this.baseBranch = r.currentBranch || null;
-        const wanted = this.data.document ? this.same(this.data.document) : null;
-        const found = wanted ? this.workflows.find(w => this.same(w.document) === wanted) : null;
-        this.notStartable = !!wanted && !found;
-        this.pick(found || (wanted ? null : this.workflows[0]) || null);
+        this.currentBranch = r.currentBranch || null;
+        if (!branch) this.baseBranch = this.currentBranch;
+        this.changes = r.changes || [];
+        const found = keep ? this.workflows.find(w => this.same(w.document) === keep) : null;
+        this.notStartable = !!keep && !found;
+        this.pick(found || (keep ? null : this.workflows[0]) || null);
+        if (branch) {
+          for (const v of this.workflow?.variables || []) {
+            if (v.type === 'files' && lists[v.name]?.length) this.lists[v.name] = lists[v.name];
+            else if (values[v.name]) this.values[v.name] = values[v.name];
+          }
+        }
       },
-      error: err => { this.loading = false; this.error = err?.error?.error || err?.message || String(err); },
+      error: err => {
+        this.loading = false;
+        this.workflows = [];
+        this.workflow = null;
+        this.changes = [];
+        this.error = err?.error?.error || err?.message || String(err);
+      },
     });
+  }
+
+  /** Si parte dal ramo corrente: è l'unico che sta nella cartella. */
+  fromCurrent(): boolean {
+    return !!this.baseBranch && this.baseBranch === this.currentBranch;
+  }
+
+  /** L'elenco delle modifiche non salvate e la loro casella: solo partendo dal ramo corrente, se ce ne sono. */
+  showChanges(): boolean {
+    return this.fromCurrent() && this.changes.length > 0;
   }
 
   private same(path: string): string {
@@ -152,12 +194,14 @@ export class WorkflowStartDialogComponent implements OnInit {
     const chosen = await firstValueFrom(this.dialog.open(BranchPickerDialogComponent, {
       width: '640px', data: { projectPath: this.data.projectPath, selected: this.baseBranch },
     }).afterClosed());
-    if (chosen) this.baseBranch = chosen;
+    if (!chosen || chosen === this.baseBranch) return;
+    this.baseBranch = chosen;
+    this.load(chosen);
   }
 
   /** Le variabili iniziali servono tutte, e un ramo da cui partire. */
   canStart(): boolean {
-    return !!this.workflow && !this.busy && !!this.baseBranch && this.workflow.variables.every(v => this.valueOf(v).length > 0);
+    return !!this.workflow && !this.busy && !this.loading && !!this.baseBranch && this.workflow.variables.every(v => this.valueOf(v).length > 0);
   }
 
   start(): void {
@@ -167,7 +211,8 @@ export class WorkflowStartDialogComponent implements OnInit {
     this.error = null;
     const values: { [name: string]: string } = {};
     for (const v of w.variables) values[v.name] = this.valueOf(v);
-    this.mailbox.startWorkflow(this.data.projectPath, w.document, values, this.remember, this.ownBranch, this.baseBranch).subscribe({
+    this.mailbox.startWorkflow(this.data.projectPath, w.document, values, this.remember && this.fromCurrent(), this.ownBranch, this.baseBranch,
+      this.showChanges() && this.carryChanges).subscribe({
       next: r => {
         // Dove lavora il giro, da aggiungere all'avviso di chi ha aperto la finestra; e che cosa non è andato.
         const where = [this.translate.instant(r.ownBranch ? 'WORKFLOW_START.STARTED_OWN' : 'WORKFLOW_START.STARTED_SAME', { branch: r.branch }), ...(r.notes || [])].join(' ');

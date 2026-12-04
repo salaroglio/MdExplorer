@@ -22,6 +22,13 @@ namespace MdExplorer.Services
         IList<ProjectParticipant> GetParticipants(string projectPath);
         void SetParticipants(string projectPath, IList<ProjectParticipant> participants);
         AgentCityConfig GetAgentCity(string projectPath);
+
+        /// <summary>
+        /// La città degli agenti da un testo di <c>.development.yml</c>, con le stesse regole del file (voci ritirate e gruppi
+        /// spenti tolti): quella di un ramo a un commit (F4a del ramo del workflow). Null se il testo non ce l'ha. Un testo
+        /// che non si legge è un errore, non una città spenta.
+        /// </summary>
+        AgentCityConfig AgentCityFromText(string developmentYml);
         AgentCityConfig SetAgentCity(string projectPath, AgentCityConfig config);
 
         /// <summary>Le regole delle schede degli agenti (<c>agentCards:</c>); null se il file o la sezione non ci sono.</summary>
@@ -276,6 +283,21 @@ namespace MdExplorer.Services
             MdExplorer.Utilities.MdeRepoWriter.WriteDevelopmentConfig(filePath, root,
                 new MdExplorer.Utilities.MdeWhy("aggiornate le regole delle schede degli agenti", "agent card rules updated"));
             return root.AgentCards;
+        }
+
+        public AgentCityConfig AgentCityFromText(string developmentYml)
+        {
+            if (string.IsNullOrWhiteSpace(developmentYml)) return null;
+            var usable = MdExplorer.Features.Configuration.DevelopmentConfigText.Prune(developmentYml);
+            if (usable.Check.Unreadable != null)
+                throw new InvalidOperationException(MdExplorer.Features.Services.UiText.Say(
+                    $".development.yml non si legge (riga {usable.Check.Unreadable.Line}): {usable.Check.Unreadable.Detail}", $".development.yml cannot be read (line {usable.Check.Unreadable.Line}): {usable.Check.Unreadable.Detail}"));
+            if (string.IsNullOrWhiteSpace(usable.Text)) return null;
+            var deserializer = new DeserializerBuilder()
+                .WithNamingConvention(CamelCaseNamingConvention.Instance)
+                .IgnoreUnmatchedProperties()
+                .Build();
+            return deserializer.Deserialize<DevelopmentConfig>(usable.Text)?.AgentCity;
         }
 
         public AgentCityConfig GetAgentCity(string projectPath)

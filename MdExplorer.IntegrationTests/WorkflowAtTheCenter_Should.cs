@@ -61,6 +61,8 @@ namespace MdExplorer.IntegrationTests
             city.WorkflowDocs = new System.Collections.Generic.List<string> { "workflow.md" };
             meta.SetAgentCity(path, city);
             ctx.Runner.Behavior = (_, __) => Task.FromResult("ok");
+            // Il giro parte da un commit, non dalla cartella (F4a del ramo del workflow, 04/12/2026).
+            GitIn(path, "add", "-A"); GitIn(path, "commit", "-qm", "base");
             return path;
         }
 
@@ -170,6 +172,110 @@ namespace MdExplorer.IntegrationTests
             Assert.AreEqual("main", origins[branch].From);
             Assert.AreEqual(BranchKind.Round, origins[branch].Kind);
             Assert.AreEqual(roundId, origins[branch].Round);
+        }
+
+        /// <summary>D13 (04/12/2026): con il ramo del giro, le modifiche non salvate si spostano lì; la cartella resta pulita.</summary>
+        [TestMethod]
+        public async Task Move_the_unsaved_changes_into_the_round_branch_and_take_them_out_of_the_folder()
+        {
+            using var ctx = new AgentCityContext();
+            var path = Setup(ctx, "sposta-modifiche");
+            var origin = Publish(ctx, path);
+            var q = "?projectPath=" + Uri.EscapeDataString(path);
+            var main = GitIn(path, "rev-parse", "main");
+
+            File.WriteAllText(Path.Combine(path, "nuovo.md"), "# preparato prima di avviare\n");
+            File.AppendAllText(Path.Combine(path, "workflow.md"), "\nUna riga in più.\n");
+            var (_, startable) = await ctx.GetJson("/api/A2A/workflow/startable" + q);
+            CollectionAssert.AreEquivalent(new[] { "nuovo.md", "workflow.md" },
+                startable.RootElement.GetProperty("changes").EnumerateArray().Select(c => c.GetString()).ToArray(), "la finestra le elenca");
+
+            var (status, body) = await ctx.PostJson("/api/A2A/workflow/start", Json(new
+            {
+                projectPath = path, workflow = "workflow.md", values = new { iniziativa = "Acme", documenti = "docs/guida" }, ownBranch = true, carryChanges = true,
+            }));
+            Assert.AreEqual(HttpStatusCode.OK, status, body);
+            using var started = System.Text.Json.JsonDocument.Parse(body);
+            var roundId = started.RootElement.GetProperty("round").GetString();
+            var branch = started.RootElement.GetProperty("branch").GetString();
+
+            var tip = GitIn(origin, "rev-parse", branch);
+            Assert.AreEqual(main, GitIn(origin, "rev-parse", branch + "^"), "un commit sopra il ramo di partenza");
+            Assert.AreEqual("# preparato prima di avviare\n", GitIn(origin, "show", branch + ":nuovo.md") + "\n");
+            StringAssert.Contains(GitIn(origin, "show", branch + ":workflow.md"), "Una riga in più.");
+            Assert.AreEqual(main, GitIn(origin, "rev-parse", "main"), "main su origin non cambia");
+
+            Assert.AreEqual(string.Empty, GitIn(path, "status", "--porcelain"), "la cartella è pulita: le modifiche sono uscite");
+            Assert.IsFalse(File.Exists(Path.Combine(path, "nuovo.md")));
+            Assert.IsFalse(File.ReadAllText(Path.Combine(path, "workflow.md")).Contains("Una riga in più."));
+            Assert.AreEqual(main, GitIn(path, "rev-parse", "HEAD"), "e resta sul suo commit");
+            Assert.AreEqual(tip, GitIn(path, "rev-parse", AgentWorkflowExecutor.MovedRefPrefix + roundId), "la copia di sicurezza");
+            Assert.IsTrue(body.Contains("spostat") || body.Contains("moved"), body);
+        }
+
+        /// <summary>D13: senza il ramo del giro, le modifiche non salvate diventano un commit nel ramo corrente, pubblicato.</summary>
+        [TestMethod]
+        public async Task Save_the_unsaved_changes_in_the_current_branch_when_the_round_has_no_branch_of_its_own()
+        {
+            using var ctx = new AgentCityContext();
+            var path = Setup(ctx, "salva-modifiche");
+            var origin = Publish(ctx, path);
+            var main = GitIn(path, "rev-parse", "main");
+            File.WriteAllText(Path.Combine(path, "nuovo.md"), "# preparato\n");
+
+            var (status, body) = await ctx.PostJson("/api/A2A/workflow/start", Json(new
+            {
+                projectPath = path, workflow = "workflow.md", values = new { iniziativa = "Acme", documenti = "docs/guida" }, carryChanges = true,
+            }));
+            Assert.AreEqual(HttpStatusCode.OK, status, body);
+            Assert.AreEqual(main, GitIn(origin, "rev-parse", "main^"), "un commit in più su main, pubblicato");
+            Assert.AreEqual(GitIn(path, "rev-parse", "HEAD"), GitIn(origin, "rev-parse", "main"));
+            Assert.AreEqual("# preparato", GitIn(origin, "show", "main:nuovo.md"));
+            Assert.IsTrue(File.Exists(Path.Combine(path, "nuovo.md")), "nella cartella restano");
+            Assert.AreEqual(string.Empty, GitIn(path, "status", "--porcelain"), "e risultano salvate");
+        }
+
+        /// <summary>F4a: il giro si fotografa dal commit del ramo di partenza, non dalla cartella; la finestra legge il ramo scelto.</summary>
+        [TestMethod]
+        public async Task Read_the_workflow_from_the_starting_branch_not_from_the_folder()
+        {
+            using var ctx = new AgentCityContext();
+            var path = Setup(ctx, "workflow-dal-ramo");
+            var origin = Publish(ctx, path);
+            var q = "?projectPath=" + Uri.EscapeDataString(path);
+
+            // Un ramo del cliente con il workflow che si chiama in un altro modo, pubblicato; la cartella torna su main.
+            GitIn(path, "checkout", "-q", "-b", "cliente");
+            File.WriteAllText(Path.Combine(path, "prova.workflow.json"), Workflow.Replace("\"Collaudo\"", "\"Collaudo del cliente\""));
+            GitIn(path, "commit", "-qam", "workflow del cliente"); GitIn(path, "push", "-q", "origin", "cliente");
+            GitIn(path, "checkout", "-q", "main");
+            // Nella cartella, una modifica non salvata al workflow: senza «Sposta» il giro non la vede.
+            File.WriteAllText(Path.Combine(path, "prova.workflow.json"), Workflow.Replace("\"Collaudo\"", "\"Collaudo non salvato\""));
+
+            var (status, body) = await ctx.GetJson("/api/A2A/workflow/startable" + q + "&branch=cliente");
+            Assert.AreEqual("Collaudo del cliente", body.RootElement.GetProperty("workflows")[0].GetProperty("title").GetString(), "la finestra legge il ramo scelto");
+            Assert.AreEqual(0, body.RootElement.GetProperty("changes").GetArrayLength(), "le modifiche della cartella non c'entrano con un altro ramo");
+
+            var (st, started) = await ctx.PostJson("/api/A2A/workflow/start", Json(new
+            {
+                projectPath = path, workflow = "workflow.md", values = new { iniziativa = "Acme", documenti = "docs/guida" }, ownBranch = true, baseBranch = "cliente",
+            }));
+            Assert.AreEqual(HttpStatusCode.OK, st, started);
+            var roundId = System.Text.Json.JsonDocument.Parse(started).RootElement.GetProperty("round").GetString();
+            var root = ctx.Factory.Services.GetRequiredService<IRoundStore>().Root(path);
+            StringAssert.Contains(RoundLedger.LoadWorkflowSnapshot(root, roundId), "Collaudo del cliente", "il giro nasce dal ramo del cliente");
+            StringAssert.Contains(File.ReadAllText(Path.Combine(path, "prova.workflow.json")), "Collaudo non salvato", "la cartella non si tocca");
+
+            // Dal ramo corrente, senza «Sposta»: il commit, non la modifica non salvata.
+            (st, started) = await ctx.PostJson("/api/A2A/workflow/start", Json(new
+            {
+                projectPath = path, workflow = "workflow.md", values = new { iniziativa = "Acme", documenti = "docs/guida" }, ownBranch = true,
+            }));
+            Assert.AreEqual(HttpStatusCode.OK, st, started);
+            roundId = System.Text.Json.JsonDocument.Parse(started).RootElement.GetProperty("round").GetString();
+            var snapshot = RoundLedger.LoadWorkflowSnapshot(root, roundId);
+            StringAssert.Contains(snapshot, "\"Collaudo\"");
+            Assert.IsFalse(snapshot.Contains("non salvato"));
         }
 
         [TestMethod]

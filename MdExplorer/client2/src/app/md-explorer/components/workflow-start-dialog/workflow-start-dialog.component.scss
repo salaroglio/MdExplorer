@@ -37,3 +37,10 @@ textarea.wf-input { resize: vertical; margin-top: 4px; }
 .wf-remember { display: block; margin-top: 10px; font-size: 13px; }
 .wf-own-branch { display: block; margin: 2px 0 4px; font-size: 13px; }
 .wf-branch { border-top: none; padding-top: 4px; }
+.wf-changes { border-top: none; padding-top: 4px; }
+.wf-carry { display: block; font-size: 13px; }
+.wf-change-list {
+  list-style: none; margin: 4px 0 4px 8px; padding: 0; max-height: 120px; overflow: auto; font-size: 12px;
+  li { display: flex; align-items: center; gap: 4px; }
+  mat-icon { font-size: 14px; width: 14px; height: 14px; opacity: .6; }
+}
