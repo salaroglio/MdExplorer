@@ -31605,7 +31605,12 @@ class DevEnvironmentDialogComponent {
   loadPreview(recalculate = false, countWeight = false) {
     this.loadStorage();
     this.previewLoading = true;
-    this.previewProgress = null;
+    // dal clic: la barra c'è subito, senza numeri finché non arriva il primo file letto
+    this.previewProgress = recalculate ? {
+      step: 'analyses',
+      done: 0,
+      total: 0
+    } : null;
     this.loadFolderWeight(recalculate || countWeight);
     this.codeGraph.describePreview(this.data.projectRoot, this.data.folderPath, !recalculate, recalculate ? this.serverMessages.connectionId || '' : '').subscribe({
       next: p => {
@@ -67963,4 +67968,4 @@ DragDropModule.ɵinj = /* @__PURE__ */_angular_core__WEBPACK_IMPORTED_MODULE_10_
 /***/ })
 
 }]);
-//# sourceMappingURL=src_app_md-explorer_md-explorer_module_ts.3f931f58234df943.js.map
+//# sourceMappingURL=src_app_md-explorer_md-explorer_module_ts.025388f4253aa5da.js.map
