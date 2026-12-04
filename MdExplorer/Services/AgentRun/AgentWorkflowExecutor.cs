@@ -121,12 +121,22 @@ namespace MdExplorer.Services.AgentRun
         IReadOnlyList<StartableWorkflow> Startable(string projectPath);
 
         /// <summary>
+        /// Come <see cref="Startable(string)"/>, dal ramo scelto come ramo di partenza (F4a del ramo del workflow): il ramo
+        /// corrente si legge dalla cartella, un altro dal suo commit (origin, o solo locale). Throws con il motivo se il ramo non
+        /// c'è o i suoi workflow non si leggono.
+        /// </summary>
+        IReadOnlyList<StartableWorkflow> Startable(string projectPath, string branch);
+
+        /// <summary>Le modifiche non salvate della cartella (D13), dalla radice del repository: quelle che l'avvio può spostare o salvare.</summary>
+        IReadOnlyList<string> PendingChanges(string projectPath);
+
+        /// <summary>
         /// Avvia un workflow: apre un giro con le variabili iniziali, e i passi di lancio toccano ai loro responsabili (o
         /// partono da soli, se l'hanno scelto). Torna l'id del giro. Throws <see cref="InvalidOperationException"/>, con che
         /// cosa fare, se il workflow non si può avviare o manca un valore.
         /// </summary>
         StartedRound StartWorkflow(string projectPath, string workflowDocument, IReadOnlyDictionary<string, string> values,
-            bool ownBranch = false, string baseBranch = null);
+            bool ownBranch = false, string baseBranch = null, bool carryChanges = false);
 
         /// <summary>Il ramo corrente del progetto, quello che la finestra di avvio propone come ramo di partenza. Null con HEAD staccato.</summary>
         string CurrentBranchOf(string projectPath);
@@ -887,19 +897,103 @@ namespace MdExplorer.Services.AgentRun
                 }).ToList();
         }
 
+        public IReadOnlyList<StartableWorkflow> Startable(string projectPath, string branch)
+        {
+            var current = CurrentBranch(projectPath, out _);
+            if (string.IsNullOrWhiteSpace(branch) || string.Equals(branch.Trim(), current, StringComparison.Ordinal)) return Startable(projectPath);
+            if (!_store.IsAvailable(projectPath)) return Array.Empty<StartableWorkflow>();
+            var name = branch.Trim();
+            var tip = TipOf(projectPath, name) ?? throw new InvalidOperationException(MdExplorer.Features.Services.UiText.Say(
+                $"Il ramo «{name}» non c'è, né su origin né in questo computer.", $"The branch «{name}» does not exist, neither on origin nor on this computer."));
+            return StartableOf(WorkflowsAt(projectPath, tip, name, out _));
+        }
+
+        public IReadOnlyList<string> PendingChanges(string projectPath) => FolderChanges.Pending(projectPath);
+
+        private static IReadOnlyList<StartableWorkflow> StartableOf(IReadOnlyList<ProjectWorkflow> set)
+            => set.Where(w => w.Descriptor.Steps.Any(s => s.Trigger?.Kind == WorkflowTriggerKind.Launch))
+                .Select(w => new StartableWorkflow
+                {
+                    Document = w.Document, Title = w.Descriptor.Title, Description = w.Descriptor.Description,
+                    Variables = MdExplorer.Features.Agents.Workflow.WorkflowVariableSources.AskedAtLaunch(w.Descriptor),
+                    FirstSteps = w.Descriptor.Steps.Where(s => s.Trigger?.Kind == WorkflowTriggerKind.Launch)
+                        .Select(s => s.Label + " (" + (s.Agent ?? s.Person) + ")").ToList(),
+                }).ToList();
+
+        /// <summary>Il commit di un ramo: su origin se c'è (è da lì che partono gli agenti), altrimenti quello locale. Null se non c'è.</summary>
+        private static string TipOf(string projectPath, string branch)
+        {
+            foreach (var r in new[] { "refs/remotes/origin/" + branch, "refs/heads/" + branch })
+            {
+                var tip = Git(projectPath, "rev-parse", "--verify", "--quiet", r + "^{commit}");
+                if (tip.Code == 0) return tip.Out.Trim();
+            }
+            return null;
+        }
+
+        /// <summary>
+        /// I workflow del progetto com'erano a un commit (F4a): la configurazione (<c>.development.yml</c>), i documenti dei
+        /// workflow, le schede e le responsabilità, tutti da lì. Throws con il motivo se non si leggono.
+        /// </summary>
+        private IReadOnlyList<ProjectWorkflow> WorkflowsAt(string projectPath, string commit, string label, out ProjectFiles files)
+        {
+            string Say(string it, string en) => MdExplorer.Features.Services.UiText.Say(it, en);
+            files = ProjectFiles.AtCommit(projectPath, commit, label);
+            var city = _metadata.AgentCityFromText(files.ReadText(MdExplorer.Features.Configuration.DevelopmentConfigText.FileName));
+            if (city?.WorkflowDocs is not { Count: > 0 })
+                throw new InvalidOperationException(Say($"Nel ramo «{label}» non c'è nessun workflow (agentCity.workflowDocs in .development.yml).",
+                                                        $"The branch «{label}» has no workflow (agentCity.workflowDocs in .development.yml)."));
+            var set = WorkflowDocument.LoadAll(files, city.WorkflowDocs, city.OwnershipDoc, out var problem);
+            if (problem != null)
+                throw new InvalidOperationException(Say($"I workflow del ramo «{label}» non si leggono: {problem}", $"The workflows of the branch «{label}» cannot be read: {problem}"));
+            return set;
+        }
+
         public StartedRound StartWorkflow(string projectPath, string workflowDocument, IReadOnlyDictionary<string, string> values,
-            bool ownBranch = false, string baseBranch = null)
+            bool ownBranch = false, string baseBranch = null, bool carryChanges = false)
         {
             string Say(string it, string en) => MdExplorer.Features.Services.UiText.Say(it, en);
             if (!_store.IsAvailable(projectPath))
                 throw new InvalidOperationException(Say("Il progetto non è un repository git: il registro dei giri vive in git, e il workflow non si può avviare.",
                                                         "The project is not a git repository: the round log lives in git, and the workflow cannot be started."));
-            var set = Workflows(projectPath)
-                ?? throw new InvalidOperationException(Say("I workflow del progetto non si leggono: controllali (CheckWorkflow) prima di avviarne uno.",
-                                                           "The project's workflows cannot be read: check them (CheckWorkflow) before starting one."));
+            // Il ramo di partenza (F3 del ramo del workflow, D1-D2): quello scelto, o il corrente.
+            var current = CurrentBranch(projectPath, out var noBranch);
+            var start = !string.IsNullOrWhiteSpace(baseBranch) ? baseBranch.Trim() : current ?? throw new InvalidOperationException(noBranch);
+            var isCurrent = current != null && string.Equals(start, current, StringComparison.Ordinal);
+            var originTip = Git(projectPath, "rev-parse", "--verify", "--quiet", "refs/remotes/origin/" + start + "^{commit}");
+            string onOrigin = originTip.Code == 0 ? originTip.Out.Trim() : null;
+            if (ownBranch && onOrigin == null)
+                throw new InvalidOperationException(Say($"Il ramo «{start}» non è su origin, e il ramo del giro nasce da lì. Pubblicalo dalla barra di git e riprova.",
+                                                        $"The branch «{start}» is not on origin, and the round branch starts from there. Publish it from the git bar and try again."));
+
+            // Le modifiche non salvate (D13): solo dal ramo corrente, e solo se chi avvia lo chiede (la casella è già spuntata).
+            var pending = isCurrent && carryChanges ? FolderChanges.Pending(projectPath) : Array.Empty<string>();
+            string carried = null;
+            string head = null;
+            var noCommit = Say($"Il ramo «{start}» non ha ancora nessun commit, e il giro parte da un commit. Salva i file con un primo commit dalla barra di git e riavvia il workflow.",
+                               $"The branch «{start}» has no commit yet, and the round starts from a commit. Save the files in a first commit from the git bar and start the workflow again.");
+            if (pending.Count > 0)
+            {
+                var headTip = Git(projectPath, "rev-parse", "--verify", "--quiet", "HEAD^{commit}");
+                if (headTip.Code != 0) throw new InvalidOperationException(noCommit);
+                head = headTip.Out.Trim();
+                if (ownBranch && head != onOrigin)
+                    throw new InvalidOperationException(Say($"Nella tua cartella il ramo «{start}» non è uguale a quello su origin (commit non pubblicati, o da scaricare): le modifiche si sposterebbero sopra un commit diverso da quello da cui nasce il ramo del giro. Allinealo dalla barra di git, oppure togli la spunta «Sposta», e riprova.",
+                                                            $"In your folder the branch «{start}» differs from the one on origin (unpublished commits, or some to download): the changes would move on top of a commit other than the one the round branch starts from. Align it from the git bar, or untick «Move», and try again."));
+                if (!ownBranch && onOrigin != null && Git(projectPath, "merge-base", "--is-ancestor", onOrigin, head).Code != 0)
+                    throw new InvalidOperationException(Say($"Il ramo «{start}» su origin ha commit che nella tua cartella non ci sono: le modifiche non si potrebbero pubblicare. Scarica gli aggiornamenti dalla barra di git e riprova.",
+                                                            $"The branch «{start}» on origin has commits your folder does not have: the changes could not be published. Download the updates from the git bar and try again."));
+                carried = FolderChanges.Snapshot(projectPath, pending, Say($"MDE: modifiche non salvate portate nel workflow «{workflowDocument}»",
+                                                                           $"MDE: unsaved changes brought into the workflow «{workflowDocument}»"));
+            }
+
+            // Il commit da cui il giro nasce e si fotografa (F4a): mai la cartella.
+            var source = carried ?? (ownBranch ? onOrigin : onOrigin ?? TipOf(projectPath, start)) ?? throw new InvalidOperationException(noCommit);
+            var hasOrigin = Git(projectPath, "remote", "get-url", "origin").Code == 0;
+            var set = WorkflowsAt(projectPath, source, start, out var files);
             var doc = (workflowDocument ?? "").Trim().Replace('\\', '/').TrimStart('/');
             var chosen = set.FirstOrDefault(w => string.Equals(w.Document, doc, StringComparison.OrdinalIgnoreCase))
-                ?? throw new InvalidOperationException(Say($"'{workflowDocument}' non è tra i workflow del progetto.", $"'{workflowDocument}' is not among the project's workflows."));
+                ?? throw new InvalidOperationException(Say($"'{workflowDocument}' non è tra i workflow del ramo «{start}».", $"'{workflowDocument}' is not among the workflows of the branch «{start}»."));
             var wf = chosen.Descriptor;
             if (!wf.Steps.Any(s => s.Trigger?.Kind == WorkflowTriggerKind.Launch))
                 throw new InvalidOperationException(Say($"«{wf.Title}» non ha un passo che parte con l'avvio (\"trigger\": {{ \"launch\": true }}).",
@@ -915,29 +1009,36 @@ namespace MdExplorer.Services.AgentRun
                 throw new InvalidOperationException(Say($"Per avviare «{wf.Title}» {(missing.Count == 1 ? "manca il valore iniziale" : "mancano i valori iniziali")} {string.Join(", ", missing)}.",
                                                         $"To start «{wf.Title}» the initial value{(missing.Count == 1 ? "" : "s")} {string.Join(", ", missing)} {(missing.Count == 1 ? "is" : "are")} missing."));
 
-            // Il ramo di partenza (F3 del ramo del workflow, D1-D2): quello scelto, o il corrente.
-            var start = !string.IsNullOrWhiteSpace(baseBranch) ? baseBranch.Trim()
-                : CurrentBranch(projectPath, out var noBranch) ?? throw new InvalidOperationException(noBranch);
             var now = DateTime.UtcNow;
             var roundId = RoundLedger.NewRoundId(chosen.JsonPath, now);
 
-            // Il ramo del giro nasce su origin dal ramo di partenza com'è su origin, senza toccare la cartella della persona.
-            // Senza ramo suo, il controllo di origin lo fa ogni agente quando parte (F0): un giro di sole persone non ne ha bisogno.
+            // Il ramo del giro nasce su origin dal commit di partenza, senza toccare la cartella della persona.
             string roundBranch = null;
-            string sha = null;
+            var sha = source;
             if (ownBranch)
             {
-                var startTip = Git(projectPath, "rev-parse", "--verify", "--quiet", "refs/remotes/origin/" + start + "^{commit}");
-                if (startTip.Code != 0)
-                    throw new InvalidOperationException(Say($"Il ramo «{start}» non è su origin, e il ramo del giro nasce da lì. Pubblicalo dalla barra di git e riprova.",
-                                                            $"The branch «{start}» is not on origin, and the round branch starts from there. Publish it from the git bar and try again."));
-                sha = startTip.Out.Trim();
                 roundBranch = RoundBranchPrefix + roundId;
                 var push = Git(projectPath, "push", "--quiet", "origin", sha + ":refs/heads/" + roundBranch);
                 if (push.Code != 0)
                     throw new InvalidOperationException(Say($"Il ramo del giro «{roundBranch}» non si pubblica su origin: {push.Err.Trim()}",
                                                             $"The round branch «{roundBranch}» cannot be published on origin: {push.Err.Trim()}"));
                 Git(projectPath, "update-ref", "refs/remotes/origin/" + roundBranch, sha);
+                // La copia di sicurezza delle modifiche spostate, fino alla fine del giro (D13).
+                if (carried != null) Git(projectPath, "update-ref", MovedRefPrefix + roundId, carried);
+            }
+            else if (carried != null)
+            {
+                // Senza ramo suo: le modifiche diventano un commit nel ramo corrente. Il ramo avanza al commit solo se è ancora dove
+                // l'abbiamo letto; l'indice si riallinea, i file della cartella no (sono già quelli del commit). Poi si pubblica.
+                var moved = Git(projectPath, "update-ref", "refs/heads/" + start, carried, head);
+                if (moved.Code != 0)
+                    throw new InvalidOperationException(Say($"Il ramo «{start}» è cambiato mentre partiva il giro: riprova. ({moved.Err.Trim()})",
+                                                            $"The branch «{start}» changed while the round was starting: try again. ({moved.Err.Trim()})"));
+                Git(projectPath, "reset", "--quiet");
+                var publish = hasOrigin ? Git(projectPath, "push", "--quiet", "origin", start + ":refs/heads/" + start) : (Code: 0, Out: "", Err: "");
+                if (publish.Code != 0)
+                    throw new InvalidOperationException(Say($"Le modifiche sono salvate nel commit {carried[..7]} del ramo «{start}», ma non si pubblicano: {publish.Err.Trim()}. Pubblicale dalla barra di git e riavvia il workflow.",
+                                                            $"The changes are saved in commit {carried[..7]} of the branch «{start}», but cannot be published: {publish.Err.Trim()}. Publish them from the git bar and start the workflow again."));
             }
 
             string id;
@@ -950,7 +1051,7 @@ namespace MdExplorer.Services.AgentRun
                         Id = roundId, Workflow = chosen.JsonPath, StartedAt = now, StartedBy = Me(projectPath), Values = kept,
                         Branch = roundBranch ?? start, BaseBranch = roundBranch == null ? null : start,
                     });
-                    SnapshotWorkflow(projectPath, roundId, chosen.JsonPath, wf);
+                    SnapshotWorkflowText(projectPath, roundId, files.ReadText(chosen.JsonPath), wf);
                     CommitAndPublish(projectPath, roundId, $"giro {roundId}: «{wf.Title}» avviato");
                     _logger.LogInformation("[Workflow] giro {Round} aperto: workflow «{Title}» avviato da {Me}, nel ramo {Branch}", roundId, wf.Title, Me(projectPath), roundBranch ?? start);
                     return roundId;
@@ -963,12 +1064,38 @@ namespace MdExplorer.Services.AgentRun
                 {
                     Git(projectPath, "push", "--quiet", "origin", "--delete", roundBranch);
                     Git(projectPath, "update-ref", "-d", "refs/remotes/origin/" + roundBranch);
+                    if (carried != null) Git(projectPath, "update-ref", "-d", MovedRefPrefix + roundId);
                 }
                 throw;
             }
 
-            // La parentela del ramo del giro (F1), fuori dal lucchetto del registro, che non è rientrante.
             var notes = new List<string>();
+            // Le modifiche spostate escono dalla cartella solo adesso, col giro aperto, e solo i file ancora identici al commit.
+            if (roundBranch != null && carried != null)
+            {
+                try
+                {
+                    var left = FolderChanges.Remove(projectPath, carried, pending);
+                    notes.Add(Say($"{pending.Count - left.Count} {(pending.Count - left.Count == 1 ? "file spostato" : "file spostati")} nel ramo del giro.",
+                                  $"{pending.Count - left.Count} file{(pending.Count - left.Count == 1 ? "" : "s")} moved into the round branch."));
+                    if (left.Count > 0)
+                        notes.Add(Say($"Cambiati mentre il giro partiva, e rimasti nella tua cartella: {string.Join(", ", left)}.",
+                                      $"Changed while the round was starting, and left in your folder: {string.Join(", ", left)}."));
+                }
+                catch (InvalidOperationException ex)
+                {
+                    notes.Add(Say($"Le modifiche sono nel ramo del giro, ma non le ho tolte dalla tua cartella: {ex.Message}",
+                                  $"The changes are in the round branch, but I did not remove them from your folder: {ex.Message}"));
+                }
+            }
+            else if (carried != null)
+                notes.Add(hasOrigin
+                    ? Say($"{pending.Count} {(pending.Count == 1 ? "file salvato" : "file salvati")} nel ramo «{start}» e pubblicati.",
+                          $"{pending.Count} file{(pending.Count == 1 ? "" : "s")} saved in the branch «{start}» and published.")
+                    : Say($"{pending.Count} {(pending.Count == 1 ? "file salvato" : "file salvati")} nel ramo «{start}»: il progetto non ha origin, il commit resta in questo computer.",
+                          $"{pending.Count} file{(pending.Count == 1 ? "" : "s")} saved in the branch «{start}»: the project has no origin, the commit stays on this computer."));
+
+            // La parentela del ramo del giro (F1), fuori dal lucchetto del registro, che non è rientrante.
             if (roundBranch != null)
             {
                 var problem = _lineage.Record(projectPath, roundBranch, start, sha, BranchKind.Round, id);
@@ -983,6 +1110,9 @@ namespace MdExplorer.Services.AgentRun
 
         /// <summary>Il nome del ramo di un giro: <c>workflow/</c> e l'id del giro (data, workflow, sei caratteri).</summary>
         public const string RoundBranchPrefix = "workflow/";
+
+        /// <summary>La copia di sicurezza delle modifiche spostate nel ramo del giro (D13): <c>refs/mde/sposta/&lt;id del giro&gt;</c>.</summary>
+        public const string MovedRefPrefix = "refs/mde/sposta/";
 
         public IReadOnlyList<EntryPoint> EntryPoints(AgentMessage held)
         {
@@ -2003,9 +2133,12 @@ namespace MdExplorer.Services.AgentRun
 
         /// <summary>Salva nel giro appena aperto il workflow com'è adesso e le schede a cui è unito: il giro andrà avanti con quelli.</summary>
         private void SnapshotWorkflow(string projectPath, string roundId, string jsonPath, WorkflowDescriptor wf)
+            => SnapshotWorkflowText(projectPath, roundId, File.ReadAllText(Path.Combine(projectPath, jsonPath.Replace('/', Path.DirectorySeparatorChar))), wf);
+
+        /// <summary>Come sopra, con il testo del workflow già letto: dal commit da cui il giro nasce (F4a).</summary>
+        private void SnapshotWorkflowText(string projectPath, string roundId, string json, WorkflowDescriptor wf)
         {
-            var full = Path.Combine(projectPath, jsonPath.Replace('/', Path.DirectorySeparatorChar));
-            RoundLedger.SaveWorkflowSnapshot(_store.Root(projectPath), roundId, File.ReadAllText(full));
+            RoundLedger.SaveWorkflowSnapshot(_store.Root(projectPath), roundId, json);
             RoundLedger.SaveCardsSnapshot(_store.Root(projectPath), roundId, wf.Cards.ToJson());
         }
 

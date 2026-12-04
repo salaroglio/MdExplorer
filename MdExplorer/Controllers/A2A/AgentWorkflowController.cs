@@ -57,15 +57,27 @@ namespace MdExplorer.Controllers.A2A
         /// 2026-12-01-Il-Workflow-Al-Centro, D1): si avvia il workflow, non un agente.
         /// </summary>
         [HttpGet("startable")]
-        public IActionResult Startable([FromQuery] string? projectPath)
+        public IActionResult Startable([FromQuery] string? projectPath, [FromQuery] string? branch)
         {
             if (string.IsNullOrWhiteSpace(projectPath))
                 return BadRequest(new { error = UiText.Say("projectPath è obbligatorio.", "projectPath is required.") });
+            var current = _executor.CurrentBranchOf(projectPath);
+            var fromCurrent = string.IsNullOrWhiteSpace(branch) || branch.Trim() == current;
+            System.Collections.Generic.IReadOnlyList<MdExplorer.Services.AgentRun.StartableWorkflow> startable;
+            System.Collections.Generic.IReadOnlyList<string> changes;
+            try
+            {
+                startable = _executor.Startable(projectPath, branch);
+                // Le modifiche non salvate (D13): contano solo se si parte dal ramo corrente.
+                changes = fromCurrent && current != null ? _executor.PendingChanges(projectPath) : System.Array.Empty<string>();
+            }
+            catch (InvalidOperationException ex) { return BadRequest(new { error = ex.Message }); }
             return Ok(new
             {
                 // Il ramo di partenza proposto (D2): quello corrente.
-                currentBranch = _executor.CurrentBranchOf(projectPath),
-                workflows = _executor.Startable(projectPath).Select(w => new
+                currentBranch = current,
+                changes,
+                workflows = startable.Select(w => new
                 {
                     document = w.Document, title = w.Title, description = w.Description, firstSteps = w.FirstSteps,
                     variables = w.Variables.Select(v => new { name = v.Name, description = v.Description, type = v.Type, @default = v.Default }).ToList(),
@@ -106,10 +118,17 @@ namespace MdExplorer.Controllers.A2A
                 return BadRequest(new { error = UiText.Say("projectPath e workflow sono obbligatori.", "projectPath and workflow are required.") });
             try
             {
-                var started = _executor.StartWorkflow(body.ProjectPath, body.Workflow, body.Values, body.OwnBranch, body.BaseBranch);
-                // «Ricorda questi valori nel workflow»: il giro è partito, i valori diventano quelli proposti la prossima volta.
+                // «Ricorda questi valori nel workflow»: diventano quelli proposti la prossima volta. Si scrivono PRIMA dell'avvio,
+                // nella cartella, così con le modifiche non salvate (D13) entrano anche loro nel ramo da cui il giro parte. Vale solo
+                // partendo dal ramo corrente: un altro ramo non è nella cartella.
                 if (body.Remember && body.Values != null)
+                {
+                    var current = _executor.CurrentBranchOf(body.ProjectPath);
+                    if (!string.IsNullOrWhiteSpace(body.BaseBranch) && body.BaseBranch.Trim() != current)
+                        return BadRequest(new { error = UiText.Say("«Ricorda questi valori» vale solo partendo dal ramo corrente.", "«Remember these values» only works when starting from the current branch.") });
                     MdExplorer.Services.AgentRun.WorkflowSettings.SetDefaults(body.ProjectPath, body.Workflow, body.Values);
+                }
+                var started = _executor.StartWorkflow(body.ProjectPath, body.Workflow, body.Values, body.OwnBranch, body.BaseBranch, body.CarryChanges);
                 return Ok(new { started = true, round = started.Round, branch = started.Branch, ownBranch = started.OwnBranch, notes = started.Notes });
             }
             catch (InvalidOperationException ex) { return BadRequest(new { error = ex.Message }); }
@@ -214,6 +233,8 @@ namespace MdExplorer.Controllers.A2A
             public bool OwnBranch { get; set; }
             /// <summary>Il ramo di partenza; assente = il ramo corrente del progetto (D2).</summary>
             public string? BaseBranch { get; set; }
+        /// <summary>D13: le modifiche non salvate si spostano nel ramo del giro, o si salvano nel ramo corrente. La finestra la spunta.</summary>
+        public bool CarryChanges { get; set; }
         }
 
         public class RoundValueRequest

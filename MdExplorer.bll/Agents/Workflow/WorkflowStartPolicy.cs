@@ -154,19 +154,22 @@ namespace MdExplorer.Features.Agents.Workflow
         /// e chi chiama non deve fare come se non ci fosse.
         /// </summary>
         public static WorkflowDescriptor LoadActive(string projectRoot, string documentPath, string ownershipDoc, out string problem)
+            => LoadActive(ProjectFiles.Disk(projectRoot), documentPath, ownershipDoc, out problem);
+
+        /// <summary>Come sopra, sui file del progetto: la cartella o un commit (F4a).</summary>
+        public static WorkflowDescriptor LoadActive(ProjectFiles files, string documentPath, string ownershipDoc, out string problem)
         {
             problem = null;
             if (string.IsNullOrWhiteSpace(documentPath)) return null;
             try
             {
-                var json = JsonPathOf(projectRoot, documentPath);
-                var full = Path.Combine(projectRoot, json.Replace('/', Path.DirectorySeparatorChar));
-                if (!File.Exists(full))
+                var json = JsonPathOf(files, documentPath);
+                if (!files.FileExists(json))
                 {
                     problem = UiText.Say($"il workflow '{json}' nominato da '{documentPath}' non esiste.", $"the workflow '{json}' named by '{documentPath}' does not exist.");
                     return null;
                 }
-                var parsed = WorkflowFile.Read(projectRoot, File.ReadAllText(full), ownershipDoc);
+                var parsed = WorkflowFile.Read(files, files.ReadText(json), ownershipDoc);
                 if (!parsed.IsValid)
                 {
                     var errors = parsed.Issues.Where(i => i.Severity == WorkflowSeverity.Error).ToList();
@@ -191,6 +194,10 @@ namespace MdExplorer.Features.Agents.Workflow
         /// quale giro aprire). Senza tutte le regole non si sa chi avvia: chi chiama si ferma, come con un workflow solo.
         /// </summary>
         public static IReadOnlyList<ProjectWorkflow> LoadAll(string projectRoot, IReadOnlyList<string> documents, string ownershipDoc, out string problem)
+            => LoadAll(ProjectFiles.Disk(projectRoot), documents, ownershipDoc, out problem);
+
+        /// <summary>Come sopra, sui file del progetto: la cartella o un commit (F4a).</summary>
+        public static IReadOnlyList<ProjectWorkflow> LoadAll(ProjectFiles files, IReadOnlyList<string> documents, string ownershipDoc, out string problem)
         {
             problem = null;
             var result = new List<ProjectWorkflow>();
@@ -204,14 +211,14 @@ namespace MdExplorer.Features.Agents.Workflow
                     problem = UiText.Say($"il documento del workflow '{relative}' è nell'elenco due volte (agentCity.workflowDocs).", $"the workflow document '{relative}' is listed twice (agentCity.workflowDocs).");
                     return null;
                 }
-                var wf = LoadActive(projectRoot, relative, ownershipDoc, out problem);
+                var wf = LoadActive(files, relative, ownershipDoc, out problem);
                 if (problem != null) return null;
                 if (wf == null)
                 {
                     problem = UiText.Say("una riga vuota nell'elenco dei workflow (agentCity.workflowDocs).", "an empty row in the list of workflows (agentCity.workflowDocs).");
                     return null;
                 }
-                var json = JsonPathOf(projectRoot, relative);
+                var json = JsonPathOf(files, relative);
                 var same = result.FirstOrDefault(w => string.Equals(w.JsonPath, json, StringComparison.OrdinalIgnoreCase));
                 if (same != null)
                 {
@@ -237,16 +244,17 @@ namespace MdExplorer.Features.Agents.Workflow
         private static bool Same(string a, string b) => string.Equals(a, b, StringComparison.OrdinalIgnoreCase);
 
         /// <summary>Il JSON del workflow, dalla radice del progetto con '/'. Solleva con il motivo se qualcosa non torna.</summary>
-        public static string JsonPathOf(string projectRoot, string documentPath)
+        public static string JsonPathOf(string projectRoot, string documentPath) => JsonPathOf(ProjectFiles.Disk(projectRoot), documentPath);
+
+        public static string JsonPathOf(ProjectFiles files, string documentPath)
         {
             if (string.IsNullOrWhiteSpace(documentPath))
                 throw new InvalidOperationException(UiText.Say("Nessun documento del workflow configurato (agentCity.workflowDocs).", "No workflow document configured (agentCity.workflowDocs)."));
             var relative = documentPath.Trim().Replace('\\', '/').TrimStart('/');
-            var full = Path.Combine(projectRoot, relative.Replace('/', Path.DirectorySeparatorChar));
-            if (!File.Exists(full))
+            if (!files.FileExists(relative))
                 throw new InvalidOperationException(UiText.Say($"Il documento del workflow '{relative}' non esiste (agentCity.workflowDocs).", $"The workflow document '{relative}' does not exist (agentCity.workflowDocs)."));
 
-            var m = FrontMatter.Match(File.ReadAllText(full));
+            var m = FrontMatter.Match(files.ReadText(relative));
             if (!m.Success)
                 throw new InvalidOperationException(UiText.Say($"'{relative}' non ha il front matter: serve «mde_type: workflow» e «workflow: <file>.workflow.json».", $"'{relative}' has no front matter: it needs «mde_type: workflow» and «workflow: <file>.workflow.json»."));
             string type = null, json = null;

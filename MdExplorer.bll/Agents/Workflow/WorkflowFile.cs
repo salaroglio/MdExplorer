@@ -22,26 +22,24 @@ namespace MdExplorer.Features.Agents.Workflow
             Read(projectRoot, File.ReadAllText(Resolve(projectRoot, path)), ownershipDoc);
 
         /// <summary>Il testo di un workflow, letto, unito alle schede del progetto e verificato contro il progetto.</summary>
-        public static WorkflowCheckResult Read(string projectRoot, string json, string ownershipDoc)
+        public static WorkflowCheckResult Read(string projectRoot, string json, string ownershipDoc) => Read(ProjectFiles.Disk(Path.GetFullPath(projectRoot)), json, ownershipDoc);
+
+        /// <summary>Come <see cref="Read(string,string,string)"/>, sui file del progetto: la cartella o un commit (F4a).</summary>
+        public static WorkflowCheckResult Read(ProjectFiles files, string json, string ownershipDoc)
         {
-            var result = ReadBound(projectRoot, json);
+            var result = ReadBound(files, json);
             if (result.Descriptor?.Cards == null) return result;
             // v3: la conversione alla 4, già compilata (metodo del 30/11/2026). Solo qui, nel controllo del progetto: il giro
             // che legge un workflow v3 lo esegue come prima.
             if (WorkflowMethodCheck.Conversion(result.Descriptor) is { } conversion) result.Issues.Add(conversion);
 
             var wf = result.Descriptor;
-            var root = Path.GetFullPath(projectRoot);
-            var roles = Roles(root, ownershipDoc, out var problem);
+            var roles = Roles(files, ownershipDoc, out var problem);
             if (problem != null)
                 result.Issues.Add(new WorkflowIssue { Severity = WorkflowSeverity.Error, Path = "", Message = problem });
             result.Issues.AddRange(WorkflowProjectCheck.Check(wf,
-                folder => Directory.Exists(Path.Combine(root, folder.Replace('/', Path.DirectorySeparatorChar))),
-                file =>
-                {
-                    var full = Path.Combine(root, file.Replace('/', Path.DirectorySeparatorChar));
-                    return File.Exists(full) ? File.ReadAllText(full) : null;
-                },
+                folder => files.DirectoryExists(folder),
+                file => files.ReadText(file),
                 problem != null ? Array.Empty<string>() : roles));
             return result;
         }
@@ -50,13 +48,15 @@ namespace MdExplorer.Features.Agents.Workflow
         /// Il testo di un workflow, letto e unito alle schede del progetto, senza confrontarlo con il resto del progetto: ciò
         /// che serve per disegnarlo. Le schede non si cercano se la struttura ha errori.
         /// </summary>
-        public static WorkflowCheckResult ReadBound(string projectRoot, string json)
+        public static WorkflowCheckResult ReadBound(string projectRoot, string json) => ReadBound(ProjectFiles.Disk(projectRoot), json);
+
+        public static WorkflowCheckResult ReadBound(ProjectFiles files, string json)
         {
             var result = WorkflowParser.Parse(json);
             // Con errori di struttura l'unione segnalerebbe conseguenze, non cause: prima si corregge il file.
             if (!result.IsValid) return result;
             var wf = result.Descriptor;
-            var cards = WorkflowCardSet.Load(projectRoot, wf.Steps.Where(s => !s.IsPerson).Select(s => s.Agent));
+            var cards = WorkflowCardSet.Load(files, wf.Steps.Where(s => !s.IsPerson).Select(s => s.Agent));
             result.Issues.AddRange(WorkflowBinder.Bind(wf, cards));
             return result;
         }
@@ -88,18 +88,19 @@ namespace MdExplorer.Features.Agents.Workflow
         /// I ruoli del documento delle responsabilità; null senza documento. Un documento configurato che non si legge è un
         /// problema: senza, non si sa chi fa i passi delle persone.
         /// </summary>
-        public static IReadOnlyCollection<string> Roles(string projectRoot, string ownershipDoc, out string problem)
+        public static IReadOnlyCollection<string> Roles(string projectRoot, string ownershipDoc, out string problem) => Roles(ProjectFiles.Disk(projectRoot), ownershipDoc, out problem);
+
+        public static IReadOnlyCollection<string> Roles(ProjectFiles files, string ownershipDoc, out string problem)
         {
             problem = null;
             if (string.IsNullOrWhiteSpace(ownershipDoc)) return null;
             var relative = ownershipDoc.Trim().Replace('\\', '/').TrimStart('/');
-            var full = Path.Combine(projectRoot, relative.Replace('/', Path.DirectorySeparatorChar));
-            if (!File.Exists(full))
+            if (!files.FileExists(relative))
             {
                 problem = UiText.Say($"il documento delle responsabilità '{relative}' non esiste (agentCity.ownershipDoc).", $"the responsibilities document '{relative}' does not exist (agentCity.ownershipDoc).");
                 return null;
             }
-            var parsed = OwnershipDocParser.Parse(File.ReadAllText(full));
+            var parsed = OwnershipDocParser.Parse(files.ReadText(relative));
             if (!parsed.IsOwnershipDoc)
             {
                 problem = UiText.Say($"'{relative}' non ha «mde_type: ownership» nel front matter.", $"'{relative}' has no «mde_type: ownership» in the front matter.");

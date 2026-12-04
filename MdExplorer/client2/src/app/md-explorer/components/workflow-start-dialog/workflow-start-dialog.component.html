@@ -84,7 +84,20 @@
       </div>
     </div>
 
-    <mat-checkbox *ngIf="w.variables.length" class="wf-remember" [(ngModel)]="remember" [disabled]="busy" color="primary"
+    <!-- Le modifiche non salvate (D13): si spostano nel ramo del giro, o si salvano nel ramo corrente. Solo dal ramo corrente. -->
+    <div class="wf-field wf-changes" *ngIf="showChanges()">
+      <mat-checkbox class="wf-carry" [(ngModel)]="carryChanges" [disabled]="busy" color="primary">
+        {{ (ownBranch ? 'WORKFLOW_START.CARRY_MOVE' : 'WORKFLOW_START.CARRY_COMMIT') | translate: { count: changes.length, branch: baseBranch } }}
+      </mat-checkbox>
+      <ul class="wf-change-list">
+        <li *ngFor="let c of changes; trackBy: trackByIndex"><mat-icon>description</mat-icon> {{ c }}</li>
+      </ul>
+      <div class="wf-description">
+        {{ (carryChanges ? (ownBranch ? 'WORKFLOW_START.CARRY_MOVE_HINT' : 'WORKFLOW_START.CARRY_COMMIT_HINT') : 'WORKFLOW_START.CARRY_NONE_HINT') | translate: { branch: baseBranch } }}
+      </div>
+    </div>
+
+    <mat-checkbox *ngIf="w.variables.length && fromCurrent()" class="wf-remember" [(ngModel)]="remember" [disabled]="busy" color="primary"
                   [matTooltip]="'WORKFLOW_START.REMEMBER_TIP' | translate">
       {{ 'WORKFLOW_START.REMEMBER' | translate }}
     </mat-checkbox>

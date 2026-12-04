@@ -45,19 +45,22 @@ namespace MdExplorer.Features.Agents.Workflow
         }
 
         /// <summary>Le schede degli agenti nominati, lette dal progetto. Una scheda che manca o non si legge va in <see cref="Problems"/>.</summary>
-        public static WorkflowCardSet Load(string projectRoot, IEnumerable<string> agents)
+        public static WorkflowCardSet Load(string projectRoot, IEnumerable<string> agents) => Load(ProjectFiles.Disk(projectRoot), agents);
+
+        /// <summary>Le schede degli agenti nominati, lette dai file del progetto: la cartella o un commit (F4a).</summary>
+        public static WorkflowCardSet Load(ProjectFiles files, IEnumerable<string> agents)
         {
             var set = new WorkflowCardSet();
             var parser = new YamlAgentCardParser();
             foreach (var agent in agents.Where(a => !string.IsNullOrWhiteSpace(a)).Distinct(StringComparer.OrdinalIgnoreCase))
             {
-                var found = FindCard(projectRoot, agent, out var problem);
+                var found = FindCard(files, agent, out var problem);
                 if (found == null)
                 {
                     set.Problems[agent] = problem;
                     continue;
                 }
-                var parsed = parser.GetDescriptor(File.ReadAllText(Path.Combine(projectRoot, found.Replace('/', Path.DirectorySeparatorChar))));
+                var parsed = parser.GetDescriptor(files.ReadText(found));
                 if (!parsed.IsValid || parsed.Card == null)
                 {
                     set.Problems[agent] = UiText.Say($"la scheda '{found}' non si legge: {parsed.RegistrationError ?? "manca il blocco a2a:"}",
@@ -86,33 +89,22 @@ namespace MdExplorer.Features.Agents.Workflow
         /// (<c>.github/agents</c>) poi ovunque nel progetto, mai nelle scrivanie degli agenti. Null, con il motivo, se non
         /// c'è o se ce n'è più d'una: non si sceglie a caso.
         /// </summary>
-        public static string FindCard(string projectRoot, string agent, out string problem)
+        public static string FindCard(string projectRoot, string agent, out string problem) => FindCard(ProjectFiles.Disk(projectRoot), agent, out problem);
+
+        /// <summary>La scheda di un agente nei file del progetto: la cartella o un commit (F4a). Stesse regole.</summary>
+        public static string FindCard(ProjectFiles files, string agent, out string problem)
         {
             problem = null;
-            if (string.IsNullOrWhiteSpace(projectRoot) || !Directory.Exists(projectRoot))
+            if (!files.DirectoryExists(""))
             {
-                problem = UiText.Say($"la cartella del progetto '{projectRoot}' non esiste.", $"the project folder '{projectRoot}' does not exist.");
+                problem = UiText.Say($"la cartella del progetto '{files.Where}' non esiste.", $"the project folder '{files.Where}' does not exist.");
                 return null;
             }
             var fileName = agent + ".agent.md";
-            if (File.Exists(Path.Combine(projectRoot, ".github", "agents", fileName))) return ".github/agents/" + fileName;
+            if (files.FileExists(".github/agents/" + fileName)) return ".github/agents/" + fileName;
 
-            var skip = new[] { ".git", ".worktrees", "node_modules", ".md" };
-            var found = new List<string>();
-            var pending = new Stack<string>();
-            pending.Push(projectRoot);
-            while (pending.Count > 0 && found.Count < 2)
-            {
-                var dir = pending.Pop();
-                try
-                {
-                    found.AddRange(Directory.EnumerateFiles(dir, fileName));
-                    foreach (var sub in Directory.EnumerateDirectories(dir))
-                        if (!skip.Contains(Path.GetFileName(sub), StringComparer.OrdinalIgnoreCase)) pending.Push(sub);
-                }
-                catch (UnauthorizedAccessException) { /* una cartella che non si legge non ha schede da trovare */ }
-            }
-            if (found.Count == 1) return Path.GetRelativePath(projectRoot, found[0]).Replace('\\', '/');
+            var found = files.FindByName(fileName, new[] { ".git", ".worktrees", "node_modules", ".md" }, 2);
+            if (found.Count == 1) return found[0];
             problem = found.Count == 0
                 ? UiText.Say($"nel progetto non c'è la scheda '{fileName}'.", $"the project has no card '{fileName}'.")
                 : UiText.Say($"nel progetto ci sono più schede '{fileName}': ne serve una sola.", $"the project has more than one card '{fileName}': only one is allowed.");
