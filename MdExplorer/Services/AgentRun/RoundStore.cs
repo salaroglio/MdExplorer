@@ -26,6 +26,18 @@ namespace MdExplorer.Services.AgentRun
 
         /// <summary>Committa la cartella del giro sul ramo e la pubblica. Null se fatto; altrimenti cosa non è andato.</summary>
         string Publish(string projectPath, string roundId, string message);
+
+        /// <summary>
+        /// Committa un percorso del registro (relativo alla sua radice, con <c>/</c>) e lo pubblica: come <see cref="Publish"/>,
+        /// per ciò che non è la cartella di un giro (il registro dei rami, F1 del ramo del workflow).
+        /// </summary>
+        string PublishPath(string projectPath, string relativePath, string message);
+
+        /// <summary>
+        /// Esegue <paramref name="work"/> da solo rispetto a chiunque altro scriva nel registro di questo progetto (i giri, i
+        /// rami): un lucchetto per progetto, non rientrante. Scrittura, commit e allineamento passano tutti da qui.
+        /// </summary>
+        T Exclusive<T>(string projectPath, Func<T> work);
     }
 
     public class RoundStore : IRoundStore
@@ -95,10 +107,23 @@ namespace MdExplorer.Services.AgentRun
             else Rebase(root);
         }
 
+        private readonly ConcurrentDictionary<string, System.Threading.SemaphoreSlim> _locks = new(StringComparer.OrdinalIgnoreCase);
+
+        public T Exclusive<T>(string projectPath, Func<T> work)
+        {
+            var gate = _locks.GetOrAdd(projectPath, _ => new System.Threading.SemaphoreSlim(1, 1));
+            gate.Wait();
+            try { return work(); }
+            finally { gate.Release(); }
+        }
+
         public string Publish(string projectPath, string roundId, string message)
+            => PublishPath(projectPath, RoundLedger.Folder + "/" + roundId, message);
+
+        public string PublishPath(string projectPath, string relativePath, string message)
         {
             var root = Root(projectPath);
-            var folder = RoundLedger.Folder + "/" + roundId;
+            var folder = relativePath;
             var add = Git(root, "add", "--", folder);
             if (add.Code != 0) return "git add: " + add.Err.Trim();
             var commit = Git(root, "commit", "--quiet", "-m", message, "--", folder);

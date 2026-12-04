@@ -60,11 +60,13 @@ namespace MdExplorer.Services.Git
         private readonly INativeGitTransport _transport;
         private readonly IRepoWorkflowGuard _guard;
         private readonly AgentRun.IAgentWorktreeManager _worktree;
+        private readonly AgentRun.IBranchLineage _lineage;
         private readonly ILogger<BranchCreationService> _logger;
 
         public BranchCreationService(INativeGitRunner git, INativeGitTransport transport, IRepoWorkflowGuard guard,
-            AgentRun.IAgentWorktreeManager worktree, ILogger<BranchCreationService> logger)
+            AgentRun.IAgentWorktreeManager worktree, AgentRun.IBranchLineage lineage, ILogger<BranchCreationService> logger)
         {
+            _lineage = lineage;
             _worktree = worktree;
             _git = git;
             _transport = transport;
@@ -143,10 +145,24 @@ namespace MdExplorer.Services.Git
                 notes.Add(UiText.Say("Il ramo nasce solo in questo repository: i submodule restano sui loro rami.",
                     "The branch is created in this repository only: the submodules stay on their branches."));
 
+            // Da dove nasce: il ramo corrente (null con HEAD staccato) e il commit, per il registro dei rami (F1, 04/12/2026).
+            var fromBranch = detached ? null : (await _git.RunAsync(repositoryPath, new[] { "symbolic-ref", "--quiet", "--short", "HEAD" }, ct)).Stdout.Trim();
+            var fromCommit = (await _git.RunAsync(repositoryPath, new[] { "rev-parse", "HEAD" }, ct)).Stdout.Trim();
+
             var carried = await StatusFilesAsync(repositoryPath, ct);
             var switched = await _git.RunAsync(repositoryPath, new[] { "switch", "-c", name }, ct);
             if (!switched.Ok) return Refused(UiText.Say("Il ramo non è stato creato: ", "The branch was not created: ") + switched.Describe());
             _logger.LogInformation("[NuovoRamo] {Repo}: creato {Branch}, {Files} file portati", repositoryPath, name, carried.Count);
+
+            // I submodule li gestisce la persona (D9): il registro dei rami vive solo nel repository del progetto.
+            var superproject = await _git.RunAsync(repositoryPath, new[] { "rev-parse", "--show-superproject-working-tree" }, ct);
+            if (superproject.Ok && string.IsNullOrWhiteSpace(superproject.Stdout))
+            {
+                var problem = _lineage.Record(repositoryPath, name, fromBranch, fromCommit, MdExplorer.Features.Agents.Workflow.Scheduler.BranchKind.TitleBar);
+                if (problem != null)
+                    notes.Add(UiText.Say($"Il ramo è creato, ma non ho potuto registrare da dove nasce: {problem}",
+                        $"The branch is created, but I could not record where it comes from: {problem}"));
+            }
 
             var committed = false;
             if (!string.IsNullOrWhiteSpace(commitMessage) && carried.Count > 0)
