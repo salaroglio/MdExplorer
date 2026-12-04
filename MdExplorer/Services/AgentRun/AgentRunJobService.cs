@@ -154,7 +154,7 @@ namespace MdExplorer.Services.AgentRun
 
                 var changed = await _worktree.ChangedFilesAsync(request.ProjectPath, agentName, ct);
                 var opened = _mergeRequests.Open(request.ProjectPath, agentName,
-                    pushed.Branch, pushed.LocalBranch, pushed.HeadSha, changed, request.RunId.ToString("N"));
+                    pushed.Branch, pushed.LocalBranch, pushed.HeadSha, changed, request.RunId.ToString("N"), baseBranch: pushed.Base);
 
                 // La UI si accende: c'è qualcosa da decidere.
                 await _hubContext.Clients.All.SendAsync("agentMergeRequested", new
@@ -350,8 +350,14 @@ namespace MdExplorer.Services.AgentRun
                 var workDir = request.ProjectPath;
                 if (isolate)
                 {
+                    // Il lavoro entra nel ramo nuovo scelto nella finestra, o in quello corrente del progetto (F0, 04/12/2026).
+                    var target = !string.IsNullOrWhiteSpace(request.BaseBranch) ? request.BaseBranch.Trim()
+                        : await _worktree.CurrentBranchAsync(request.ProjectPath, cts.Token)
+                          ?? throw new InvalidOperationException(MdExplorer.Features.Services.UiText.Say(
+                              "Il progetto non è su un ramo (HEAD staccato): non so in quale ramo portare il lavoro dell'agente. Passa a un ramo e rilancia.",
+                              "The project is not on a branch (detached HEAD): I do not know which branch to bring the agent's work into. Switch to a branch and relaunch."));
                     var prep = await _worktree.PrepareForRunAsync(
-                        request.ProjectPath, a2aName, request.RunId.ToString("N"), baseBranch: request.BaseBranch, ct: cts.Token);
+                        request.ProjectPath, a2aName, request.RunId.ToString("N"), baseBranch: target, ct: cts.Token);
                     if (!prep.Success)
                     {
                         // Non ripiego sul progetto: chi ha chiesto l'isolamento non deve

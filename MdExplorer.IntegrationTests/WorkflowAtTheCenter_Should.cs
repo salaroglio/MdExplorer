@@ -112,6 +112,7 @@ namespace MdExplorer.IntegrationTests
 
             var round = RoundLedger.Load(ctx.Factory.Services.GetRequiredService<IRoundStore>().Root(path), held.WorkflowRound);
             Assert.AreEqual("Acme", round.Header.Values["iniziativa"]);
+            Assert.AreEqual("main", round.Header.Branch, "il giro ricorda il ramo in cui entra il suo lavoro: quello corrente all'avvio (F0, 04/12/2026)");
             Assert.AreEqual("funzionale", round.EventsOf("perimetro").Single(e => e.Type == RoundEventType.Started).Inputs["taglio"]);
         }
 

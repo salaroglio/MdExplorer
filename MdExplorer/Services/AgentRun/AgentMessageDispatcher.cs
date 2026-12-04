@@ -499,9 +499,12 @@ namespace MdExplorer.Services.AgentRun
                 }
                 else
                 {
+                    // Il ramo in cui entrerà il lavoro (F0 del ramo del workflow, 04/12/2026): quello del giro, o quello corrente
+                    // del progetto. Un giro nato prima non lo ricorda: i suoi passi entravano nel ramo predefinito.
+                    var (target, noTarget) = await TargetBranchForAsync(snapshot, ct);
                     // Fase 7d.5 — sync al ref di handoff dell'origine (se presente) come parte del prepare.
-                    prep = await _worktree.PrepareForRunAsync(
-                        snapshot.ProjectPath, entry.Name, rc.ActivityId, handoffRef: rc.HandoffRef, ct: ct);
+                    prep = target == null ? WorktreePrepareResult.Fail(noTarget)
+                        : await _worktree.PrepareForRunAsync(snapshot.ProjectPath, entry.Name, rc.ActivityId, baseBranch: target, handoffRef: rc.HandoffRef, ct: ct);
                 }
                 if (prep.Busy)
                 {
@@ -663,7 +666,7 @@ namespace MdExplorer.Services.AgentRun
                                 var changed = await _worktree.ChangedFilesAsync(snapshot.ProjectPath, entry.Name, ct);
                                 openedRequest = _mergeRequests.Open(snapshot.ProjectPath, entry.Name,
                                     pushed.Branch, pushed.LocalBranch, pushed.HeadSha, changed, runId.ToString("N"),
-                                    messageId.ToString());
+                                    messageId.ToString(), pushed.Base);
 
                                 // La UI si accende: c'e' qualcosa da decidere.
                                 try
@@ -829,6 +832,26 @@ namespace MdExplorer.Services.AgentRun
         /// Legge dalla conversazione l'id d'attività (per il nome del branch) e — se federata — il
         /// riferimento di handoff e la controparte, per la sync (7d.5) e il report not-ready.
         /// </summary>
+        /// <summary>
+        /// Il ramo in cui entrerà il lavoro di questo turno: il ramo del giro per un passo di un workflow, altrimenti il ramo
+        /// corrente del progetto. Null, con il perché, se il progetto non è su un ramo.
+        /// </summary>
+        private async Task<(string Branch, string Problem)> TargetBranchForAsync(AgentMessage snapshot, CancellationToken ct)
+        {
+            if (!string.IsNullOrWhiteSpace(snapshot.WorkflowRound))
+            {
+                var ofRound = _workflow.RoundBranch(snapshot.ProjectPath, snapshot.WorkflowRound);
+                if (ofRound != null) return (ofRound, null);
+                // Un giro nato prima del 04/12/2026: i suoi passi entravano nel ramo predefinito, e lì continuano.
+                var def = await _worktree.OriginDefaultAsync(snapshot.ProjectPath, ct);
+                return (def.StartsWith("origin/", StringComparison.Ordinal) ? def.Substring("origin/".Length) : def, null);
+            }
+            var current = await _worktree.CurrentBranchAsync(snapshot.ProjectPath, ct);
+            return current != null ? (current, null) : (null, MdExplorer.Features.Services.UiText.Say(
+                "il progetto non è su un ramo (HEAD staccato): non so in quale ramo portare il lavoro dell'agente. Passa a un ramo.",
+                "the project is not on a branch (detached HEAD): I do not know which branch to bring the agent's work into. Switch to a branch."));
+        }
+
         private RunWorktreeContext ResolveRunContext(AgentMessage snapshot)
         {
             try

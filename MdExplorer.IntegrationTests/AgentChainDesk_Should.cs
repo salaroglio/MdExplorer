@@ -33,7 +33,7 @@ namespace MdExplorer.IntegrationTests
             var m = Manager(ctx);
 
             // L'analista lavora e lascia il suo documento NON committato: è la consegna.
-            var first = await m.PrepareForRunAsync(path, "analista", "att1");
+            var first = await m.PrepareForRunAsync(path, "analista", "att1", baseBranch: "main");
             Assert.IsTrue(first.Success, first.Error);
             var analysis = Path.Combine(first.WorktreePath, "analisi.md");
             File.WriteAllText(analysis, "# analisi funzionale\n\nun comando che saluta\n");
@@ -67,7 +67,7 @@ namespace MdExplorer.IntegrationTests
 
             Assert.IsFalse(await m.HasWorkToHandOverAsync(path, "coordinatore"), "senza posto non c'è niente da passare");
 
-            var desk = await m.PrepareForRunAsync(path, "coordinatore", "att1");
+            var desk = await m.PrepareForRunAsync(path, "coordinatore", "att1", baseBranch: "main");
             Assert.IsTrue(desk.Success, desk.Error);
             Assert.IsFalse(await m.HasWorkToHandOverAsync(path, "coordinatore"), "un posto appena preparato è vuoto");
 
@@ -89,7 +89,7 @@ namespace MdExplorer.IntegrationTests
             var m = Manager(ctx);
 
             // L'analista NON ha ancora finito: la prenotazione del suo turno è ancora aperta.
-            var first = await m.PrepareForRunAsync(path, "analista", "att1");
+            var first = await m.PrepareForRunAsync(path, "analista", "att1", baseBranch: "main");
             var branch = await m.CurrentBranchAsync(first.WorktreePath);
 
             var second = await m.ContinueChainAsync(path, branch);
@@ -114,7 +114,7 @@ namespace MdExplorer.IntegrationTests
             var m = Manager(ctx);
             var hold = ctx.Factory.Services.GetRequiredService<IAgentWorktreeHoldService>();
 
-            var first = await m.PrepareForRunAsync(path, "analista", "att1");
+            var first = await m.PrepareForRunAsync(path, "analista", "att1", baseBranch: "main");
             var branch = await m.CurrentBranchAsync(first.WorktreePath);
             m.ReleaseSlot(first.WorktreePath);
             hold.Open(path, "analista", "revisione");
@@ -133,13 +133,13 @@ namespace MdExplorer.IntegrationTests
             var path = SetupGitProject(ctx, "catena-persa");
             var m = Manager(ctx);
 
-            var first = await m.PrepareForRunAsync(path, "analista", "att1");
+            var first = await m.PrepareForRunAsync(path, "analista", "att1", baseBranch: "main");
             var branch = await m.CurrentBranchAsync(first.WorktreePath);
             m.ReleaseSlot(first.WorktreePath);
 
             // Due agenti estranei si prendono i posti: quello della catena viene riciclato.
-            m.ReleaseSlot((await m.PrepareForRunAsync(path, "tizio", "att1")).WorktreePath);
-            m.ReleaseSlot((await m.PrepareForRunAsync(path, "caio", "att1")).WorktreePath);
+            m.ReleaseSlot((await m.PrepareForRunAsync(path, "tizio", "att1", baseBranch: "main")).WorktreePath);
+            m.ReleaseSlot((await m.PrepareForRunAsync(path, "caio", "att1", baseBranch: "main")).WorktreePath);
 
             var second = await m.ContinueChainAsync(path, branch);
 
@@ -162,7 +162,7 @@ namespace MdExplorer.IntegrationTests
             var m = Manager(ctx);
             var hold = ctx.Factory.Services.GetRequiredService<IAgentWorktreeHoldService>();
 
-            var first = await m.PrepareForRunAsync(path, "analista", "att1");
+            var first = await m.PrepareForRunAsync(path, "analista", "att1", baseBranch: "main");
             var branch = await m.CurrentBranchAsync(first.WorktreePath);
             m.ReleaseSlot(first.WorktreePath);
             hold.Open(path, "analista", "lavoro nella copia dell'agente");
@@ -193,7 +193,7 @@ namespace MdExplorer.IntegrationTests
             var path = SetupGitProject(ctx, "copia-vuota");
             var m = Manager(ctx);
 
-            var first = await m.PrepareForRunAsync(path, "analista", "att1");
+            var first = await m.PrepareForRunAsync(path, "analista", "att1", baseBranch: "main");
             m.ReleaseSlot(first.WorktreePath);
 
             var again = await m.ContinueInHeldCopyAsync(path, "analista");

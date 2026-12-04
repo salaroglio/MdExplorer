@@ -58,6 +58,12 @@ namespace MdExplorer.Abstractions.Entities.UserDB
         /// </summary>
         public virtual string TriggerMessageId { get; set; }
 
+        /// <summary>
+        /// Il ramo in cui entra il lavoro quando lo si autorizza (04/12/2026): il ramo del giro, o quello da cui il lavoro è
+        /// partito. Null = richiesta nata prima: il lavoro partiva dal ramo predefinito, e lì entra.
+        /// </summary>
+        public virtual string BaseBranch { get; set; }
+
         public static class StatusEnum
         {
             public const string Pending = "pending";

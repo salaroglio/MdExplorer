@@ -40,7 +40,7 @@ namespace MdExplorer.Services.AgentRun
     /// <summary>Esito dell'auto-merge di un deliverable nel default (Fase 7g).</summary>
     public enum DeliverableMergeOutcome
     {
-        /// <summary>Fuso nel default e pushato su origin.</summary>
+        /// <summary>Fuso nel ramo di destinazione e pushato su origin.</summary>
         Merged,
         /// <summary>Conflitto di merge → il chiamante lo mappa su not-ready (l'agente rilavora).</summary>
         Conflict,
@@ -56,6 +56,17 @@ namespace MdExplorer.Services.AgentRun
     /// <summary>Esito del merge di un deliverable: com'è andata e, se fuso, il commit del ramo principale che lo contiene.</summary>
     public sealed record DeliverableMerge(DeliverableMergeOutcome Outcome, string MergeCommit = null);
 
+    /// <summary>
+    /// La cartella del progetto dopo «Autorizza» (D11 del ramo del workflow, 04/12/2026): portata avanti, lasciata com'era
+    /// perché è su un altro ramo, o non portata avanti (con il perché di git).
+    /// </summary>
+    public sealed record FolderUpdate(bool Done, bool SameBranch, string Problem = null)
+    {
+        public static readonly FolderUpdate Updated = new(true, true);
+        public static readonly FolderUpdate OtherBranch = new(false, false);
+        public static FolderUpdate NotUpdated(string problem) => new(false, true, problem);
+    }
+
     /// <summary>Esito del commit+push del branch d'attività di un agente (Fase 7d.2/7d.5).</summary>
     public sealed class HandoffPushResult
     {
@@ -65,6 +76,9 @@ namespace MdExplorer.Services.AgentRun
         /// spedire al collega come ref di handoff — il locale su origin non esiste.
         /// </summary>
         public string Branch { get; init; }
+
+        /// <summary>Il ramo di destinazione del lavoro: dove entra quando lo si autorizza (F0 del ramo del workflow, 04/12/2026).</summary>
+        public string Base { get; init; }
 
         /// <summary>
         /// Nome <b>locale</b> del branch d'attività. Serve alle operazioni git in casa (merge,
@@ -187,7 +201,21 @@ namespace MdExplorer.Services.AgentRun
         /// d'attività non è più lì → <see cref="DeliverableMergeOutcome.Moved"/>, e non si fonde niente.
         /// </para>
         /// </summary>
-        Task<DeliverableMerge> MergeDeliverableIntoDefaultAsync(string projectPath, string agentName, string activityBranch, string commit, CancellationToken ct = default);
+        Task<DeliverableMerge> MergeDeliverableAsync(string projectPath, string agentName, string activityBranch, string commit, string intoBranch, CancellationToken ct = default);
+
+        /// <summary>
+        /// Il ramo di destinazione di un ramo d'attività (F0 del ramo del workflow, 04/12/2026): dove entra il lavoro quando lo si
+        /// autorizza. Lo scrive <see cref="PrepareForRunAsync"/> nella configurazione git del ramo (<c>branch.&lt;ramo&gt;.mdeBase</c>).
+        /// Null se il ramo non l'ha (nato prima del 04/12/2026: allora partiva dal ramo predefinito).
+        /// </summary>
+        Task<string> TargetBranchOfAsync(string projectPath, string localBranch, CancellationToken ct = default);
+
+        /// <summary>
+        /// Dopo «Autorizza» (D11): se la cartella del progetto è su <paramref name="branch"/>, la porta avanti fino a
+        /// <c>origin/&lt;branch&gt;</c>, solo se si può senza fondere (fast-forward) e senza toccare le modifiche in corso.
+        /// L'esito: portata avanti, su un altro ramo (non si tocca), o non portata avanti con il perché di git.
+        /// </summary>
+        Task<FolderUpdate> FastForwardProjectAsync(string projectPath, string branch, CancellationToken ct = default);
 
         /// <summary>Fase 7d.1 — cancella un branch (locale e, se <paramref name="remoteToo"/>, sul remote).</summary>
         Task DeleteBranchAsync(string projectPath, string branch, bool remoteToo, CancellationToken ct = default);
@@ -655,12 +683,63 @@ namespace MdExplorer.Services.AgentRun
             return code == 0 ? text : null;
         }
 
+        /// <summary>La chiave della configurazione git dove un ramo d'attività ricorda il suo ramo di destinazione.</summary>
+        private static string TargetKey(string localBranch) => "branch." + localBranch + ".mdeBase";
+
+        public async Task<string> TargetBranchOfAsync(string projectPath, string localBranch, CancellationToken ct = default)
+        {
+            if (string.IsNullOrWhiteSpace(localBranch)) return null;
+            var (code, outp, _) = await GitAsync(projectPath, new[] { "config", "--get", TargetKey(localBranch.Trim()) }, ct);
+            var value = (outp ?? string.Empty).Trim();
+            return code == 0 && value.Length > 0 ? value : null;
+        }
+
+        /// <summary>
+        /// Il ramo di destinazione del ramo in cui si trova una copia. Un ramo nato prima del 04/12/2026 non lo ha scritto:
+        /// partiva dal ramo predefinito, e quello resta il suo (non è un ripiego, è dove era nato).
+        /// </summary>
+        private async Task<string> TargetOfWorktreeAsync(string worktreePath, CancellationToken ct)
+        {
+            var branch = await CurrentBranchAsync(worktreePath, ct);
+            var target = branch == null ? null : await TargetBranchOfAsync(worktreePath, branch, ct);
+            return target ?? await ResolveDefaultBranchAsync(worktreePath, ct);
+        }
+
+        public async Task<FolderUpdate> FastForwardProjectAsync(string projectPath, string branch, CancellationToken ct = default)
+        {
+            if (string.IsNullOrWhiteSpace(branch)) return FolderUpdate.OtherBranch;
+            var current = await CurrentBranchAsync(projectPath, ct);
+            if (!string.Equals(current, branch.Trim(), StringComparison.Ordinal)) return FolderUpdate.OtherBranch;
+            var gate = _repoGates.GetOrAdd(RepoKey(projectPath), _ => new SemaphoreSlim(1, 1));
+            await gate.WaitAsync(ct);
+            try
+            {
+                // Solo in avanti: se la cartella ha commit suoi non pubblicati, o modifiche in corso sugli stessi file, git
+                // si rifiuta e la cartella resta com'è. Le modifiche in corso su altri file restano dove sono.
+                var (code, _, err) = await GitAsync(projectPath, new[] { "merge", "--ff-only", "origin/" + branch.Trim() }, ct);
+                if (code == 0)
+                {
+                    _logger.LogInformation("[Worktree] cartella del progetto portata avanti su origin/{Branch} dopo l'autorizzazione.", branch);
+                    return FolderUpdate.Updated;
+                }
+                _logger.LogInformation("[Worktree] cartella del progetto non portata avanti su origin/{Branch}: {Err}", branch, err);
+                // Il perché in parole della persona; la riga di git resta nel log.
+                var (ac, ahead, _) = await GitAsync(projectPath, new[] { "rev-list", "--count", "origin/" + branch.Trim() + "..HEAD" }, ct);
+                var why = ac == 0 && int.TryParse(ahead?.Trim(), out var n) && n > 0
+                    ? MdExplorer.Features.Services.UiText.Say("hai commit tuoi non ancora pubblicati su questo ramo.", "you have commits of your own not yet published on this branch.")
+                    : MdExplorer.Features.Services.UiText.Say("hai modifiche in corso sugli stessi file.", "you have changes in progress on the same files.");
+                return FolderUpdate.NotUpdated(why);
+            }
+            finally { gate.Release(); }
+        }
+
         public async Task<string> CurrentBranchAsync(string worktreePath, CancellationToken ct = default)
         {
             if (string.IsNullOrWhiteSpace(worktreePath) || !Directory.Exists(worktreePath)) return null;
-            var (_, outp, _) = await GitAsync(worktreePath, new[] { "rev-parse", "--abbrev-ref", "HEAD" }, ct);
+            // symbolic-ref: il ramo c'è anche in un repository senza commit; fallisce solo con HEAD staccato.
+            var (code, outp, _) = await GitAsync(worktreePath, new[] { "symbolic-ref", "--short", "-q", "HEAD" }, ct);
             var branch = (outp ?? string.Empty).Trim();
-            return branch.Length == 0 || branch == "HEAD" ? null : branch;
+            return code != 0 || branch.Length == 0 ? null : branch;
         }
 
         public async Task<bool> HasWorkToHandOverAsync(string projectPath, string agentName, CancellationToken ct = default)
@@ -671,7 +750,7 @@ namespace MdExplorer.Services.AgentRun
             var (sc, status, _) = await GitAsync(worktreePath, new[] { "status", "--porcelain" }, ct);
             if (sc == 0 && !string.IsNullOrWhiteSpace(status)) return true;
 
-            var baseBranch = await ResolveDefaultBranchAsync(worktreePath, ct);
+            var baseBranch = await TargetOfWorktreeAsync(worktreePath, ct);
             var (rc, ahead, _) = await GitAsync(worktreePath, new[] { "rev-list", "--count", $"origin/{baseBranch}..HEAD" }, ct);
             return rc == 0 && int.TryParse((ahead ?? string.Empty).Trim(), out var n) && n > 0;
         }
@@ -733,7 +812,7 @@ namespace MdExplorer.Services.AgentRun
                 var (vc, _, _) = await GitAsync(worktreePath, new[] { "rev-parse", "--verify", "--quiet", from + "^{commit}" }, ct);
                 if (vc != 0) from = null;
             }
-            from ??= "origin/" + await ResolveDefaultBranchAsync(worktreePath, ct);
+            from ??= "origin/" + await TargetOfWorktreeAsync(worktreePath, ct);
             var (code, text, err) = await GitAsync(worktreePath, new[] { "rev-list", "--count", from + "..HEAD" }, ct);
             if (code != 0)
                 throw new InvalidOperationException(MdExplorer.Features.Services.UiText.Say($"Non riesco a contare i commit non pubblicati di '{worktreePath}': {Describe(code, err)}", $"Cannot count the unpublished commits of '{worktreePath}': {Describe(code, err)}"));
@@ -978,8 +1057,17 @@ namespace MdExplorer.Services.AgentRun
                 var (fc, _, fe) = await GitAsync(worktreePath, new[] { "fetch", "origin" }, ct);
                 if (fc != 0) return WorktreePrepareResult.Fail(MdExplorer.Features.Services.UiText.Say($"git fetch origin fallito: {Describe(fc, fe)}", $"git fetch origin failed: {Describe(fc, fe)}"));
 
-                // baseBranch: se non dato, risolvi il default del remote (origin/HEAD), fallback main.
-                var resolvedBase = string.IsNullOrWhiteSpace(baseBranch) ? await ResolveDefaultBranchAsync(worktreePath, ct) : baseBranch.Trim();
+                // Il ramo di destinazione lo decide chi lancia (il ramo del giro, o quello corrente del progetto): deve
+                // essere pubblicato, perché la copia parte da origin/<ramo> e l'autorizzazione lo pubblica lì.
+                if (string.IsNullOrWhiteSpace(baseBranch))
+                    return WorktreePrepareResult.Fail(MdExplorer.Features.Services.UiText.Say(
+                        "Manca il ramo in cui entrerà il lavoro dell'agente: il lavoro non parte.", "The branch the agent's work will go into is missing: the work does not start."));
+                var resolvedBase = baseBranch.Trim();
+                var (oc, _, _) = await GitAsync(worktreePath, new[] { "rev-parse", "--verify", "--quiet", "origin/" + resolvedBase + "^{commit}" }, ct);
+                if (oc != 0)
+                    return WorktreePrepareResult.Fail(MdExplorer.Features.Services.UiText.Say(
+                        $"Il ramo «{resolvedBase}» non è pubblicato su origin: il lavoro dell'agente parte da lì e ci torna quando lo autorizzi. Pubblicalo dalla barra di git e rilancia.",
+                        $"The branch «{resolvedBase}» is not published on origin: the agent's work starts from there and goes back there when you approve it. Publish it from the git bar and relaunch."));
 
                 // 2) reset --hard + clean -fd (MAI -x: gli untracked ignorati restano)
                 var (rc, _, re) = await GitAsync(worktreePath, new[] { "reset", "--hard" }, ct);
@@ -990,6 +1078,8 @@ namespace MdExplorer.Services.AgentRun
                 var branch = $"agent/{agentName}/{activityId}";
                 var (cc, _, ce) = await GitAsync(worktreePath, new[] { "checkout", "-B", branch, "origin/" + resolvedBase }, ct);
                 if (cc != 0) return WorktreePrepareResult.Fail(MdExplorer.Features.Services.UiText.Say($"git checkout -B '{branch}' da 'origin/{resolvedBase}' fallito: {Describe(cc, ce)}", $"git checkout -B '{branch}' from 'origin/{resolvedBase}' failed: {Describe(cc, ce)}"));
+                var (tc, _, te) = await GitAsync(worktreePath, new[] { "config", TargetKey(branch), resolvedBase }, ct);
+                if (tc != 0) return WorktreePrepareResult.Fail(MdExplorer.Features.Services.UiText.Say($"non riesco a scrivere il ramo di destinazione di '{branch}': {Describe(tc, te)}", $"cannot write the target branch of '{branch}': {Describe(tc, te)}"));
 
                 // 4) merge dell'handoff (ref COMPLETO): sync fallita (ref assente) → git-sync-failed;
                 //    conflitto di merge → merge-conflict-with-main. NON auto-risolvere (7d.5).
@@ -1123,7 +1213,7 @@ namespace MdExplorer.Services.AgentRun
                 // non c'è niente da pubblicare né da far rivedere. Pubblicare comunque un ramo
                 // identico al default riempiva origin di rami vuoti e la UI di richieste senza file.
                 // Se il confronto non è possibile (nessun origin/<default>) si prosegue come prima.
-                var baseBranch = await ResolveDefaultBranchAsync(worktreePath, ct);
+                var baseBranch = await TargetOfWorktreeAsync(worktreePath, ct);
                 var (ac, aheadOut, _) = await GitAsync(worktreePath, new[] { "rev-list", "--count", $"origin/{baseBranch}..HEAD" }, ct);
                 if (ac == 0 && int.TryParse(aheadOut.Trim(), out var ahead) && ahead == 0)
                 {
@@ -1153,7 +1243,7 @@ namespace MdExplorer.Services.AgentRun
                 // non esiste su origin, e il peer farebbe 'merge origin/<locale>' senza trovarlo.
                 return new DeliveryAttempt
                 {
-                    Pushed = new HandoffPushResult { Branch = published, LocalBranch = branch, HeadSha = headSha },
+                    Pushed = new HandoffPushResult { Branch = published, Base = baseBranch, LocalBranch = branch, HeadSha = headSha },
                     WorktreePath = worktreePath,
                 };
             }
@@ -1171,7 +1261,7 @@ namespace MdExplorer.Services.AgentRun
             var changed = new List<string>();
             try
             {
-                var baseBranch = await ResolveDefaultBranchAsync(worktreePath, ct);
+                var baseBranch = await TargetOfWorktreeAsync(worktreePath, ct);
                 // Tre punti: differenza rispetto al punto in cui il ramo si è separato, non
                 // rispetto allo stato attuale del default (che nel frattempo può essere avanzato).
                 var (dc, dout, _) = await GitAsync(worktreePath,
@@ -1206,7 +1296,7 @@ namespace MdExplorer.Services.AgentRun
 
             try
             {
-                var baseBranch = await ResolveDefaultBranchAsync(worktreePath, ct);
+                var baseBranch = await TargetOfWorktreeAsync(worktreePath, ct);
                 var (dc, dout, _) = await GitAsync(worktreePath,
                     new[] { "diff", "--name-status", $"origin/{baseBranch}...HEAD" }, ct);
                 if (dc != 0) return System.Array.Empty<ChangedFile>();
@@ -1241,10 +1331,13 @@ namespace MdExplorer.Services.AgentRun
             finally { gate.Release(); }
         }
 
-        public async Task<DeliverableMerge> MergeDeliverableIntoDefaultAsync(string projectPath, string agentName, string activityBranch, string commit, CancellationToken ct = default)
+        public async Task<DeliverableMerge> MergeDeliverableAsync(string projectPath, string agentName, string activityBranch, string commit, string intoBranch, CancellationToken ct = default)
         {
             if (string.IsNullOrWhiteSpace(activityBranch))
                 return new DeliverableMerge(DeliverableMergeOutcome.Failed);
+            if (string.IsNullOrWhiteSpace(intoBranch))
+                throw new ArgumentException("Serve il ramo in cui fondere: quello del giro, o quello da cui il lavoro è partito.", nameof(intoBranch));
+            var def = intoBranch.Trim();
             if (string.IsNullOrWhiteSpace(commit))
                 throw new ArgumentException("Serve il commit approvato: si fonde la versione vista, non la testa del ramo.", nameof(commit));
 
@@ -1256,7 +1349,7 @@ namespace MdExplorer.Services.AgentRun
                 // ha consegnato non la tiene finché la persona non approva. Il suo lavoro però è un ramo, e per
                 // fonderlo basta un posto qualunque: se ne apre uno temporaneo invece di perdere l'approvazione
                 // (la richiesta risultava «fallita» e non si poteva ripetere).
-                temporary = await CreateTemporaryMergeWorktreeAsync(projectPath, ct);
+                temporary = await CreateTemporaryMergeWorktreeAsync(projectPath, def, ct);
                 if (temporary == null) return new DeliverableMerge(DeliverableMergeOutcome.Failed);
                 worktreePath = temporary;
             }
@@ -1281,9 +1374,7 @@ namespace MdExplorer.Services.AgentRun
                     return new DeliverableMerge(DeliverableMergeOutcome.Moved);
                 }
 
-                var def = await ResolveDefaultBranchAsync(worktreePath, ct);
-
-                // Detached su origin/<default>: evita "branch già checked-out" (il main è nel progetto umano).
+                // Detached su origin/<destinazione>: evita "branch già checked-out" (il main è nel progetto umano).
                 var (cc, _, ce) = await GitAsync(worktreePath, new[] { "checkout", "--detach", "origin/" + def }, ct);
                 if (cc != 0) { _logger.LogWarning("[Worktree] auto-merge: checkout detached su origin/{Def} fallito: {Err}", def, ce); return new DeliverableMerge(DeliverableMergeOutcome.Failed); }
 
@@ -1326,12 +1417,11 @@ namespace MdExplorer.Services.AgentRun
         /// Un posto fuori dai posti degli agenti, solo per fondere un ramo. Non occupa nessuna scrivania (non può
         /// restare senza posto, né portarne via uno a un agente che lavora) e sparisce a merge finito.
         /// </summary>
-        private async Task<string> CreateTemporaryMergeWorktreeAsync(string projectPath, CancellationToken ct)
+        private async Task<string> CreateTemporaryMergeWorktreeAsync(string projectPath, string def, CancellationToken ct)
         {
             var path = Path.Combine(Path.GetTempPath(), "mde-merge-" + Guid.NewGuid().ToString("N"));
             try
             {
-                var def = await ResolveDefaultBranchAsync(projectPath, ct);
                 var (c, _, e) = await GitAsync(projectPath, new[] { "worktree", "add", "--detach", path, "origin/" + def }, ct);
                 if (c != 0)
                 {
@@ -1391,15 +1481,26 @@ namespace MdExplorer.Services.AgentRun
             var (lc, local, _) = await GitAsync(projectPath, new[] { "for-each-ref", "--format=%(refname:short)", "refs/heads/agent/" }, ct);
             if (lc != 0 || string.IsNullOrWhiteSpace(local)) return System.Array.Empty<string>();
 
-            var into = string.IsNullOrWhiteSpace(intoBranch) ? await ResolveDefaultBranchAsync(projectPath, ct) : intoBranch.Trim();
-            var (code, outp, _) = await GitAsync(projectPath, new[] { "branch", "--merged", into }, ct);
-            if (code != 0) return System.Array.Empty<string>();
+            // Ogni ramo d'attività si confronta con il SUO ramo di destinazione (F0, 04/12/2026): il ramo del giro o quello
+            // da cui il lavoro è partito. Il ramo predefinito si chiede solo per i rami nati prima, che non lo ricordano.
+            // Solo il dato locale (origin/HEAD), mai la rete: senza, un ramo vecchio resta dov'è.
+            string fallbackDefault = null; var fallbackRead = false;
             var result = new List<string>();
-            foreach (var raw in outp.Split('\n'))
+            foreach (var branch in local.Split('\n').Select(x => x.Trim()).Where(x => x.StartsWith("agent/", StringComparison.Ordinal)))
             {
-                var line = raw.TrimStart('*', ' ', '+').Trim();   // '*' = branch corrente, '+' = in un worktree
-                if (line.StartsWith("agent/", System.StringComparison.Ordinal))
-                    result.Add(line);
+                var into = !string.IsNullOrWhiteSpace(intoBranch) ? intoBranch.Trim() : await TargetBranchOfAsync(projectPath, branch, ct);
+                if (into == null)
+                {
+                    if (!fallbackRead) { fallbackDefault = await LocalDefaultBranchAsync(projectPath, ct); fallbackRead = true; }
+                    if (fallbackDefault == null) continue;
+                    into = fallbackDefault;
+                }
+                // Il ramo di destinazione com'è su origin: è lì che l'autorizzazione fonde e pubblica, mentre quello in casa può
+                // essere indietro. Senza origin (un repository mai pubblicato), quello in casa.
+                var (hc, _, _) = await GitAsync(projectPath, new[] { "rev-parse", "--verify", "--quiet", "refs/remotes/origin/" + into }, ct);
+                var target = hc == 0 ? "origin/" + into : into;
+                var (ac, _, _) = await GitAsync(projectPath, new[] { "merge-base", "--is-ancestor", branch, target }, ct);
+                if (ac == 0) result.Add(branch);
             }
             return result;
         }
@@ -1452,16 +1553,24 @@ namespace MdExplorer.Services.AgentRun
             return set;
         }
 
+        /// <summary>Il ramo predefinito come lo sa il repository in casa (<c>origin/HEAD</c>), senza andare in rete; null se non lo sa.</summary>
+        private async Task<string> LocalDefaultBranchAsync(string worktreePath, CancellationToken ct)
+        {
+            var (code, outp, _) = await GitAsync(worktreePath, new[] { "symbolic-ref", "--short", "refs/remotes/origin/HEAD" }, ct);
+            if (code != 0 || string.IsNullOrWhiteSpace(outp)) return null;
+            var name = outp.Trim();
+            var slash = name.IndexOf('/');
+            return slash >= 0 ? name.Substring(slash + 1) : name;   // "origin/main" → "main"
+        }
+
+        /// <summary>
+        /// Il ramo predefinito del repository: dal 04/12/2026 serve solo al lavoro nato prima, che non ricorda il suo ramo di
+        /// destinazione. Se non si trova si dice, non si suppone «main».
+        /// </summary>
         private async Task<string> ResolveDefaultBranchAsync(string worktreePath, CancellationToken ct)
         {
-            // origin/HEAD → refs/remotes/origin/<default>. Fallback 'main' se non risolvibile.
-            var (code, outp, _) = await GitAsync(worktreePath, new[] { "symbolic-ref", "--short", "refs/remotes/origin/HEAD" }, ct);
-            if (code == 0 && !string.IsNullOrWhiteSpace(outp))
-            {
-                var name = outp.Trim();
-                var slash = name.IndexOf('/');
-                return slash >= 0 ? name.Substring(slash + 1) : name;   // "origin/main" → "main"
-            }
+            var known = await LocalDefaultBranchAsync(worktreePath, ct);
+            if (known != null) return known;
             // Un repository creato con «git init» + «remote add» non ha origin/HEAD: lo dice il remoto stesso.
             var (lc, ls, _) = await GitAsync(worktreePath, new[] { "ls-remote", "--symref", "origin", "HEAD" }, ct);
             if (lc == 0)
@@ -1469,8 +1578,9 @@ namespace MdExplorer.Services.AgentRun
                 var line = (ls ?? string.Empty).Split('\n').FirstOrDefault(l => l.StartsWith("ref: refs/heads/", StringComparison.Ordinal));
                 if (line != null) return line.Substring("ref: refs/heads/".Length).Split('\t')[0].Trim();
             }
-            _logger.LogWarning("[Worktree] default branch del remote non risolvibile in '{Path}': uso 'main'.", worktreePath);
-            return "main";
+            throw new InvalidOperationException(MdExplorer.Features.Services.UiText.Say(
+                "Non trovo il ramo predefinito di origin, dove entrava il lavoro nato prima del 04/12/2026. Controlla che origin risponda e riprova.",
+                "I cannot find origin's default branch, where work born before 04/12/2026 used to go. Check that origin answers and try again."));
         }
 
         private static string RepoKey(string projectPath) => Helper.HGetHashString(projectPath ?? string.Empty);

@@ -108,7 +108,7 @@ namespace MdExplorer.IntegrationTests
             using var ctx = new AgentCityContext();
             var (_, path) = SetupGitProject(ctx, "scarta-agente");
             var m = ctx.Factory.Services.GetRequiredService<IAgentWorktreeManager>();
-            var prep = await m.PrepareForRunAsync(path, "alfa", "att1");
+            var prep = await m.PrepareForRunAsync(path, "alfa", "att1", baseBranch: "main");
             Assert.IsTrue(prep.Success, prep.Error);
             File.WriteAllText(Path.Combine(prep.WorktreePath, "README.md"), "# doc\ndell'agente\n");
             File.WriteAllText(Path.Combine(prep.WorktreePath, "consegna.md"), "# consegna\n");

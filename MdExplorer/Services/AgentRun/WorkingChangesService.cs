@@ -841,6 +841,17 @@ namespace MdExplorer.Services.AgentRun
                 if (!string.IsNullOrEmpty(value)) return value;
             }
 
+            // Il ramo di un agente ricorda dove entrerà il suo lavoro (F0 del ramo del workflow, 04/12/2026): il confronto è
+            // con quello, non con il ramo predefinito.
+            var head = await _git.RunAsync(dir, new[] { "rev-parse", "--abbrev-ref", "HEAD" }, ct);
+            var current = head.Ok ? head.Stdout?.Trim() : null;
+            if (!string.IsNullOrEmpty(current) && current != "HEAD")
+            {
+                var target = await _git.RunAsync(dir, new[] { "config", "--get", "branch." + current + ".mdeBase" }, ct);
+                var value = target.Ok ? target.Stdout?.Trim() : null;
+                if (!string.IsNullOrEmpty(value)) return "origin/" + value;
+            }
+
             var fallback = await ResolveBaseBranchAsync(dir, ct);
             return fallback != null ? "origin/" + fallback : null;
         }

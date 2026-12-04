@@ -60,7 +60,7 @@ namespace MdExplorer.IntegrationTests
             var (_, path) = SetupGitProject(ctx, "chg-agente");
             var m = ctx.Factory.Services.GetRequiredService<IAgentWorktreeManager>();
 
-            var prep = await m.PrepareForRunAsync(path, "alfa", "att1");
+            var prep = await m.PrepareForRunAsync(path, "alfa", "att1", baseBranch: "main");
             Assert.IsTrue(prep.Success, prep.Error);
             File.WriteAllText(Path.Combine(prep.WorktreePath, "prodotto-da-alfa.md"), "# fatto\n");
 
@@ -85,7 +85,7 @@ namespace MdExplorer.IntegrationTests
             var (_, path) = SetupGitProject(ctx, "chg-committato");
             var m = ctx.Factory.Services.GetRequiredService<IAgentWorktreeManager>();
 
-            var prep = await m.PrepareForRunAsync(path, "alfa", "att1");
+            var prep = await m.PrepareForRunAsync(path, "alfa", "att1", baseBranch: "main");
             File.WriteAllText(Path.Combine(prep.WorktreePath, "consegna.md"), "# consegnato\n");
             Assert.IsNotNull(await m.CommitAndPushBranchAsync(path, "alfa", "consegna"));
 

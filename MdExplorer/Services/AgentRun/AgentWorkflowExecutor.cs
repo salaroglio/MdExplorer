@@ -128,6 +128,12 @@ namespace MdExplorer.Services.AgentRun
         IReadOnlyList<EntryPoint> EntryPoints(AgentMessage held);
 
         /// <summary>
+        /// Il ramo in cui entra il lavoro di un giro (F0 del ramo del workflow, 04/12/2026). Null se il giro è nato prima e
+        /// non lo ricorda: allora i suoi passi entravano nel ramo predefinito.
+        /// </summary>
+        string RoundBranch(string projectPath, string roundId);
+
+        /// <summary>
         /// L'incarico di un passo «da avviare» con gli entry point compilati: il prompt dell'agente riempito anche con quelli.
         /// Null se il passo non ne ha (l'incarico resta com'è). Throws <see cref="InvalidOperationException"/> se manca un
         /// entry point obbligatorio.
@@ -392,11 +398,20 @@ namespace MdExplorer.Services.AgentRun
                 return null;
             }
 
+            var branch = CurrentBranch(projectPath, out var noBranch);
+            if (branch == null)
+            {
+                _logger.LogError("[Workflow] {Project}: il giro di «{Step}» non si apre: {Why}", projectPath, launch.Label, noBranch);
+                TellUser(projectPath, agentName, MdExplorer.Features.Agents.AgentTexts.Pick(_language.Current,
+                    $"Il workflow non apre il giro di «{launch.Label}»: {noBranch}", $"The workflow does not open the round of «{launch.Label}»: {noBranch}"));
+                return null;
+            }
+
             return Locked(projectPath, () =>
             {
                 var now = DateTime.UtcNow;
                 var id = RoundLedger.NewRoundId(jsonPath, now);
-                RoundLedger.Open(_store.Root(projectPath), new RoundHeader { Id = id, Workflow = jsonPath, StartedAt = now, StartedBy = Me(projectPath) });
+                RoundLedger.Open(_store.Root(projectPath), new RoundHeader { Id = id, Workflow = jsonPath, StartedAt = now, StartedBy = Me(projectPath), Branch = branch });
                 SnapshotWorkflow(projectPath, id, jsonPath, wf);
                 // I valori del giro dati al lancio: le variabili che nessun pulsante porta (30/11/2026: prima si perdevano).
                 var kept = MdExplorer.Features.Agents.Workflow.WorkflowLaunchPlan.For(wf, agentName)?.Kept(values);
@@ -676,7 +691,7 @@ namespace MdExplorer.Services.AgentRun
                 var origin = rounds.First();
                 var now = DateTime.UtcNow;
                 var id = RoundLedger.NewRoundId(jsonPath, now);
-                RoundLedger.Open(_store.Root(projectPath), new RoundHeader { Id = id, Workflow = jsonPath, StartedAt = now, StartedBy = Me(projectPath) });
+                RoundLedger.Open(_store.Root(projectPath), new RoundHeader { Id = id, Workflow = jsonPath, StartedAt = now, StartedBy = Me(projectPath), Branch = origin.Header.Branch });
                 SnapshotWorkflow(projectPath, id, jsonPath, wf);
                 foreach (var e in origin.EventsOf(source.Id).Where(e => e.Type != RoundEventType.Replied))
                     RoundLedger.Append(_store.Root(projectPath), id, source.Id, source.Agent, e);
@@ -888,11 +903,12 @@ namespace MdExplorer.Services.AgentRun
                 throw new InvalidOperationException(Say($"Per avviare «{wf.Title}» {(missing.Count == 1 ? "manca il valore iniziale" : "mancano i valori iniziali")} {string.Join(", ", missing)}.",
                                                         $"To start «{wf.Title}» the initial value{(missing.Count == 1 ? "" : "s")} {string.Join(", ", missing)} {(missing.Count == 1 ? "is" : "are")} missing."));
 
+            var branch = CurrentBranch(projectPath, out var noBranch) ?? throw new InvalidOperationException(noBranch);
             var id = Locked(projectPath, () =>
             {
                 var now = DateTime.UtcNow;
                 var roundId = RoundLedger.NewRoundId(chosen.JsonPath, now);
-                RoundLedger.Open(_store.Root(projectPath), new RoundHeader { Id = roundId, Workflow = chosen.JsonPath, StartedAt = now, StartedBy = Me(projectPath), Values = kept });
+                RoundLedger.Open(_store.Root(projectPath), new RoundHeader { Id = roundId, Workflow = chosen.JsonPath, StartedAt = now, StartedBy = Me(projectPath), Values = kept, Branch = branch });
                 SnapshotWorkflow(projectPath, roundId, chosen.JsonPath, wf);
                 CommitAndPublish(projectPath, roundId, $"giro {roundId}: «{wf.Title}» avviato");
                 _logger.LogInformation("[Workflow] giro {Round} aperto: workflow «{Title}» avviato da {Me}", roundId, wf.Title, Me(projectPath));
@@ -1614,7 +1630,7 @@ namespace MdExplorer.Services.AgentRun
             }
             var diff = Git(projectPath, "diff", "--name-status", "HEAD...origin/" + delivered.Branch);
             requests.Open(projectPath, step.Agent, delivered.Branch, "origin/" + delivered.Branch, head.Out.Trim(),
-                AgentMergeRequestService.ParseNameStatus(diff.Out), delivered.Run);
+                AgentMergeRequestService.ParseNameStatus(diff.Out), delivered.Run, baseBranch: RoundBranch(projectPath, roundId));
             _logger.LogInformation("[Workflow] giro {Round}: la consegna di «{Step}» ({Branch}) ora si approva da questo computer", roundId, step.Label, delivered.Branch);
         }
 
@@ -1805,6 +1821,30 @@ namespace MdExplorer.Services.AgentRun
         }
 
         private static (int Code, string Out, string Err) Git(string cwd, params string[] args) => GitCli.Run(cwd, args);
+
+        public string RoundBranch(string projectPath, string roundId)
+        {
+            if (string.IsNullOrWhiteSpace(roundId) || !_store.IsAvailable(projectPath)) return null;
+            try { return RoundLedger.Load(_store.Root(projectPath), roundId)?.Header?.Branch; }
+            catch (ArgumentException) { return null; }
+        }
+
+        /// <summary>
+        /// Il ramo corrente del progetto, in cui entrerà il lavoro di un giro che si apre adesso (F0, 04/12/2026). Null, con il
+        /// perché, se il progetto non è su un ramo (HEAD staccato): un giro lì non saprebbe dove portare il lavoro.
+        /// </summary>
+        private static string CurrentBranch(string projectPath, out string problem)
+        {
+            problem = null;
+            // symbolic-ref: il ramo c'è anche in un repository senza commit; fallisce solo con HEAD staccato.
+            var head = Git(projectPath, "symbolic-ref", "--short", "-q", "HEAD");
+            var name = head.Out?.Trim();
+            if (head.Code == 0 && !string.IsNullOrEmpty(name)) return name;
+            problem = MdExplorer.Features.Services.UiText.Say(
+                "Il progetto non è su un ramo (HEAD staccato): il giro non saprebbe in quale ramo portare il lavoro. Passa a un ramo e riprova.",
+                "The project is not on a branch (detached HEAD): the round would not know which branch to bring the work into. Switch to a branch and try again.");
+            return null;
+        }
 
         // ---- legami ----
 

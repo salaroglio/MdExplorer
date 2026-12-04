@@ -40,6 +40,10 @@ export interface MergeRequest {
   notifyCandidates: NotifyCandidate[];
   /** Esito dell'avviso, presente solo nella risposta a «Autorizza». */
   notice?: { notified: boolean; recipient: string; error: string | null } | null;
+  /** Dopo «Autorizza»: il ramo in cui il lavoro è entrato. */
+  into?: string | null;
+  /** Dopo «Autorizza»: se la cartella del progetto è stata portata avanti (D11, 04/12/2026). */
+  folder?: { updated: boolean; sameBranch: boolean; problem: string | null } | null;
 }
 
 /** Un collega a cui «Autorizza» può passare il lavoro, e se oggi è raggiungibile. */

@@ -66,14 +66,14 @@ namespace MdExplorer.IntegrationTests
             var (_, path) = SetupGitProject(ctx, "am-clean");
             var m = ctx.Factory.Services.GetRequiredService<IAgentWorktreeManager>();
 
-            var prep = await m.PrepareForRunAsync(path, "worker", "act1");
+            var prep = await m.PrepareForRunAsync(path, "worker", "act1", baseBranch: "main");
             Assert.IsTrue(prep.Success, prep.Error);
             File.WriteAllText(Path.Combine(prep.WorktreePath, "deliverable.md"), "# out\n");
             var pushed = await m.CommitAndPushBranchAsync(path, "worker", "deliverable");
             Assert.IsNotNull(pushed);
 
             // Il merge è locale: vuole il ref locale, non il nome pubblicato su origin.
-            var outcome = (await m.MergeDeliverableIntoDefaultAsync(path, "worker", pushed.LocalBranch, pushed.HeadSha)).Outcome;
+            var outcome = (await m.MergeDeliverableAsync(path, "worker", pushed.LocalBranch, pushed.HeadSha, "main")).Outcome;
             Assert.AreEqual(DeliverableMergeOutcome.Merged, outcome);
 
             // Il deliverable è ora nel default di origin.
@@ -89,7 +89,7 @@ namespace MdExplorer.IntegrationTests
             var (_, path) = SetupGitProject(ctx, "am-firme");
             var m = ctx.Factory.Services.GetRequiredService<IAgentWorktreeManager>();
 
-            var prep = await m.PrepareForRunAsync(path, "worker", "act1");
+            var prep = await m.PrepareForRunAsync(path, "worker", "act1", baseBranch: "main");
             Assert.IsTrue(prep.Success, prep.Error);
             File.WriteAllText(Path.Combine(prep.WorktreePath, "deliverable.md"), "# out\n");
             var pushed = await m.CommitAndPushBranchAsync(path, "worker", "deliverable");
@@ -98,7 +98,7 @@ namespace MdExplorer.IntegrationTests
             Assert.AreEqual("worker <worker@agents.mde> | Test <agent@test.local>",
                 Git(path, $"log -1 --format=\"%an <%ae> | %cn <%ce>\" {pushed.HeadSha}").Out.Trim(), "autore l'agente, committer chi ne risponde");
 
-            var outcome = (await m.MergeDeliverableIntoDefaultAsync(path, "worker", pushed.LocalBranch, pushed.HeadSha)).Outcome;
+            var outcome = (await m.MergeDeliverableAsync(path, "worker", pushed.LocalBranch, pushed.HeadSha, "main")).Outcome;
             Assert.AreEqual(DeliverableMergeOutcome.Merged, outcome);
             Git(path, "fetch origin");
             Assert.AreEqual("Test <agent@test.local> | Test <agent@test.local>",
@@ -126,7 +126,7 @@ namespace MdExplorer.IntegrationTests
             File.WriteAllText(Path.Combine(path, "README.md"), "# main-side\n");
             Git(path, "add -A"); Git(path, "commit -m main-change"); Git(path, "push origin main");
 
-            var outcome = (await m.MergeDeliverableIntoDefaultAsync(path, "reviewer", "agent/reviewer/actB", "agent/reviewer/actB")).Outcome;
+            var outcome = (await m.MergeDeliverableAsync(path, "reviewer", "agent/reviewer/actB", "agent/reviewer/actB", "main")).Outcome;
             Assert.AreEqual(DeliverableMergeOutcome.Conflict, outcome, "il merge conflittuale → not-ready, niente merge");
         }
 
