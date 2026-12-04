@@ -16690,13 +16690,20 @@ class AgentReviewComponent {
       next: res => {
         this.busyId = null;
         const n = res?.notice;
-        if (!n) this.toast('AGENT_REVIEW.MERGED');else if (n.notified) this.snackBar.open(this.translate.instant('AGENT_REVIEW.MERGED_AND_NOTIFIED', {
+        // Dove è entrato il lavoro, e se la cartella è andata avanti da sola (F0 e D11 del ramo del workflow).
+        const merged = this.translate.instant('AGENT_REVIEW.MERGED', {
+          branch: res?.into || ''
+        }) + this.folderLine(res);
+        const stuck = !!res?.folder?.sameBranch && !res.folder.updated;
+        if (!n) this.snackBar.open(merged, 'OK', {
+          duration: stuck ? 20000 : 8000
+        });else if (n.notified) this.snackBar.open(merged + ' ' + this.translate.instant('AGENT_REVIEW.NOTIFIED', {
           name: n.recipient
         }), 'OK', {
-          duration: 8000
+          duration: stuck ? 20000 : 8000
         });else
           // Fuso, ma l'avviso non è partito: la persona deve saperlo, il lavoro non è passato di mano.
-          this.snackBar.open(this.translate.instant('AGENT_REVIEW.MERGED_NOT_NOTIFIED', {
+          this.snackBar.open(merged + ' ' + this.translate.instant('AGENT_REVIEW.NOT_NOTIFIED', {
             name: n.recipient,
             reason: n.error
           }), 'OK', {
@@ -16725,6 +16732,14 @@ class AgentReviewComponent {
         this.changed.emit();
       }
     });
+  }
+  /** Che cosa è successo alla cartella del progetto dopo la fusione: aggiornata, ferma (con il perché), o su un altro ramo. */
+  folderLine(res) {
+    const f = res?.folder;
+    if (!f || !f.sameBranch) return '';
+    return ' ' + (f.updated ? this.translate.instant('AGENT_REVIEW.FOLDER_UPDATED') : this.translate.instant('AGENT_REVIEW.FOLDER_NOT_UPDATED', {
+      reason: f.problem || ''
+    }));
   }
   /** «Fai ripartire»: l'incarico torna in coda con il motivo del rifiuto. Un gesto, non un automatismo. */
   rework(r) {
@@ -68047,4 +68062,4 @@ DragDropModule.ɵinj = /* @__PURE__ */_angular_core__WEBPACK_IMPORTED_MODULE_10_
 /***/ })
 
 }]);
-//# sourceMappingURL=src_app_md-explorer_md-explorer_module_ts.b0650b0e852913bb.js.map
+//# sourceMappingURL=src_app_md-explorer_md-explorer_module_ts.bdd9912fedb97b9c.js.map
