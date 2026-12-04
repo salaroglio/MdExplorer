@@ -563,7 +563,8 @@ export class DevEnvironmentDialogComponent implements OnInit, OnDestroy {
   private loadPreview(recalculate = false, countWeight = false): void {
     this.loadStorage();
     this.previewLoading = true;
-    this.previewProgress = null;
+    // dal clic: la barra c'è subito, senza numeri finché non arriva il primo file letto
+    this.previewProgress = recalculate ? { step: 'analyses', done: 0, total: 0 } : null;
     this.loadFolderWeight(recalculate || countWeight);
     this.codeGraph.describePreview(this.data.projectRoot, this.data.folderPath, !recalculate, recalculate ? (this.serverMessages.connectionId || '') : '').subscribe({
       next: (p) => {
