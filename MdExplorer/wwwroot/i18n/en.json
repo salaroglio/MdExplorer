@@ -2677,6 +2677,27 @@
     "DONE": "Consolidated: {{promoted}} promoted, {{decayed}} decayed, {{deleted}} removed.",
     "DISABLED": "Memory (Fuseki) is not enabled for this project."
   },
+  "BRANCH_PICKER": {
+    "TITLE": "Choose the starting branch",
+    "SEARCH": "Search a branch by name",
+    "CURRENT": "current",
+    "ROOT": "default",
+    "DEDUCED": "deduced",
+    "DEDUCED_REFLOG": "Origin read from the git history on this computer.",
+    "DEDUCED_HISTORY": "Origin rebuilt from the repository history.",
+    "PROJECT": "project branch",
+    "ROUND": "round branch",
+    "LOCAL": "not published",
+    "NOT_PUBLISHED": "Not on origin: publish it from the git bar to start from here.",
+    "FROM": "born from «{{branch}}»",
+    "FROM_MISSING": "born from «{{branch}}», which no longer exists",
+    "UNKNOWN": "Unknown origin",
+    "UNKNOWN_HINT": "Branches created before the record or outside MDE: they can be chosen like the others.",
+    "NONE": "No branch with this name.",
+    "LINEAGE_PROBLEM": "The branch record cannot be read, so no origin is certain: {{reason}}",
+    "CANCEL": "Cancel",
+    "CHOOSE": "Choose"
+  },
   "WORKFLOW_START": {
     "TITLE": "Start a workflow",
     "PROPOSED_HINT": "The fields already filled in are the values the workflow proposes: change them if needed.",
