@@ -35,3 +35,5 @@ textarea.wf-input { resize: vertical; margin-top: 4px; }
 .wf-list__items li > * { vertical-align: middle; }
 .wf-list__path { display: inline-block; min-width: 200px; max-width: calc(100% - 140px); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .wf-remember { display: block; margin-top: 10px; font-size: 13px; }
+.wf-own-branch { display: block; margin: 2px 0 4px; font-size: 13px; }
+.wf-branch { border-top: none; padding-top: 4px; }

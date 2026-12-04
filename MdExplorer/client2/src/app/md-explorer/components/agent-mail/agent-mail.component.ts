@@ -637,7 +637,8 @@ export class AgentMailComponent implements OnInit, OnDestroy {
     }).afterClosed().subscribe(res => {
       if (res?.settings) { this.openWorkflowSettings(res.document); return; }
       if (res?.started) {
-        this.snackBar.open(this.translate.instant('AGENT_MAIL.WORKFLOW_STARTED', { name: res.title }), 'OK', { duration: 5000 });
+        this.snackBar.open(this.translate.instant('AGENT_MAIL.WORKFLOW_STARTED', { name: res.title }) + (res.where ? ' ' + res.where : ''), 'OK',
+          { duration: res.notes?.length ? 15000 : 7000 });
         this.expectingUntil = Date.now() + 10 * 60 * 1000;
       }
       this.reload();

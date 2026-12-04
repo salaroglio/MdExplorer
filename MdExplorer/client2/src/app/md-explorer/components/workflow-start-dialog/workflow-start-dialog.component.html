@@ -65,6 +65,25 @@
         </button>
       </div>
     </div>
+    <!-- Il ramo (ramo del workflow, F3): un ramo del giro che nasce dal ramo di partenza, oppure il ramo di partenza stesso. -->
+    <p class="wf-section">{{ 'WORKFLOW_START.BRANCH' | translate }}</p>
+    <mat-checkbox class="wf-own-branch" [(ngModel)]="ownBranch" [disabled]="busy" color="primary">
+      {{ 'WORKFLOW_START.OWN_BRANCH' | translate }}
+    </mat-checkbox>
+    <div class="wf-field wf-branch">
+      <label class="wf-name" for="wf-start-base">{{ (ownBranch ? 'WORKFLOW_START.BASE_BRANCH' : 'WORKFLOW_START.ROUND_BRANCH') | translate }}</label>
+      <div class="wf-path">
+        <input id="wf-start-base" class="wf-input" [value]="baseBranch || ''" readonly
+               [placeholder]="'WORKFLOW_START.NO_BRANCH' | translate" />
+        <button mat-stroked-button type="button" class="btn-change-base-branch" (click)="changeBranch()" [disabled]="busy">
+          <mat-icon>account_tree</mat-icon> {{ 'WORKFLOW_START.CHANGE_BRANCH' | translate }}
+        </button>
+      </div>
+      <div class="wf-description">
+        {{ (ownBranch ? 'WORKFLOW_START.OWN_BRANCH_HINT' : 'WORKFLOW_START.SAME_BRANCH_HINT') | translate: { branch: baseBranch || '?' } }}
+      </div>
+    </div>
+
     <mat-checkbox *ngIf="w.variables.length" class="wf-remember" [(ngModel)]="remember" [disabled]="busy" color="primary"
                   [matTooltip]="'WORKFLOW_START.REMEMBER_TIP' | translate">
       {{ 'WORKFLOW_START.REMEMBER' | translate }}

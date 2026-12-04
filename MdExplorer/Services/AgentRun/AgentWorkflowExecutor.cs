@@ -25,6 +25,9 @@ namespace MdExplorer.Services.AgentRun
     /// allo schedulatore che cosa fare per i passi dei <b>propri</b> agenti, e lo fa: accoda l'incarico con il brief, o lo
     /// mette «da avviare». Senza un workflow attivo non fa niente: tutto resta come prima.
     /// </summary>
+    /// <summary>Un giro appena avviato: l'id, il ramo in cui lavora, se è un ramo suo, e che cosa dire.</summary>
+    public sealed record StartedRound(string Round, string Branch, bool OwnBranch, IReadOnlyList<string> Notes);
+
     public interface IAgentWorkflowExecutor
     {
         /// <summary>Il progetto ha un workflow configurato (anche se con errori: allora non si fa niente, e lo si dice).</summary>
@@ -122,7 +125,11 @@ namespace MdExplorer.Services.AgentRun
         /// partono da soli, se l'hanno scelto). Torna l'id del giro. Throws <see cref="InvalidOperationException"/>, con che
         /// cosa fare, se il workflow non si può avviare o manca un valore.
         /// </summary>
-        string StartWorkflow(string projectPath, string workflowDocument, IReadOnlyDictionary<string, string> values);
+        StartedRound StartWorkflow(string projectPath, string workflowDocument, IReadOnlyDictionary<string, string> values,
+            bool ownBranch = false, string baseBranch = null);
+
+        /// <summary>Il ramo corrente del progetto, quello che la finestra di avvio propone come ramo di partenza. Null con HEAD staccato.</summary>
+        string CurrentBranchOf(string projectPath);
 
         /// <summary>Gli entry point di un passo «da avviare»: che cosa il responsabile deve (o può) scrivere prima di avviarlo.</summary>
         IReadOnlyList<EntryPoint> EntryPoints(AgentMessage held);
@@ -313,6 +320,7 @@ namespace MdExplorer.Services.AgentRun
         private readonly MdExplorer.Services.Federation.IEffectiveOwnerIdentity _identity;
         private readonly IAgentMailbox _mailbox;
         private readonly IRoundStore _store;
+        private readonly IBranchLineage _lineage;
         private readonly MdExplorer.Services.IProjectOwnershipService _ownership;
         private readonly IWorkflowBell _bell;
         private readonly Microsoft.AspNetCore.SignalR.IHubContext<MdExplorer.Hubs.MonitorMDHub> _hub;
@@ -346,8 +354,10 @@ namespace MdExplorer.Services.AgentRun
             ILogger<AgentWorkflowExecutor> logger,
             MdExplorer.Features.Services.IUiLanguage language,
             IOverdueWorkWatcher overdue,
-            MdExplorer.Features.Agents.IAgentActivityBoard board)
+            MdExplorer.Features.Agents.IAgentActivityBoard board,
+            IBranchLineage lineage)
         {
+            _lineage = lineage;
             _board = board;
             _language = language;
             _overdue = overdue;
@@ -364,6 +374,8 @@ namespace MdExplorer.Services.AgentRun
         }
 
         public bool IsActive(string projectPath) => Configured(projectPath);
+
+        public string CurrentBranchOf(string projectPath) => CurrentBranch(projectPath, out _);
 
         public string StepLabel(string projectPath, string roundId, string stepId)
             => string.IsNullOrWhiteSpace(stepId) ? null : WorkflowFor(projectPath, roundId)?.Step(stepId)?.Label;
@@ -875,7 +887,8 @@ namespace MdExplorer.Services.AgentRun
                 }).ToList();
         }
 
-        public string StartWorkflow(string projectPath, string workflowDocument, IReadOnlyDictionary<string, string> values)
+        public StartedRound StartWorkflow(string projectPath, string workflowDocument, IReadOnlyDictionary<string, string> values,
+            bool ownBranch = false, string baseBranch = null)
         {
             string Say(string it, string en) => MdExplorer.Features.Services.UiText.Say(it, en);
             if (!_store.IsAvailable(projectPath))
@@ -902,21 +915,74 @@ namespace MdExplorer.Services.AgentRun
                 throw new InvalidOperationException(Say($"Per avviare «{wf.Title}» {(missing.Count == 1 ? "manca il valore iniziale" : "mancano i valori iniziali")} {string.Join(", ", missing)}.",
                                                         $"To start «{wf.Title}» the initial value{(missing.Count == 1 ? "" : "s")} {string.Join(", ", missing)} {(missing.Count == 1 ? "is" : "are")} missing."));
 
-            var branch = CurrentBranch(projectPath, out var noBranch) ?? throw new InvalidOperationException(noBranch);
-            var id = Locked(projectPath, () =>
+            // Il ramo di partenza (F3 del ramo del workflow, D1-D2): quello scelto, o il corrente.
+            var start = !string.IsNullOrWhiteSpace(baseBranch) ? baseBranch.Trim()
+                : CurrentBranch(projectPath, out var noBranch) ?? throw new InvalidOperationException(noBranch);
+            var now = DateTime.UtcNow;
+            var roundId = RoundLedger.NewRoundId(chosen.JsonPath, now);
+
+            // Il ramo del giro nasce su origin dal ramo di partenza com'è su origin, senza toccare la cartella della persona.
+            // Senza ramo suo, il controllo di origin lo fa ogni agente quando parte (F0): un giro di sole persone non ne ha bisogno.
+            string roundBranch = null;
+            string sha = null;
+            if (ownBranch)
             {
-                var now = DateTime.UtcNow;
-                var roundId = RoundLedger.NewRoundId(chosen.JsonPath, now);
-                RoundLedger.Open(_store.Root(projectPath), new RoundHeader { Id = roundId, Workflow = chosen.JsonPath, StartedAt = now, StartedBy = Me(projectPath), Values = kept, Branch = branch });
-                SnapshotWorkflow(projectPath, roundId, chosen.JsonPath, wf);
-                CommitAndPublish(projectPath, roundId, $"giro {roundId}: «{wf.Title}» avviato");
-                _logger.LogInformation("[Workflow] giro {Round} aperto: workflow «{Title}» avviato da {Me}", roundId, wf.Title, Me(projectPath));
-                return roundId;
-            });
+                var startTip = Git(projectPath, "rev-parse", "--verify", "--quiet", "refs/remotes/origin/" + start + "^{commit}");
+                if (startTip.Code != 0)
+                    throw new InvalidOperationException(Say($"Il ramo «{start}» non è su origin, e il ramo del giro nasce da lì. Pubblicalo dalla barra di git e riprova.",
+                                                            $"The branch «{start}» is not on origin, and the round branch starts from there. Publish it from the git bar and try again."));
+                sha = startTip.Out.Trim();
+                roundBranch = RoundBranchPrefix + roundId;
+                var push = Git(projectPath, "push", "--quiet", "origin", sha + ":refs/heads/" + roundBranch);
+                if (push.Code != 0)
+                    throw new InvalidOperationException(Say($"Il ramo del giro «{roundBranch}» non si pubblica su origin: {push.Err.Trim()}",
+                                                            $"The round branch «{roundBranch}» cannot be published on origin: {push.Err.Trim()}"));
+                Git(projectPath, "update-ref", "refs/remotes/origin/" + roundBranch, sha);
+            }
+
+            string id;
+            try
+            {
+                id = Locked(projectPath, () =>
+                {
+                    RoundLedger.Open(_store.Root(projectPath), new RoundHeader
+                    {
+                        Id = roundId, Workflow = chosen.JsonPath, StartedAt = now, StartedBy = Me(projectPath), Values = kept,
+                        Branch = roundBranch ?? start, BaseBranch = roundBranch == null ? null : start,
+                    });
+                    SnapshotWorkflow(projectPath, roundId, chosen.JsonPath, wf);
+                    CommitAndPublish(projectPath, roundId, $"giro {roundId}: «{wf.Title}» avviato");
+                    _logger.LogInformation("[Workflow] giro {Round} aperto: workflow «{Title}» avviato da {Me}, nel ramo {Branch}", roundId, wf.Title, Me(projectPath), roundBranch ?? start);
+                    return roundId;
+                });
+            }
+            catch
+            {
+                // Il giro non è nato: il suo ramo non resta orfano su origin.
+                if (roundBranch != null)
+                {
+                    Git(projectPath, "push", "--quiet", "origin", "--delete", roundBranch);
+                    Git(projectPath, "update-ref", "-d", "refs/remotes/origin/" + roundBranch);
+                }
+                throw;
+            }
+
+            // La parentela del ramo del giro (F1), fuori dal lucchetto del registro, che non è rientrante.
+            var notes = new List<string>();
+            if (roundBranch != null)
+            {
+                var problem = _lineage.Record(projectPath, roundBranch, start, sha, BranchKind.Round, id);
+                if (problem != null)
+                    notes.Add(Say($"Non ho potuto registrare da dove nasce il ramo del giro: {problem}", $"I could not record where the round branch comes from: {problem}"));
+            }
+
             // I passi che partono con l'avvio: quelli dei miei agenti adesso, gli altri sul computer di chi ne risponde.
             Evaluate(projectPath, id);
-            return id;
+            return new StartedRound(id, roundBranch ?? start, roundBranch != null, notes);
         }
+
+        /// <summary>Il nome del ramo di un giro: <c>workflow/</c> e l'id del giro (data, workflow, sei caratteri).</summary>
+        public const string RoundBranchPrefix = "workflow/";
 
         public IReadOnlyList<EntryPoint> EntryPoints(AgentMessage held)
         {

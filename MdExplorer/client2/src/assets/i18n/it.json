@@ -2699,6 +2699,16 @@
     "CHOOSE": "Scegli"
   },
   "WORKFLOW_START": {
+    "STARTED_OWN": "Il giro lavora nel ramo «{{branch}}».",
+    "STARTED_SAME": "Il lavoro del giro entra in «{{branch}}».",
+    "BRANCH": "Ramo",
+    "OWN_BRANCH": "Crea un ramo per il workflow",
+    "BASE_BRANCH": "Ramo di partenza",
+    "ROUND_BRANCH": "Ramo in cui lavora il giro",
+    "CHANGE_BRANCH": "Cambia",
+    "NO_BRANCH": "Il progetto non è su un ramo: scegline uno",
+    "OWN_BRANCH_HINT": "Il lavoro del giro va in un ramo nuovo, workflow/…, che nasce da «{{branch}}». Alla fine lo fondi in «{{branch}}» o lo tieni come ramo di progetto. La tua cartella non cambia ramo.",
+    "SAME_BRANCH_HINT": "Il lavoro del giro entra direttamente in «{{branch}}», passo per passo, quando lo autorizzi.",
     "TITLE": "Avvia un workflow",
     "PROPOSED_HINT": "I campi già compilati sono i valori proposti dal workflow: cambiali se serve.",
     "REMEMBER": "Ricorda questi valori nel workflow",

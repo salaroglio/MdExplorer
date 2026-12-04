@@ -129,6 +129,11 @@ namespace MdExplorer.Features.Agents.Workflow.Scheduler
         /// predefinito del repository.
         /// </summary>
         [JsonPropertyName("branch")] public string Branch { get; set; }
+        /// <summary>
+        /// Il ramo di partenza di un giro che ha il suo ramo (F3 del ramo del workflow): <see cref="Branch"/> è nato da qui, e
+        /// alla fine del giro ci si fonde o resta come ramo di progetto. Null per un giro che lavora nel ramo corrente.
+        /// </summary>
+        [JsonPropertyName("base_branch")] public string BaseBranch { get; set; }
     }
 
     /// <summary>
