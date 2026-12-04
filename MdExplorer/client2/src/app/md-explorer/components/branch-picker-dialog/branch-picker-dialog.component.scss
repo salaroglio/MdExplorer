@@ -1,0 +1,32 @@
+// Scegliere il ramo di partenza: ricerca, albero dei rami con l'origine nota, poi quelli con l'origine non nota.
+.title-icon { vertical-align: middle; margin-right: 6px; }
+.bp { min-width: 520px; }
+.bp-error, .bp-warning {
+  display: flex; align-items: center; gap: 6px; font-size: 13px; margin: 0 0 8px;
+  mat-icon { font-size: 18px; width: 18px; height: 18px; flex: none; }
+}
+.bp-error { color: var(--mat-sys-error, #b3261e); }
+.bp-label { display: block; font-weight: 600; font-size: 14px; margin-bottom: 4px; }
+.bp-input {
+  font: inherit; font-size: 13px; padding: 6px 8px; border-radius: 4px; box-sizing: border-box; width: 100%;
+  border: 1px solid var(--mat-sys-outline, rgba(128, 128, 128, 0.6)); background: transparent; color: inherit;
+}
+.bp-list { margin-top: 10px; max-height: 55vh; overflow: auto; }
+.bp-row {
+  display: flex; align-items: center; gap: 6px; padding: 4px 8px; border-radius: 4px; cursor: pointer; font-size: 13px;
+  &:hover { background: var(--mat-sys-surface-container-high, rgba(128, 128, 128, 0.12)); }
+}
+.bp-row--selected { background: var(--mat-sys-secondary-container, rgba(100, 140, 220, 0.2)); font-weight: 600; }
+.bp-row--disabled { opacity: 0.5; cursor: default; }
+.bp-icon { font-size: 16px; width: 16px; height: 16px; flex: none; opacity: 0.6; }
+.bp-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.bp-tag {
+  flex: none; font-size: 11px; padding: 0 6px; border-radius: 8px; font-weight: 400;
+  border: 1px solid var(--mat-sys-outline-variant, rgba(128, 128, 128, 0.4));
+}
+.bp-tag--current { border-color: var(--mat-sys-primary, #3f51b5); }
+.bp-tag--muted { opacity: 0.7; font-style: italic; }
+.bp-orphan { font-size: 12px; opacity: 0.7; font-style: italic; }
+.bp-section { font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.04em; opacity: 0.7; margin: 14px 0 2px; }
+.bp-hint { font-size: 12px; opacity: 0.7; margin: 0 0 4px; }
+.bp-empty { font-size: 13px; opacity: 0.7; font-style: italic; }

@@ -125,6 +125,7 @@ namespace MdExplorer
             // Lo schedulatore del workflow (S3): con un workflow attivo fa partire i passi, scrive il registro dei giri.
             services.AddSingleton<Services.AgentRun.IRoundStore, Services.AgentRun.RoundStore>();
             services.AddSingleton<Services.AgentRun.IBranchLineage, Services.AgentRun.BranchLineageService>();
+            services.AddSingleton<Services.AgentRun.IBranchFamilyService, Services.AgentRun.BranchFamilyService>();
             services.AddSingleton<Services.AgentRun.IWorkflowBell, Services.AgentRun.WorkflowBell>();
             services.AddSingleton<Services.AgentRun.WorkflowPoller>();
             services.AddSingleton<Services.AgentRun.IWorkflowPoller>(sp => sp.GetRequiredService<Services.AgentRun.WorkflowPoller>());

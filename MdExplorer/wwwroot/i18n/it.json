@@ -2677,6 +2677,27 @@
     "DONE": "Consolidato: {{promoted}} promossi, {{decayed}} decaduti, {{deleted}} rimossi.",
     "DISABLED": "La memoria (Fuseki) non è abilitata per questo progetto."
   },
+  "BRANCH_PICKER": {
+    "TITLE": "Scegli il ramo di partenza",
+    "SEARCH": "Cerca un ramo per nome",
+    "CURRENT": "corrente",
+    "ROOT": "predefinito",
+    "DEDUCED": "dedotto",
+    "DEDUCED_REFLOG": "Origine letta dalla cronologia di git su questo computer.",
+    "DEDUCED_HISTORY": "Origine ricostruita dalla storia del repository.",
+    "PROJECT": "ramo di progetto",
+    "ROUND": "ramo di un giro",
+    "LOCAL": "non pubblicato",
+    "NOT_PUBLISHED": "Non è su origin: pubblicalo dalla barra di git per partire da qui.",
+    "FROM": "nato da «{{branch}}»",
+    "FROM_MISSING": "nato da «{{branch}}», che non c'è più",
+    "UNKNOWN": "Origine non nota",
+    "UNKNOWN_HINT": "Rami creati prima del registro o fuori da MDE: si possono scegliere come gli altri.",
+    "NONE": "Nessun ramo con questo nome.",
+    "LINEAGE_PROBLEM": "Il registro dei rami non si legge, quindi nessuna origine è certa: {{reason}}",
+    "CANCEL": "Annulla",
+    "CHOOSE": "Scegli"
+  },
   "WORKFLOW_START": {
     "TITLE": "Avvia un workflow",
     "PROPOSED_HINT": "I campi già compilati sono i valori proposti dal workflow: cambiali se serve.",

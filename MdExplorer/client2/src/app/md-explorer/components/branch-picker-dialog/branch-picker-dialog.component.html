@@ -1,0 +1,53 @@
+<h2 mat-dialog-title>
+  <mat-icon class="title-icon">account_tree</mat-icon>
+  {{ 'BRANCH_PICKER.TITLE' | translate }}
+</h2>
+
+<mat-dialog-content class="bp">
+  <mat-progress-bar *ngIf="loading" mode="indeterminate"></mat-progress-bar>
+  <div *ngIf="error" class="bp-error"><mat-icon>error_outline</mat-icon> {{ error }}</div>
+  <div *ngIf="lineageProblem" class="bp-warning"><mat-icon>warning</mat-icon> {{ 'BRANCH_PICKER.LINEAGE_PROBLEM' | translate: { reason: lineageProblem } }}</div>
+
+  <ng-container *ngIf="!loading && !error">
+    <label class="bp-label" for="bp-search">{{ 'BRANCH_PICKER.SEARCH' | translate }}</label>
+    <input id="bp-search" class="bp-input" type="search" [(ngModel)]="search" (ngModelChange)="rebuild()" autocomplete="off" spellcheck="false" />
+
+    <div class="bp-list">
+      <div *ngFor="let row of tree; trackBy: trackByName" class="bp-row"
+           [class.bp-row--selected]="row.branch.name === selected" [class.bp-row--disabled]="!row.branch.published"
+           [style.padding-left.px]="8 + row.depth * 18" (click)="choose(row.branch)" (dblclick)="choose(row.branch); confirm()"
+           [matTooltip]="row.branch.published ? '' : ('BRANCH_PICKER.NOT_PUBLISHED' | translate)">
+        <mat-icon class="bp-icon">{{ row.depth ? 'subdirectory_arrow_right' : 'call_split' }}</mat-icon>
+        <span class="bp-name">{{ row.branch.name }}</span>
+        <span class="bp-tag bp-tag--current" *ngIf="row.branch.current">{{ 'BRANCH_PICKER.CURRENT' | translate }}</span>
+        <span class="bp-tag" *ngIf="row.branch.certainty === 'radice'">{{ 'BRANCH_PICKER.ROOT' | translate }}</span>
+        <span class="bp-tag" *ngIf="row.branch.certainty === 'dedotta'"
+              [matTooltip]="(row.branch.evidence === 'cronologia-git' ? 'BRANCH_PICKER.DEDUCED_REFLOG' : 'BRANCH_PICKER.DEDUCED_HISTORY') | translate">
+          {{ 'BRANCH_PICKER.DEDUCED' | translate }}</span>
+        <span class="bp-tag" *ngIf="row.branch.kind === 'progetto'">{{ 'BRANCH_PICKER.PROJECT' | translate }}</span>
+        <span class="bp-tag" *ngIf="row.branch.kind === 'giro'">{{ 'BRANCH_PICKER.ROUND' | translate }}</span>
+        <span class="bp-tag bp-tag--muted" *ngIf="!row.branch.published">{{ 'BRANCH_PICKER.LOCAL' | translate }}</span>
+        <span class="bp-orphan" *ngIf="row.orphanOf">{{ (row.parentMissing ? 'BRANCH_PICKER.FROM_MISSING' : 'BRANCH_PICKER.FROM') | translate: { branch: row.orphanOf } }}</span>
+      </div>
+
+      <p class="bp-section" *ngIf="unknown.length">{{ 'BRANCH_PICKER.UNKNOWN' | translate }}</p>
+      <p class="bp-hint" *ngIf="unknown.length">{{ 'BRANCH_PICKER.UNKNOWN_HINT' | translate }}</p>
+      <div *ngFor="let b of unknown; trackBy: trackByName" class="bp-row"
+           [class.bp-row--selected]="b.name === selected" [class.bp-row--disabled]="!b.published"
+           (click)="choose(b)" (dblclick)="choose(b); confirm()"
+           [matTooltip]="b.published ? '' : ('BRANCH_PICKER.NOT_PUBLISHED' | translate)">
+        <mat-icon class="bp-icon">help_outline</mat-icon>
+        <span class="bp-name">{{ b.name }}</span>
+        <span class="bp-tag bp-tag--current" *ngIf="b.current">{{ 'BRANCH_PICKER.CURRENT' | translate }}</span>
+        <span class="bp-tag bp-tag--muted" *ngIf="!b.published">{{ 'BRANCH_PICKER.LOCAL' | translate }}</span>
+      </div>
+
+      <p class="bp-empty" *ngIf="!tree.length && !unknown.length">{{ 'BRANCH_PICKER.NONE' | translate }}</p>
+    </div>
+  </ng-container>
+</mat-dialog-content>
+
+<mat-dialog-actions align="end">
+  <button mat-button (click)="cancel()">{{ 'BRANCH_PICKER.CANCEL' | translate }}</button>
+  <button mat-flat-button color="primary" [disabled]="!selected" (click)="confirm()">{{ 'BRANCH_PICKER.CHOOSE' | translate }}</button>
+</mat-dialog-actions>
