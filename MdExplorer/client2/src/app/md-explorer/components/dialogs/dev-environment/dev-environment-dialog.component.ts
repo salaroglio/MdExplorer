@@ -823,6 +823,8 @@ export class DevEnvironmentDialogComponent implements OnInit, OnDestroy {
       next: () => {
         this.saving = false;
         if (languages.length === 0) { this.dialogRef.close({ languages }); return; }
+        // da qui la cartella ha i suoi linguaggi: tabella dei numeri e «Ricalcola» compaiono già dopo la prima analisi
+        this.configured = true;
         this.analyzing = true;
         this.codeGraph.analyze(this.data.projectRoot, this.data.folderPath).subscribe({
           next: (res) => {
