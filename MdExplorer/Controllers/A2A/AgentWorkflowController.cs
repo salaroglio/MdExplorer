@@ -23,12 +23,14 @@ namespace MdExplorer.Controllers.A2A
         private readonly MdExplorer.Services.AgentRun.IAgentWorkflowExecutor _executor;
         private readonly IUserSettingsDB _session;
         private readonly MdExplorer.Features.Agents.IRunTokenStore _tokens;
+        private readonly MdExplorer.Services.AgentRun.IBranchFamilyService _branches;
 
         public const string RunTokenHeader = "X-MDE-Run-Token";
 
         public AgentWorkflowController(MdExplorer.Services.IProjectMetadataService metadata, MdExplorer.Services.AgentRun.IAgentWorkflowExecutor executor, IUserSettingsDB session,
-            MdExplorer.Features.Agents.IRunTokenStore tokens)
+            MdExplorer.Features.Agents.IRunTokenStore tokens, MdExplorer.Services.AgentRun.IBranchFamilyService branches)
         {
+            _branches = branches;
             _tokens = tokens;
             _session = session;
             _metadata = metadata;
@@ -67,6 +69,31 @@ namespace MdExplorer.Controllers.A2A
                     variables = w.Variables.Select(v => new { name = v.Name, description = v.Description, type = v.Type, @default = v.Default }).ToList(),
                 }).ToList(),
             });
+        }
+
+        /// <summary>
+        /// I rami da cui può partire un giro, con la loro parentela certa, dedotta o ambigua (sprint 2026-12-04-Ramo-Del-Workflow,
+        /// F2): l'elenco con la gerarchia e la ricerca della finestra di avvio.
+        /// </summary>
+        [HttpGet("branches")]
+        public IActionResult Branches([FromQuery] string? projectPath)
+        {
+            if (string.IsNullOrWhiteSpace(projectPath))
+                return BadRequest(new { error = UiText.Say("projectPath è obbligatorio.", "projectPath is required.") });
+            try
+            {
+                var view = _branches.List(projectPath);
+                return Ok(new
+                {
+                    root = view.Root, current = view.Current, lineageProblem = view.LineageProblem,
+                    branches = view.Branches.Select(b => new
+                    {
+                        name = b.Name, parent = b.Parent, certainty = b.Certainty, candidates = b.Candidates, evidence = b.Evidence,
+                        published = b.Published, current = b.Current, kind = b.Kind, createdBy = b.CreatedBy, createdAt = b.CreatedAt,
+                    }).ToList(),
+                });
+            }
+            catch (InvalidOperationException ex) { return BadRequest(new { error = ex.Message }); }
         }
 
         /// <summary>Avvia un workflow: apre un giro con le variabili iniziali; i primi passi toccano ai loro responsabili.</summary>

@@ -134,6 +134,41 @@ namespace MdExplorer.IntegrationTests
             Assert.AreEqual(start, origins["staccato"].Commit);
         }
 
+        /// <summary>F2 del ramo del workflow: l'elenco dei rami, con l'origine certa per quelli di MDE e non nota per gli altri.</summary>
+        [TestMethod]
+        public async Task List_the_branches_with_a_certain_origin_for_those_made_by_MDE()
+        {
+            var (origin, user) = Repo();
+            Git(user, "config", "user.email", "mario.rossi@example.com"); Git(user, "config", "user.name", "Mario Rossi");
+            Git(user, "remote", "set-head", "origin", "main");
+            var (ctx, service, scope) = Service();
+            using var _ = ctx; using var __ = scope;
+
+            Assert.IsTrue((await service.CreateAsync(user, "develop")).Created);
+            File.WriteAllText(Path.Combine(user, "d.txt"), "d\n");
+            Git(user, "add", "d.txt"); Git(user, "commit", "-qm", "develop"); Git(user, "push", "-q", "origin", "develop");
+            Assert.IsTrue((await service.CreateAsync(user, "feat/prova")).Created);
+            // Uno fuori da MDE, da un commit (git non dice il ramo), e uno solo in casa.
+            Git(user, "checkout", "-q", "--detach", "main");
+            Git(user, "checkout", "-q", "-b", "a-mano");
+            File.WriteAllText(Path.Combine(user, "m.txt"), "m\n");
+            Git(user, "add", "m.txt"); Git(user, "commit", "-qm", "a mano"); Git(user, "push", "-q", "origin", "a-mano");
+            Git(user, "checkout", "-q", "-b", "solo-qui");
+
+            var view = scope.ServiceProvider.GetRequiredService<MdExplorer.Services.AgentRun.IBranchFamilyService>().List(user);
+            var b = view.Branches.ToDictionary(x => x.Name);
+            Assert.AreEqual("main", view.Root);
+            Assert.AreEqual("solo-qui", view.Current);
+            Assert.AreEqual("radice", b["main"].Certainty);
+            Assert.AreEqual("certa", b["develop"].Certainty); Assert.AreEqual("main", b["develop"].Parent);
+            Assert.AreEqual("certa", b["feat/prova"].Certainty); Assert.AreEqual("develop", b["feat/prova"].Parent);
+            Assert.AreEqual("title-bar", b["feat/prova"].Kind);
+            Assert.IsTrue(b["feat/prova"].Published);
+            Assert.IsFalse(b["solo-qui"].Published, "solo in casa: si vede, non si sceglie");
+            Assert.IsFalse(b.ContainsKey("mde/giri"), "il registro non è un ramo di lavoro");
+            Assert.AreNotEqual("certa", b["a-mano"].Certainty, "fuori da MDE l'origine non è mai certa");
+        }
+
         [TestMethod]
         public async Task Record_nothing_for_a_branch_made_inside_a_submodule()
         {

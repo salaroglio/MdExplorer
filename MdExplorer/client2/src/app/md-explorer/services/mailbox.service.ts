@@ -234,6 +234,29 @@ export interface ConversationThread {
  * indirizzati a `user`, li marca letti e risponde risvegliando l'agente nella stessa
  * conversazione. Speculare a MailboxController lato Service (/api/A2A/mailbox).
  */
+/** Un ramo da cui può partire un giro: da dove nasce e quanto lo si sa (radice, certa, dedotta, ambigua). */
+export interface WorkflowBranch {
+  name: string;
+  parent: string | null;
+  certainty: 'radice' | 'certa' | 'dedotta' | 'ambigua';
+  candidates: string[];
+  /** Per una parentela dedotta: «linea-principale» o «cronologia-git». */
+  evidence: string | null;
+  published: boolean;
+  current: boolean;
+  /** Dal registro di MDE: «giro», «progetto», «title-bar». */
+  kind: string | null;
+  createdBy: string | null;
+  createdAt: string | null;
+}
+
+export interface WorkflowBranchesView {
+  root: string | null;
+  current: string | null;
+  lineageProblem: string | null;
+  branches: WorkflowBranch[];
+}
+
 @Injectable({ providedIn: 'root' })
 export class MailboxService {
   constructor(private http: HttpClient) {}
@@ -250,6 +273,12 @@ export class MailboxService {
   startableWorkflows(projectPath: string): Observable<{ workflows: StartableWorkflow[] }> {
     const params = new HttpParams().set('projectPath', projectPath);
     return this.http.get<{ workflows: StartableWorkflow[] }>('/api/A2A/workflow/startable', { params });
+  }
+
+  /** I rami da cui può partire un giro, con la loro parentela (ramo del workflow, F2). */
+  workflowBranches(projectPath: string): Observable<WorkflowBranchesView> {
+    const params = new HttpParams().set('projectPath', projectPath);
+    return this.http.get<WorkflowBranchesView>('/api/A2A/workflow/branches', { params });
   }
 
   /** I documenti dei workflow del progetto (anche quelli con errori: è nelle impostazioni che si correggono). */
