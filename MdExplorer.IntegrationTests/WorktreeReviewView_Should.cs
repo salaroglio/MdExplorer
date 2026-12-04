@@ -76,7 +76,7 @@ namespace MdExplorer.IntegrationTests
 
             // Prepara il worktree dell'agente e ci scrive un documento (output simulato dell'agente).
             var manager = ctx.Factory.Services.GetRequiredService<IAgentWorktreeManager>();
-            var prep = await manager.PrepareForRunAsync(path, "worker", "review1");
+            var prep = await manager.PrepareForRunAsync(path, "worker", "review1", baseBranch: "main");
             Assert.IsTrue(prep.Success, prep.Error);
             var worktree = prep.WorktreePath;
             File.WriteAllText(Path.Combine(worktree, "review.md"), "# Prodotto dall'agente\n\nContenuto UNICO 7h.\n");
@@ -145,7 +145,7 @@ namespace MdExplorer.IntegrationTests
             var manager = ctx.Factory.Services.GetRequiredService<IAgentWorktreeManager>();
             // Un posto vuoto non e' "il worktree di worker": con il pool l'occupante lo dice il
             // branch in checkout, quindi serve un prepare vero, non solo la cartella.
-            var prep = await manager.PrepareForRunAsync(path, "worker", "att1");
+            var prep = await manager.PrepareForRunAsync(path, "worker", "att1", baseBranch: "main");
             Assert.IsTrue(prep.Success, prep.Error);
 
             var (status, json) = await ctx.GetJson($"/api/MdExplorerWorktree/list?connectionId={connectionId}");

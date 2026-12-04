@@ -153,7 +153,7 @@ namespace MdExplorer.IntegrationTests
             var created = await manager.EnsureWorktreeAsync(path, "worker");
             Assert.IsTrue(Directory.Exists(created), "EnsureWorktree crea la cartella");
 
-            var prep = await manager.PrepareForRunAsync(path, "worker", "abc123");
+            var prep = await manager.PrepareForRunAsync(path, "worker", "abc123", baseBranch: "main");
             Assert.IsTrue(prep.Success, prep.Error);
             Assert.AreEqual("agent/worker/abc123", Git(created, "rev-parse --abbrev-ref HEAD").Out.Trim());
 

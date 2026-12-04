@@ -123,6 +123,12 @@ namespace MdExplorer.Features.Agents.Workflow.Scheduler
         /// per un giro aperto, come prima, lanciando a mano l'agente del primo passo.
         /// </summary>
         [JsonPropertyName("values")] public Dictionary<string, string> Values { get; set; }
+        /// <summary>
+        /// Il ramo in cui entra il lavoro del giro quando lo si autorizza (sprint 2026-12-04-Ramo-Del-Workflow, F0): il ramo
+        /// corrente del progetto quando il giro si è aperto. Null per un giro nato prima: i suoi passi entravano nel ramo
+        /// predefinito del repository.
+        /// </summary>
+        [JsonPropertyName("branch")] public string Branch { get; set; }
     }
 
     /// <summary>

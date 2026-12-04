@@ -72,7 +72,7 @@ namespace MdExplorer.IntegrationTests
             var path = SetupGitProject(ctx, "hd-push");
             var m = ctx.Factory.Services.GetRequiredService<IAgentWorktreeManager>();
 
-            var prep = await m.PrepareForRunAsync(path, "worker", "act1");
+            var prep = await m.PrepareForRunAsync(path, "worker", "act1", baseBranch: "main");
             Assert.IsTrue(prep.Success, prep.Error);
             File.WriteAllText(Path.Combine(prep.WorktreePath, "deliverable.md"), "# out\n");
 
@@ -102,7 +102,7 @@ namespace MdExplorer.IntegrationTests
             var path = SetupGitProject(ctx, "hd-missing");
             var m = ctx.Factory.Services.GetRequiredService<IAgentWorktreeManager>();
 
-            var prep = await m.PrepareForRunAsync(path, "reviewer", "actB", handoffRef: "agent/ghost/nope");
+            var prep = await m.PrepareForRunAsync(path, "reviewer", "actB", baseBranch: "main", handoffRef: "agent/ghost/nope");
             Assert.IsFalse(prep.Success);
             Assert.IsTrue(prep.SyncFailed, "ref di handoff assente → git-sync-failed");
             Assert.AreEqual("git-sync-failed", prep.Error);
@@ -117,14 +117,14 @@ namespace MdExplorer.IntegrationTests
             var m = ctx.Factory.Services.GetRequiredService<IAgentWorktreeManager>();
 
             // Agente A produce e pubblica agent/worker/actA con un file unico.
-            var prepA = await m.PrepareForRunAsync(path, "worker", "actA");
+            var prepA = await m.PrepareForRunAsync(path, "worker", "actA", baseBranch: "main");
             Assert.IsTrue(prepA.Success, prepA.Error);
             File.WriteAllText(Path.Combine(prepA.WorktreePath, "fromA.md"), "# A\n");
             var pushedA = await m.CommitAndPushBranchAsync(path, "worker", "A output");
             Assert.IsNotNull(pushedA);
 
             // Agente B prepara col ref di handoff di A → il merge porta il file di A.
-            var prepB = await m.PrepareForRunAsync(path, "reviewer", "actB", handoffRef: pushedA.Branch);
+            var prepB = await m.PrepareForRunAsync(path, "reviewer", "actB", baseBranch: "main", handoffRef: pushedA.Branch);
             Assert.IsTrue(prepB.Success, prepB.Error);
             Assert.IsTrue(File.Exists(Path.Combine(prepB.WorktreePath, "fromA.md")), "il lavoro di A è nel worktree di B");
         }
@@ -164,6 +164,9 @@ namespace MdExplorer.IntegrationTests
             using var ctx = new AgentCityContext();
             var path = SetupGitProject(ctx, "hd-reaper-city");
             Git(path, "branch agent/test/merged");
+            // Il ramo ricorda dove entra il suo lavoro (F0, 04/12/2026). Uno vecchio, senza, in un repository senza origin/HEAD
+            // resta dov'è: la pulizia non va in rete a chiedere il ramo predefinito.
+            Git(path, "config branch.agent/test/merged.mdeBase main");
             var reaper = ctx.Factory.Services.GetServices<Microsoft.Extensions.Hosting.IHostedService>().OfType<AgentWorktreeReaper>().Single();
             var sweep = typeof(AgentWorktreeReaper).GetMethod("SweepAsync", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance);
             var metadata = ctx.Factory.Services.GetRequiredService<IProjectMetadataService>();
@@ -197,7 +200,7 @@ mde_type: ownership
 ");
             // L'agente d'origine ha un worktree con un branch d'attività (verrà pubblicato).
             var m = ctx.Factory.Services.GetRequiredService<IAgentWorktreeManager>();
-            var prep = await m.PrepareForRunAsync(path, "analyst", "actOrigin");
+            var prep = await m.PrepareForRunAsync(path, "analyst", "actOrigin", baseBranch: "main");
             Assert.IsTrue(prep.Success, prep.Error);
             // Un handoff porta il LAVORO dell'agente: senza nemmeno un file prodotto non c'è nulla
             // da passare al collega (un ramo identico al default non viene pubblicato).

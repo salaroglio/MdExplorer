@@ -34,7 +34,7 @@ namespace MdExplorer.IntegrationTests
             var (_, path, origin) = SetupGitProject(ctx, "consegna-vuota");
             var m = Manager(ctx);
 
-            var prep = await m.PrepareForRunAsync(path, "alfa", "att1");
+            var prep = await m.PrepareForRunAsync(path, "alfa", "att1", baseBranch: "main");
             Assert.IsTrue(prep.Success, prep.Error);
 
             var attempt = await m.TryCommitAndPushBranchAsync(path, "alfa", "lavoro di alfa");
@@ -58,7 +58,7 @@ namespace MdExplorer.IntegrationTests
             var (_, path, origin) = SetupGitProject(ctx, "consegna-con-file");
             var m = Manager(ctx);
 
-            var prep = await m.PrepareForRunAsync(path, "alfa", "att1");
+            var prep = await m.PrepareForRunAsync(path, "alfa", "att1", baseBranch: "main");
             File.WriteAllText(Path.Combine(prep.WorktreePath, "nota.md"), "# nota\n");
 
             var attempt = await m.TryCommitAndPushBranchAsync(path, "alfa", "lavoro di alfa");
@@ -78,7 +78,7 @@ namespace MdExplorer.IntegrationTests
             var (_, path, origin) = SetupGitProject(ctx, "consegna-rifiutata");
             var m = Manager(ctx);
 
-            var prep = await m.PrepareForRunAsync(path, "alfa", "att1");
+            var prep = await m.PrepareForRunAsync(path, "alfa", "att1", baseBranch: "main");
             File.WriteAllText(Path.Combine(prep.WorktreePath, "nota.md"), "# nota\n");
 
             // Origin irraggiungibile: stesso esito pratico di un repository su cui non si può scrivere.

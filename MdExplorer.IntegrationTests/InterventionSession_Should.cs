@@ -142,14 +142,14 @@ namespace MdExplorer.IntegrationTests
             var manager = ctx.Factory.Services.GetRequiredService<IAgentWorktreeManager>();
 
             // Il worktree esiste e l'umano ci sta lavorando.
-            var first = await manager.PrepareForRunAsync(path, "worker", "att1");
+            var first = await manager.PrepareForRunAsync(path, "worker", "att1", baseBranch: "main");
             Assert.IsTrue(first.Success, first.Error);
             File.WriteAllText(Path.Combine(first.WorktreePath, "lavoro-umano.md"), "# non buttarmi\n");
 
             Sessions(ctx).Open(path, "worker", "intervento");
 
             // Rete sotto la rete: anche se la coda venisse aggirata, il prepare non ripulisce.
-            var second = await manager.PrepareForRunAsync(path, "worker", "att2");
+            var second = await manager.PrepareForRunAsync(path, "worker", "att2", baseBranch: "main");
 
             Assert.IsFalse(second.Success, "con una sessione aperta il prepare deve rifiutarsi");
             StringAssert.Contains(second.Error, "intervento");

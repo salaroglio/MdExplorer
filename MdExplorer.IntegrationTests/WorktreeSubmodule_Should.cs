@@ -47,7 +47,7 @@ namespace MdExplorer.IntegrationTests
             var (_, path) = SetupProjectWithSubmodule(ctx, "wt-sub");
             var m = ctx.Factory.Services.GetRequiredService<IAgentWorktreeManager>();
 
-            var prep = await m.PrepareForRunAsync(path, "worker", "att1");
+            var prep = await m.PrepareForRunAsync(path, "worker", "att1", baseBranch: "main");
             Assert.IsTrue(prep.Success, prep.Error);
 
             // Senza questo, 'code/' sarebbe una cartella vuota e l'agente documenterebbe il nulla.
@@ -65,7 +65,7 @@ namespace MdExplorer.IntegrationTests
             var (_, path) = SetupProjectWithSubmodule(ctx, "wt-sub-reset");
             var m = ctx.Factory.Services.GetRequiredService<IAgentWorktreeManager>();
 
-            var first = await m.PrepareForRunAsync(path, "worker", "att1");
+            var first = await m.PrepareForRunAsync(path, "worker", "att1", baseBranch: "main");
             Assert.IsTrue(first.Success, first.Error);
 
             // Un run precedente lascia il codice sporco: modifica tracciata + file non tracciato.
@@ -74,7 +74,7 @@ namespace MdExplorer.IntegrationTests
             File.WriteAllText(Path.Combine(first.WorktreePath, "code", "scratch.txt"), "avanzo");
             m.ReleaseSlot(first.WorktreePath);   // quel run è finito: finché gira, il successivo aspetterebbe
 
-            var second = await m.PrepareForRunAsync(path, "worker", "att2");
+            var second = await m.PrepareForRunAsync(path, "worker", "att2", baseBranch: "main");
             Assert.IsTrue(second.Success, second.Error);
 
             // '--force' riporta il tracciato al commit pinnato dal padre...

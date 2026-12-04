@@ -100,9 +100,10 @@ namespace MdExplorer.Controllers.A2A
                     if (inside && System.IO.File.Exists(full))
                         return new { path, state = "inProject", requestId = (Guid?)null, agentName = (string)null };
 
-                    // Approvato ma non ancora nella cartella: sta sul ramo principale di origin, e arriva
-                    // con «Scarica tutto». Dirlo è diverso da «non trovato».
-                    var approved = inside && await _worktree.ReadFileAtAsync(root, await _worktree.OriginDefaultAsync(root), path) != null;
+                    // Approvato ma non ancora nella cartella: sta sul ramo corrente com'è su origin (lì entra il lavoro
+                    // autorizzato, 04/12/2026), e arriva con «Scarica tutto». Dirlo è diverso da «non trovato».
+                    var current = await _worktree.CurrentBranchAsync(root);
+                    var approved = inside && current != null && await _worktree.ReadFileAtAsync(root, "origin/" + current, path) != null;
                     return new { path, state = approved ? "toPull" : "missing", requestId = (Guid?)null, agentName = (string)null };
                 }
             }
@@ -192,7 +193,11 @@ namespace MdExplorer.Controllers.A2A
                     notice = _notifier.Notify(r.ProjectPath, r.AgentName, recipient,
                         _requests.FilesOf(r).Select(f => f.Path));
 
-                return Ok(ToDto(r, notice));
+                // D11 (04/12/2026): il lavoro appena autorizzato si vede subito nella cartella, se è sul ramo in cui è entrato e
+                // si può portarla avanti senza fondere né toccare le modifiche in corso.
+                var into = await _requests.IntoBranchAsync(r, HttpContext.RequestAborted);
+                var folder = await _requests.BringFolderForwardAsync(r, into, HttpContext.RequestAborted);
+                return Ok(ToDto(r, notice, into, folder));
             }
             catch (InvalidOperationException ex)
             {
@@ -293,7 +298,7 @@ namespace MdExplorer.Controllers.A2A
             return (left, left == 0 ? why : null);
         }
 
-        private object ToDto(AgentMergeRequest r, ApprovalNotice notice = null) => new
+        private object ToDto(AgentMergeRequest r, ApprovalNotice notice = null, string into = null, FolderUpdate folder = null) => new
         {
             id = r.Id,
             agentName = r.AgentName,
@@ -322,6 +327,9 @@ namespace MdExplorer.Controllers.A2A
                 : new System.Collections.Generic.List<object>(),
             // Esito dell'avviso dopo «Approva»; assente se non c'era nessuno da avvisare.
             notice = notice == null ? null : new { notified = notice.Notified, recipient = notice.Recipient, error = notice.Error },
+            // Dopo «Approva» (04/12/2026): il ramo in cui il lavoro è entrato, e se la cartella del progetto è stata portata avanti.
+            into,
+            folder = folder == null ? null : new { updated = folder.Done, sameBranch = folder.SameBranch, problem = folder.Problem },
         };
 
         public class ApproveRequest

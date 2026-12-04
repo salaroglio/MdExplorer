@@ -32,7 +32,7 @@ namespace MdExplorer.IntegrationTests
             var (_, path) = SetupGitProject(ctx, "pool-dentro");
             var m = Manager(ctx);
 
-            var prep = await m.PrepareForRunAsync(path, "alfa", "att1");
+            var prep = await m.PrepareForRunAsync(path, "alfa", "att1", baseBranch: "main");
             Assert.IsTrue(prep.Success, prep.Error);
 
             // Dentro il progetto: se la documentazione si sposta o si cancella, i posti la
@@ -51,7 +51,7 @@ namespace MdExplorer.IntegrationTests
             var (_, path) = SetupGitProject(ctx, "pool-gitignore");
             var m = Manager(ctx);
 
-            var prep = await m.PrepareForRunAsync(path, "alfa", "att1");
+            var prep = await m.PrepareForRunAsync(path, "alfa", "att1", baseBranch: "main");
             Assert.IsTrue(prep.Success, prep.Error);
 
             // La riga la scrive anche l'apertura del progetto, ma un agente puo' svegliarsi
@@ -73,8 +73,8 @@ namespace MdExplorer.IntegrationTests
             var (_, path) = SetupGitProject(ctx, "pool-due");
             var m = Manager(ctx);
 
-            var a = await m.PrepareForRunAsync(path, "alfa", "att1");
-            var b = await m.PrepareForRunAsync(path, "beta", "att1");
+            var a = await m.PrepareForRunAsync(path, "alfa", "att1", baseBranch: "main");
+            var b = await m.PrepareForRunAsync(path, "beta", "att1", baseBranch: "main");
             Assert.IsTrue(a.Success, a.Error);
             Assert.IsTrue(b.Success, b.Error);
 
@@ -97,9 +97,9 @@ namespace MdExplorer.IntegrationTests
             var (_, path) = SetupGitProject(ctx, "pool-ritorno");
             var m = Manager(ctx);
 
-            var first = await m.PrepareForRunAsync(path, "alfa", "att1");
+            var first = await m.PrepareForRunAsync(path, "alfa", "att1", baseBranch: "main");
             m.ReleaseSlot(first.WorktreePath);   // il primo turno è finito: finché gira, il secondo aspetterebbe
-            var again = await m.PrepareForRunAsync(path, "alfa", "att2");
+            var again = await m.PrepareForRunAsync(path, "alfa", "att2", baseBranch: "main");
 
             Assert.AreEqual(first.WorktreePath, again.WorktreePath,
                 "lo stesso agente ritrova il suo posto: cambia l'attività, non la scrivania");
@@ -114,8 +114,8 @@ namespace MdExplorer.IntegrationTests
             var (_, path) = SetupGitProject(ctx, "pool-subentro");
             var m = Manager(ctx);
 
-            var a = await m.PrepareForRunAsync(path, "alfa", "att1");
-            var b = await m.PrepareForRunAsync(path, "beta", "att1");
+            var a = await m.PrepareForRunAsync(path, "alfa", "att1", baseBranch: "main");
+            var b = await m.PrepareForRunAsync(path, "beta", "att1", baseBranch: "main");
             Assert.IsTrue(a.Success && b.Success);
 
             // I due turni finiscono: le scrivanie non sono più prenotate, ma restano occupate
@@ -124,7 +124,7 @@ namespace MdExplorer.IntegrationTests
             m.ReleaseSlot(b.WorktreePath);
 
             // Entrambi i posti presi. Il terzo agente non deve fallire: subentra.
-            var c = await m.PrepareForRunAsync(path, "gamma", "att1");
+            var c = await m.PrepareForRunAsync(path, "gamma", "att1", baseBranch: "main");
             Assert.IsTrue(c.Success, c.Error);
 
             var slots = await m.ListSlotsAsync(path);
@@ -142,8 +142,8 @@ namespace MdExplorer.IntegrationTests
             var m = Manager(ctx);
             var hold = ctx.Factory.Services.GetRequiredService<IAgentWorktreeHoldService>();
 
-            var a = await m.PrepareForRunAsync(path, "alfa", "att1");
-            var b = await m.PrepareForRunAsync(path, "beta", "att1");
+            var a = await m.PrepareForRunAsync(path, "alfa", "att1", baseBranch: "main");
+            var b = await m.PrepareForRunAsync(path, "beta", "att1", baseBranch: "main");
             Assert.IsTrue(a.Success && b.Success);
             m.ReleaseSlot(a.WorktreePath);
             m.ReleaseSlot(b.WorktreePath);
@@ -152,7 +152,7 @@ namespace MdExplorer.IntegrationTests
             // umano non salvato, che un subentro cancellerebbe con reset --hard.
             hold.Open(path, "alfa", "revisione");
 
-            var c = await m.PrepareForRunAsync(path, "gamma", "att1");
+            var c = await m.PrepareForRunAsync(path, "gamma", "att1", baseBranch: "main");
             Assert.IsTrue(c.Success, c.Error);
             Assert.AreEqual(b.WorktreePath, c.WorktreePath,
                 "gamma subentra a beta, non a chi ha una sessione aperta");
@@ -168,13 +168,13 @@ namespace MdExplorer.IntegrationTests
             var m = Manager(ctx);
             var hold = ctx.Factory.Services.GetRequiredService<IAgentWorktreeHoldService>();
 
-            m.ReleaseSlot((await m.PrepareForRunAsync(path, "alfa", "att1")).WorktreePath);
-            m.ReleaseSlot((await m.PrepareForRunAsync(path, "beta", "att1")).WorktreePath);
+            m.ReleaseSlot((await m.PrepareForRunAsync(path, "alfa", "att1", baseBranch: "main")).WorktreePath);
+            m.ReleaseSlot((await m.PrepareForRunAsync(path, "beta", "att1", baseBranch: "main")).WorktreePath);
             hold.Open(path, "alfa", "revisione");
             hold.Open(path, "beta", "revisione");
 
             // Nessun posto disponibile: la risposta deve dire cosa fare, non "errore interno".
-            var c = await m.PrepareForRunAsync(path, "gamma", "att1");
+            var c = await m.PrepareForRunAsync(path, "gamma", "att1", baseBranch: "main");
             Assert.IsFalse(c.Success, "con tutti i posti bloccati il run non può partire");
             StringAssert.Contains(c.Error, "posti di lavoro");
             StringAssert.Contains(c.Error, "impostazioni del progetto",
@@ -193,7 +193,7 @@ namespace MdExplorer.IntegrationTests
             var m = Manager(ctx);
             Git(path, $"remote set-url origin \"{Path.Combine(Path.GetTempPath(), "mde-non-esiste-" + Guid.NewGuid().ToString("N"))}\"");
 
-            var a = await m.PrepareForRunAsync(path, "alfa", "att1");
+            var a = await m.PrepareForRunAsync(path, "alfa", "att1", baseBranch: "main");
 
             Assert.IsFalse(a.Success, "senza origin il fetch fallisce");
             Assert.IsFalse((await m.ListSlotsAsync(path)).Any(x => x.Running),
@@ -209,7 +209,7 @@ namespace MdExplorer.IntegrationTests
             var (_, path) = SetupGitProject(ctx, "pool-rimateria");
             var m = Manager(ctx);
 
-            var a = await m.PrepareForRunAsync(path, "alfa", "att1");
+            var a = await m.PrepareForRunAsync(path, "alfa", "att1", baseBranch: "main");
             File.WriteAllText(Path.Combine(a.WorktreePath, "lavoro-di-alfa.md"), "# fatto da alfa\n");
             var push = await m.CommitAndPushBranchAsync(path, "alfa", "lavoro di alfa");
             Assert.IsNotNull(push, "il lavoro va committato e pubblicato");
@@ -237,7 +237,7 @@ namespace MdExplorer.IntegrationTests
             var (_, path) = SetupGitProject(ctx, "pool-fusione");
             var m = Manager(ctx);
 
-            var a = await m.PrepareForRunAsync(path, "alfa", "att1");
+            var a = await m.PrepareForRunAsync(path, "alfa", "att1", baseBranch: "main");
             File.WriteAllText(Path.Combine(a.WorktreePath, "lavoro-di-alfa.md"), "# fatto da alfa\n");
             var push = await m.CommitAndPushBranchAsync(path, "alfa", "lavoro di alfa");
             Assert.IsNotNull(push);
@@ -245,7 +245,7 @@ namespace MdExplorer.IntegrationTests
             await RecycleAllSlotsAsync(m, path, "beta", "gamma");
             Assert.IsNull(await m.FindAgentWorktreeAsync(path, "alfa"), "alfa non occupa più nessun posto");
 
-            var outcome = (await m.MergeDeliverableIntoDefaultAsync(path, "alfa", push.LocalBranch, push.HeadSha)).Outcome;
+            var outcome = (await m.MergeDeliverableAsync(path, "alfa", push.LocalBranch, push.HeadSha, "main")).Outcome;
 
             Assert.AreEqual(DeliverableMergeOutcome.Merged, outcome);
             Git(path, "fetch origin");
@@ -269,7 +269,7 @@ namespace MdExplorer.IntegrationTests
             var pushes = new System.Collections.Generic.Dictionary<string, HandoffPushResult>();
             foreach (var name in new[] { "alfa", "beta" })
             {
-                var d = await m.PrepareForRunAsync(path, name, "att1");
+                var d = await m.PrepareForRunAsync(path, name, "att1", baseBranch: "main");
                 File.WriteAllText(Path.Combine(d.WorktreePath, $"lavoro-di-{name}.md"), $"# {name}\n");
                 pushes[name] = await m.CommitAndPushBranchAsync(path, name, $"lavoro di {name}");
                 m.ReleaseSlot(d.WorktreePath);
@@ -278,8 +278,8 @@ namespace MdExplorer.IntegrationTests
             Assert.IsNull(await m.FindAgentWorktreeAsync(path, "alfa"), "alfa non occupa più nessun posto");
             Assert.IsNull(await m.FindAgentWorktreeAsync(path, "beta"), "beta non occupa più nessun posto");
 
-            Assert.AreEqual(DeliverableMergeOutcome.Merged, (await m.MergeDeliverableIntoDefaultAsync(path, "alfa", pushes["alfa"].LocalBranch, pushes["alfa"].HeadSha)).Outcome);
-            Assert.AreEqual(DeliverableMergeOutcome.Merged, (await m.MergeDeliverableIntoDefaultAsync(path, "beta", pushes["beta"].LocalBranch, pushes["beta"].HeadSha)).Outcome);
+            Assert.AreEqual(DeliverableMergeOutcome.Merged, (await m.MergeDeliverableAsync(path, "alfa", pushes["alfa"].LocalBranch, pushes["alfa"].HeadSha, "main")).Outcome);
+            Assert.AreEqual(DeliverableMergeOutcome.Merged, (await m.MergeDeliverableAsync(path, "beta", pushes["beta"].LocalBranch, pushes["beta"].HeadSha, "main")).Outcome);
 
             Git(path, "fetch origin");
             Assert.AreEqual("# alfa", Git(path, "show origin/main:lavoro-di-alfa.md").Out.Trim());
@@ -293,8 +293,8 @@ namespace MdExplorer.IntegrationTests
         /// </summary>
         private static async Task RecycleAllSlotsAsync(IAgentWorktreeManager m, string path, string first, string second)
         {
-            var a = await m.PrepareForRunAsync(path, first, "att1");
-            var b = await m.PrepareForRunAsync(path, second, "att1");
+            var a = await m.PrepareForRunAsync(path, first, "att1", baseBranch: "main");
+            var b = await m.PrepareForRunAsync(path, second, "att1", baseBranch: "main");
             m.ReleaseSlot(a.WorktreePath);
             m.ReleaseSlot(b.WorktreePath);
         }
@@ -311,13 +311,13 @@ namespace MdExplorer.IntegrationTests
             var m = Manager(ctx);
 
             // Un turno finito male: il file c'è, il commit no. La scrivania viene liberata.
-            var first = await m.PrepareForRunAsync(path, "alfa", "att1");
+            var first = await m.PrepareForRunAsync(path, "alfa", "att1", baseBranch: "main");
             Assert.IsTrue(first.Success, first.Error);
             File.WriteAllText(Path.Combine(first.WorktreePath, "bozza.md"), "lavoro a metà\n");
             m.ReleaseSlot(first.WorktreePath);
 
             // Lo stesso agente riparte: la scrivania si ripulisce, ma prima la bozza va sul suo ramo.
-            var second = await m.PrepareForRunAsync(path, "alfa", "att2");
+            var second = await m.PrepareForRunAsync(path, "alfa", "att2", baseBranch: "main");
             Assert.IsTrue(second.Success, second.Error);
 
             Assert.IsFalse(File.Exists(Path.Combine(second.WorktreePath, "bozza.md")), "la scrivania riparte pulita");
@@ -335,19 +335,19 @@ namespace MdExplorer.IntegrationTests
             var (_, path) = SetupGitProject(ctx, "pool-stesso");
             var m = Manager(ctx);
 
-            var running = await m.PrepareForRunAsync(path, "alfa", "att1");
+            var running = await m.PrepareForRunAsync(path, "alfa", "att1", baseBranch: "main");
             Assert.IsTrue(running.Success, running.Error);
             File.WriteAllText(Path.Combine(running.WorktreePath, "in-corso.md"), "sto scrivendo\n");
 
             // Un secondo lavoro per lo stesso agente mentre il primo gira: aspetta, non ripulisce.
-            var again = await m.PrepareForRunAsync(path, "alfa", "att2");
+            var again = await m.PrepareForRunAsync(path, "alfa", "att2", baseBranch: "main");
             Assert.IsFalse(again.Success);
             Assert.IsTrue(again.Busy, "è un «aspetta», non un errore: " + again.Error);
             Assert.IsTrue(File.Exists(Path.Combine(running.WorktreePath, "in-corso.md")),
                 "il lavoro in corso non deve essere toccato");
 
             m.ReleaseSlot(running.WorktreePath);
-            var after = await m.PrepareForRunAsync(path, "alfa", "att2");
+            var after = await m.PrepareForRunAsync(path, "alfa", "att2", baseBranch: "main");
             Assert.IsTrue(after.Success, after.Error);
         }
 
@@ -360,10 +360,10 @@ namespace MdExplorer.IntegrationTests
             var (_, path) = SetupGitProject(ctx, "pool-pieno");
             var m = Manager(ctx);
 
-            Assert.IsTrue((await m.PrepareForRunAsync(path, "alfa", "att1")).Success);
-            Assert.IsTrue((await m.PrepareForRunAsync(path, "beta", "att1")).Success);
+            Assert.IsTrue((await m.PrepareForRunAsync(path, "alfa", "att1", baseBranch: "main")).Success);
+            Assert.IsTrue((await m.PrepareForRunAsync(path, "beta", "att1", baseBranch: "main")).Success);
 
-            var third = await m.PrepareForRunAsync(path, "gamma", "att1");
+            var third = await m.PrepareForRunAsync(path, "gamma", "att1", baseBranch: "main");
             Assert.IsFalse(third.Success);
             Assert.IsTrue(third.Busy, "chi consegna i messaggi deve rimettere in coda, non consumare un tentativo: " + third.Error);
         }

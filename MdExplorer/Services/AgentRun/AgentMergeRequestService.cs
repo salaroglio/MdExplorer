@@ -39,7 +39,7 @@ namespace MdExplorer.Services.AgentRun
         /// (una persona che corregge): la richiesta resta legata al turno che l'ha aperta.</param>
         AgentMergeRequest Open(string projectPath, string agentName, string publishedBranch,
                                string localBranch, string headSha, IEnumerable<ChangedFile> changed, string runId = null,
-                               string triggerMessageId = null);
+                               string triggerMessageId = null, string baseBranch = null);
 
         /// <summary>Richieste ancora da decidere, più recenti prima.</summary>
         IReadOnlyList<AgentMergeRequest> Pending(string projectPath);
@@ -68,6 +68,18 @@ namespace MdExplorer.Services.AgentRun
         /// la persona ha visto (l'<c>headSha</c> che la pagina ha mostrato): si fonde quella, e solo se è ancora la consegna.
         /// </summary>
         Task<AgentMergeRequest> ApproveAsync(Guid id, string seenCommit, CancellationToken ct = default);
+
+        /// <summary>
+        /// Il ramo in cui entra il lavoro di una richiesta (F0 del ramo del workflow, 04/12/2026): quello scritto nella richiesta,
+        /// o nel ramo d'attività; per una richiesta nata prima, il ramo predefinito da cui il lavoro partiva.
+        /// </summary>
+        Task<string> IntoBranchAsync(AgentMergeRequest request, CancellationToken ct = default);
+
+        /// <summary>
+        /// Dopo «Autorizza» (D11, 04/12/2026): porta avanti la cartella del progetto se è sul ramo <paramref name="into"/> in cui
+        /// il lavoro è appena entrato, solo in avanti e senza toccare le modifiche in corso.
+        /// </summary>
+        Task<FolderUpdate> BringFolderForwardAsync(AgentMergeRequest request, string into, CancellationToken ct = default);
 
         /// <summary>
         /// Rifiuta. <b>Non distrugge nulla</b>: il branch resta e il lavoro è ancora lì — da qui
@@ -121,7 +133,7 @@ namespace MdExplorer.Services.AgentRun
 
         public AgentMergeRequest Open(string projectPath, string agentName, string publishedBranch,
                                       string localBranch, string headSha, IEnumerable<ChangedFile> changed, string runId = null,
-                                      string triggerMessageId = null)
+                                      string triggerMessageId = null, string baseBranch = null)
         {
             if (string.IsNullOrWhiteSpace(projectPath) || string.IsNullOrWhiteSpace(publishedBranch))
                 throw new ArgumentException(MdExplorer.Features.Services.UiText.Say("projectPath e publishedBranch sono obbligatori", "projectPath and publishedBranch are required"));
@@ -150,6 +162,7 @@ namespace MdExplorer.Services.AgentRun
 
                 request.LocalBranch = localBranch;
                 request.HeadSha = headSha;
+                if (!string.IsNullOrWhiteSpace(baseBranch)) request.BaseBranch = baseBranch.Trim();
                 request.ChangedFiles = Encode(changed);
                 if (!string.IsNullOrWhiteSpace(runId)) request.RunId = runId;
                 if (!string.IsNullOrWhiteSpace(runId)) request.TriggerMessageId = triggerMessageId;   // il turno nuovo dice chi l'ha chiesto
@@ -216,7 +229,7 @@ namespace MdExplorer.Services.AgentRun
             var attempt = await _worktree.TryCommitAndPushBranchAsync(projectPath, agentName, null, ct);
             if (attempt?.Pushed == null) return attempt?.Error ?? "non c'è niente da pubblicare";
             Open(projectPath, agentName, attempt.Pushed.Branch, attempt.Pushed.LocalBranch, attempt.Pushed.HeadSha,
-                await _worktree.ChangedFilesAsync(projectPath, agentName, ct));
+                await _worktree.ChangedFilesAsync(projectPath, agentName, ct), baseBranch: attempt.Pushed.Base);
             return null;
         }
 
@@ -275,8 +288,9 @@ namespace MdExplorer.Services.AgentRun
 
             // Il merge è un'operazione LOCALE e vuole il ref locale: il nome pubblicato vive su
             // origin e non ha un ref in casa.
-            var merge = await _worktree.MergeDeliverableIntoDefaultAsync(
-                request.ProjectPath, request.AgentName, request.LocalBranch, request.HeadSha, ct);
+            var into = await IntoBranchAsync(request, ct);
+            var merge = await _worktree.MergeDeliverableAsync(
+                request.ProjectPath, request.AgentName, request.LocalBranch, request.HeadSha, into, ct);
 
             // Il ramo è andato oltre la consegna: la richiesta resta da decidere, la persona deve vedere la versione nuova.
             if (merge.Outcome == DeliverableMergeOutcome.Moved)
@@ -289,8 +303,21 @@ namespace MdExplorer.Services.AgentRun
                 merged ? AgentMergeRequest.StatusEnum.Merged : AgentMergeRequest.StatusEnum.Failed,
                 merged ? null
                        : merge.Outcome == DeliverableMergeOutcome.Conflict
-                           ? "Il merge è in conflitto con il ramo principale: serve l'intervento manuale."
-                           : "Il merge non è riuscito."), merge.MergeCommit);
+                           ? MdExplorer.Features.Services.UiText.Say($"Il merge è in conflitto con il ramo «{into}»: serve l'intervento manuale.", $"The merge conflicts with the branch «{into}»: manual intervention is needed.")
+                           : MdExplorer.Features.Services.UiText.Say("Il merge non è riuscito.", "The merge failed.")), merge.MergeCommit);
+        }
+
+        public Task<FolderUpdate> BringFolderForwardAsync(AgentMergeRequest request, string into, CancellationToken ct = default)
+            => _worktree.FastForwardProjectAsync(request.ProjectPath, into, ct);
+
+        public async Task<string> IntoBranchAsync(AgentMergeRequest request, CancellationToken ct = default)
+        {
+            if (!string.IsNullOrWhiteSpace(request?.BaseBranch)) return request.BaseBranch.Trim();
+            var fromBranch = await _worktree.TargetBranchOfAsync(request.ProjectPath, request.LocalBranch, ct);
+            if (fromBranch != null) return fromBranch;
+            // Una richiesta nata prima del 04/12/2026: il lavoro partiva dal ramo predefinito, e lì entra.
+            var def = await _worktree.OriginDefaultAsync(request.ProjectPath, ct);
+            return def.StartsWith("origin/", StringComparison.Ordinal) ? def.Substring("origin/".Length) : def;
         }
 
         public AgentMergeRequest Reject(Guid id, string note)

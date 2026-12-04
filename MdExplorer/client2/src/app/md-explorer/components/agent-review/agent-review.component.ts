@@ -133,12 +133,15 @@ export class AgentReviewComponent implements OnInit, OnChanges, OnDestroy {
       next: (res) => {
         this.busyId = null;
         const n = res?.notice;
-        if (!n) this.toast('AGENT_REVIEW.MERGED');
+        // Dove è entrato il lavoro, e se la cartella è andata avanti da sola (F0 e D11 del ramo del workflow).
+        const merged = this.translate.instant('AGENT_REVIEW.MERGED', { branch: res?.into || '' }) + this.folderLine(res);
+        const stuck = !!res?.folder?.sameBranch && !res.folder.updated;
+        if (!n) this.snackBar.open(merged, 'OK', { duration: stuck ? 20000 : 8000 });
         else if (n.notified)
-          this.snackBar.open(this.translate.instant('AGENT_REVIEW.MERGED_AND_NOTIFIED', { name: n.recipient }), 'OK', { duration: 8000 });
+          this.snackBar.open(merged + ' ' + this.translate.instant('AGENT_REVIEW.NOTIFIED', { name: n.recipient }), 'OK', { duration: stuck ? 20000 : 8000 });
         else
           // Fuso, ma l'avviso non è partito: la persona deve saperlo, il lavoro non è passato di mano.
-          this.snackBar.open(this.translate.instant('AGENT_REVIEW.MERGED_NOT_NOTIFIED', { name: n.recipient, reason: n.error }), 'OK', { duration: 20000 });
+          this.snackBar.open(merged + ' ' + this.translate.instant('AGENT_REVIEW.NOT_NOTIFIED', { name: n.recipient, reason: n.error }), 'OK', { duration: 20000 });
         this.refresh(); this.changed.emit();
       },
       error: (err) => {
@@ -155,6 +158,15 @@ export class AgentReviewComponent implements OnInit, OnChanges, OnDestroy {
         this.refresh(); this.changed.emit();
       },
     });
+  }
+
+  /** Che cosa è successo alla cartella del progetto dopo la fusione: aggiornata, ferma (con il perché), o su un altro ramo. */
+  private folderLine(res: MergeRequest | null): string {
+    const f = res?.folder;
+    if (!f || !f.sameBranch) return '';
+    return ' ' + (f.updated
+      ? this.translate.instant('AGENT_REVIEW.FOLDER_UPDATED')
+      : this.translate.instant('AGENT_REVIEW.FOLDER_NOT_UPDATED', { reason: f.problem || '' }));
   }
 
   /** «Fai ripartire»: l'incarico torna in coda con il motivo del rifiuto. Un gesto, non un automatismo. */
