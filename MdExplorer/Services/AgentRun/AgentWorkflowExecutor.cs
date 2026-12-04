@@ -319,7 +319,6 @@ namespace MdExplorer.Services.AgentRun
         private readonly ILogger<AgentWorkflowExecutor> _logger;
 
         /// <summary>Un lock per progetto: registro e git di un progetto si toccano uno alla volta.</summary>
-        private readonly ConcurrentDictionary<string, SemaphoreSlim> _locks = new(StringComparer.OrdinalIgnoreCase);
         /// <summary>Gli avvisi «bloccato» già dati: lo schedulatore ripete l'azione finché la causa resta, l'avviso no.</summary>
         private readonly ConcurrentDictionary<string, byte> _told = new();
 
@@ -2085,13 +2084,8 @@ namespace MdExplorer.Services.AgentRun
             }
         }
 
-        private T Locked<T>(string projectPath, Func<T> work)
-        {
-            var gate = _locks.GetOrAdd(projectPath, _ => new SemaphoreSlim(1, 1));
-            gate.Wait();
-            try { return work(); }
-            finally { gate.Release(); }
-        }
+        // Il lucchetto è quello del registro (F1, 04/12/2026): anche il registro dei rami scrive sullo stesso ramo.
+        private T Locked<T>(string projectPath, Func<T> work) => _store.Exclusive(projectPath, work);
 
         private void Locked(string projectPath, Action work) => Locked(projectPath, () => { work(); return 0; });
 

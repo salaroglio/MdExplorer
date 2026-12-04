@@ -95,6 +95,66 @@ namespace MdExplorer.IntegrationTests
             StringAssert.Contains(Git(origin, "branch"), "2026-11-25-prova", "il ramo è su GitHub");
         }
 
+        /// <summary>F1 del ramo del workflow (04/12/2026): il ramo nuovo registra da dove nasce, sul ramo mde/giri pubblicato.</summary>
+        [TestMethod]
+        public async Task Record_where_the_new_branch_comes_from_and_publish_it_with_the_rounds()
+        {
+            var (origin, user) = Repo();
+            Git(user, "config", "user.email", "mario.rossi@example.com"); Git(user, "config", "user.name", "Mario Rossi");
+            var start = Git(user, "rev-parse", "HEAD");
+            var (ctx, service, scope) = Service();
+            using var _ = ctx; using var __ = scope;
+
+            var result = await service.CreateAsync(user, "feat/2026-12-04-prova");
+            Assert.IsTrue(result.Created, result.Error);
+            Assert.IsFalse(result.Notes.Any(n => n.Contains("registrare")), string.Join(" | ", result.Notes));
+
+            var recorded = Git(origin, "show", "mde/giri:.mde/rami/feat~2026-12-04-prova.json");
+            StringAssert.Contains(recorded, "\"from\": \"main\"", recorded);
+            StringAssert.Contains(recorded, start, "il commit da cui nasce");
+            StringAssert.Contains(recorded, "\"kind\": \"title-bar\"");
+
+            var lineage = scope.ServiceProvider.GetRequiredService<MdExplorer.Services.AgentRun.IBranchLineage>().All(user);
+            Assert.AreEqual("main", lineage["feat/2026-12-04-prova"].From);
+        }
+
+        [TestMethod]
+        public async Task Record_a_branch_born_from_a_detached_head_with_its_commit_only()
+        {
+            var (origin, user) = Repo();
+            Git(user, "config", "user.email", "mario.rossi@example.com"); Git(user, "config", "user.name", "Mario Rossi");
+            var start = Git(user, "rev-parse", "HEAD");
+            Git(user, "checkout", "-q", "--detach");
+            var (ctx, service, scope) = Service();
+            using var _ = ctx; using var __ = scope;
+
+            Assert.IsTrue((await service.CreateAsync(user, "staccato")).Created);
+            var origins = scope.ServiceProvider.GetRequiredService<MdExplorer.Services.AgentRun.IBranchLineage>().All(user);
+            Assert.IsNull(origins["staccato"].From);
+            Assert.AreEqual(start, origins["staccato"].Commit);
+        }
+
+        [TestMethod]
+        public async Task Record_nothing_for_a_branch_made_inside_a_submodule()
+        {
+            var (_, user) = Repo();
+            var subOrigin = Path.Combine(_root, "sub.git");
+            var seed = Path.Combine(_root, "seed");
+            Git(_root, "init", "-q", "--bare", "-b", "main", subOrigin);
+            Git(_root, "clone", "-q", subOrigin, seed);
+            File.WriteAllText(Path.Combine(seed, "s.txt"), "s\n");
+            Git(seed, "add", "."); Git(seed, "commit", "-qm", "sub"); Git(seed, "push", "-q", "origin", "main");
+            Git(user, "-c", "protocol.file.allow=always", "submodule", "add", "-q", subOrigin, "sub");
+            Git(user, "commit", "-qm", "con submodule");
+            var sub = Path.Combine(user, "sub");
+            var (ctx, service, scope) = Service();
+            using var _ = ctx; using var __ = scope;
+
+            Assert.IsTrue((await service.CreateAsync(sub, "nel-submodule")).Created);
+            Assert.AreEqual(string.Empty, Git(sub, "branch", "--list", "mde/giri"), "i submodule li gestisce la persona (D9)");
+            Assert.AreEqual(string.Empty, Git(subOrigin, "branch", "--list", "mde/giri"));
+        }
+
         [TestMethod]
         public async Task Count_the_unpublished_commits_that_go_along()
         {
