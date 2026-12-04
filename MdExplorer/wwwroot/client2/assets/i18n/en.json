@@ -1290,7 +1290,7 @@
   },
   "RERUN_COPY": {
     "TITLE": "Relaunch {{agent}} in this copy",
-    "INTRO": "The agent redoes the same assignment, here in its copy, reading the card as it is now. Your project does not change until you approve the delivery.",
+    "INTRO": "The agent redoes the same step, here in its copy, with the card as it is now: instructions and prompt. The round's values stay the ones from when the step started. Your project does not change until you approve the delivery.",
     "RUNNING": "{{agent}} is already working in this copy: wait until it finishes.",
     "WHAT": "What it redoes",
     "STEP": "Step",
@@ -1304,6 +1304,9 @@
     "NOTE_LABEL": "Notes for the agent (optional)",
     "NOTE_PLACEHOLDER": "For example: keep the previous structure, redo only the risk table",
     "AFTER": "At the end the work is saved and published on the agent's branch: the delivery to approve stays one, updated.",
+    "NEW_VALUES": "New values of the prompt",
+    "NEW_VALUES_TEXT": "The prompt of the card in this copy has parameters the round does not have: write their value for this relaunch.",
+    "ASSIGNMENT": "The assignment the agent will receive",
     "START": "Relaunch"
   },
   "LEAVE_COPY": {
