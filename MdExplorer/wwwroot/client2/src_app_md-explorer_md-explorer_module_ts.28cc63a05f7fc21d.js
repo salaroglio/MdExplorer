@@ -31975,6 +31975,8 @@ class DevEnvironmentDialogComponent {
           });
           return;
         }
+        // da qui la cartella ha i suoi linguaggi: tabella dei numeri e «Ricalcola» compaiono già dopo la prima analisi
+        this.configured = true;
         this.analyzing = true;
         this.codeGraph.analyze(this.data.projectRoot, this.data.folderPath).subscribe({
           next: res => {
@@ -67968,4 +67970,4 @@ DragDropModule.ɵinj = /* @__PURE__ */_angular_core__WEBPACK_IMPORTED_MODULE_10_
 /***/ })
 
 }]);
-//# sourceMappingURL=src_app_md-explorer_md-explorer_module_ts.025388f4253aa5da.js.map
+//# sourceMappingURL=src_app_md-explorer_md-explorer_module_ts.28cc63a05f7fc21d.js.map
