@@ -519,6 +519,8 @@
 }
 
 .agent-strip-busy { mat-progress-spinner { flex: 0 0 auto; } }
+/* D20: la copia del giro ha il colore del workflow, non quello dell'agente. */
+.round-strip { border-left: 4px solid var(--mat-sys-tertiary, #6a5acd); }
 
 .agent-strip-rerunning {
   display: inline-flex;

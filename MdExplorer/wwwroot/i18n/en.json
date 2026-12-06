@@ -1323,6 +1323,13 @@
     "PUBLISH": "Publish"
   },
   "MAIN_CONTENT": {
+    "ROUND_ENTERED": "You are in the copy of the round «{{title}}» (branch {{branch}}): tree, documents and MarkAgent work here. What you write enters the round when you close your step; your folder stays as it was.",
+    "ROUND_STRIP": "You are working in the copy of the round «{{title}}», on the branch {{branch}}",
+    "ROUND_STRIP_HINT": "What you write here enters the round when you close your step. Outside this copy the round does not see it.",
+    "ROUND_STRIP_BACK": "Back to the project",
+    "ROUND_LEAVE_FAILED": "I can't go back to the project.",
+    "AGENT_BUSY_roundEntering": "Entering the round copy…",
+    "AGENT_BUSY_roundLeaving": "Going back to the project from the copy of the round «{{agent}}»…",
     "ERROR_WITH": "Error: {{error}}",
     "AGENT_BUSY_entering": "Opening the copy of {{agent}}…",
     "AGENT_BUSY_leaving": "Going back to your work…",
@@ -2699,6 +2706,10 @@
     "CHOOSE": "Choose"
   },
   "WORKFLOW_START": {
+    "ENTER_ROUND": "Enter the round",
+    "ENTER_ROUND_HINT": "After the start the MDE window works in the round copy (.worktrees/giro-…): write the documents of your steps there. Your folder does not change; you go back with «Back to the project».",
+    "STAY_HINT": "You stay in your folder. To write the documents of your steps you will enter the round from the mail, with «Enter the round».",
+    "ENTER_FAILED": "The round started, but I did not enter its copy: {{problem}}",
     "STARTED_OWN": "The round works in the branch «{{branch}}».",
     "STARTED_SAME": "The round's work goes into «{{branch}}».",
     "BRANCH": "Branch",
@@ -2786,6 +2797,11 @@
     "RELOAD": "Reload"
   },
   "AGENT_MAIL": {
+    "ROUND_ENTER": "Enter the round",
+    "ROUND_ENTER_TIP": "The MDE window works in the round copy: write the documents of your steps there. The copy is created the first time on this computer.",
+    "ROUND_INSIDE": "You are in this round's copy",
+    "STEP_IN_ROUND_COPY": "You are in the round copy: write the step's documents here, then press the outcome. MDE shows you what enters the round and asks for approval.",
+    "STEP_OUTSIDE_ROUND_COPY": "This step is closed from the round copy: what you write outside it, the round does not see.",
     "ROUND_BRANCH": "The round works in the branch «{{branch}}», born from «{{base}}».",
     "ROUND_BRANCH_MERGED": "The round branch is merged into «{{into}}».",
     "ROUND_BRANCH_KEPT": "The round branch is kept as the project branch «{{name}}».",
@@ -3280,6 +3296,19 @@
     "DIVERGED": "diverges from the project",
     "DIVERGED_TIP": "This submodule and the version the project records went two ways: “Update to latest” in here merges the two.",
     "BEHIND_PROJECT_NOTE": "The project records a newer version of this submodule. It is not work to commit: align it from the “to pull” panel."
+  },
+  "CLOSE_STEP": {
+    "TITLE": "Before closing the step: what enters the round",
+    "INTRO": "This is the work not yet saved where you write for the round. With your approval MDE commits it in your name, publishes it on the round branch and closes the step. What you do not want to bring in, undo it first.",
+    "TO_COMMIT": "Uncommitted files",
+    "MESSAGE_LABEL": "Commit message",
+    "MESSAGE_PLACEHOLDER": "What you wrote for this step",
+    "TO_PUBLISH": "Unpublished commits",
+    "COMMITS_OF": "{{count}} commits in {{label}}",
+    "NOTE": "The step closes only if the commit and the publishing succeed.",
+    "STAY": "Cancel",
+    "COMMIT_AND_PUBLISH": "Commit, publish and close the step",
+    "PUBLISH": "Publish and close the step"
   },
   "BEFORE_START": {
     "TITLE": "Before starting {{agent}}: there is unsaved work",

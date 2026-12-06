@@ -163,6 +163,21 @@ namespace MdExplorer.Services.AgentRun
         /// </summary>
         string RoundBranch(string projectPath, string roundId);
 
+        /// <summary>D20: il giro in cui si può entrare (ha un ramo suo, non è finito né annullato); throws con il perché.</summary>
+        RoundCopy RoundToEnter(string projectPath, string roundId);
+
+        /// <summary>D20: crea la copia del giro su questo computer, se non c'è; throws con il perché.</summary>
+        RoundCopy EnsureRoundCopy(string projectPath, string roundId);
+
+        /// <summary>D20: che cosa nella copia del giro non è salvato (file e commit non pubblicati).</summary>
+        IReadOnlyList<string> RoundCopyUnsaved(string projectPath, string roundId, string branch);
+
+        /// <summary>D20: dove la persona scrive per il giro: la copia, se il giro ha un ramo suo; altrimenti la cartella del progetto.</summary>
+        string RoundWorkFolder(string projectPath, string roundId);
+
+        /// <summary>D20: toglie le copie pulite dei giri finiti o annullati.</summary>
+        void SweepRoundCopies(string projectPath);
+
         /// <summary>
         /// Il progetto com'è nel ramo di un giro al suo ultimo commit (D16 del ramo del workflow, 06/12/2026): da lì si leggono
         /// la scheda dell'agente e le responsabilità quando l'agente parte. Con <paramref name="fetch"/> il ramo si scarica
@@ -885,7 +900,7 @@ namespace MdExplorer.Services.AgentRun
                 if (view.Status != StepStatus.Asked)
                     throw new InvalidOperationException(MdExplorer.Features.Services.UiText.Say($"«{step.Label}» non aspetta un esito ({view.Status}).", $"«{step.Label}» is not waiting for an outcome ({view.Status})."));
 
-                var (files, commit) = PersonDocuments(projectPath, step, view.Last?.Commit);
+                var (files, commit) = PersonDocuments(PersonWorkPlace(projectPath, message.WorkflowRound, step), step, view.Last?.Commit);
                 var received = WorkflowScheduler.Ask(wf, round, step).Inputs.SelectMany(i => i.Files)
                     .Select(f => f.Commit == null ? f.Path : f.Path + "@" + f.Commit).ToList();
                 var now = DateTime.UtcNow;
@@ -903,6 +918,22 @@ namespace MdExplorer.Services.AgentRun
             MarkRead(message.Id);
             _logger.LogInformation("[Workflow] giro {Round}: «{Step}» chiuso da {Me} con «{Outcome}»", message.WorkflowRound, step.Label, me, outcome.Label);
             Evaluate(projectPath, message.WorkflowRound);
+        }
+
+        /// <summary>
+        /// Dove la persona scrive i documenti del suo passo: la copia del giro, se il giro ha un ramo suo (D20); altrimenti la
+        /// cartella del progetto. Fuori dalla copia il giro non vede niente: si dice di entrarci.
+        /// </summary>
+        private string PersonWorkPlace(string projectPath, string roundId, WorkflowStep step)
+        {
+            var own = OwnRoundBranch(projectPath, roundId);
+            if (own == null) return projectPath;
+            var path = RoundCopyPath(projectPath, roundId);
+            if (!Directory.Exists(path) || Git(path, "rev-parse", "--is-inside-work-tree").Code != 0)
+                throw new InvalidOperationException(MdExplorer.Features.Services.UiText.Say(
+                    $"«{step.Label}» si chiude dalla copia del giro, e su questo computer la copia non c'è ancora: premi «Entra nel giro», scrivi lì i documenti, poi chiudi il passo.",
+                    $"«{step.Label}» is closed from the round copy, and this computer does not have it yet: press «Enter the round», write the documents there, then close the step."));
+            return path;
         }
 
         /// <summary>
@@ -1559,6 +1590,9 @@ namespace MdExplorer.Services.AgentRun
             if (!string.IsNullOrWhiteSpace(summary.StartedBy) && !Same(summary.StartedBy, me))
                 throw new UnauthorizedAccessException(MdExplorer.Features.Services.UiText.Say(
                     $"Il giro lo annulla chi l'ha lanciato ({summary.StartedBy}).", $"The round is cancelled by whoever launched it ({summary.StartedBy})."));
+            // D20: la copia del giro si chiude con lui; con lavoro non salvato ci si ferma prima.
+            var own = OwnRoundBranch(projectPath, roundId);
+            if (own != null) RequireRoundCopySaved(projectPath, roundId, own);
             return summary;
         }
 
@@ -1581,6 +1615,7 @@ namespace MdExplorer.Services.AgentRun
                     // D18: le correzioni rimaste solo nel ramo del giro si perdono con lui, e lo si dice.
                     var lost = LostWithRoundBranch(projectPath, round.Header.Branch, round.Header.BaseBranch) ?? "";
                     var problem = DeleteRoundBranch(projectPath, roundId, round.Header.Branch);
+                    RemoveRoundCopy(projectPath, roundId, round.Header.Branch);
                     TellUser(projectPath, MdExplorer.Features.Agents.AgentTexts.PersonStepSender, problem == null
                         ? MdExplorer.Features.Agents.AgentTexts.Pick(_language.Current,
                             $"[INFO] Giro {roundId} annullato: il suo ramo «{round.Header.Branch}» è cancellato, su origin e su questo computer." + lost,
@@ -2123,7 +2158,17 @@ namespace MdExplorer.Services.AgentRun
                 Values = o.Values.ToDictionary(v => v, _ => "", StringComparer.Ordinal),
             }).ToList();
             string head = null;
-            if (!resumed)
+            if (!resumed && OwnRoundBranch(projectPath, roundId) != null)
+            {
+                // D20: la persona lavora nella copia del giro; i suoi documenti si contano dal ramo del giro com'è adesso.
+                try { head = RoundTip(projectPath, roundId, fetch: true).Tip; }
+                catch (InvalidOperationException ex)
+                {
+                    _logger.LogError(ex, "[Workflow] giro {Round}: «{Step}» non può toccare alla persona, il ramo del giro non si legge", roundId, step.Label);
+                    return;
+                }
+            }
+            else if (!resumed)
             {
                 var h = Git(projectPath, "rev-parse", "HEAD");
                 if (h.Code != 0)

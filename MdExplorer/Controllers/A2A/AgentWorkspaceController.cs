@@ -81,11 +81,21 @@ namespace MdExplorer.Controllers.A2A
         [HttpGet("current")]
         public async Task<IActionResult> Current([FromQuery] string projectPath)
         {
-            if (string.IsNullOrWhiteSpace(projectPath)) return Ok(new { agent = (string?)null });
+            if (string.IsNullOrWhiteSpace(projectPath)) return Ok(new { agent = (string?)null, round = (object?)null });
             var inside = (await _worktree.ListSlotsAsync(projectPath)).FirstOrDefault(
                 x => x.Held && x.Agent != null
                      && string.Equals(_sessions.ReasonFor(projectPath, x.Agent), InsideReason, StringComparison.Ordinal));
-            return Ok(new { agent = inside?.Agent });
+            object? round = null;
+            if (inside == null && InsideRound.TryGetValue(RoundKey(projectPath), out var roundId))
+            {
+                try
+                {
+                    var r = _workflow.RoundToEnter(projectPath, roundId);
+                    round = new { roundId = r.RoundId, title = r.Title, branch = r.Branch };
+                }
+                catch (InvalidOperationException) { InsideRound.TryRemove(RoundKey(projectPath), out _); }
+            }
+            return Ok(new { agent = inside?.Agent, round });
         }
 
         public sealed class WorkspaceRequest
@@ -96,7 +106,17 @@ namespace MdExplorer.Controllers.A2A
             /// <summary>Chi esce ha visto cosa c'è da salvare e ha detto «committa e pubblica».</summary>
             public bool? Authorized { get; set; }
             public string? CommitMessage { get; set; }
+            /// <summary>D20: il giro nella cui copia si entra o si salva.</summary>
+            public string? RoundId { get; set; }
         }
+
+        /// <summary>
+        /// D20: in quale giro lavora ogni finestra (per progetto). Sta qui, nel servizio, come la sessione d'intervento della
+        /// copia di un agente: la finestra ricaricata lo riprende.
+        /// </summary>
+        private static readonly System.Collections.Concurrent.ConcurrentDictionary<string, string> InsideRound = new(StringComparer.Ordinal);
+
+        private static string RoundKey(string projectPath) => System.IO.Path.GetFullPath(projectPath ?? ".").TrimEnd(System.IO.Path.DirectorySeparatorChar);
 
         /// <summary>Entra nella copia dell'agente: sessione d'intervento aperta, finestra ripuntata.</summary>
         [HttpPost("enter")]
@@ -397,7 +417,12 @@ namespace MdExplorer.Controllers.A2A
         {
             if (string.IsNullOrWhiteSpace(body?.ProjectPath))
                 return BadRequest(new { error = UiText.Say("projectPath è obbligatorio.", "projectPath is required.") });
-            var view = await _changes.GetAsync(body.ProjectPath, null);
+            return await FolderPendingAsync(body.ProjectPath);
+        }
+
+        private async Task<IActionResult> FolderPendingAsync(string folder)
+        {
+            var view = await _changes.GetAsync(folder, null);
             if (view?.Problem != null || view?.NotAGitRepository == true)
                 return Ok(new { uncommitted = Array.Empty<object>(), unpublished = Array.Empty<object>() });
             var repos = view?.Repos ?? Array.Empty<RepoChanges>();
@@ -420,7 +445,13 @@ namespace MdExplorer.Controllers.A2A
         {
             if (string.IsNullOrWhiteSpace(body?.ProjectPath))
                 return BadRequest(new { error = UiText.Say("projectPath è obbligatorio.", "projectPath is required.") });
+            return await SaveFolderAsync(body.ProjectPath, body.CommitMessage, UiText.Say("L'agente non è partito.", "The agent did not start."));
+        }
 
+        /// <summary>Commit di ciò che è cambiato in <paramref name="folder"/> (submodule prima) e pubblicazione; <paramref name="stopped"/> chiude ogni rifiuto.</summary>
+        private async Task<IActionResult> SaveFolderAsync(string folder, string? commitMessage, string stopped)
+        {
+            var body = new WorkspaceRequest { ProjectPath = folder, CommitMessage = commitMessage };
             var view = await _changes.GetAsync(body.ProjectPath, null);
             var dirty = (view?.Repos ?? Array.Empty<RepoChanges>()).Where(r => r.Uncommitted.Count > 0).ToList();
             if (dirty.Count > 0 && string.IsNullOrWhiteSpace(body.CommitMessage))
@@ -434,8 +465,8 @@ namespace MdExplorer.Controllers.A2A
                 var problem = await _worktree.CommitAllAsync(dir, body.CommitMessage);
                 if (problem != null)
                     return Conflict(new { error = UiText.Say(
-                        $"Non riesco a fare il commit in '{(string.IsNullOrEmpty(repo.Path) ? "progetto" : repo.Label)}': {problem}. L'agente non è partito.",
-                        $"I can't commit in '{(string.IsNullOrEmpty(repo.Path) ? "project" : repo.Label)}': {problem}. The agent did not start.") });
+                        $"Non riesco a fare il commit in '{(string.IsNullOrEmpty(repo.Path) ? "progetto" : repo.Label)}': {problem}. {stopped}",
+                        $"I can't commit in '{(string.IsNullOrEmpty(repo.Path) ? "project" : repo.Label)}': {problem}. {stopped}") });
             }
 
             // origin può essere più avanti della cartella: è la condizione normale durante un giro, perché ogni
@@ -450,18 +481,116 @@ namespace MdExplorer.Controllers.A2A
                     {
                         error = UiText.Say(
                             "Committato, ma su origin c'è lavoro che non riesco a scaricare nella tua cartella: " +
-                            $"{pulled.Refused ?? pulled.Message} L'agente non è partito.",
+                            $"{pulled.Refused ?? pulled.Message} {stopped}",
                             "Committed, but origin has work I can't download into your folder: " +
-                            $"{pulled.Refused ?? pulled.Message} The agent did not start."),
+                            $"{pulled.Refused ?? pulled.Message} {stopped}"),
                     });
             }
 
             var pushed = await _push.PushEverythingAsync(body.ProjectPath, null);
             if (pushed.Refused != null)
-                return Conflict(new { error = UiText.Say($"Committato, ma non pubblicato: {pushed.Refused} L'agente non è partito.", $"Committed, but not published: {pushed.Refused} The agent did not start.") });
+                return Conflict(new { error = UiText.Say($"Committato, ma non pubblicato: {pushed.Refused} {stopped}", $"Committed, but not published: {pushed.Refused} {stopped}") });
             if (!pushed.Success)
-                return Conflict(new { error = UiText.Say("Commit fatto, ma la pubblicazione si è interrotta: controlla il pannello «in attesa di push». L'agente non è partito.", "Committed, but publishing was interrupted: check the «to push» panel. The agent did not start.") });
+                return Conflict(new { error = UiText.Say($"Commit fatto, ma la pubblicazione si è interrotta: controlla il pannello «in attesa di push». {stopped}", $"Committed, but publishing was interrupted: check the «to push» panel. {stopped}") });
             return Ok(new { saved = true });
+        }
+
+        // ---- D20: la copia del giro ----
+
+        /// <summary>
+        /// Entra nella copia del giro (la crea, se su questo computer non c'è): la finestra la punta come la copia di un agente.
+        /// Da dentro la copia di un agente non si entra: prima se ne esce, con il suo salvataggio.
+        /// </summary>
+        [HttpPost("round-enter")]
+        public async Task<IActionResult> RoundEnter([FromBody] WorkspaceRequest body)
+        {
+            if (string.IsNullOrWhiteSpace(body?.ProjectPath) || string.IsNullOrWhiteSpace(body.RoundId) || string.IsNullOrWhiteSpace(body.ConnectionId))
+                return BadRequest(new { error = UiText.Say("projectPath, roundId e connectionId sono obbligatori.", "projectPath, roundId and connectionId are required.") });
+            var agentCopy = (await _worktree.ListSlotsAsync(body.ProjectPath)).FirstOrDefault(
+                x => x.Held && x.Agent != null && string.Equals(_sessions.ReasonFor(body.ProjectPath, x.Agent), InsideReason, StringComparison.Ordinal));
+            if (agentCopy != null)
+                return Conflict(new { error = UiText.Say($"Sei nella copia di '{agentCopy.Agent}': esci prima da lì («Torna al mio lavoro»), poi entra nel giro.",
+                                                         $"You are in the copy of '{agentCopy.Agent}': leave it first («Back to my work»), then enter the round.") });
+            RoundCopy copy;
+            try
+            {
+                _workflow.SweepRoundCopies(body.ProjectPath);
+                copy = _workflow.EnsureRoundCopy(body.ProjectPath, body.RoundId);
+            }
+            catch (InvalidOperationException ex) { return UnprocessableEntity(new { error = ex.Message }); }
+
+            try
+            {
+                ProjectsManager.PointAtWorkingCopy(_services, copy.Path, body.ProjectPath);
+                if (_watchers.HasWatcher(body.ConnectionId)) _watchers.UnregisterWatcher(body.ConnectionId); // C2: prima del database
+                _databaseManager.RegisterConnection(body.ConnectionId, copy.Path);
+                _watchers.RegisterWatcher(body.ConnectionId, copy.Path);
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "[Workspace] ingresso nella copia del giro {Round} fallito.", body.RoundId);
+                Back(body);
+                return UnprocessableEntity(new { error = UiText.Say($"Non riesco ad aprire la copia del giro: {ex.Message}", $"I can't open the round copy: {ex.Message}") });
+            }
+            InsideRound[RoundKey(body.ProjectPath)] = copy.RoundId;
+            _logger.LogInformation("[Workspace] la finestra {Connection} lavora nella copia del giro {Round}: {Path}", body.ConnectionId, copy.RoundId, copy.Path);
+            _briefings.Add(body.ConnectionId, UiText.Say(
+                $"L'utente è entrato nella COPIA DEL GIRO «{copy.Title}» ({copy.RoundId}): questa finestra, e quindi anche tu, ora lavora nella cartella {copy.Path}, " +
+                $"sul ramo git {copy.Branch}, non nel progetto {body.ProjectPath}. Ciò che si scrive qui entra nel giro quando l'utente chiude il suo passo " +
+                "(MDE gli mostra che cosa entra e chiede l'autorizzazione): non fare commit né pubblicazioni tu.",
+                $"The user entered the ROUND COPY «{copy.Title}» ({copy.RoundId}): this window, and so you too, now works in the folder {copy.Path}, " +
+                $"on the git branch {copy.Branch}, not in the project {body.ProjectPath}. What is written here enters the round when the user closes their step " +
+                "(MDE shows them what enters and asks for approval): do not commit or publish yourself."), 1200);
+            return Ok(new { roundId = copy.RoundId, title = copy.Title, branch = copy.Branch, path = copy.Path });
+        }
+
+        /// <summary>
+        /// Torna al progetto dalla copia del giro. La copia resta com'è, con il lavoro non salvato: la persona la ritrova quando
+        /// rientra, e il giro la vede quando lei chiude il suo passo.
+        /// </summary>
+        [HttpPost("round-leave")]
+        public IActionResult RoundLeave([FromBody] WorkspaceRequest body)
+        {
+            if (string.IsNullOrWhiteSpace(body?.ProjectPath) || string.IsNullOrWhiteSpace(body.ConnectionId))
+                return BadRequest(new { error = UiText.Say("projectPath e connectionId sono obbligatori.", "projectPath and connectionId are required.") });
+            InsideRound.TryRemove(RoundKey(body.ProjectPath), out var roundId);
+            Back(body);
+            _logger.LogInformation("[Workspace] la finestra {Connection} torna al progetto {Path} dalla copia del giro {Round}.", body.ConnectionId, body.ProjectPath, roundId);
+            _briefings.Add(body.ConnectionId, UiText.Say(
+                $"L'utente è uscito dalla copia del giro: questa finestra, e quindi anche tu, lavora di nuovo nel progetto {body.ProjectPath}, sul suo ramo.",
+                $"The user left the round copy: this window, and so you too, works again in the project {body.ProjectPath}, on its branch."));
+            return Ok(new { left = roundId });
+        }
+
+        /// <summary>Che cosa, nella copia del giro, non è salvato né pubblicato: la finestra di chiusura del passo lo mostra.</summary>
+        [HttpPost("round-pending")]
+        public async Task<IActionResult> RoundPending([FromBody] WorkspaceRequest body)
+        {
+            var (folder, problem) = PersonFolder(body);
+            return problem ?? await FolderPendingAsync(folder!);
+        }
+
+        /// <summary>
+        /// La persona ha autorizzato: commit dove scrive per il giro (la copia del giro, o la cartella per un giro senza ramo suo)
+        /// e pubblicazione, prima di chiudere il passo.
+        /// </summary>
+        [HttpPost("round-save")]
+        public async Task<IActionResult> RoundSave([FromBody] WorkspaceRequest body)
+        {
+            var (folder, problem) = PersonFolder(body);
+            return problem ?? await SaveFolderAsync(folder!, body!.CommitMessage, UiText.Say("Il passo non è chiuso.", "The step is not closed."));
+        }
+
+        /// <summary>Dove la persona scrive per il giro; il rifiuto se non si sa, o se su questo computer la copia del giro non c'è.</summary>
+        private (string? Folder, IActionResult? Problem) PersonFolder(WorkspaceRequest? body)
+        {
+            if (string.IsNullOrWhiteSpace(body?.ProjectPath) || string.IsNullOrWhiteSpace(body.RoundId))
+                return (null, BadRequest(new { error = UiText.Say("projectPath e roundId sono obbligatori.", "projectPath and roundId are required.") }));
+            var folder = _workflow.RoundWorkFolder(body.ProjectPath, body.RoundId);
+            if (!System.IO.Directory.Exists(folder))
+                return (null, UnprocessableEntity(new { error = UiText.Say("Su questo computer la copia del giro non c'è ancora: premi «Entra nel giro», scrivi lì, poi chiudi il passo.",
+                                                                            "This computer does not have the round copy yet: press «Enter the round», write there, then close the step."), enterRound = true }));
+            return (folder, null);
         }
 
         private void Back(WorkspaceRequest body)

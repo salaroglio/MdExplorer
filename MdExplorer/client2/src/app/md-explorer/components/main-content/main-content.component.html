@@ -21,6 +21,17 @@
     </button>
   </div>
 
+  <!-- D20: si lavora nella copia di un giro: lo si dice sempre, con la via per tornare al progetto. -->
+  <div class="agent-strip round-strip" *ngIf="insideRound && !reviewAgent && !workspaceBusy">
+    <mat-icon>account_tree</mat-icon>
+    <span class="agent-strip-text">{{ 'MAIN_CONTENT.ROUND_STRIP' | translate: { title: insideRound.title, branch: insideRound.branch } }}</span>
+    <span class="agent-strip-hint">{{ 'MAIN_CONTENT.ROUND_STRIP_HINT' | translate }}</span>
+    <span class="flexExpand"></span>
+    <button mat-stroked-button class="btn-leave-round" (click)="leaveRound()">
+      <mat-icon>undo</mat-icon> {{ 'MAIN_CONTENT.ROUND_STRIP_BACK' | translate }}
+    </button>
+  </div>
+
   <!-- Entrare e uscire durano qualche secondo: si vede che l'app sta lavorando, e non c'è niente da ripremere. -->
   <div class="agent-strip agent-strip-busy" *ngIf="workspaceBusy" role="status">
     <mat-progress-spinner diameter="18" mode="indeterminate"></mat-progress-spinner>

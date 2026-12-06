@@ -47,7 +47,7 @@ export class RoundStructureDialogComponent implements OnInit {
 
   constructor(
     @Inject(MAT_DIALOG_DATA) public data: RoundStructureDialogData,
-    private dialogRef: MatDialogRef<RoundStructureDialogComponent, boolean>,
+    private dialogRef: MatDialogRef<RoundStructureDialogComponent, boolean | 'kept'>,
     private dialog: MatDialog,
     private mailbox: MailboxService,
   ) {}
@@ -121,7 +121,7 @@ export class RoundStructureDialogComponent implements OnInit {
     this.error = null;
     const files = this.chosen().map(r => ({ path: r.file.path, overwrite: r.file.changedInTarget }));
     this.mailbox.carryRoundStructure(this.data.projectPath, this.data.roundId, this.target, files, this.keep ? this.keepName.trim() : null).subscribe({
-      next: () => { this.busy = false; this.dialogRef.close(true); },
+      next: () => { this.busy = false; this.dialogRef.close(this.keep ? 'kept' : true); },
       error: err => {
         this.busy = false;
         this.error = this.messageOf(err);

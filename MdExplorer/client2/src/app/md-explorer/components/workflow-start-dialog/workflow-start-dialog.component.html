@@ -84,6 +84,14 @@
       </div>
     </div>
 
+    <!-- D20: la copia del giro. Già spuntata: dopo l'avvio la finestra di MDE lavora lì. -->
+    <div class="wf-field wf-enter-round" *ngIf="ownBranch">
+      <mat-checkbox class="wf-enter-round-box" [(ngModel)]="enterRound" [disabled]="busy" color="primary">
+        {{ 'WORKFLOW_START.ENTER_ROUND' | translate }}
+      </mat-checkbox>
+      <div class="wf-description">{{ (enterRound ? 'WORKFLOW_START.ENTER_ROUND_HINT' : 'WORKFLOW_START.STAY_HINT') | translate }}</div>
+    </div>
+
     <!-- Le modifiche non salvate (D13): si spostano nel ramo del giro, o si salvano nel ramo corrente. Solo dal ramo corrente. -->
     <div class="wf-field wf-changes" *ngIf="showChanges()">
       <mat-checkbox class="wf-carry" [(ngModel)]="carryChanges" [disabled]="busy" color="primary">
