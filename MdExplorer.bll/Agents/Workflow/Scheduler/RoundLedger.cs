@@ -51,6 +51,12 @@ namespace MdExplorer.Features.Agents.Workflow.Scheduler
         /// </summary>
         public const string CancellationFile = "annullato.giro";
 
+        /// <summary>
+        /// Come è finito il ramo di un giro che ne aveva uno suo (F5 del ramo del workflow, 06/12/2026): fuso nel ramo di
+        /// partenza, o tenuto come ramo di progetto. Non è <c>.json</c> per la stessa ragione dell'annullamento.
+        /// </summary>
+        public const string EndingFile = "fine.giro";
+
         private static readonly Regex RoundId = new(@"^[a-z0-9]+(-[a-z0-9]+)*$", RegexOptions.Compiled);
 
         private static readonly JsonSerializerOptions Strict = new()
@@ -189,6 +195,19 @@ namespace MdExplorer.Features.Agents.Workflow.Scheduler
             return cancellation;
         }
 
+        /// <summary>Scrive come è finito il ramo del giro. Una volta sola: se c'è già, resta quella di prima, che viene restituita.</summary>
+        public static RoundEnding End(string projectRoot, string roundId, RoundEnding ending)
+        {
+            if (ending == null) throw new ArgumentNullException(nameof(ending));
+            var folder = RoundFolder(projectRoot, roundId);
+            if (!File.Exists(Path.Combine(folder, HeaderFile)))
+                throw new InvalidOperationException(UiText.Say($"Il giro '{roundId}' non esiste.", $"The round '{roundId}' does not exist."));
+            var file = Path.Combine(folder, EndingFile);
+            if (File.Exists(file)) return Read<RoundEnding>(file);
+            WriteAtomically(file, JsonSerializer.Serialize(ending, Strict));
+            return ending;
+        }
+
         /// <summary>Legge un giro intero. Un file che non si capisce solleva, con il suo nome.</summary>
         public static RoundState Load(string projectRoot, string roundId)
         {
@@ -200,6 +219,8 @@ namespace MdExplorer.Features.Agents.Workflow.Scheduler
             var state = new RoundState { Header = Read<RoundHeader>(headerFile) };
             var cancelFile = Path.Combine(folder, CancellationFile);
             if (File.Exists(cancelFile)) state.Cancelled = Read<RoundCancellation>(cancelFile);
+            var endFile = Path.Combine(folder, EndingFile);
+            if (File.Exists(endFile)) state.Ended = Read<RoundEnding>(endFile);
             if (state.Header.Id != roundId)
                 throw new InvalidDataException(UiText.Say($"{Relative(projectRoot, headerFile)}: l'id dentro ('{state.Header.Id}') non è quello della cartella ('{roundId}').", $"{Relative(projectRoot, headerFile)}: the id inside ('{state.Header.Id}') is not the folder's ('{roundId}')."));
             foreach (var file in Directory.EnumerateFiles(folder, "*.json").Where(f => Path.GetFileName(f) != HeaderFile).OrderBy(f => f, StringComparer.Ordinal))

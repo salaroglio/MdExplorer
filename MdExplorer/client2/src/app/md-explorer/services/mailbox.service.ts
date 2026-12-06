@@ -161,6 +161,16 @@ export interface MailRound {
   cancelNote?: string | null;
   /** Puoi annullarlo tu: l'hai lanciato, e non è concluso. */
   canCancel?: boolean;
+  /** Il ramo in cui entra il lavoro del giro. */
+  branch?: string | null;
+  /** Il ramo di partenza, solo se il giro ha un ramo suo. */
+  baseBranch?: string | null;
+  /** Il giro lavora in un ramo suo (la spunta all'avvio). */
+  ownBranch?: boolean;
+  /** Come è finito il ramo del giro: 'fuso' o 'ramo-di-progetto'; null finché non è finito. */
+  endedHow?: string | null;
+  /** Il ramo in cui è stato fuso, o il nome del ramo di progetto. */
+  endedBranch?: string | null;
   /** Archiviato nella tua posta (il registro del giro non cambia). */
   archived?: boolean;
   stepsDone: number;
@@ -168,6 +178,27 @@ export interface MailRound {
   /** I turni di lavoro del giro, senza trattini: un messaggio con uno di questi `runId` è del giro. */
   runs: string[];
   steps: AwaitedWork[];
+}
+
+/** Un file della struttura del workflow cambiato nel ramo del giro (D19). */
+export interface RoundStructureFile {
+  path: string;
+  /** agent, skill, ownership, workflow, config, instructions, other. */
+  kind: string;
+  /** added, modified, deleted. */
+  change: string;
+  /** Cambiato anche nel ramo in cui portarlo: si sceglie quale versione tenere. */
+  changedInTarget: boolean;
+  /** La spunta proposta. */
+  checked: boolean;
+}
+
+export interface RoundStructure {
+  round: string;
+  branch: string;
+  baseBranch: string;
+  target: string;
+  files: RoundStructureFile[];
 }
 
 /** Una risposta dichiarata dalla scheda dell'agente e proposta con il messaggio. */
@@ -391,6 +422,30 @@ export class MailboxService {
     const params = new HttpParams().set('projectPath', projectPath);
     return this.http.post<{ archived: boolean; messages: number }>(
       `/api/A2A/mailbox/rounds/${encodeURIComponent(roundId)}/cancel`, { note: note?.trim() || null }, { params });
+  }
+
+  /** D19: i file che definiscono il workflow, cambiati nel ramo del giro rispetto al ramo scelto. */
+  roundStructure(projectPath: string, roundId: string, target: string, extra: string[]): Observable<RoundStructure> {
+    let params = new HttpParams().set('projectPath', projectPath).set('target', target || '');
+    for (const e of extra || []) params = params.append('extra', e);
+    return this.http.get<RoundStructure>(`/api/A2A/workflow/rounds/${encodeURIComponent(roundId)}/structure`, { params });
+  }
+
+  roundStructureDiff(projectPath: string, roundId: string, target: string, path: string): Observable<{ diff: string }> {
+    const params = new HttpParams().set('projectPath', projectPath).set('target', target || '').set('path', path);
+    return this.http.get<{ diff: string }>(`/api/A2A/workflow/rounds/${encodeURIComponent(roundId)}/structure/diff`, { params });
+  }
+
+  /** Porta i file scelti nel ramo scelto; con keepAs tiene anche il ramo del giro come ramo di progetto. */
+  carryRoundStructure(projectPath: string, roundId: string, target: string, files: { path: string; overwrite: boolean }[], keepAs: string | null): Observable<any> {
+    return this.http.post(`/api/A2A/workflow/rounds/${encodeURIComponent(roundId)}/structure`, { projectPath, target, files, keepAs });
+  }
+
+  /** «Fondi nel ramo di partenza». */
+  mergeRound(projectPath: string, roundId: string): Observable<{ how: string; branch: string; commit: string; folder?: string | null }> {
+    const params = new HttpParams().set('projectPath', projectPath);
+    return this.http.post<{ how: string; branch: string; commit: string; folder?: string | null }>(
+      `/api/A2A/workflow/rounds/${encodeURIComponent(roundId)}/merge`, null, { params });
   }
 
   archiveRound(projectPath: string, roundId: string, archive: boolean): Observable<{ archived: boolean; messages: number }> {

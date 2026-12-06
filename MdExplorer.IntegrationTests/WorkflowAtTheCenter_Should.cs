@@ -146,14 +146,16 @@ namespace MdExplorer.IntegrationTests
             foreach (var (file, change) in changes)
             {
                 var full = Path.Combine(other, file);
+                Directory.CreateDirectory(Path.GetDirectoryName(full));
                 File.WriteAllText(full, change(File.Exists(full) ? File.ReadAllText(full) : null));
             }
             GitIn(other, "add", "-A"); GitIn(other, "commit", "-qm", message); GitIn(other, "push", "-q", "origin", branch);
         }
 
-        private static async Task<AgentMessage> StartWhenHeld(AgentCityContext ctx, string agent, object entries = null)
+        private static async Task<AgentMessage> StartWhenHeld(AgentCityContext ctx, string agent, object entries = null, string roundId = null)
         {
-            var held = (await ctx.WaitForMessages(m => m.Any(x => x.ToAgent == agent && x.WorkflowRound != null))).Single(x => x.ToAgent == agent);
+            bool Mine(AgentMessage x) => x.ToAgent == agent && x.WorkflowRound != null && (roundId == null || x.WorkflowRound == roundId);
+            var held = (await ctx.WaitForMessages(m => m.Any(Mine))).Single(Mine);
             if (held.DeferredReason == AgentMessage.DeferredReasonEnum.AwaitingOwner)
             {
                 var (status, body) = await ctx.PostJson($"/api/A2A/mailbox/to-start/{held.Id}/start", entries == null ? "{}" : Json(new { entries }));
@@ -239,6 +241,146 @@ namespace MdExplorer.IntegrationTests
             var notice = ctx.Messages().SingleOrDefault(m => m.ToAgent == "user" && m.FromAgent == "revisore" && m.Body.StartsWith("[INFO]"));
             Assert.IsNotNull(notice, "la fiducia automatica si dice");
             StringAssert.Contains(notice.Body, "has not had your trust yet");
+        }
+
+        private static async Task<(string Round, string Branch)> StartOnOwnBranch(AgentCityContext ctx, string path)
+        {
+            var (status, body) = await ctx.PostJson("/api/A2A/workflow/start", Json(new
+            {
+                projectPath = path, workflow = "workflow.md", values = new { iniziativa = "Acme", documenti = "docs/guida" }, ownBranch = true,
+            }));
+            Assert.AreEqual(HttpStatusCode.OK, status, body);
+            var root = System.Text.Json.JsonDocument.Parse(body).RootElement;
+            return (root.GetProperty("round").GetString(), root.GetProperty("branch").GetString());
+        }
+
+        /// <summary>Il giro fatto fino in fondo: i due agenti lavorano e consegnano.</summary>
+        private static async Task FinishRound(AgentCityContext ctx, string path, string roundId)
+        {
+            await StartWhenHeld(ctx, "capo", new { taglio = "funzionale" }, roundId);
+            await StartWhenHeld(ctx, "tecnico", null, roundId);
+            var executor = ctx.Factory.Services.GetRequiredService<IAgentWorkflowExecutor>();
+            for (var i = 0; i < 200 && executor.Rounds(path).Single(r => r.Id == roundId) is var r && !r.Finished; i++) await Task.Delay(100);
+            Assert.IsTrue(executor.Rounds(path).Single(r => r.Id == roundId).Finished, "il giro è concluso");
+        }
+
+        /// <summary>
+        /// D19 (06/12/2026): dal ramo del giro si portano in main solo i file che definiscono il workflow, scelti; un file
+        /// cambiato anche in main non si sovrascrive senza la scelta della persona; gli output restano nel ramo del giro.
+        /// </summary>
+        [TestMethod]
+        public async Task Bring_into_main_only_the_chosen_workflow_files_and_ask_for_those_changed_in_both_branches()
+        {
+            using var ctx = new AgentCityContext();
+            var path = Setup(ctx, "porta-la-struttura");
+            var origin = Publish(ctx, path);
+            var (roundId, branch) = await StartOnOwnBranch(ctx, path);
+
+            // Nel ramo del giro: agenti, una skill, una skill di MDE, le responsabilità, le istruzioni generali, un output.
+            CommitOnOrigin(ctx, origin, branch, "lavoro del giro",
+                ("tecnico.agent.md", t => t.Replace("Sei l'agente tecnico.", "Sei l'agente tecnico, migliorato nel giro.")),
+                ("capo.agent.md", t => t.Replace("Sei l'agente capo.", "Sei l'agente capo, versione del giro.")),
+                (".claude/skills/costi/SKILL.md", _ => "---\nname: costi\ndescription: i costi\n---\n# Costi\n"),
+                (".claude/skills/mde-doc/SKILL.md", _ => "---\nname: mde-doc\ndescription: di MDE\n---\n"),
+                ("ownership.md", t => t + "| Ambito di revisore | Io | io@test.local | revisore |\n"),
+                ("CLAUDE.md", _ => "# Istruzioni\n"),
+                ("offerta.md", _ => "# L'offerta per Acme\n"));
+            // Intanto in main la scheda di capo cambia in un altro modo.
+            File.WriteAllText(Path.Combine(path, "capo.agent.md"), File.ReadAllText(Path.Combine(path, "capo.agent.md")).Replace("Sei l'agente capo.", "Sei l'agente capo, versione di main."));
+            GitIn(path, "commit", "-qam", "capo in main"); GitIn(path, "push", "-q", "origin", "main");
+
+            var q = $"?projectPath={Uri.EscapeDataString(path)}";
+            var (status, structure) = await ctx.GetJson($"/api/A2A/workflow/rounds/{roundId}/structure{q}");
+            Assert.AreEqual(HttpStatusCode.OK, status);
+            var files = structure.RootElement.GetProperty("files").EnumerateArray()
+                .Select(f => $"{f.GetProperty("path").GetString()}|{f.GetProperty("kind").GetString()}|{f.GetProperty("change").GetString()}|{f.GetProperty("changedInTarget").GetBoolean()}|{f.GetProperty("checked").GetBoolean()}")
+                .ToList();
+            CollectionAssert.AreEqual(new[]
+            {
+                "capo.agent.md|agent|modified|True|False",
+                "tecnico.agent.md|agent|modified|False|True",
+                ".claude/skills/costi/SKILL.md|skill|added|False|True",
+                "ownership.md|ownership|modified|False|True",
+                "CLAUDE.md|instructions|added|False|False",
+            }, files, string.Join("\n", files));
+            Assert.AreEqual("main", structure.RootElement.GetProperty("target").GetString(), "di default il ramo di partenza");
+
+            // Senza scegliere per il file cambiato in tutti e due i rami, non si porta niente.
+            string Choices(bool overwriteCapo) => Json(new
+            {
+                projectPath = path,
+                files = new object[]
+                {
+                    new { path = "capo.agent.md", overwrite = overwriteCapo }, new { path = "tecnico.agent.md" },
+                    new { path = ".claude/skills/costi/SKILL.md" }, new { path = "ownership.md" },
+                },
+            });
+            var before = GitIn(origin, "rev-parse", "main");
+            var (st, body) = await ctx.PostJson($"/api/A2A/workflow/rounds/{roundId}/structure", Choices(false));
+            Assert.AreEqual(HttpStatusCode.Conflict, st, body);
+            StringAssert.Contains(body, "capo.agent.md");
+            Assert.AreEqual(before, GitIn(origin, "rev-parse", "main"), "main non cambia");
+
+            (st, body) = await ctx.PostJson($"/api/A2A/workflow/rounds/{roundId}/structure", Choices(true));
+            Assert.AreEqual(HttpStatusCode.OK, st, body);
+            var tree = GitIn(origin, "ls-tree", "-r", "--name-only", "main");
+            StringAssert.Contains(tree, ".claude/skills/costi/SKILL.md");
+            Assert.IsFalse(tree.Contains("offerta.md"), "gli output restano nel ramo del giro");
+            Assert.IsFalse(tree.Contains("mde-doc"), "le skill di MDE non viaggiano");
+            Assert.IsFalse(tree.Contains("CLAUDE.md"), "le istruzioni generali solo se scelte");
+            StringAssert.Contains(GitIn(origin, "show", "main:capo.agent.md"), "versione del giro");
+            StringAssert.Contains(GitIn(origin, "show", "main:tecnico.agent.md"), "migliorato nel giro");
+            StringAssert.Contains(GitIn(origin, "show", "main:ownership.md"), "revisore");
+            Assert.AreEqual(before, GitIn(origin, "rev-parse", "main~1"), "un commit solo, sopra main");
+            StringAssert.Contains(File.ReadAllText(Path.Combine(path, "tecnico.agent.md")), "migliorato nel giro", "la cartella su main va avanti da sola");
+            Assert.AreEqual(GitIn(origin, "rev-parse", branch), GitIn(origin, "rev-parse", branch), "il ramo del giro resta");
+        }
+
+        /// <summary>F5 (06/12/2026): il ramo di un giro concluso si fonde nel ramo di partenza, o si tiene come ramo di progetto; annullare il giro lo cancella.</summary>
+        [TestMethod]
+        public async Task Merge_keep_or_delete_the_round_branch_at_the_end_of_the_round()
+        {
+            using var ctx = new AgentCityContext();
+            var path = Setup(ctx, "fine-del-giro");
+            var origin = Publish(ctx, path);
+            var q = $"?projectPath={Uri.EscapeDataString(path)}";
+            var root = ctx.Factory.Services.GetRequiredService<IRoundStore>().Root(path);
+
+            // Fondi: il giro è ancora in corso, quindi no; concluso, sì.
+            var (first, firstBranch) = await StartOnOwnBranch(ctx, path);
+            CommitOnOrigin(ctx, origin, firstBranch, "output", ("offerta.md", _ => "# Offerta\n"));
+            var (st, body) = await ctx.PostJson($"/api/A2A/workflow/rounds/{first}/merge{q}", "{}");
+            Assert.AreEqual(HttpStatusCode.Conflict, st, body);
+            StringAssert.Contains(body, "in progress");
+            await FinishRound(ctx, path, first);
+            (st, body) = await ctx.PostJson($"/api/A2A/workflow/rounds/{first}/merge{q}", "{}");
+            Assert.AreEqual(HttpStatusCode.OK, st, body);
+            StringAssert.Contains(GitIn(origin, "ls-tree", "-r", "--name-only", "main"), "offerta.md", "il lavoro del giro è in main");
+            Assert.AreEqual(string.Empty, GitIn(origin, "branch", "--list", firstBranch), "il ramo del giro non c'è più");
+            Assert.AreEqual(RoundEnding.Merged, RoundLedger.Load(root, first).Ended.How);
+            Assert.IsTrue(File.Exists(Path.Combine(path, "offerta.md")), "la cartella su main va avanti da sola");
+
+            // Tienilo come ramo di progetto.
+            var (second, secondBranch) = await StartOnOwnBranch(ctx, path);
+            await FinishRound(ctx, path, second);
+            (st, body) = await ctx.PostJson($"/api/A2A/workflow/rounds/{second}/structure", Json(new { projectPath = path, keepAs = "cliente/nordica" }));
+            Assert.AreEqual(HttpStatusCode.OK, st, body);
+            Assert.AreEqual(string.Empty, GitIn(origin, "branch", "--list", secondBranch));
+            Assert.AreNotEqual(string.Empty, GitIn(origin, "branch", "--list", "cliente/nordica"));
+            var kept = ctx.Factory.Services.GetRequiredService<IBranchLineage>().All(path)["cliente/nordica"];
+            Assert.AreEqual("main", kept.From);
+            Assert.AreEqual(BranchKind.Project, kept.Kind);
+            Assert.AreEqual(second, kept.Round);
+            Assert.AreEqual("cliente/nordica", RoundLedger.Load(root, second).Ended.Branch);
+            (st, body) = await ctx.PostJson($"/api/A2A/workflow/rounds/{second}/merge{q}", "{}");
+            Assert.AreEqual(HttpStatusCode.Conflict, st, "un ramo già finito non si fonde più");
+
+            // Annulla: il ramo sparisce, con l'avviso.
+            var (third, thirdBranch) = await StartOnOwnBranch(ctx, path);
+            (st, body) = await ctx.PostJson($"/api/A2A/mailbox/rounds/{third}/cancel{q}", "{}");
+            Assert.AreEqual(HttpStatusCode.OK, st, body);
+            Assert.AreEqual(string.Empty, GitIn(origin, "branch", "--list", thirdBranch));
+            Assert.IsTrue(ctx.Messages().Any(m => m.ToAgent == "user" && m.Body.Contains(thirdBranch) && m.Body.Contains("deleted")), "l'avviso c'è");
         }
 
         /// <summary>F3 del ramo del workflow (04/12/2026): con la spunta il giro nasce su un ramo suo, pubblicato, senza toccare la cartella.</summary>

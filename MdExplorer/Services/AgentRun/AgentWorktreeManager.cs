@@ -122,8 +122,18 @@ namespace MdExplorer.Services.AgentRun
     /// <c>GIT_TERMINAL_PROMPT=0</c>). Opt-in: gira solo se <c>agentCity.useAgentWorktrees</c>.
     /// </para>
     /// </summary>
+    /// <summary>L'esito della fusione di un ramo in un altro, su origin (F5 del ramo del workflow).</summary>
+    public sealed record BranchMerge(DeliverableMergeOutcome Outcome, string Commit = null, IReadOnlyList<string> Conflicts = null, string Error = null);
+
     public interface IAgentWorktreeManager
     {
+        /// <summary>
+        /// Fonde <c>origin/&lt;source&gt;</c> in <c>origin/&lt;into&gt;</c> in un posto temporaneo, senza toccare la cartella del
+        /// progetto: commit di fusione (sempre, anche quando basterebbe andare avanti) firmato dalla persona, poi pubblicato.
+        /// In conflitto non risolve niente: dice i file e lascia i due rami come sono.
+        /// </summary>
+        Task<BranchMerge> MergeBranchOnOriginAsync(string projectPath, string source, string into, string message, CancellationToken ct = default);
+
         /// <summary>Crea (se assente) il worktree dell'agente e ne ritorna il path. Idempotente.</summary>
         Task<string> EnsureWorktreeAsync(string projectPath, string agentName, CancellationToken ct = default);
 
@@ -1410,6 +1420,48 @@ namespace MdExplorer.Services.AgentRun
             {
                 gate.Release();
                 if (temporary != null) await RemoveTemporaryMergeWorktreeAsync(projectPath, temporary);
+            }
+        }
+
+        public async Task<BranchMerge> MergeBranchOnOriginAsync(string projectPath, string source, string into, string message, CancellationToken ct = default)
+        {
+            string Say(string it, string en) => MdExplorer.Features.Services.UiText.Say(it, en);
+            var (fc, _, fe) = await GitAsync(projectPath, new[] { "fetch", "--quiet", "origin",
+                "+refs/heads/" + source + ":refs/remotes/origin/" + source, "+refs/heads/" + into + ":refs/remotes/origin/" + into }, ct);
+            if (fc != 0) return new BranchMerge(DeliverableMergeOutcome.Failed, Error: Say($"i rami non si scaricano da origin: {fe.Trim()}", $"the branches cannot be downloaded from origin: {fe.Trim()}"));
+            var temporary = await CreateTemporaryMergeWorktreeAsync(projectPath, into, ct);
+            if (temporary == null) return new BranchMerge(DeliverableMergeOutcome.Failed, Error: Say("non riesco a preparare il posto per la fusione (il log dice perché).", "I cannot prepare the place for the merge (the log says why)."));
+            var gate = _repoGates.GetOrAdd(RepoKey(projectPath), _ => new SemaphoreSlim(1, 1));
+            await gate.WaitAsync(ct);
+            try
+            {
+                var (name, email) = await ResponsiblePersonAsync(projectPath, ct);
+                if (email == null) return new BranchMerge(DeliverableMergeOutcome.Failed, Error: Say("git non sa chi sei (user.email): impostalo, poi riprova.", "git does not know who you are (user.email): set it, then try again."));
+                var (mc, _, me) = await GitAsync(temporary, new[] { "merge", "--no-ff", "--no-edit", "-m", message, "origin/" + source }, ct,
+                    AgentGitIdentity.EnvForPerson(name, email));
+                if (mc != 0)
+                {
+                    var (_, unmerged, _) = await GitAsync(temporary, new[] { "diff", "--name-only", "--diff-filter=U" }, ct);
+                    await GitAsync(temporary, new[] { "merge", "--abort" }, ct);
+                    var files = unmerged.Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).ToList();
+                    _logger.LogWarning("[Worktree] fusione di '{Source}' in '{Into}' in conflitto: {Files}. {Err}", source, into, string.Join(", ", files), me);
+                    return files.Count > 0
+                        ? new BranchMerge(DeliverableMergeOutcome.Conflict, Conflicts: files)
+                        : new BranchMerge(DeliverableMergeOutcome.Failed, Error: me.Trim());
+                }
+                var (rc, merged, _) = await GitAsync(temporary, new[] { "rev-parse", "HEAD" }, ct);
+                if (rc != 0) return new BranchMerge(DeliverableMergeOutcome.Failed, Error: Say("il commit di fusione non si legge.", "the merge commit cannot be read."));
+                var (pc, _, pe) = await GitAsync(temporary, new[] { "push", "origin", "HEAD:refs/heads/" + into }, ct);
+                if (pc != 0)
+                    return new BranchMerge(DeliverableMergeOutcome.Failed, Error: Say($"la fusione non si pubblica su «{into}» (qualcuno ha pubblicato nel frattempo? riprova): {pe.Trim()}",
+                                                                                     $"the merge cannot be published on «{into}» (did someone publish meanwhile? try again): {pe.Trim()}"));
+                await GitAsync(projectPath, new[] { "update-ref", "refs/remotes/origin/" + into, merged.Trim() }, ct);
+                return new BranchMerge(DeliverableMergeOutcome.Merged, merged.Trim());
+            }
+            finally
+            {
+                gate.Release();
+                await RemoveTemporaryMergeWorktreeAsync(projectPath, temporary);
             }
         }
 

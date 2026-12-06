@@ -1,0 +1,70 @@
+<h2 mat-dialog-title>{{ 'ROUND_STRUCTURE.TITLE' | translate }}</h2>
+<mat-dialog-content class="structure">
+  <div class="line">
+    <span class="label">{{ 'ROUND_STRUCTURE.FROM' | translate }}</span>
+    <code>{{ data.branch }}</code>
+  </div>
+  <div class="line">
+    <span class="label">{{ 'ROUND_STRUCTURE.INTO' | translate }}</span>
+    <code>{{ target }}</code>
+    <span class="flexExpand"></span>
+    <button mat-stroked-button class="btn-change-target" (click)="changeTarget()" [disabled]="busy">{{ 'ROUND_STRUCTURE.CHANGE' | translate }}</button>
+  </div>
+  <p class="hint">{{ 'ROUND_STRUCTURE.HINT' | translate: { into: target } }}</p>
+
+  <div class="loading" *ngIf="loading"><mat-spinner diameter="28"></mat-spinner></div>
+  <p class="empty" *ngIf="!loading && !error && rows.length === 0">{{ 'ROUND_STRUCTURE.NOTHING' | translate: { into: target } }}</p>
+
+  <ng-container *ngIf="!loading">
+    <div class="group" *ngFor="let kind of kinds">
+      <ng-container *ngIf="rowsOf(kind).length > 0">
+        <div class="group-title">{{ ('ROUND_STRUCTURE.KIND_' + kind) | translate }}</div>
+        <div class="file" *ngFor="let row of rowsOf(kind)">
+          <div class="file-line">
+            <mat-checkbox [(ngModel)]="row.checked" [disabled]="busy">
+              <code>{{ row.file.path }}</code>
+            </mat-checkbox>
+            <span class="change" [class.deleted]="row.file.change === 'deleted'">{{ ('ROUND_STRUCTURE.CHANGE_' + row.file.change) | translate }}</span>
+            <span class="both-tag" *ngIf="row.file.changedInTarget">
+              <mat-icon>warning</mat-icon> {{ 'ROUND_STRUCTURE.ALSO_IN_TARGET' | translate: { into: target } }}
+            </span>
+            <span class="flexExpand"></span>
+            <button mat-button class="btn-diff" (click)="toggleDiff(row)">{{ (row.diffOpen ? 'ROUND_STRUCTURE.HIDE' : 'ROUND_STRUCTURE.SEE') | translate }}</button>
+          </div>
+          <div class="both" *ngIf="row.file.changedInTarget">
+            {{ (row.checked ? 'ROUND_STRUCTURE.BOTH_CHECKED' : 'ROUND_STRUCTURE.BOTH_UNCHECKED') | translate: { into: target } }}
+          </div>
+          <ng-container *ngIf="row.diffOpen">
+            <mat-spinner *ngIf="row.diff === null" diameter="20"></mat-spinner>
+            <pre class="diff" *ngIf="row.diff !== null">{{ row.diff }}</pre>
+          </ng-container>
+        </div>
+      </ng-container>
+    </div>
+
+    <label class="label" for="structure-extra">{{ 'ROUND_STRUCTURE.ADD_LABEL' | translate }}</label>
+    <div class="line">
+      <input id="structure-extra" class="extra" [(ngModel)]="extraPath" (keydown.enter)="addExtra()"
+             [placeholder]="'ROUND_STRUCTURE.ADD_PLACEHOLDER' | translate" [disabled]="busy">
+      <button mat-stroked-button (click)="addExtra()" [disabled]="busy || !extraPath.trim()">{{ 'ROUND_STRUCTURE.ADD' | translate }}</button>
+    </div>
+  </ng-container>
+
+  <div class="keep">
+    <mat-checkbox [(ngModel)]="keep" [disabled]="busy || !data.over">{{ 'ROUND_STRUCTURE.KEEP' | translate }}</mat-checkbox>
+    <p class="hint" *ngIf="!data.over">{{ 'ROUND_STRUCTURE.KEEP_NOT_OVER' | translate }}</p>
+    <ng-container *ngIf="keep">
+      <label class="label" for="structure-keep-name">{{ 'ROUND_STRUCTURE.KEEP_NAME' | translate }}</label>
+      <input id="structure-keep-name" class="extra" [(ngModel)]="keepName" [placeholder]="'ROUND_STRUCTURE.KEEP_PLACEHOLDER' | translate" [disabled]="busy">
+      <p class="hint">{{ 'ROUND_STRUCTURE.KEEP_HINT' | translate: { branch: data.branch } }}</p>
+    </ng-container>
+  </div>
+
+  <p class="error" *ngIf="error">{{ error }}</p>
+</mat-dialog-content>
+<mat-dialog-actions align="end">
+  <button mat-button mat-dialog-close [disabled]="busy">{{ 'COMMON.CANCEL' | translate }}</button>
+  <button mat-raised-button color="primary" class="btn-carry" (click)="go()" [disabled]="!canGo()">
+    {{ 'ROUND_STRUCTURE.GO' | translate: { into: target } }}
+  </button>
+</mat-dialog-actions>

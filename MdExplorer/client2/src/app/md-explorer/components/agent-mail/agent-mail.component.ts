@@ -11,6 +11,7 @@ import { TranslateService } from '@ngx-translate/core';
 import { EMPTY, forkJoin, of, Subscription } from 'rxjs';
 import { catchError, finalize, switchMap } from 'rxjs/operators';
 
+import { RoundStructureDialogComponent } from '../round-structure-dialog/round-structure-dialog.component';
 import { MailboxMessage, MailboxService, MailReply, AwaitedWork, ToStartAssignment, ReplyTarget, MailRound, MemFact, StartableWorkflow } from '../../services/mailbox.service';
 import { WorkflowSettingsDialogComponent } from '../workflow-settings-dialog/workflow-settings-dialog.component';
 import { WorkflowStartDialogComponent } from '../workflow-start-dialog/workflow-start-dialog.component';
@@ -673,6 +674,36 @@ export class AgentMailComponent implements OnInit, OnDestroy {
         this.reload();
       },
       error: (err) => { this.deciding = false; this.showError(err); },
+    });
+  }
+
+  /** «Porta la struttura del workflow» (D19), con la scelta di tenere il ramo del giro come ramo di progetto. */
+  openStructure(item: MailItem): void {
+    const r = item?.round;
+    if (!r?.ownBranch) return;
+    this.dialog.open(RoundStructureDialogComponent, {
+      width: '760px',
+      data: { projectPath: this.data?.projectPath || '', roundId: r.id, branch: r.branch, baseBranch: r.baseBranch, over: r.finished || r.stopped },
+    }).afterClosed().subscribe(done => {
+      if (!done) return;
+      this.snackBar.open(this.translate.instant('AGENT_MAIL.ROUND_STRUCTURE_DONE'), 'OK', { duration: 5000 });
+      this.reload();
+    });
+  }
+
+  /** «Fondi nel ramo di partenza»: in conflitto non cambia niente e dice i file. */
+  mergeRound(item: MailItem): void {
+    const r = item?.round;
+    if (!r?.ownBranch || this.deciding) return;
+    this.deciding = true;
+    this.mailbox.mergeRound(this.data?.projectPath || '', r.id).subscribe({
+      next: res => {
+        this.deciding = false;
+        const text = this.translate.instant('AGENT_MAIL.ROUND_MERGED_DONE', { into: res.branch }) + (res.folder ? ' ' + res.folder : '');
+        this.snackBar.open(text, 'OK', { duration: 8000 });
+        this.reload();
+      },
+      error: err => { this.deciding = false; this.showError(err); },
     });
   }
 

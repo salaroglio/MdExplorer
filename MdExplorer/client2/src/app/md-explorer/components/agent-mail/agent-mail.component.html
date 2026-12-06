@@ -128,6 +128,24 @@
               <mat-icon>unarchive</mat-icon> {{ 'AGENT_MAIL.UNARCHIVE' | translate }}
             </button>
           </div>
+          <!-- Il ramo del giro (F5 del ramo del workflow): fondi, porta la struttura, tieni come ramo di progetto. -->
+          <div class="round-branch" *ngIf="selected.round.ownBranch && !selected.round.cancelled">
+            <mat-icon>call_split</mat-icon>
+            <span *ngIf="!selected.round.endedHow">{{ 'AGENT_MAIL.ROUND_BRANCH' | translate: { branch: selected.round.branch, base: selected.round.baseBranch } }}</span>
+            <span *ngIf="selected.round.endedHow === 'fuso'">{{ 'AGENT_MAIL.ROUND_BRANCH_MERGED' | translate: { into: selected.round.endedBranch } }}</span>
+            <span *ngIf="selected.round.endedHow === 'ramo-di-progetto'">{{ 'AGENT_MAIL.ROUND_BRANCH_KEPT' | translate: { name: selected.round.endedBranch } }}</span>
+            <span class="flexExpand"></span>
+            <ng-container *ngIf="!selected.round.endedHow">
+              <button mat-stroked-button class="btn-round-structure" (click)="openStructure(selected)" [disabled]="deciding"
+                      [matTooltip]="'AGENT_MAIL.ROUND_STRUCTURE_TIP' | translate">
+                <mat-icon>account_tree</mat-icon> {{ 'AGENT_MAIL.ROUND_STRUCTURE' | translate }}
+              </button>
+              <button mat-raised-button color="primary" class="btn-merge-round" *ngIf="selected.round.finished || selected.round.stopped"
+                      (click)="mergeRound(selected)" [disabled]="deciding" [matTooltip]="'AGENT_MAIL.ROUND_MERGE_TIP' | translate">
+                <mat-icon>merge</mat-icon> {{ 'AGENT_MAIL.ROUND_MERGE' | translate: { base: selected.round.baseBranch } }}
+              </button>
+            </ng-container>
+          </div>
           <p class="detail-hint">{{ 'AGENT_MAIL.ROUND_HINT' | translate: { who: selected.round.startedBy || '?', id: selected.round.id } }}</p>
           <p class="detail-hint" *ngIf="selected.round.cancelled && selected.round.cancelNote">{{ 'AGENT_MAIL.ROUND_CANCEL_NOTE' | translate: { note: selected.round.cancelNote } }}</p>
           <div class="decline-form" *ngIf="cancellingRound">

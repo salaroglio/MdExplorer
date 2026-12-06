@@ -1,4 +1,7 @@
 using System;
+using System.Collections.Generic;
+using System.Threading.Tasks;
+using MdExplorer.Services.AgentRun;
 using Ad.Tools.Dal.Extensions;
 using MdExplorer.Abstractions.DB;
 using MdExplorer.Abstractions.Entities.UserDB;
@@ -269,10 +272,80 @@ namespace MdExplorer.Controllers.A2A
                     lastActivityAt = r.LastActivityAt, finished = r.Finished, stopped = r.Stopped, stepsDone = r.StepsDone, stepsTotal = r.StepsTotal,
                     // Annullamento (30/11/2026): senza canCancel la posta non mostra «Annulla il giro» a chi l'ha avviato.
                     cancelled = r.Cancelled, cancelledBy = r.CancelledBy, cancelNote = r.CancelNote, canCancel = r.CanCancel,
+                    // Il ramo del giro (F5): ownBranch = nato con la spunta; endedHow/endedBranch = fuso o tenuto come ramo di progetto.
+                    branch = r.Branch, baseBranch = r.BaseBranch, ownBranch = r.BaseBranch != null, endedHow = r.EndedHow, endedBranch = r.EndedBranch,
                     runs = r.Runs,
                     steps = r.Steps.Select(p => new { messageId = p.Id, step = p.Step, label = p.Label, agent = p.Agent, person = p.Person, owner = p.Owner, state = p.State, note = p.Note, silent = p.Silent, canTake = p.CanTake }),
                 }),
             });
+        }
+
+        /// <summary>D19: i file che definiscono il workflow cambiati nel ramo del giro rispetto al ramo scelto (di default quello di partenza).</summary>
+        [HttpGet("rounds/{roundId}/structure")]
+        public IActionResult Structure(string roundId, [FromQuery] string? projectPath, [FromQuery] string? target, [FromQuery] string[]? extra)
+        {
+            if (string.IsNullOrWhiteSpace(projectPath))
+                return BadRequest(new { error = UiText.Say("projectPath è obbligatorio.", "projectPath is required.") });
+            try { return Ok(_executor.Structure(projectPath, roundId, target, extra)); }
+            catch (InvalidOperationException ex) { return Conflict(new { error = ex.Message }); }
+        }
+
+        [HttpGet("rounds/{roundId}/structure/diff")]
+        public IActionResult StructureDiff(string roundId, [FromQuery] string? projectPath, [FromQuery] string? target, [FromQuery] string? path)
+        {
+            if (string.IsNullOrWhiteSpace(projectPath) || string.IsNullOrWhiteSpace(path))
+                return BadRequest(new { error = UiText.Say("projectPath e path sono obbligatori.", "projectPath and path are required.") });
+            try { return Ok(new { diff = _executor.StructureDiff(projectPath, roundId, target, path) }); }
+            catch (InvalidOperationException ex) { return Conflict(new { error = ex.Message }); }
+        }
+
+        public class CarryStructureRequest
+        {
+            public string? ProjectPath { get; set; }
+            public string? Target { get; set; }
+            public List<StructureChoice>? Files { get; set; }
+            /// <summary>Nella stessa finestra: tieni il ramo del giro come ramo di progetto con questo nome (vuoto: no).</summary>
+            public string? KeepAs { get; set; }
+        }
+
+        /// <summary>D19: porta i file scelti nel ramo scelto; poi, se chiesto, tiene il ramo del giro come ramo di progetto.</summary>
+        [HttpPost("rounds/{roundId}/structure")]
+        public async Task<IActionResult> CarryStructure(string roundId, [FromBody] CarryStructureRequest body)
+        {
+            if (string.IsNullOrWhiteSpace(body?.ProjectPath))
+                return BadRequest(new { error = UiText.Say("projectPath è obbligatorio.", "projectPath is required.") });
+            StructureCarried carried = null;
+            try
+            {
+                if (body.Files is { Count: > 0 })
+                    carried = await _executor.CarryStructureAsync(body.ProjectPath, roundId, body.Target, body.Files, HttpContext.RequestAborted);
+                var kept = string.IsNullOrWhiteSpace(body.KeepAs) ? null : _executor.KeepAsProject(body.ProjectPath, roundId, body.KeepAs);
+                if (carried == null && kept == null)
+                    return BadRequest(new { error = UiText.Say("Non hai scelto niente: nessun file da portare e nessun ramo da tenere.", "You chose nothing: no file to bring and no branch to keep.") });
+                return Ok(new { carried, kept });
+            }
+            catch (InvalidOperationException ex)
+            {
+                // I file portati restano portati: lo si dice insieme a ciò che non è andato.
+                return Conflict(new { error = ex.Message, carried });
+            }
+        }
+
+        /// <summary>«Fondi nel ramo di partenza»: in conflitto non cambia niente e restituisce i file in conflitto.</summary>
+        [HttpPost("rounds/{roundId}/merge")]
+        public async Task<IActionResult> MergeRound(string roundId, [FromQuery] string? projectPath)
+        {
+            if (string.IsNullOrWhiteSpace(projectPath))
+                return BadRequest(new { error = UiText.Say("projectPath è obbligatorio.", "projectPath is required.") });
+            try
+            {
+                var ended = await _executor.MergeRoundAsync(projectPath, roundId, HttpContext.RequestAborted);
+                return ended.How == null ? Conflict(new { error = UiText.Say(
+                        $"Il ramo del giro non si fonde in «{ended.Branch}»: questi file sono cambiati in tutti e due i rami in modo diverso. Non ho cambiato niente: {string.Join(", ", ended.Conflicts)}.",
+                        $"The round branch cannot be merged into «{ended.Branch}»: these files changed differently in both branches. I changed nothing: {string.Join(", ", ended.Conflicts)}."), conflicts = ended.Conflicts })
+                    : Ok(ended);
+            }
+            catch (InvalidOperationException ex) { return Conflict(new { error = ex.Message }); }
         }
 
         /// <summary>
