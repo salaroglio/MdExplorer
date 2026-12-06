@@ -137,6 +137,110 @@ namespace MdExplorer.IntegrationTests
             return origin;
         }
 
+        /// <summary>Un commit su un ramo di origin fatto da un'altra copia del repository: come la correzione autorizzata da un collega.</summary>
+        private static void CommitOnOrigin(AgentCityContext ctx, string origin, string branch, string message, params (string File, Func<string, string> Change)[] changes)
+        {
+            var other = Path.Combine(ctx.Factory.DataDir, "altri", Guid.NewGuid().ToString("N"));
+            Directory.CreateDirectory(Path.GetDirectoryName(other));
+            GitIn(Path.GetDirectoryName(other), "clone", "-q", "-b", branch, origin, other);
+            foreach (var (file, change) in changes)
+            {
+                var full = Path.Combine(other, file);
+                File.WriteAllText(full, change(File.Exists(full) ? File.ReadAllText(full) : null));
+            }
+            GitIn(other, "add", "-A"); GitIn(other, "commit", "-qm", message); GitIn(other, "push", "-q", "origin", branch);
+        }
+
+        private static async Task<AgentMessage> StartWhenHeld(AgentCityContext ctx, string agent, object entries = null)
+        {
+            var held = (await ctx.WaitForMessages(m => m.Any(x => x.ToAgent == agent && x.WorkflowRound != null))).Single(x => x.ToAgent == agent);
+            if (held.DeferredReason == AgentMessage.DeferredReasonEnum.AwaitingOwner)
+            {
+                var (status, body) = await ctx.PostJson($"/api/A2A/mailbox/to-start/{held.Id}/start", entries == null ? "{}" : Json(new { entries }));
+                Assert.AreEqual(HttpStatusCode.OK, status, body);
+            }
+            return held;
+        }
+
+        /// <summary>
+        /// D16 del ramo del workflow (06/12/2026): una scheda corretta e autorizzata nel ramo del giro vale subito per l'agente
+        /// del passo dopo, prompt e istruzioni, anche se la cartella ha ancora quella di prima.
+        /// </summary>
+        [TestMethod]
+        public async Task Use_for_the_next_step_the_agent_card_corrected_in_the_round_branch()
+        {
+            using var ctx = new AgentCityContext();
+            var path = Setup(ctx, "scheda-dal-ramo-del-giro");
+            var origin = Publish(ctx, path);
+            var asked = new System.Collections.Concurrent.ConcurrentDictionary<string, string>();
+            ctx.Runner.Behavior = (r, _) => { asked[r.AgentName] = r.ComposedPrompt; return Task.FromResult("ok"); };
+
+            var (status, body) = await ctx.PostJson("/api/A2A/workflow/start", Json(new
+            {
+                projectPath = path, workflow = "workflow.md", values = new { iniziativa = "Acme", documenti = "docs/guida" }, ownBranch = true,
+            }));
+            Assert.AreEqual(HttpStatusCode.OK, status, body);
+            var branch = System.Text.Json.JsonDocument.Parse(body).RootElement.GetProperty("branch").GetString();
+
+            // Nel ramo del giro la scheda di «tecnico» è corretta: il lavoro e le istruzioni. Strumenti e interfaccia no.
+            CommitOnOrigin(ctx, origin, branch, "tecnico corretto",
+                ("tecnico.agent.md", t => t.Replace("Valuta i rischi di <iniziativa>.", "Valuta SOLO i rischi tecnici di <iniziativa>.")
+                                          .Replace("Sei l'agente tecnico.", "Sei l'agente tecnico, corretto nel ramo del giro.")));
+
+            await StartWhenHeld(ctx, "capo", new { taglio = "funzionale" });
+            var next = await StartWhenHeld(ctx, "tecnico");
+            for (var i = 0; i < 100 && !asked.ContainsKey("tecnico"); i++) await Task.Delay(100);
+
+            StringAssert.Contains(ctx.Messages().Single(x => x.Id == next.Id).Body, "Valuta SOLO i rischi tecnici di Acme.", "il prompt viene dal ramo del giro");
+            Assert.IsTrue(asked.TryGetValue("tecnico", out var prompt), "l'agente è partito");
+            StringAssert.Contains(prompt, "corretto nel ramo del giro", "le istruzioni vengono dal ramo del giro");
+            StringAssert.Contains(File.ReadAllText(Path.Combine(path, "tecnico.agent.md")), "Valuta i rischi di <iniziativa>.", "la cartella non si tocca");
+            Assert.IsFalse(ctx.Messages().Any(m => m.ToAgent == "user" && m.Body.Contains("tecnico") && m.Body.Contains("[INFO]")),
+                "strumenti e interfaccia uguali: la fiducia data resta, nessun avviso");
+        }
+
+        /// <summary>
+        /// D14 e D16 (06/12/2026): un agente che esiste solo nel ramo del giro lavora, se le responsabilità del ramo lo
+        /// assegnano a chi lavora qui; la fiducia è automatica, e lo si dice.
+        /// </summary>
+        [TestMethod]
+        public async Task Run_an_agent_that_exists_only_in_the_round_branch_when_its_responsibilities_assign_it_to_me()
+        {
+            using var ctx = new AgentCityContext();
+            var path = Setup(ctx, "agente-solo-nel-ramo");
+            var origin = Publish(ctx, path);
+            var asked = new System.Collections.Concurrent.ConcurrentDictionary<string, string>();
+            ctx.Runner.Behavior = (r, _) => { asked[r.AgentName] = r.ComposedPrompt; return Task.FromResult("ok"); };
+
+            // Il ramo del cliente: un agente in più, il suo passo nel workflow e la sua riga nelle responsabilità.
+            GitIn(path, "checkout", "-q", "-b", "cliente");
+            ctx.WriteLlmCitizen(path, "revisore", "Chi rilegge", new[] { "user" });
+            File.AppendAllText(Path.Combine(path, "revisore.agent.md"), Prompt("Rileggi", "# @param INIZIATIVA — l'iniziativa\n", "Rileggi il perimetro di <iniziativa>."));
+            File.WriteAllText(Path.Combine(path, "prova.workflow.json"), Workflow.Replace(
+                "{ \"id\": \"rischi\"",
+                "{ \"id\": \"revisione\", \"agent\": \"revisore\", \"title\": \"Revisione\", \"trigger\": { \"after\": [\"perimetro\"] } },\n    { \"id\": \"rischi\""));
+            File.AppendAllText(Path.Combine(path, "ownership.md"), "| Ambito di revisore | Io | io@test.local | revisore |\n");
+            GitIn(path, "add", "-A"); GitIn(path, "commit", "-qm", "revisore del cliente"); GitIn(path, "push", "-q", "origin", "cliente");
+            GitIn(path, "checkout", "-q", "main");
+            Assert.IsFalse(File.Exists(Path.Combine(path, "revisore.agent.md")), "nella cartella il revisore non c'è");
+
+            var (status, body) = await ctx.PostJson("/api/A2A/workflow/start", Json(new
+            {
+                projectPath = path, workflow = "workflow.md", values = new { iniziativa = "Acme", documenti = "docs/guida" }, ownBranch = true, baseBranch = "cliente",
+            }));
+            Assert.AreEqual(HttpStatusCode.OK, status, body);
+
+            await StartWhenHeld(ctx, "capo", new { taglio = "funzionale" });
+            await StartWhenHeld(ctx, "revisore");
+            for (var i = 0; i < 100 && !asked.ContainsKey("revisore"); i++) await Task.Delay(100);
+
+            Assert.IsTrue(asked.TryGetValue("revisore", out var prompt), "il revisore ha lavorato: " + string.Join(" | ", ctx.Messages().Where(m => m.ToAgent == "revisore").Select(m => m.State + " " + m.Error)));
+            StringAssert.Contains(prompt, "Rileggi il perimetro di Acme.");
+            var notice = ctx.Messages().SingleOrDefault(m => m.ToAgent == "user" && m.FromAgent == "revisore" && m.Body.StartsWith("[INFO]"));
+            Assert.IsNotNull(notice, "la fiducia automatica si dice");
+            StringAssert.Contains(notice.Body, "has not had your trust yet");
+        }
+
         /// <summary>F3 del ramo del workflow (04/12/2026): con la spunta il giro nasce su un ramo suo, pubblicato, senza toccare la cartella.</summary>
         [TestMethod]
         public async Task Start_the_round_on_its_own_branch_born_from_the_starting_branch()

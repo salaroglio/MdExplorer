@@ -73,6 +73,10 @@ namespace MdExplorer.Services.AgentRun
         private readonly MdExplorer.Features.Services.IUiLanguage _language;
         private readonly IAgentMailbox _mailbox;
         private readonly IAgentWorkflowExecutor _workflow;
+        /// <summary>I messaggi per cui il ramo del giro è già stato scaricato (D16): i tentativi dopo non lo riscaricano.</summary>
+        private readonly System.Collections.Concurrent.ConcurrentDictionary<Guid, byte> _fetchedFor = new();
+        /// <summary>Gli avvisi di fiducia automatica nel giro già dati (D14).</summary>
+        private readonly System.Collections.Concurrent.ConcurrentDictionary<string, byte> _trustToldFor = new();
         private readonly MdExplorer.Services.IProjectMetadataService _projectMetadata;
         private readonly MdExplorer.Services.Federation.IFederationSender _federationSender;
         private readonly IHubContext<MonitorMDHub> _hubContext;
@@ -277,6 +281,32 @@ namespace MdExplorer.Services.AgentRun
             var catalog = _registry.RefreshCatalog(snapshot.ProjectPath);
             var entry = catalog
                 .FirstOrDefault(e => e.IsCitizen && string.Equals(e.Name, snapshot.ToAgent, StringComparison.OrdinalIgnoreCase));
+
+            // D16 del ramo del workflow (06/12/2026): per un passo di un giro con il suo ramo, la scheda dell'agente e le
+            // responsabilità si leggono dal ramo del giro al suo ultimo commit, non dalla cartella. Il ramo si scarica alla prima
+            // consegna di questo messaggio; i tentativi dopo (un'attesa di risorse) usano quello già scaricato.
+            MdExplorer.Features.Agents.Workflow.ProjectFiles roundFiles = null;
+            string roundCard = null;
+            if (!string.IsNullOrWhiteSpace(snapshot.WorkflowRound)
+                && (entry == null || string.Equals(entry.Kind, AgentIdentity.KindEnum.Llm, StringComparison.OrdinalIgnoreCase)))
+            {
+                try { roundFiles = _workflow.RoundFiles(snapshot.ProjectPath, snapshot.WorkflowRound, fetch: _fetchedFor.TryAdd(messageId, 0)); }
+                catch (InvalidOperationException ex)
+                {
+                    RetryOrFail(messageId, ex.Message);
+                    return;
+                }
+                if (roundFiles != null)
+                {
+                    var fromBranch = AgentFromRoundBranch(snapshot, roundFiles, entry, out roundCard, out var problem);
+                    if (fromBranch == null)
+                    {
+                        MarkFailed(messageId, problem);
+                        return;
+                    }
+                    entry = fromBranch;
+                }
+            }
             if (entry == null)
             {
                 MarkFailed(messageId, MdExplorer.Features.Services.UiText.Say(
@@ -292,7 +322,7 @@ namespace MdExplorer.Services.AgentRun
             // Vale per gli agenti LLM, quelli che scrivono qualcosa di cui una persona risponde: un agente
             // algoritmico è un pezzo dell'applicazione, uguale su ogni computer.
             var isLlm = string.Equals(entry.Kind, AgentIdentity.KindEnum.Llm, StringComparison.OrdinalIgnoreCase);
-            var owner = isLlm ? _wakeGuard.Check(snapshot.ProjectPath, entry.Name) : null;
+            var owner = isLlm ? _wakeGuard.Check(snapshot.ProjectPath, entry.Name, roundFiles) : null;
             if (owner != null && !owner.CanWorkHere)
             {
                 // Di un altro: il messaggio va al suo computer, dove lui lo accetta e il suo agente parte.
@@ -313,6 +343,22 @@ namespace MdExplorer.Services.AgentRun
                 return;
             }
 
+            // D14: nel giro, la fiducia è automatica per un agente che le responsabilità del ramo del giro assegnano a questa
+            // persona, anche se la scheda nel ramo è cambiata o esiste solo lì. Se strumenti o interfaccia non sono quelli di
+            // cui si era fidata, glielo si dice.
+            if (!entry.Trusted && roundFiles != null && owner?.Kind == AgentOwnerKind.Mine)
+            {
+                TellTrustedForRound(snapshot, entry);
+                entry.Trusted = true;
+                entry.Enabled = true;
+            }
+            if (!entry.Trusted && roundFiles != null)
+            {
+                MarkFailed(messageId, MdExplorer.Features.Services.UiText.Say(
+                    $"La scheda dell'agente «{snapshot.ToAgent}» nel ramo del giro non è quella di cui ti sei fidato (strumenti o interfaccia diversi, o un agente nuovo), e la fiducia automatica vale solo per gli agenti che le responsabilità del ramo del giro assegnano a te, con la città degli agenti accesa. Che cosa fare: assegnati l'agente nel documento delle responsabilità del ramo del giro, poi fai ripartire il lavoro.",
+                    $"The card of the agent «{snapshot.ToAgent}» in the round branch is not the one you trusted (different tools or interface, or a new agent), and automatic trust only covers the agents the responsibilities of the round branch assign to you, with the agent city on. What to do: assign the agent to yourself in the responsibilities document of the round branch, then restart the work."));
+                return;
+            }
             if (!entry.Trusted)
             {
                 MarkFailed(messageId, MdExplorer.Features.Services.UiText.Say(
@@ -340,7 +386,7 @@ namespace MdExplorer.Services.AgentRun
             // 4) risveglio LLM (§7 passo 5): RunToken nell'ambiente + messaggio come DATO fra delimitatori.
             if (string.Equals(entry.Kind, AgentIdentity.KindEnum.Llm, StringComparison.OrdinalIgnoreCase))
             {
-                await WakeLlmAgentAsync(messageId, snapshot, entry, catalog, ct);
+                await WakeLlmAgentAsync(messageId, snapshot, entry, catalog, ct, roundCard, roundFiles);
                 return;
             }
 
@@ -394,7 +440,8 @@ namespace MdExplorer.Services.AgentRun
         /// </summary>
         private async Task WakeLlmAgentAsync(
             Guid messageId, AgentMessage snapshot, AgentRegistryEntry entry,
-            IReadOnlyList<AgentRegistryEntry> catalog, CancellationToken ct)
+            IReadOnlyList<AgentRegistryEntry> catalog, CancellationToken ct,
+            string roundCard = null, MdExplorer.Features.Agents.Workflow.ProjectFiles roundFiles = null)
         {
             // Coda differita (§12.5) — cause DI POLITICA per prime (manutenzione WIP via git,
             // pausa utente locale): se l'agente è indisponibile, parcheggia senza nemmeno
@@ -426,16 +473,16 @@ namespace MdExplorer.Services.AgentRun
 
             using var slot = gate.Slot;
 
-            if (string.IsNullOrWhiteSpace(entry.AgentFilePath) || !File.Exists(entry.AgentFilePath))
+            if (roundCard == null && (string.IsNullOrWhiteSpace(entry.AgentFilePath) || !File.Exists(entry.AgentFilePath)))
             {
                 MarkFailed(messageId, MdExplorer.Features.Services.UiText.Say($"File dell'agente LLM '{entry.Name}' non trovato: '{entry.AgentFilePath}'.", $"File of LLM agent '{entry.Name}' not found: '{entry.AgentFilePath}'."));
                 return;
             }
 
-            string agentContent;
+            string agentContent = roundCard;
             try
             {
-                agentContent = await File.ReadAllTextAsync(entry.AgentFilePath, ct);
+                agentContent ??= await File.ReadAllTextAsync(entry.AgentFilePath, ct);
             }
             catch (OperationCanceledException) when (ct.IsCancellationRequested) { throw; }
             catch (Exception ex)
@@ -458,7 +505,7 @@ namespace MdExplorer.Services.AgentRun
             var roster = BuildRoster(catalog, entry.Name, snapshot.ProjectPath);
             // Ownership del progetto (§12.3): iniettata come routing hint SOLO se la
             // federazione è attiva e il doc è valido (il servizio ritorna null altrimenti).
-            var ownership = SafeGetOwnership(snapshot.ProjectPath);
+            var ownership = roundFiles != null ? SafeGetOwnership(snapshot.ProjectPath, roundFiles) : SafeGetOwnership(snapshot.ProjectPath);
             // Memoria rilevante (§11 Fase 5c): SPARQL mirata sui topic del messaggio → i fatti
             // che questo agente (e la città) ha già appreso. Best-effort fail-loud: Fuseki giù
             // → run SENZA memoria + warning, mai un finto successo silenzioso.
@@ -743,6 +790,88 @@ namespace MdExplorer.Services.AgentRun
                 : body.Substring(0, BodyPreviewMax) + "…";
 
         /// <summary>Ownership del progetto per l'iniezione (§12.3); best-effort, mai fa fallire il run.</summary>
+        private IReadOnlyList<MdExplorer.Features.Agents.OwnershipEntry> SafeGetOwnership(string projectPath, MdExplorer.Features.Agents.Workflow.ProjectFiles files)
+        {
+            try { return _ownership.GetActiveOwnership(projectPath, files); }
+            catch (Exception ex)
+            {
+                _logger.LogWarning(ex, "[Dispatcher] Caricamento ownership da {Where} fallito per '{Project}'", files.Where, projectPath);
+                return null;
+            }
+        }
+
+        /// <summary>
+        /// L'agente di un passo di un giro com'è nel ramo del giro (D16): la sua scheda letta da lì, con la fiducia della scheda
+        /// della cartella se la parte importante (interfaccia e strumenti) è la stessa (la stessa regola del catalogo: se è
+        /// cambiata, la fiducia decade). Un agente che esiste solo nel ramo non ha fiducia. Null, con il perché, se nel ramo la
+        /// scheda non c'è o non è valida.
+        /// </summary>
+        private AgentRegistryEntry AgentFromRoundBranch(AgentMessage snapshot, MdExplorer.Features.Agents.Workflow.ProjectFiles files,
+            AgentRegistryEntry inFolder, out string content, out string problem)
+        {
+            content = null;
+            var relative = MdExplorer.Features.Agents.Workflow.WorkflowCardSet.FindCard(files, snapshot.ToAgent, out var notFound);
+            if (relative == null)
+            {
+                problem = MdExplorer.Features.Services.UiText.Say(
+                    $"Nel ramo del giro «{files.Where}» la scheda dell'agente «{snapshot.ToAgent}» non c'è ({notFound}). Che cosa fare: rimettila nel ramo del giro, autorizzala, poi fai ripartire il lavoro.",
+                    $"In the round branch «{files.Where}» the card of the agent «{snapshot.ToAgent}» is missing ({notFound}). What to do: put it back in the round branch, authorize it, then restart the work.");
+                return null;
+            }
+            content = files.ReadText(relative);
+            var path = Path.Combine(snapshot.ProjectPath, relative.Replace('/', Path.DirectorySeparatorChar));
+            var card = DiscoveredAgentCard.FromLlmCard(new MdExplorer.Features.Yaml.YamlAgentCardParser().GetDescriptor(content ?? ""), path);
+            var existing = inFolder == null ? Array.Empty<ExistingIdentity>() : new[]
+            {
+                new ExistingIdentity { Id = inFolder.IdentityId ?? Guid.Empty, Name = inFolder.Name, Trusted = inFolder.Trusted, Enabled = inFolder.Enabled, A2ABlockHash = inFolder.A2ABlockHash },
+            };
+            var entry = card == null ? null : new AgentRegistryReconciler().Reconcile(new[] { card }, existing).FirstOrDefault();
+            if (entry == null || !entry.IsCitizen)
+            {
+                var why = entry?.RegistrationError ?? MdExplorer.Features.Services.UiText.Say("non ha il blocco a2a:", "it has no a2a: block");
+                problem = MdExplorer.Features.Services.UiText.Say(
+                    $"Nel ramo del giro «{files.Where}» la scheda dell'agente «{snapshot.ToAgent}» ({relative}) non è valida: {why}. Che cosa fare: correggila nel ramo del giro, autorizzala, poi fai ripartire il lavoro.",
+                    $"In the round branch «{files.Where}» the card of the agent «{snapshot.ToAgent}» ({relative}) is not valid: {why}. What to do: fix it in the round branch, authorize it, then restart the work.");
+                return null;
+            }
+            if (inFolder != null)
+            {
+                // La fiducia data alla scheda della cartella resta il riferimento (strumenti e interfaccia di cui ci si è fidati).
+                entry.A2ABlockHash = inFolder.A2ABlockHash;
+                entry.IdentityId = inFolder.IdentityId;
+            }
+            problem = null;
+            return entry;
+        }
+
+        /// <summary>
+        /// La fiducia data in automatico a un agente di questa persona nel giro (D14), con strumenti o interfaccia diversi da
+        /// quelli di cui si era fidata (o un agente nuovo): glielo si dice, una volta per giro e per scheda.
+        /// </summary>
+        private void TellTrustedForRound(AgentMessage snapshot, AgentRegistryEntry entry)
+        {
+            if (!_trustToldFor.TryAdd($"{snapshot.ProjectPath}|{snapshot.WorkflowRound}|{entry.Name}|{entry.CurrentA2ABlockHash}", 0)) return;
+            var tools = entry.Tools?.Count > 0 ? string.Join(", ", entry.Tools) : MdExplorer.Features.Agents.AgentTexts.Pick(_language.Current, "nessuno", "none");
+            try
+            {
+                _mailbox.Enqueue(new EnqueueRequest
+                {
+                    ProjectPath = snapshot.ProjectPath,
+                    FromAgent = entry.Name,
+                    ToAgent = ConversationHopGuard.UserRecipient,
+                    Body = MdExplorer.Features.Agents.AgentTexts.Pick(_language.Current,
+                        $"[INFO] Fiducia a «{entry.Name}» per il giro {snapshot.WorkflowRound}: le responsabilità lo assegnano a te. La sua scheda nel ramo del giro "
+                        + (entry.A2ABlockHash == null ? "non ha ancora avuto la tua fiducia" : "ha strumenti o interfaccia diversi da quelli di cui ti eri fidato") + $". Strumenti: {tools}.",
+                        $"[INFO] Trust given to «{entry.Name}» for round {snapshot.WorkflowRound}: the responsibilities assign it to you. Its card in the round branch "
+                        + (entry.A2ABlockHash == null ? "has not had your trust yet" : "has tools or an interface different from the ones you trusted") + $". Tools: {tools}."),
+                });
+            }
+            catch (Exception ex)
+            {
+                _logger.LogWarning(ex, "[Dispatcher] avviso di fiducia nel giro per {Agent} non scritto in posta.", entry.Name);
+            }
+        }
+
         private IReadOnlyList<MdExplorer.Features.Agents.OwnershipEntry> SafeGetOwnership(string projectPath)
         {
             try { return _ownership.GetActiveOwnership(projectPath); }

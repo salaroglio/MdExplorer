@@ -16,6 +16,12 @@ namespace MdExplorer.Services
     /// </summary>
     public interface IProjectOwnershipService : IOwnershipSource
     {
+        /// <summary>
+        /// Come <see cref="IOwnershipSource.GetActiveOwnership"/>, ma dal progetto com'è in <paramref name="files"/>: il ramo di
+        /// un giro al suo ultimo commit (D16 del ramo del workflow), o la copia di un agente (D15). La configurazione
+        /// (<c>.development.yml</c>) e il documento si leggono da lì, non dalla cartella.
+        /// </summary>
+        IReadOnlyList<OwnershipEntry> GetActiveOwnership(string projectPath, MdExplorer.Features.Agents.Workflow.ProjectFiles files);
     }
 
     public class ProjectOwnershipService : IProjectOwnershipService
@@ -33,6 +39,27 @@ namespace MdExplorer.Services
         {
             var parsed = Read(projectPath);
             return parsed != null && parsed.Entries.Count > 0 ? parsed.Entries : null;
+        }
+
+        public IReadOnlyList<OwnershipEntry> GetActiveOwnership(string projectPath, MdExplorer.Features.Agents.Workflow.ProjectFiles files)
+        {
+            if (files == null) return GetActiveOwnership(projectPath);
+            var city = _metadata.AgentCityFromText(files.ReadText(MdExplorer.Features.Configuration.DevelopmentConfigText.FileName));
+            if (city == null || !city.Enabled || string.IsNullOrWhiteSpace(city.OwnershipDoc)) return null;
+            var markdown = files.ReadText(city.OwnershipDoc);
+            if (markdown == null)
+            {
+                _logger.LogWarning("[Ownership] doc dichiarato ma assente in {Where}: '{Doc}'", files.Where, city.OwnershipDoc);
+                return null;
+            }
+            var parsed = OwnershipDocParser.Parse(markdown);
+            if (!parsed.IsOwnershipDoc || parsed.HasErrors)
+            {
+                _logger.LogWarning("[Ownership] '{Doc}' in {Where} rifiutato: {Errors}", city.OwnershipDoc, files.Where,
+                    parsed.IsOwnershipDoc ? string.Join(" | ", parsed.Errors) : "manca 'mde_type: ownership'");
+                return null;
+            }
+            return parsed.Entries.Count > 0 ? parsed.Entries : null;
         }
 
         public IReadOnlyList<OwnershipEntry> GetRoleRows(string projectPath)

@@ -104,9 +104,6 @@ namespace MdExplorer.Services.AgentRun
             if (entry == null || string.IsNullOrWhiteSpace(entry.AgentFilePath))
                 return No($"L'agente «{agentName}» non è nella città degli agenti di questo progetto.", $"The agent «{agentName}» is not in this project's agent city.");
 
-            var owner = _wakeGuard.Check(projectPath, entry.Name);
-            if (owner != null && !owner.CanWorkHere)
-                return new CopyRerunPlan { Agent = agentName, WhyNot = owner.Explain(UiText.Current) };
             if (!entry.Trusted && !entry.TrustDecayed)
                 return No($"L'agente «{agentName}» non è fidato su questo computer: prima concedigli la fiducia nel pannello «Città degli agenti».",
                           $"The agent «{agentName}» is not trusted on this computer: trust it first in the «City of agents» panel.");
@@ -116,6 +113,13 @@ namespace MdExplorer.Services.AgentRun
             if (desk == null || !desk.Held)
                 return No($"Il rilancio nella copia si fa da dentro la copia di '{agentName}': entraci con «Ci metto mano».",
                           $"The relaunch in the copy is done from inside the copy of '{agentName}': enter it with «Take it over».");
+
+            // Le responsabilità sono quelle DELLA COPIA, come la scheda (D15 del ramo del workflow, 06/12/2026): mentre si mette a
+            // punto un agente, ciò che si scrive nella copia vale subito, anche senza commit.
+            var copyFiles = MdExplorer.Features.Agents.Workflow.ProjectFiles.Disk(desk.Path);
+            var owner = _wakeGuard.Check(projectPath, entry.Name, copyFiles);
+            if (owner != null && !owner.CanWorkHere)
+                return new CopyRerunPlan { Agent = agentName, WhyNot = owner.Explain(UiText.Current) };
 
             // La scheda è quella DELLA COPIA: è lì che la persona l'ha ritoccata.
             var relative = Path.GetRelativePath(projectPath, entry.AgentFilePath);
@@ -262,7 +266,7 @@ namespace MdExplorer.Services.AgentRun
                         MessageBody = body,
                         Topics = AgentTopics.Split(snapshot.Topics),
                         Roster = BuildRoster(catalog, entry.Name, projectPath),
-                        Ownership = SafeGetOwnership(projectPath),
+                        Ownership = SafeGetOwnership(projectPath, MdExplorer.Features.Agents.Workflow.ProjectFiles.Disk(deskPath)),
                         RetrievedMemory = await SafeRecallMemoryAsync(snapshot, entry, CancellationToken.None),
                         DeclaredTools = plan.ToolsNow.ToList(),
                         // La persona è dentro la copia e ha chiesto lei il rilancio; se la scheda è cambiata l'ha confermato.

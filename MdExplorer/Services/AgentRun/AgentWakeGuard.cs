@@ -17,6 +17,12 @@ namespace MdExplorer.Services.AgentRun
         AgentOwnerVerdict Check(string projectPath, string agentName);
 
         /// <summary>
+        /// Like <see cref="Check(string,string)"/>, with the responsibilities read from <paramref name="files"/>: a round's
+        /// branch at its latest commit (D16), or an agent's copy (D15). The city must be on in the project too.
+        /// </summary>
+        AgentOwnerVerdict Check(string projectPath, string agentName, MdExplorer.Features.Agents.Workflow.ProjectFiles files);
+
+        /// <summary>
         /// True for an agent that works on another person's computer: here it is not enabled and never
         /// starts, but it can be written to — the message travels to its owner's computer.
         /// </summary>
@@ -45,6 +51,14 @@ namespace MdExplorer.Services.AgentRun
                 return null;
             // No table, or one that was refused: every agent is nobody's, and says so.
             return AgentOwnerRule.Decide(_ownership.GetActiveOwnership(projectPath), agentName, _identity.ResolveEmail(projectPath));
+        }
+
+        public AgentOwnerVerdict Check(string projectPath, string agentName, MdExplorer.Features.Agents.Workflow.ProjectFiles files)
+        {
+            if (files == null) return Check(projectPath, agentName);
+            if (_metadata.GetAgentCity(projectPath)?.Enabled != true)
+                return null;
+            return AgentOwnerRule.Decide(_ownership.GetActiveOwnership(projectPath, files), agentName, _identity.ResolveEmail(projectPath));
         }
 
         public bool WorksElsewhere(string projectPath, AgentRegistryEntry agent)

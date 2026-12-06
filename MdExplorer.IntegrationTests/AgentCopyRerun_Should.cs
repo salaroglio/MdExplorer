@@ -145,6 +145,8 @@ namespace MdExplorer.IntegrationTests
             ctx.Factory.Services.GetRequiredService<IProjectMetadataService>()
                 .SetAgentCity(path, new AgentCityConfig { Enabled = true });
             ctx.OwnAgents(path, "worker");
+            // Anche le responsabilità e la configurazione sono nel repository: nel rilancio nella copia si leggono da lì (D15, 06/12/2026).
+            Git(path, "add -A"); Git(path, "commit -m responsabilita"); Git(path, "push origin main");
             ctx.Factory.Services.GetRequiredService<IAgentWorktreePreference>().Set(path, true);
 
             ctx.Runner.Behavior = (req, _) =>

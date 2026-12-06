@@ -255,48 +255,10 @@ namespace MdExplorer.Services.AgentRegistry
                         continue;
                     }
 
-                    var parsed = _cardParser.GetDescriptor(content);
-                    if (!parsed.HasA2aBlock)
+                    var card = DiscoveredAgentCard.FromLlmCard(_cardParser.GetDescriptor(content), f.Path);
+                    if (card == null)
                         continue; // non cittadino: retrocompatibile, non entra nel registry
-
-                    if (!parsed.IsValid)
-                    {
-                        result.Add(new DiscoveredAgentCard
-                        {
-                            Name = parsed.Card?.Name,
-                            Kind = AgentIdentity.KindEnum.Llm,
-                            AgentFilePath = f.Path,
-                            ParseError = parsed.RegistrationError,
-                        });
-                        continue;
-                    }
-
-                    result.Add(new DiscoveredAgentCard
-                    {
-                        Name = parsed.Card.Name,
-                        Kind = AgentIdentity.KindEnum.Llm,
-                        AgentFilePath = f.Path,
-                        Role = parsed.Card.Role,
-                        Skills = parsed.Card.Skills?
-                            .Select(s => new AgentRegistrySkill { Id = s.Id, Description = s.Description })
-                            .ToList() ?? new List<AgentRegistrySkill>(),
-                        Tools = parsed.Tools ?? new List<string>(),
-                        RuntimeProvider = parsed.Runtime?.Provider,
-                        RuntimeModel = parsed.Runtime?.Model,
-                        AcceptsMessagesFrom = parsed.Card.AcceptsMessagesFrom ?? new List<string>(),
-                        MaxHops = parsed.Card.MaxHops,
-                        OnApprovalNotify = (parsed.Card.OnApprovalNotify ?? new List<string>())
-                            .Select(n => n?.Trim()).Where(n => !string.IsNullOrEmpty(n))
-                            .Distinct(StringComparer.OrdinalIgnoreCase).ToList(),
-                        Summary = parsed.Card.Summary,
-                        DeclaresReplies = parsed.Card.Replies != null,
-                        Replies = (parsed.Card.Replies ?? new List<MdExplorer.Features.Yaml.Models.AgentCardReply>())
-                            .Where(r => !string.IsNullOrWhiteSpace(r?.Id))
-                            .Select(r => new AgentRegistryReply { Id = r.Id.Trim(), Label = r.Label, Description = r.Description, Message = r.Message })
-                            .ToList(),
-                        // R3: impronta del blocco a2a: + tools: per la decadenza del trust.
-                        CurrentA2ABlockHash = AgentTrustHasher.ComputeHash(parsed.Card, parsed.Tools),
-                    });
+                    result.Add(card);
                 }
             }
             catch (Exception ex)
