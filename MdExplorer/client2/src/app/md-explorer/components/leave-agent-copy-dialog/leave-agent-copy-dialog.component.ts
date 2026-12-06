@@ -16,7 +16,7 @@ export interface LeaveAgentCopyData {
    * 'leave' (default) = si esce dalla copia di un agente. 'start' = sta per partire un agente, e nella cartella
    * della persona c'è lavoro che lui non vedrebbe: stessa finestra, con in più «Avvia senza salvare».
    */
-  mode?: 'leave' | 'start';
+  mode?: 'leave' | 'start' | 'step';
   /**
    * Solo nel lancio a mano con la copia isolata: si offre la casella «metti questo lavoro in un ramo nuovo e fai
    * partire l'agente da lì» (sprint 2026-11-25-Nuovo-Ramo-E-Lavoro-All-Agente, B3).
@@ -104,7 +104,7 @@ export class LeaveAgentCopyDialogComponent {
 
   /** Le chiavi di traduzione dei testi, che cambiano con il motivo per cui la finestra si apre. */
   get k(): string {
-    return this.starting ? 'BEFORE_START' : 'LEAVE_COPY';
+    return this.starting ? 'BEFORE_START' : this.data.mode === 'step' ? 'CLOSE_STEP' : 'LEAVE_COPY';
   }
 
   proceedWithoutSaving(): void {

@@ -307,8 +307,14 @@ namespace MdExplorer.Services.AgentRun
                            : MdExplorer.Features.Services.UiText.Say("Il merge non è riuscito.", "The merge failed.")), merge.MergeCommit);
         }
 
-        public Task<FolderUpdate> BringFolderForwardAsync(AgentMergeRequest request, string into, CancellationToken ct = default)
-            => _worktree.FastForwardProjectAsync(request.ProjectPath, into, ct);
+        public async Task<FolderUpdate> BringFolderForwardAsync(AgentMergeRequest request, string into, CancellationToken ct = default)
+        {
+            var folder = await _worktree.FastForwardProjectAsync(request.ProjectPath, into, ct);
+            if (folder.SameBranch) return folder;
+            // D20: il lavoro di un giro entra nel suo ramo, e la persona lavora nella copia del giro: è quella che va avanti.
+            var copy = AgentWorkflowExecutor.RoundCopyOfBranch(request.ProjectPath, into);
+            return copy == null ? folder : await _worktree.FastForwardProjectAsync(copy, into, ct);
+        }
 
         public async Task<string> IntoBranchAsync(AgentMergeRequest request, CancellationToken ct = default)
         {

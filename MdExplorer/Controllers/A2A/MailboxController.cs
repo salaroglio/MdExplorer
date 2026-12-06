@@ -1274,6 +1274,10 @@ namespace MdExplorer.Controllers.A2A
             runId = m.RunId,
             // A un messaggio con pulsanti la persona ha già risposto: non è più «da fare» (P1).
             answered = HasReplies(m) && Answered(m),
+            // D20: il giro del passo, e se il passo si chiude dalla copia del giro («Entra nel giro»).
+            workflowRound = m.WorkflowRound,
+            roundCopy = m.TriggerSource == MdExplorer.Features.Agents.AgentTexts.PersonStepSource && !string.IsNullOrEmpty(m.WorkflowRound)
+                        && !string.Equals(_workflow.RoundWorkFolder(m.ProjectPath, m.WorkflowRound), m.ProjectPath, StringComparison.Ordinal),
         };
 
         private static string Preview(string body)

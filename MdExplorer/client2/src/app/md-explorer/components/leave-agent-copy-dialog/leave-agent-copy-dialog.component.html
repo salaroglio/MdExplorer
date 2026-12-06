@@ -1,5 +1,5 @@
 <h2 mat-dialog-title>
-  <mat-icon>smart_toy</mat-icon>
+  <mat-icon>{{ data.mode === 'step' ? 'person' : 'smart_toy' }}</mat-icon>
   {{ (k + '.TITLE') | translate: { agent: data.agent } }}
 </h2>
 

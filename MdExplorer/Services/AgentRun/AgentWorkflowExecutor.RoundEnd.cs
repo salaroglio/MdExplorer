@@ -352,6 +352,9 @@ namespace MdExplorer.Services.AgentRun
         private async Task<string> FolderNoteAsync(string projectPath, string branch, CancellationToken ct)
         {
             var update = await _worktrees.FastForwardProjectAsync(projectPath, branch, ct);
+            // D20: nel ramo di un giro va avanti la sua copia.
+            if (!update.SameBranch && RoundCopyOfBranch(projectPath, branch) is { } copy)
+                update = await _worktrees.FastForwardProjectAsync(copy, branch, ct);
             if (!update.SameBranch) return null;
             return update.Done
                 ? Say("La tua cartella è aggiornata.", "Your folder is up to date.")
@@ -373,6 +376,7 @@ namespace MdExplorer.Services.AgentRun
             RequireRoundOver(projectPath, roundId);
             var branch = round.Header.Branch;
             var into = round.Header.BaseBranch;
+            RequireRoundCopySaved(projectPath, roundId, branch);
             var merge = await _worktrees.MergeBranchOnOriginAsync(projectPath, branch, into, $"Merge del giro {roundId} ({branch}) in {into}", ct);
             if (merge.Outcome == DeliverableMergeOutcome.Conflict)
                 return new RoundBranchEnded { Branch = into, Conflicts = merge.Conflicts ?? Array.Empty<string>() };
@@ -380,6 +384,7 @@ namespace MdExplorer.Services.AgentRun
                 throw new InvalidOperationException(Say($"Il ramo del giro non si fonde in «{into}»: {merge.Error}", $"The round branch cannot be merged into «{into}»: {merge.Error}"));
             Ended(projectPath, roundId, new RoundEnding { At = DateTime.UtcNow, By = Me(projectPath), How = RoundEnding.Merged, Branch = into, Commit = merge.Commit });
             DeleteRoundBranch(projectPath, roundId, branch);
+            RemoveRoundCopy(projectPath, roundId, branch);
             return new RoundBranchEnded { How = RoundEnding.Merged, Branch = into, Commit = merge.Commit, Folder = await FolderNoteAsync(projectPath, into, ct) };
         }
 
@@ -388,6 +393,7 @@ namespace MdExplorer.Services.AgentRun
             var round = OwnBranchRound(projectPath, roundId);
             RequireRoundOver(projectPath, roundId);
             var branch = round.Header.Branch;
+            RequireRoundCopySaved(projectPath, roundId, branch);
             var project = (name ?? "").Trim();
             if (project.Length == 0 || Git(projectPath, "check-ref-format", "--branch", project).Code != 0)
                 throw new InvalidOperationException(Say($"«{project}» non va bene come nome di un ramo.", $"«{project}» is not a valid branch name."));
@@ -405,6 +411,7 @@ namespace MdExplorer.Services.AgentRun
             if (lineageProblem != null) _logger.LogWarning("[Workflow] giro {Round}: l'origine di {Project} non è registrata: {Problem}", roundId, project, lineageProblem);
             Ended(projectPath, roundId, new RoundEnding { At = DateTime.UtcNow, By = Me(projectPath), How = RoundEnding.KeptAsProject, Branch = project, Commit = tip });
             DeleteRoundBranch(projectPath, roundId, branch);
+            RemoveRoundCopy(projectPath, roundId, branch);
             return new RoundBranchEnded { How = RoundEnding.KeptAsProject, Branch = project, Commit = tip };
         }
 

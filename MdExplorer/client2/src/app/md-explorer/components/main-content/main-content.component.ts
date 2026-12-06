@@ -95,6 +95,19 @@ export class MainContentComponent implements OnInit, AfterViewInit, OnDestroy {
     return this.agentWorkspace.busy$.value;
   }
 
+  /** D20: il giro nella cui copia lavora la finestra. */
+  get insideRound(): { roundId: string; title: string; branch: string } | null {
+    return this.agentWorkspace.insideRound$.value;
+  }
+
+  /** D20: «Torna al progetto» dalla copia del giro; il lavoro non salvato resta nella copia. */
+  leaveRound(): void {
+    this.agentWorkspace.leaveRound().subscribe({
+      error: err => this.snackBar.open(err?.error?.error || this.translate.instant('MAIN_CONTENT.ROUND_LEAVE_FAILED'),
+        this.translate.instant('COMMON.CLOSE'), { duration: 9000 }),
+    });
+  }
+
   get insideAgentCopy(): boolean {
     return !!this.agentWorkspace.inside;
   }

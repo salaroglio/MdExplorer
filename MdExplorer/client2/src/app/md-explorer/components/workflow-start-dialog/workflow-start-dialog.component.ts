@@ -1,3 +1,4 @@
+import { AgentWorkspaceService } from '../../services/agent-workspace.service';
 import { Component, Inject, OnInit } from '@angular/core';
 import {
   MAT_LEGACY_DIALOG_DATA as MAT_DIALOG_DATA, MatLegacyDialog as MatDialog, MatLegacyDialogRef as MatDialogRef,
@@ -47,6 +48,8 @@ export class WorkflowStartDialogComponent implements OnInit {
   changes: string[] = [];
   /** D13: spostarle nel ramo del giro (o salvarle nel ramo corrente). Già spuntata: di solito si prepara e poi si avvia. */
   carryChanges = true;
+  /** D20: «Entra nel giro» dopo l'avvio. Già spuntata. */
+  enterRound = true;
 
   constructor(
     @Inject(MAT_DIALOG_DATA) public data: WorkflowStartDialogData,
@@ -54,6 +57,7 @@ export class WorkflowStartDialogComponent implements OnInit {
     private dialog: MatDialog,
     private mailbox: MailboxService,
     private translate: TranslateService,
+    private workspace: AgentWorkspaceService,
   ) {}
 
   ngOnInit(): void {
@@ -216,7 +220,17 @@ export class WorkflowStartDialogComponent implements OnInit {
       next: r => {
         // Dove lavora il giro, da aggiungere all'avviso di chi ha aperto la finestra; e che cosa non è andato.
         const where = [this.translate.instant(r.ownBranch ? 'WORKFLOW_START.STARTED_OWN' : 'WORKFLOW_START.STARTED_SAME', { branch: r.branch }), ...(r.notes || [])].join(' ');
-        this.dialogRef.close({ started: true, round: r.round, title: w.title, branch: r.branch, ownBranch: r.ownBranch, where, notes: r.notes || [] });
+        const done = { started: true, round: r.round, title: w.title, branch: r.branch, ownBranch: r.ownBranch, where, notes: r.notes || [] };
+        if (!r.ownBranch || !this.enterRound) { this.dialogRef.close(done); return; }
+        // D20: dentro la copia del giro; il suo avviso dice dove si lavora adesso. Se non si entra, il giro è partito lo stesso.
+        // Un avviso solo (chi apre la finestra mostra il suo): l'avvio, e dove si lavora adesso.
+        this.workspace.enterRound(r.round, false).subscribe({
+          next: inside => this.dialogRef.close(inside ? {
+            ...done, entered: true, notes: [...done.notes, 'entered'],
+            where: where + ' ' + this.translate.instant('MAIN_CONTENT.ROUND_ENTERED', { title: inside.title, branch: inside.branch }),
+          } : done),
+          error: err => this.dialogRef.close({ ...done, where: where + ' ' + this.translate.instant('WORKFLOW_START.ENTER_FAILED', { problem: err?.error?.error || err?.message || String(err) }), notes: [...done.notes, 'enter'] }),
+        });
       },
       error: err => { this.busy = false; this.error = err?.error?.error || err?.message || String(err); },
     });

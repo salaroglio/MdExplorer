@@ -10,6 +10,15 @@ import { MdFile } from '../models/md-file';
 import { MdFileService } from './md-file.service';
 import { ProjectsService } from './projects.service';
 import { ReviewContextService } from './review-context.service';
+import { MatLegacySnackBar as MatSnackBar } from '@angular/material/legacy-snack-bar';
+import { TranslateService } from '@ngx-translate/core';
+
+/** D20: il giro nella cui copia lavora questa finestra. */
+export interface InsideRound {
+  roundId: string;
+  title: string;
+  branch: string;
+}
 
 /**
  * Lavorare nella copia di un agente «come dopo un cambio di ramo».
@@ -29,7 +38,10 @@ export class AgentWorkspaceService {
    * ricaricare), e in quel tempo chi ha premuto deve vederlo. Serve anche da guardia: un secondo clic mentre
    * il primo lavora non fa partire niente.
    */
-  readonly busy$ = new BehaviorSubject<{ what: 'entering' | 'leaving' | 'saving'; agent: string } | null>(null);
+  readonly busy$ = new BehaviorSubject<{ what: 'entering' | 'leaving' | 'saving' | 'roundEntering' | 'roundLeaving'; agent: string } | null>(null);
+
+  /** D20: il giro nella cui copia lavora questa finestra (null = nessuno). */
+  readonly insideRound$ = new BehaviorSubject<InsideRound | null>(null);
 
   constructor(
     private http: HttpClient,
@@ -38,6 +50,8 @@ export class AgentWorkspaceService {
     private mdFiles: MdFileService,
     private review: ReviewContextService,
     private dialog: MatDialog,
+    private snackBar: MatSnackBar,
+    private translate: TranslateService,
   ) {
     this.messages.agentCopyRerun$.subscribe(e => {
       if (e.agentName !== this.inside && e.agentName !== this.rerunning$.value) return;
@@ -93,8 +107,13 @@ export class AgentWorkspaceService {
 
   enter(agentName: string): Observable<{ worktreePath: string; branch: string } | null> {
     if (this.busy$.value) return of(null);
+    // Dalla copia di un giro si passa alla copia dell'agente passando dal progetto: la copia del giro resta com'è.
+    const fromRound = this.insideRound$.value
+      ? this.http.post('../api/AgentWorkspace/round-leave', this.body('')).pipe(tap(() => this.insideRound$.next(null)))
+      : of(null);
     this.busy$.next({ what: 'entering', agent: agentName });
-    return this.http.post<{ worktreePath: string; branch: string }>('../api/AgentWorkspace/enter', this.body(agentName)).pipe(
+    return fromRound.pipe(
+      switchMap(() => this.http.post<{ worktreePath: string; branch: string }>('../api/AgentWorkspace/enter', this.body(agentName))),
       tap(r => {
         this.insideBranch = r?.branch || null;
         this.inside$.next(agentName);
@@ -149,11 +168,62 @@ export class AgentWorkspaceService {
   /** La finestra è stata ricaricata mentre si era dentro una copia: lo stato sta nel servizio, e si riprende. */
   resume(): void {
     const projectPath = this.projects.currentProjects$.value?.path;
-    if (!projectPath || this.inside) return;
-    this.http.get<{ agent: string | null }>('../api/AgentWorkspace/current', { params: { projectPath } }).subscribe({
-      next: r => { if (r?.agent && !this.inside) this.enter(r.agent).subscribe({ error: () => { /* la copia non c'è più */ } }); },
+    if (!projectPath || this.inside || this.insideRound$.value) return;
+    this.http.get<{ agent: string | null; round: InsideRound | null }>('../api/AgentWorkspace/current', { params: { projectPath } }).subscribe({
+      next: r => {
+        if (r?.agent && !this.inside) this.enter(r.agent).subscribe({ error: () => { /* la copia non c'è più */ } });
+        else if (r?.round && !this.insideRound$.value) this.enterRound(r.round.roundId, false).subscribe({ error: () => { /* il giro non c'è più */ } });
+      },
       error: () => { /* nessuna copia da riprendere */ },
     });
+  }
+
+  /**
+   * D20: entra nella copia del giro (la crea, se su questo computer non c'è): albero, documenti e MarkAgent lavorano lì.
+   * Un avviso lo dice, oltre alla striscia. Da dentro la copia di un agente se ne esce prima, con il suo salvataggio.
+   */
+  enterRound(roundId: string, notice = true): Observable<InsideRound | null> {
+    if (this.busy$.value) return of(null);
+    if (this.inside) {
+      return this.leave().pipe(switchMap(left => left === null ? of(null) : this.enterRound(roundId, notice)));
+    }
+    this.busy$.next({ what: 'roundEntering', agent: roundId });
+    return this.http.post<InsideRound & { path: string }>('../api/AgentWorkspace/round-enter', { ...this.body(''), roundId }).pipe(
+      map(r => ({ roundId: r.roundId, title: r.title, branch: r.branch })),
+      tap(r => {
+        this.insideRound$.next(r);
+        this.reloadEverything();
+        if (notice) this.snackBar.open(this.translate.instant('MAIN_CONTENT.ROUND_ENTERED', { title: r.title, branch: r.branch }),
+          this.translate.instant('COMMON.CLOSE'), { duration: 12000 });
+      }),
+      finalize(() => this.busy$.next(null)),
+    );
+  }
+
+  /** D20: torna al progetto dalla copia del giro. La copia resta com'è, con il lavoro non salvato. */
+  leaveRound(): Observable<boolean> {
+    const round = this.insideRound$.value;
+    if (!round) return of(true);
+    if (this.busy$.value) return of(false);
+    this.busy$.next({ what: 'roundLeaving', agent: round.title });
+    return this.http.post('../api/AgentWorkspace/round-leave', this.body('')).pipe(
+      map(() => true),
+      tap(() => {
+        this.insideRound$.next(null);
+        this.reloadEverything();
+      }),
+      finalize(() => this.busy$.next(null)),
+    );
+  }
+
+  /** D20: che cosa, dove la persona scrive per il giro, non è salvato né pubblicato. */
+  roundPending(roundId: string): Observable<PendingInCopy> {
+    return this.http.post<PendingInCopy>('../api/AgentWorkspace/round-pending', { ...this.body(''), roundId });
+  }
+
+  /** D20: commit e pubblicazione nel ramo del giro, autorizzati dalla persona. */
+  roundSave(roundId: string, commitMessage: string | null): Observable<unknown> {
+    return this.http.post('../api/AgentWorkspace/round-save', { ...this.body(''), roundId, commitMessage });
   }
 
   /** La cartella di lavoro è cambiata: via il documento aperto (era dell'altra cartella), albero da capo. */

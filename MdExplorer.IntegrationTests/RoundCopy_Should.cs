@@ -1,0 +1,188 @@
+using System;
+using System.IO;
+using System.Linq;
+using System.Net;
+using System.Threading.Tasks;
+using MdExplorer.Abstractions.Entities.UserDB;
+using MdExplorer.Features.Agents;
+using MdExplorer.Features.Agents.Workflow.Scheduler;
+using MdExplorer.IntegrationTests.Infrastructure;
+using MdExplorer.Services;
+using MdExplorer.Services.AgentRun;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.VisualStudio.TestTools.UnitTesting;
+
+namespace MdExplorer.IntegrationTests
+{
+    /// <summary>
+    /// D20 (sprint 2026-12-04-Ramo-Del-Workflow, F4b): un giro con il suo ramo ha la sua copia, <c>.worktrees/giro-&lt;id&gt;</c>. Il
+    /// passo di una persona si chiude da lì: quello che lei scrive nella copia entra nel ramo del giro con il suo commit, dopo
+    /// la sua autorizzazione; la cartella del progetto resta sul suo ramo. Alla fine del giro la copia si chiude, ma non con
+    /// lavoro non salvato dentro.
+    /// </summary>
+    [TestClass]
+    public class RoundCopy_Should
+    {
+        private const string Workflow = @"{
+  ""mde_workflow"": 4, ""title"": ""Valutazione"",
+  ""steps"": [
+    { ""id"": ""prepara"", ""agent"": ""capo"", ""title"": ""Prepara"", ""trigger"": { ""launch"": true } },
+    { ""id"": ""valuta"", ""person"": ""Direzione"", ""title"": ""Valuta"", ""trigger"": { ""after"": [""prepara""] },
+      ""task"": ""Scrivi la valutazione."",
+      ""produces"": [ { ""id"": ""valutazione"", ""path"": ""valutazioni/valutazione-*.md"" } ],
+      ""outcomes"": [ { ""id"": ""ok"", ""label"": ""Approvato"" } ] }
+  ]
+}";
+
+        private static string Git(string cwd, params string[] args)
+        {
+            var psi = new System.Diagnostics.ProcessStartInfo("git") { WorkingDirectory = cwd, RedirectStandardOutput = true, RedirectStandardError = true };
+            foreach (var x in new[] { "-c", "user.name=Io", "-c", "user.email=io@test.local", "-c", "commit.gpgsign=false" }.Concat(args)) psi.ArgumentList.Add(x);
+            using var p = System.Diagnostics.Process.Start(psi);
+            var o = p.StandardOutput.ReadToEnd(); p.StandardError.ReadToEnd(); p.WaitForExit();
+            return o.Trim();
+        }
+
+        private static string Json(object o) => System.Text.Json.JsonSerializer.Serialize(o);
+
+        /// <summary>Il progetto con il workflow, la persona che valuta, un origin e main pubblicato.</summary>
+        private static (string Path, string Origin) Setup(AgentCityContext ctx, string name)
+        {
+            var (_, path) = ctx.SeedProject(name);
+            ctx.SetGitEmail(path, "io@test.local");
+            var meta = ctx.Factory.Services.GetRequiredService<IProjectMetadataService>();
+            meta.SetAgentCity(path, new MdExplorer.Service.Models.AgentCityConfig { Enabled = true, UseAgentWorktrees = false });
+            ctx.WriteLlmCitizen(path, "capo", "Chi prepara", new[] { "user" });
+            File.AppendAllText(Path.Combine(path, "capo.agent.md"),
+                "\n<!-- mde:prompt-template:start -->\n## Prompt template\n\n# Prepara\n\n## Task\n\nPrepara la valutazione.\n<!-- mde:prompt-template:end -->\n");
+            ctx.IndexAgentFiles(path);
+            ctx.Trust(path, "capo");
+            ctx.OwnAgents(path, "capo");
+            File.AppendAllText(Path.Combine(path, "ownership.md"), "| Direzione | Io | io@test.local | |\n");
+            Directory.CreateDirectory(Path.Combine(path, "valutazioni"));
+            File.WriteAllText(Path.Combine(path, "valutazioni", "README.md"), "# Valutazioni\n");
+            File.WriteAllText(Path.Combine(path, "workflow.md"), "---\nmde_type: workflow\nworkflow: prova.workflow.json\n---\n# Prova\n");
+            File.WriteAllText(Path.Combine(path, "prova.workflow.json"), Workflow);
+            var city = meta.GetAgentCity(path);
+            city.WorkflowDocs = new System.Collections.Generic.List<string> { "workflow.md" };
+            meta.SetAgentCity(path, city);
+            ctx.Runner.Behavior = (_, __) => Task.FromResult("ok");
+
+            var origin = Path.Combine(ctx.Factory.DataDir, "origins", Path.GetFileName(path) + ".git");
+            Directory.CreateDirectory(origin); Git(origin, "init", "-q", "--bare", "-b", "main");
+            Git(path, "add", "-A"); Git(path, "commit", "-qm", "base");
+            Git(path, "remote", "add", "origin", origin); Git(path, "push", "-q", "-u", "origin", "main");
+            return (path, origin);
+        }
+
+        private static async Task<(string Round, string Branch, AgentMessage Turn)> StartAndWaitForTurn(AgentCityContext ctx, string path)
+        {
+            var (status, body) = await ctx.PostJson("/api/A2A/workflow/start", Json(new { projectPath = path, workflow = "workflow.md", values = new { }, ownBranch = true }));
+            Assert.AreEqual(HttpStatusCode.OK, status, body);
+            var root = System.Text.Json.JsonDocument.Parse(body).RootElement;
+            var roundId = root.GetProperty("round").GetString();
+            bool Capo(AgentMessage x) => x.ToAgent == "capo" && x.WorkflowRound == roundId;
+            var held = (await ctx.WaitForMessages(m => m.Any(Capo))).Single(Capo);
+            if (held.DeferredReason == AgentMessage.DeferredReasonEnum.AwaitingOwner)
+            {
+                var (st, b) = await ctx.PostJson($"/api/A2A/mailbox/to-start/{held.Id}/start", "{}");
+                Assert.AreEqual(HttpStatusCode.OK, st, b);
+            }
+            var messages = await ctx.WaitForMessages(m => m.Any(x => x.TriggerSource == AgentTexts.PersonStepSource && x.WorkflowRound == roundId));
+            return (roundId, root.GetProperty("branch").GetString(), messages.Single(x => x.TriggerSource == AgentTexts.PersonStepSource && x.WorkflowRound == roundId));
+        }
+
+        private static Task<(HttpStatusCode Status, string Body)> Press(AgentCityContext ctx, AgentMessage turn, string label)
+            => ctx.PostJson("/api/A2A/mailbox/reply", Json(new { conversationId = turn.ConversationId.ToString(), messageId = turn.Id.ToString(), body = label, choice = true }));
+
+        [TestMethod]
+        public async Task Close_the_persons_step_from_the_round_copy_and_bring_what_she_wrote_into_the_round_branch()
+        {
+            using var ctx = new AgentCityContext();
+            var (path, origin) = Setup(ctx, "copia-del-giro");
+            var (roundId, branch, turn) = await StartAndWaitForTurn(ctx, path);
+            var copy = AgentWorkflowExecutor.RoundCopyPath(path, roundId);
+
+            var (_, inbox) = await ctx.GetJson("/api/A2A/mailbox/inbox?projectPath=" + Uri.EscapeDataString(path));
+            var item = inbox.RootElement.GetProperty("messages").EnumerateArray().Single(m => m.GetProperty("id").GetString() == turn.Id.ToString());
+            Assert.IsTrue(item.GetProperty("roundCopy").GetBoolean(), "il passo si chiude dalla copia del giro");
+            Assert.AreEqual(roundId, item.GetProperty("workflowRound").GetString());
+
+            // Scritto nella cartella del progetto: il giro non lo vede, e il passo non si chiude finché la copia non c'è.
+            File.WriteAllText(Path.Combine(path, "valutazioni", "valutazione-1.md"), "# Scritta fuori\n");
+            var (st, body) = await Press(ctx, turn, "Approvato");
+            Assert.AreEqual(HttpStatusCode.UnprocessableEntity, st, body);
+            StringAssert.Contains(body, "Enter the round");
+            File.Delete(Path.Combine(path, "valutazioni", "valutazione-1.md"));
+
+            // Entra nel giro: la copia nasce sul ramo del giro; la cartella resta su main.
+            (st, body) = await ctx.PostJson("/api/AgentWorkspace/round-enter", Json(new { projectPath = path, roundId, connectionId = "prova" }));
+            Assert.AreEqual(HttpStatusCode.OK, st, body);
+            Assert.AreEqual(branch, Git(copy, "branch", "--show-current"));
+            Assert.AreEqual("main", Git(path, "branch", "--show-current"), "la cartella non cambia ramo");
+            var (_, current) = await ctx.GetJson("/api/AgentWorkspace/current?projectPath=" + Uri.EscapeDataString(path));
+            Assert.AreEqual(roundId, current.RootElement.GetProperty("round").GetProperty("roundId").GetString(), "la finestra ricaricata lo riprende");
+
+            // Lei scrive nella copia: prima di chiudere, MDE mostra che cosa entra e, autorizzato, lo salva nel ramo del giro.
+            File.WriteAllText(Path.Combine(copy, "valutazioni", "valutazione-1.md"), "# Valutazione\n\nVa bene.\n");
+            (st, body) = await ctx.PostJson("/api/AgentWorkspace/round-pending", Json(new { projectPath = path, roundId }));
+            Assert.AreEqual(HttpStatusCode.OK, st, body);
+            StringAssert.Contains(body, "valutazioni/valutazione-1.md");
+            (st, body) = await ctx.PostJson("/api/AgentWorkspace/round-save", Json(new { projectPath = path, roundId, commitMessage = "la mia valutazione" }));
+            Assert.AreEqual(HttpStatusCode.OK, st, body);
+            Assert.AreEqual("la mia valutazione|io@test.local", Git(origin, "log", "-1", "--format=%s|%ae", branch), "nel ramo del giro, a suo nome");
+
+            (st, body) = await Press(ctx, turn, "Approvato");
+            Assert.AreEqual(HttpStatusCode.OK, st, body);
+            var done = RoundLedger.Load(ctx.Factory.Services.GetRequiredService<IRoundStore>().Root(path), roundId).EventsOf("valuta").Last();
+            Assert.AreEqual(RoundEventType.Done, done.Type);
+            CollectionAssert.AreEqual(new[] { "valutazioni/valutazione-1.md" }, done.Files.ToArray());
+            Assert.AreEqual(Git(origin, "rev-parse", branch), done.Commit);
+            Assert.IsFalse(File.Exists(Path.Combine(path, "valutazioni", "valutazione-1.md")), "main non è toccato");
+
+            (st, body) = await ctx.PostJson("/api/AgentWorkspace/round-leave", Json(new { projectPath = path, connectionId = "prova" }));
+            Assert.AreEqual(HttpStatusCode.OK, st, body);
+            Assert.IsTrue(Directory.Exists(copy), "uscire non chiude la copia");
+        }
+
+        [TestMethod]
+        public async Task Close_the_round_copy_with_the_round_branch_but_not_with_unsaved_work_inside()
+        {
+            using var ctx = new AgentCityContext();
+            var (path, origin) = Setup(ctx, "copia-chiusa");
+            var q = $"?projectPath={Uri.EscapeDataString(path)}";
+            var (roundId, branch, turn) = await StartAndWaitForTurn(ctx, path);
+            var copy = AgentWorkflowExecutor.RoundCopyPath(path, roundId);
+            var executor = ctx.Factory.Services.GetRequiredService<IAgentWorkflowExecutor>();
+            executor.EnsureRoundCopy(path, roundId);
+            File.WriteAllText(Path.Combine(copy, "valutazioni", "valutazione-1.md"), "# Valutazione\n");
+            var (st, body) = await ctx.PostJson("/api/AgentWorkspace/round-save", Json(new { projectPath = path, roundId, commitMessage = "valutazione" }));
+            Assert.AreEqual(HttpStatusCode.OK, st, body);
+            (st, body) = await Press(ctx, turn, "Approvato");
+            Assert.AreEqual(HttpStatusCode.OK, st, body);
+
+            // Lavoro non salvato nella copia: «Fondi» si ferma e dice che cosa.
+            File.WriteAllText(Path.Combine(copy, "appunti.md"), "# A metà\n");
+            (st, body) = await ctx.PostJson($"/api/A2A/workflow/rounds/{roundId}/merge{q}", "{}");
+            Assert.AreNotEqual(HttpStatusCode.OK, st, body);
+            StringAssert.Contains(body, "appunti.md");
+            Assert.AreNotEqual(string.Empty, Git(origin, "branch", "--list", branch), "il ramo del giro c'è ancora");
+
+            File.Delete(Path.Combine(copy, "appunti.md"));
+            // La finestra mostrava un documento della copia: la resa mette lì la cartella di lavoro del processo. Tolta la copia,
+            // il processo deve poter avviare ancora git (prima della correzione: FileNotFoundException da getcwd).
+            var before = Directory.GetCurrentDirectory();
+            Directory.SetCurrentDirectory(copy);
+            try
+            {
+                (st, body) = await ctx.PostJson($"/api/A2A/workflow/rounds/{roundId}/merge{q}", "{}");
+                Assert.AreEqual(HttpStatusCode.OK, st, body);
+                Assert.AreEqual(Git(origin, "rev-parse", "main"), Git(path, "rev-parse", "HEAD"), "la cartella su main va avanti da sola, fino al commit della fusione");
+            }
+            finally { Directory.SetCurrentDirectory(before); }
+            StringAssert.Contains(Git(origin, "ls-tree", "-r", "--name-only", "main"), "valutazioni/valutazione-1.md", "la valutazione è in main");
+            Assert.IsFalse(Directory.Exists(copy), "la copia del giro è chiusa");
+            Assert.AreEqual(string.Empty, Git(path, "branch", "--list", branch), "e il suo ramo locale");
+        }
+    }
+}

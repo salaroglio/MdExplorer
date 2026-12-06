@@ -32,6 +32,10 @@ export interface MailboxMessage {
   personStep?: boolean;
   /** «Rifai o tieni?» (D17): un passo già fatto dipende da un passo rifatto dopo un ritorno. */
   recheck?: boolean;
+  /** D20: il giro del passo. */
+  workflowRound?: string;
+  /** D20: il passo si chiude dalla copia del giro. */
+  roundCopy?: boolean;
 }
 
 /** Un lavoro chiesto a un altro agente, visto da chi lo aspetta. */

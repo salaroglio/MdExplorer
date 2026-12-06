@@ -1164,6 +1164,7 @@ namespace MdExplorer.Services.AgentRun
             // Progetto ancora presente → rimozione pulita via git (aggiorna .git/worktrees).
             if (Directory.Exists(projectPath))
             {
+                ProcessCwd.LeaveIfInside(worktreePath, projectPath);
                 var (code, _, err) = await GitAsync(projectPath, new[] { "worktree", "remove", "--force", worktreePath }, ct);
                 await GitAsync(projectPath, new[] { "worktree", "prune" }, ct);
                 if (code == 0)
@@ -1493,6 +1494,7 @@ namespace MdExplorer.Services.AgentRun
         {
             try
             {
+                ProcessCwd.LeaveIfInside(path, projectPath);
                 var (c, _, e) = await GitAsync(projectPath, new[] { "worktree", "remove", "--force", path }, CancellationToken.None);
                 if (c != 0)
                 {

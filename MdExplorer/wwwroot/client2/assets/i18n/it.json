@@ -1323,6 +1323,13 @@
     "PUBLISH": "Pubblica"
   },
   "MAIN_CONTENT": {
+    "ROUND_ENTERED": "Sei nella copia del giro «{{title}}» (ramo {{branch}}): albero, documenti e MarkAgent lavorano qui. Quello che scrivi entra nel giro quando chiudi il tuo passo; la tua cartella resta com'era.",
+    "ROUND_STRIP": "Stai lavorando nella copia del giro «{{title}}», sul ramo {{branch}}",
+    "ROUND_STRIP_HINT": "Quello che scrivi qui entra nel giro quando chiudi il tuo passo. Fuori da questa copia il giro non lo vede.",
+    "ROUND_STRIP_BACK": "Torna al progetto",
+    "ROUND_LEAVE_FAILED": "Non riesco a tornare al progetto.",
+    "AGENT_BUSY_roundEntering": "Entro nella copia del giro…",
+    "AGENT_BUSY_roundLeaving": "Torno al progetto dalla copia del giro «{{agent}}»…",
     "ERROR_WITH": "Errore: {{error}}",
     "AGENT_BUSY_entering": "Sto aprendo la copia di {{agent}}…",
     "AGENT_BUSY_leaving": "Sto tornando al tuo lavoro…",
@@ -2699,6 +2706,10 @@
     "CHOOSE": "Scegli"
   },
   "WORKFLOW_START": {
+    "ENTER_ROUND": "Entra nel giro",
+    "ENTER_ROUND_HINT": "Dopo l'avvio la finestra di MDE lavora nella copia del giro (.worktrees/giro-…): lì scrivi i documenti dei tuoi passi. La tua cartella non cambia; ci torni con «Torna al progetto».",
+    "STAY_HINT": "Resti nella tua cartella. Per scrivere i documenti dei tuoi passi entrerai nel giro dalla posta, con «Entra nel giro».",
+    "ENTER_FAILED": "Il giro è partito, ma non sono entrato nella sua copia: {{problem}}",
     "STARTED_OWN": "Il giro lavora nel ramo «{{branch}}».",
     "STARTED_SAME": "Il lavoro del giro entra in «{{branch}}».",
     "BRANCH": "Ramo",
@@ -2786,6 +2797,11 @@
     "RELOAD": "Rileggi"
   },
   "AGENT_MAIL": {
+    "ROUND_ENTER": "Entra nel giro",
+    "ROUND_ENTER_TIP": "La finestra di MDE lavora nella copia del giro: lì scrivi i documenti dei tuoi passi. La copia si crea la prima volta su questo computer.",
+    "ROUND_INSIDE": "Sei nella copia di questo giro",
+    "STEP_IN_ROUND_COPY": "Sei nella copia del giro: scrivi qui i documenti del passo, poi premi l'esito. MDE ti mostra che cosa entra nel giro e chiede l'autorizzazione.",
+    "STEP_OUTSIDE_ROUND_COPY": "Questo passo si chiude dalla copia del giro: quello che scrivi fuori, il giro non lo vede.",
     "ROUND_BRANCH": "Il giro lavora nel ramo «{{branch}}», nato da «{{base}}».",
     "ROUND_BRANCH_MERGED": "Il ramo del giro è fuso in «{{into}}».",
     "ROUND_BRANCH_KEPT": "Il ramo del giro è tenuto come ramo di progetto «{{name}}».",
@@ -3280,6 +3296,19 @@
     "DIVERGED": "diverge dal progetto",
     "DIVERGED_TIP": "Questo submodule e la versione che il progetto registra hanno preso due strade: «Aggiorna all'ultima» qui dentro unisce i due lavori.",
     "BEHIND_PROJECT_NOTE": "Il progetto registra una versione più nuova di questo submodule. Non è lavoro per un commit: va allineato dal pannello «in attesa di pull»."
+  },
+  "CLOSE_STEP": {
+    "TITLE": "Prima di chiudere il passo: che cosa entra nel giro",
+    "INTRO": "Questo è il lavoro non ancora salvato dove scrivi per il giro. Con la tua autorizzazione MDE ne fa il commit a tuo nome, lo pubblica nel ramo del giro e chiude il passo. Quello che non vuoi far entrare, annullalo prima.",
+    "TO_COMMIT": "File senza commit",
+    "MESSAGE_LABEL": "Messaggio del commit",
+    "MESSAGE_PLACEHOLDER": "Che cosa hai scritto per questo passo",
+    "TO_PUBLISH": "Commit non pubblicati",
+    "COMMITS_OF": "{{count}} commit in {{label}}",
+    "NOTE": "Il passo si chiude solo se il commit e la pubblicazione riescono.",
+    "STAY": "Annulla",
+    "COMMIT_AND_PUBLISH": "Fai il commit, pubblica e chiudi il passo",
+    "PUBLISH": "Pubblica e chiudi il passo"
   },
   "BEFORE_START": {
     "TITLE": "Prima di avviare {{agent}}: c'è lavoro non salvato",

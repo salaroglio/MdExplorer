@@ -136,6 +136,11 @@
             <span *ngIf="selected.round.endedHow === 'ramo-di-progetto'">{{ 'AGENT_MAIL.ROUND_BRANCH_KEPT' | translate: { name: selected.round.endedBranch } }}</span>
             <span class="flexExpand"></span>
             <ng-container *ngIf="!selected.round.endedHow">
+              <button mat-stroked-button class="btn-enter-round" *ngIf="!insideRound(selected.round.id)" (click)="enterRound(selected.round.id)" [disabled]="deciding"
+                      [matTooltip]="'AGENT_MAIL.ROUND_ENTER_TIP' | translate">
+                <mat-icon>login</mat-icon> {{ 'AGENT_MAIL.ROUND_ENTER' | translate }}
+              </button>
+              <span class="round-inside" *ngIf="insideRound(selected.round.id)">{{ 'AGENT_MAIL.ROUND_INSIDE' | translate }}</span>
               <button mat-stroked-button class="btn-round-structure" (click)="openStructure(selected)" [disabled]="deciding"
                       [matTooltip]="'AGENT_MAIL.ROUND_STRUCTURE_TIP' | translate">
                 <mat-icon>account_tree</mat-icon> {{ 'AGENT_MAIL.ROUND_STRUCTURE' | translate }}
@@ -275,6 +280,15 @@
             <ng-container *ngIf="selected.message.replies?.length">
               <div class="reply-label">{{ (selected.message.recheck ? 'AGENT_MAIL.RECHECK_LABEL' : selected.message.personStep ? 'AGENT_MAIL.OUTCOMES_LABEL' : 'AGENT_MAIL.REPLIES_LABEL') | translate: { agent: selected.from } }}</div>
               <!-- Il passo di una persona si chiude una volta sola: dopo, gli esiti non si premono più. -->
+              <!-- D20: il passo si chiude dalla copia del giro; chi è altrove ci entra da qui. -->
+              <div class="step-round-copy" *ngIf="selected.message.roundCopy && !selected.message.answered">
+                <mat-icon>{{ insideRound(selected.message.workflowRound) ? 'check_circle' : 'info' }}</mat-icon>
+                <span>{{ (insideRound(selected.message.workflowRound) ? 'AGENT_MAIL.STEP_IN_ROUND_COPY' : 'AGENT_MAIL.STEP_OUTSIDE_ROUND_COPY') | translate }}</span>
+                <button mat-stroked-button class="btn-enter-round" *ngIf="!insideRound(selected.message.workflowRound)"
+                        (click)="enterRound(selected.message.workflowRound)" [disabled]="deciding">
+                  <mat-icon>login</mat-icon> {{ 'AGENT_MAIL.ROUND_ENTER' | translate }}
+                </button>
+              </div>
               <p class="reply-none" *ngIf="selected.message.personStep && selected.message.answered">{{ (selected.message.recheck ? 'AGENT_MAIL.RECHECK_CLOSED' : 'AGENT_MAIL.STEP_CLOSED') | translate }}</p>
               <div class="reply-option" *ngFor="let r of selected.message.replies">
                 <button mat-raised-button color="primary" class="btn-reply-option"

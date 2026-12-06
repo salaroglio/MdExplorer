@@ -1,3 +1,5 @@
+import { AgentWorkspaceService } from '../../services/agent-workspace.service';
+import { LeaveAgentCopyDialogComponent } from '../leave-agent-copy-dialog/leave-agent-copy-dialog.component';
 import { AgentStartGuardService } from '../../services/agent-start-guard.service';
 import { Component, Inject, OnDestroy, OnInit } from '@angular/core';
 import { DomSanitizer, SafeResourceUrl } from '@angular/platform-browser';
@@ -9,7 +11,7 @@ import {
 import { MatLegacySnackBar as MatSnackBar } from '@angular/material/legacy-snack-bar';
 import { TranslateService } from '@ngx-translate/core';
 import { EMPTY, forkJoin, Observable, of, Subscription } from 'rxjs';
-import { catchError, finalize, switchMap } from 'rxjs/operators';
+import { catchError, finalize, map, switchMap } from 'rxjs/operators';
 
 import { RoundStructureDialogComponent } from '../round-structure-dialog/round-structure-dialog.component';
 import { MailboxMessage, MailboxService, MailReply, AwaitedWork, ToStartAssignment, ReplyTarget, MailRound, MemFact, StartableWorkflow, RoundStructure } from '../../services/mailbox.service';
@@ -111,6 +113,7 @@ export class AgentMailComponent implements OnInit, OnDestroy {
 
   constructor(
     private startGuard: AgentStartGuardService,
+    private workspace: AgentWorkspaceService,
     public dialogRef: MatDialogRef<AgentMailComponent>,
     @Inject(MAT_DIALOG_DATA) public data: AgentMailData,
     private mailbox: MailboxService,
@@ -544,8 +547,10 @@ export class AgentMailComponent implements OnInit, OnDestroy {
     const message = this.selected?.message;
     if (!message || !body) return;
     this.sending = true;
-    // Rispondere sveglia l'agente: prima si dice se nella cartella c'è lavoro che lui non vedrebbe.
-    (workflow ? of(true) : this.startGuard.beforeStart(this.data?.projectPath || '', message.fromAgent)).pipe(
+    // Rispondere sveglia l'agente: prima si dice se nella cartella c'è lavoro che lui non vedrebbe. Chiudere il passo di una
+    // persona: prima che cosa entra nel giro (D20), autorizzato da lei.
+    (message.personStep && !message.recheck ? this.beforeCloseStep(message)
+      : workflow ? of(true) : this.startGuard.beforeStart(this.data?.projectPath || '', message.fromAgent)).pipe(
       switchMap(go => go ? this.mailbox.reply(message.conversationId, body, choice, message.id, assign, values) : EMPTY),
       finalize(() => { this.sending = false; }),
     ).subscribe({
@@ -561,6 +566,45 @@ export class AgentMailComponent implements OnInit, OnDestroy {
       },
       error: (err) => { this.sending = false; this.showError(err); },
     });
+  }
+
+  /**
+   * D20: prima di chiudere il passo di una persona, che cosa entra nel giro da dove lei scrive (la copia del giro, o la
+   * cartella per un giro senza ramo suo): file non salvati e commit non pubblicati. Lei lo autorizza con il messaggio del
+   * commit, MDE fa il commit e lo pubblica; poi il passo si chiude. Niente da salvare = si chiude subito.
+   */
+  private beforeCloseStep(message: MailboxMessage): Observable<boolean> {
+    if (!message.workflowRound) return of(true);
+    return this.workspace.roundPending(message.workflowRound).pipe(
+      switchMap(pending => {
+        if (!pending.uncommitted.length && !pending.unpublished.length) return of(true);
+        return this.dialog.open(LeaveAgentCopyDialogComponent, {
+          data: { agent: this.selected?.from || '', pending, mode: 'step' }, autoFocus: false,
+        }).afterClosed().pipe(
+          switchMap(text => text === null || text === undefined ? of(false)
+            : this.workspace.roundSave(message.workflowRound!, typeof text === 'string' ? text : text.message).pipe(map(() => true))));
+      }),
+    );
+  }
+
+  /** D20: questa finestra lavora nella copia di questo giro. */
+  insideRound(roundId: string | undefined): boolean {
+    return !!roundId && this.workspace.insideRound$.value?.roundId === roundId;
+  }
+
+  /** D20: «Entra nel giro»: la finestra di MDE lavora nella copia del giro; la posta si chiude per lasciare vedere l'albero. */
+  enterRound(roundId: string | undefined): void {
+    if (!roundId || this.deciding) return;
+    this.deciding = true;
+    this.workspace.enterRound(roundId).pipe(finalize(() => { this.deciding = false; })).subscribe({
+      next: r => { if (r) this.dialogRef.close(); },
+      error: err => this.showError(err),
+    });
+  }
+
+  /** D20: prima di chiudere il ramo del giro si esce dalla sua copia, se ci si è dentro. */
+  private outOfRound(roundId: string): Observable<boolean> {
+    return this.insideRound(roundId) ? this.workspace.leaveRound() : of(true);
   }
 
   /** Archivia il messaggio aperto: esce dall'elenco, e la selezione passa al successivo. */
@@ -688,7 +732,9 @@ export class AgentMailComponent implements OnInit, OnDestroy {
   cancelRound(item: MailItem): void {
     if (!item?.round || this.deciding) return;
     this.deciding = true;
-    this.mailbox.cancelRound(this.data?.projectPath || '', item.round.id, this.cancelRoundNote, this.cancelPicks).subscribe({
+    this.outOfRound(item.round.id).pipe(
+      switchMap(out => out ? this.mailbox.cancelRound(this.data?.projectPath || '', item.round!.id, this.cancelRoundNote, this.cancelPicks) : EMPTY),
+    ).subscribe({
       next: () => {
         this.deciding = false;
         this.closeCancelRound();
@@ -709,6 +755,8 @@ export class AgentMailComponent implements OnInit, OnDestroy {
       data: { projectPath: this.data?.projectPath || '', roundId: r.id, branch: r.branch, baseBranch: r.baseBranch, over: r.finished || r.stopped },
     }).afterClosed().subscribe(done => {
       if (!done) return;
+      // Tenuto come ramo di progetto: la copia del giro è chiusa, e chi ci lavorava torna al progetto.
+      if (this.insideRound(r.id) && done === 'kept') this.workspace.leaveRound().subscribe({ error: () => { /* già fuori */ } });
       this.snackBar.open(this.translate.instant('AGENT_MAIL.ROUND_STRUCTURE_DONE'), 'OK', { duration: 5000 });
       this.reload();
     });
@@ -719,7 +767,9 @@ export class AgentMailComponent implements OnInit, OnDestroy {
     const r = item?.round;
     if (!r?.ownBranch || this.deciding) return;
     this.deciding = true;
-    this.mailbox.mergeRound(this.data?.projectPath || '', r.id).subscribe({
+    this.outOfRound(r.id).pipe(
+      switchMap(out => out ? this.mailbox.mergeRound(this.data?.projectPath || '', r.id) : EMPTY),
+    ).subscribe({
       next: res => {
         this.deciding = false;
         const text = this.translate.instant('AGENT_MAIL.ROUND_MERGED_DONE', { into: res.branch }) + (res.folder ? ' ' + res.folder : '');
