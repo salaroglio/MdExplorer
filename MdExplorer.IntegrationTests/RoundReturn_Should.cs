@@ -75,11 +75,18 @@ namespace MdExplorer.IntegrationTests
         private static string Ledger(AgentCityContext ctx, string path) => ctx.Factory.Services.GetRequiredService<IRoundStore>().Root(path);
 
         /// <summary>Ricerca e sintesi fatte, la scheda consegnata e da approvare (con il ramo su origin).</summary>
-        private static string Delivered(AgentCityContext ctx, string path)
+        private static string Delivered(AgentCityContext ctx, string path, bool corrections = false)
         {
             const string branch = "agent/tecnico/2027-03-08-scheda";
             Git(path, "checkout", "-q", "-b", "consegna");
             File.WriteAllText(Path.Combine(path, "schede", "tecnica.md"), "# Scheda tecnica\n");
+            if (corrections)
+            {
+                // Le correzioni della persona nella copia dell'agente: la sua scheda e una skill nuova.
+                File.AppendAllText(Path.Combine(path, "tecnico.agent.md"), "\nIncludi sempre la tabella dei costi.\n");
+                Directory.CreateDirectory(Path.Combine(path, ".claude", "skills", "costi"));
+                File.WriteAllText(Path.Combine(path, ".claude", "skills", "costi", "SKILL.md"), "---\nname: costi\ndescription: i costi\n---\n# Costi\n");
+            }
             Git(path, "add", "-A");
             Git(path, "commit", "-m", "la scheda del tecnico");
             Git(path, "push", "--quiet", "origin", "consegna:" + branch);
@@ -90,7 +97,7 @@ namespace MdExplorer.IntegrationTests
             var json = WorkflowDocument.JsonPathOf(path, "workflow.md");
             var now = DateTime.UtcNow.AddMinutes(-30);
             var id = RoundLedger.NewRoundId(json, now);
-            RoundLedger.Open(ledger, new RoundHeader { Id = id, Workflow = json, StartedAt = now, StartedBy = Me });
+            RoundLedger.Open(ledger, new RoundHeader { Id = id, Workflow = json, StartedAt = now, StartedBy = Me, Branch = "main" });
             foreach (var (step, agent) in new[] { ("ricerca", "capo"), ("sintesi", "capo") })
             {
                 RoundLedger.Append(ledger, id, step, agent, new RoundEvent { Type = RoundEventType.Started, At = now, By = Me, Run = Guid.NewGuid().ToString("N") });
@@ -179,6 +186,46 @@ namespace MdExplorer.IntegrationTests
             round = RoundLedger.Load(Ledger(ctx, path), id);
             Assert.AreEqual(StepStatus.Finished, WorkflowScheduler.View(Wf(path), round, Wf(path).Step("sintesi")).Status);
             Assert.AreEqual(1, ctx.Messages().Count(x => x.TriggerSource == AgentTexts.RecheckSource), "la domanda si fa una volta");
+        }
+
+        /// <summary>
+        /// D18 (F4e, 06/12/2026): rifiutando una consegna, le correzioni spuntate entrano prima nel ramo del giro; quelle
+        /// lasciate fuori si perdono con la consegna, e un avviso dice quali. Gli output non sono correzioni.
+        /// </summary>
+        [TestMethod]
+        public async Task Save_the_chosen_corrections_before_declining_and_tell_which_ones_are_lost()
+        {
+            using var ctx = new AgentCityContext();
+            var path = Setup(ctx, "correzioni-del-rifiuto");
+            Delivered(ctx, path, corrections: true);
+            var q = "?projectPath=" + Uri.EscapeDataString(path);
+            ctx.Factory.Services.GetRequiredService<IAgentWorkflowExecutor>().Reconcile(path);
+            var (_, list) = await ctx.GetJson("/api/AgentReview/requests" + q);
+            var item = list.RootElement.GetProperty("requests").EnumerateArray().Single();
+            Assert.IsTrue(item.GetProperty("inRound").GetBoolean());
+            var request = item.GetProperty("id").GetString();
+
+            var (status, structure) = await ctx.GetJson($"/api/AgentReview/requests/{request}/structure");
+            Assert.AreEqual(HttpStatusCode.OK, status);
+            Assert.AreEqual("main", structure.RootElement.GetProperty("target").GetString());
+            var files = structure.RootElement.GetProperty("files").EnumerateArray().Select(f => f.GetProperty("path").GetString()).ToList();
+            CollectionAssert.AreEquivalent(new[] { "tecnico.agent.md", ".claude/skills/costi/SKILL.md" }, files, "le correzioni, non l'output");
+
+            var (st, body) = await ctx.PostJson($"/api/AgentReview/requests/{request}/reject", Json(new
+            {
+                note = "manca la tabella dei costi", carry = new[] { new { path = "tecnico.agent.md", overwrite = false } },
+            }));
+            Assert.AreEqual(HttpStatusCode.OK, st, body);
+
+            var origin = Path.Combine(ctx.Factory.DataDir, "origins", "correzioni-del-rifiuto.git");
+            StringAssert.Contains(Git(origin, "show", "main:tecnico.agent.md"), "Includi sempre la tabella dei costi.", "la correzione spuntata è nel ramo del giro");
+            var inMain = Git(origin, "ls-tree", "-r", "--name-only", "main");
+            Assert.IsFalse(inMain.Contains("skills/costi"), "la skill senza spunta no");
+            Assert.IsFalse(inMain.Contains("schede/tecnica.md"), "l'output no");
+            var notice = ctx.Messages().SingleOrDefault(m => m.ToAgent == "user" && m.Body.StartsWith("[INFO]") && m.Body.Contains("corrections"));
+            Assert.IsNotNull(notice, "l'avviso delle correzioni perse");
+            StringAssert.Contains(notice.Body, ".claude/skills/costi/SKILL.md");
+            Assert.IsFalse(notice.Body.Contains("tecnico.agent.md"), "la correzione salvata non è fra le perse");
         }
 
         private static string Json(object o) => System.Text.Json.JsonSerializer.Serialize(o);

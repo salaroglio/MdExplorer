@@ -8,11 +8,11 @@ import {
 } from '@angular/material/legacy-dialog';
 import { MatLegacySnackBar as MatSnackBar } from '@angular/material/legacy-snack-bar';
 import { TranslateService } from '@ngx-translate/core';
-import { EMPTY, forkJoin, of, Subscription } from 'rxjs';
+import { EMPTY, forkJoin, Observable, of, Subscription } from 'rxjs';
 import { catchError, finalize, switchMap } from 'rxjs/operators';
 
 import { RoundStructureDialogComponent } from '../round-structure-dialog/round-structure-dialog.component';
-import { MailboxMessage, MailboxService, MailReply, AwaitedWork, ToStartAssignment, ReplyTarget, MailRound, MemFact, StartableWorkflow } from '../../services/mailbox.service';
+import { MailboxMessage, MailboxService, MailReply, AwaitedWork, ToStartAssignment, ReplyTarget, MailRound, MemFact, StartableWorkflow, RoundStructure } from '../../services/mailbox.service';
 import { WorkflowSettingsDialogComponent } from '../workflow-settings-dialog/workflow-settings-dialog.component';
 import { WorkflowStartDialogComponent } from '../workflow-start-dialog/workflow-start-dialog.component';
 import { AgentLaunchDialogComponent } from '../agent-launch-dialog/agent-launch-dialog.component';
@@ -20,6 +20,7 @@ import { AgentReviewService, MailArtifact, MergeRequest } from '../../services/a
 import { FederationRequest, FederationService } from '../../services/federation.service';
 import { MdServerMessagesService } from '../../../signalR/services/server-messages.service';
 import { ThemeService } from '../../../services/theme.service';
+import { StructurePick } from '../structure-pick/structure-pick.component';
 
 export interface AgentMailData {
   projectPath: string;
@@ -649,6 +650,29 @@ export class AgentMailComponent implements OnInit, OnDestroy {
   /** «Annulla il giro» aperto, con il motivo scritto (facoltativo). */
   cancellingRound = false;
   cancelRoundNote = '';
+  /** D18: l'elenco delle correzioni del ramo del giro, le scelte, e se si sta ancora leggendo. */
+  cancelPickLoad: (() => Observable<RoundStructure>) | null = null;
+  cancelPickDiff: ((path: string) => Observable<{ diff: string }>) | null = null;
+  cancelPicks: StructurePick[] = [];
+  cancelPicksLoading = false;
+
+  /** «Annulla il giro» aperto: con un ramo suo, si legge che cosa si perderebbe. */
+  askCancelRound(item: MailItem): void {
+    this.cancellingRound = true;
+    this.cancelRoundNote = '';
+    this.cancelPicks = [];
+    const r = item?.round;
+    const own = !!r?.ownBranch;
+    this.cancelPicksLoading = own;
+    const projectPath = this.data?.projectPath || '';
+    this.cancelPickLoad = own ? () => this.mailbox.roundStructure(projectPath, r!.id, r!.baseBranch, []) : null;
+    this.cancelPickDiff = own ? (path: string) => this.mailbox.roundStructureDiff(projectPath, r!.id, r!.baseBranch, path) : null;
+  }
+
+  closeCancelRound(): void {
+    this.cancellingRound = false; this.cancelRoundNote = '';
+    this.cancelPickLoad = null; this.cancelPickDiff = null; this.cancelPicks = []; this.cancelPicksLoading = false;
+  }
 
   /** I passi non riusciti o rifiutati che dicono perché: il motivo va in evidenza in cima al giro. */
   problemSteps(round: MailRound): MailRound['steps'] {
@@ -664,11 +688,10 @@ export class AgentMailComponent implements OnInit, OnDestroy {
   cancelRound(item: MailItem): void {
     if (!item?.round || this.deciding) return;
     this.deciding = true;
-    this.mailbox.cancelRound(this.data?.projectPath || '', item.round.id, this.cancelRoundNote).subscribe({
+    this.mailbox.cancelRound(this.data?.projectPath || '', item.round.id, this.cancelRoundNote, this.cancelPicks).subscribe({
       next: () => {
         this.deciding = false;
-        this.cancellingRound = false;
-        this.cancelRoundNote = '';
+        this.closeCancelRound();
         this.snackBar.open(this.translate.instant('AGENT_MAIL.ROUND_CANCELLED_DONE', { name: item.from }), 'OK', { duration: 4000 });
         this.selected = null;
         this.reload();

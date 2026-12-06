@@ -383,6 +383,39 @@ namespace MdExplorer.IntegrationTests
             Assert.IsTrue(ctx.Messages().Any(m => m.ToAgent == "user" && m.Body.Contains(thirdBranch) && m.Body.Contains("deleted")), "l'avviso c'è");
         }
 
+        /// <summary>
+        /// D18 (F4e, 06/12/2026): annullando un giro con il suo ramo, le correzioni spuntate entrano prima nel ramo di partenza;
+        /// le altre si perdono con il ramo, e l'avviso dice quali.
+        /// </summary>
+        [TestMethod]
+        public async Task Save_the_chosen_corrections_before_cancelling_the_round_and_tell_which_ones_are_lost()
+        {
+            using var ctx = new AgentCityContext();
+            var path = Setup(ctx, "correzioni-dell-annullamento");
+            var origin = Publish(ctx, path);
+            var q = $"?projectPath={Uri.EscapeDataString(path)}";
+            var (roundId, branch) = await StartOnOwnBranch(ctx, path);
+            CommitOnOrigin(ctx, origin, branch, "correzioni e output",
+                ("tecnico.agent.md", t => t.Replace("Sei l'agente tecnico.", "Sei l'agente tecnico, corretto nel giro.")),
+                (".claude/skills/costi/SKILL.md", _ => "---\nname: costi\ndescription: i costi\n---\n# Costi\n"),
+                ("offerta.md", _ => "# L'offerta per Acme\n"));
+
+            var (st, body) = await ctx.PostJson($"/api/A2A/mailbox/rounds/{roundId}/cancel{q}", Json(new
+            {
+                note = "si rifà", carry = new[] { new { path = "tecnico.agent.md", overwrite = false } },
+            }));
+            Assert.AreEqual(HttpStatusCode.OK, st, body);
+
+            StringAssert.Contains(GitIn(origin, "show", "main:tecnico.agent.md"), "corretto nel giro", "la correzione spuntata è nel ramo di partenza");
+            var inMain = GitIn(origin, "ls-tree", "-r", "--name-only", "main");
+            Assert.IsFalse(inMain.Contains("skills/costi"), "la skill senza spunta no");
+            Assert.IsFalse(inMain.Contains("offerta.md"), "l'output no");
+            Assert.AreEqual(string.Empty, GitIn(origin, "branch", "--list", branch), "il ramo del giro non c'è più");
+            var notice = ctx.Messages().Single(m => m.ToAgent == "user" && m.Body.Contains(branch) && m.Body.Contains("deleted"));
+            StringAssert.Contains(notice.Body, ".claude/skills/costi/SKILL.md");
+            Assert.IsFalse(notice.Body.Contains("tecnico.agent.md"), "la correzione salvata non è fra le perse");
+        }
+
         /// <summary>F3 del ramo del workflow (04/12/2026): con la spunta il giro nasce su un ramo suo, pubblicato, senza toccare la cartella.</summary>
         [TestMethod]
         public async Task Start_the_round_on_its_own_branch_born_from_the_starting_branch()

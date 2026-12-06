@@ -3614,5 +3614,12 @@
     "KEEP_PLACEHOLDER": "for example customer/nordic",
     "KEEP_HINT": "The branch «{{branch}}» takes this name and stays, with the round's structure and outputs.",
     "GO": "Bring into {{into}}"
+  },
+  "STRUCTURE_PICK": {
+    "TITLE": "Corrections to save",
+    "HINT": "Files that define the workflow changed here. The checked ones go into «{{into}}» first, with a commit in your name; the others are lost.",
+    "LOST": "{{count}} unchecked: they will be lost, and a notice in the mailbox will say which.",
+    "LOADING": "Looking for corrections to save…",
+    "ERROR": "I could not read the corrections to save:"
   }
 }

@@ -1,0 +1,12 @@
+.structure-pick { margin: 8px 0; font-size: 13px; }
+.loading { display: flex; align-items: center; gap: 8px; opacity: .8; }
+.title { display: flex; align-items: center; gap: 6px; font-weight: 600; mat-icon { font-size: 18px; width: 18px; height: 18px; } }
+.hint { margin: 4px 0 8px; opacity: .85; }
+.group-title { margin-top: 6px; font-weight: 600; font-size: 12px; text-transform: uppercase; opacity: .75; }
+.file-line { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.change { font-size: 12px; opacity: .75; }
+.both-tag { display: inline-flex; align-items: center; gap: 2px; font-size: 12px; color: #b26a00; mat-icon { font-size: 16px; width: 16px; height: 16px; } }
+.flexExpand { flex: 1; }
+.diff { max-height: 220px; overflow: auto; font-size: 12px; padding: 6px; border-radius: 4px; background: rgba(0, 0, 0, .05); white-space: pre; }
+.lost { display: flex; align-items: center; gap: 6px; margin: 8px 0 0; color: #b3261e; mat-icon { font-size: 18px; width: 18px; height: 18px; } }
+.error { color: #b3261e; }

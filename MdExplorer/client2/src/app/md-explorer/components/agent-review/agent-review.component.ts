@@ -1,7 +1,9 @@
 import { Component, EventEmitter, Input, OnChanges, OnDestroy, OnInit, Output } from '@angular/core';
 import { MatLegacySnackBar as MatSnackBar } from '@angular/material/legacy-snack-bar';
 import { TranslateService } from '@ngx-translate/core';
-import { Subscription } from 'rxjs';
+import { Observable, Subscription } from 'rxjs';
+import { RoundStructure } from '../../services/mailbox.service';
+import { StructurePick } from '../structure-pick/structure-pick.component';
 import { AgentReviewService, ApproveChoice, ChangedFile, MergeRequest, NotifyCandidate, ReturnTarget } from '../../services/agent-review.service';
 import { MdServerMessagesService } from '../../../signalR/services/server-messages.service';
 import { ProjectsService } from '../../services/projects.service';
@@ -188,6 +190,23 @@ export class AgentReviewComponent implements OnInit, OnChanges, OnDestroy {
   returnStep = '';
   returnNote = '';
 
+  /** D18: l'elenco delle correzioni della consegna che si sta chiudendo, le scelte, e se si sta ancora leggendo. */
+  pickLoad: (() => Observable<RoundStructure>) | null = null;
+  pickDiff: ((path: string) => Observable<{ diff: string }>) | null = null;
+  picks: StructurePick[] = [];
+  picksLoading = false;
+
+  private openPicks(r: MergeRequest): void {
+    this.picks = [];
+    this.picksLoading = !!r.inRound;
+    this.pickLoad = r.inRound ? () => this.review.structure(r.id) : null;
+    this.pickDiff = r.inRound ? (path: string) => this.review.structureDiff(r.id, path) : null;
+  }
+
+  private closePicks(): void {
+    this.pickLoad = null; this.pickDiff = null; this.picks = []; this.picksLoading = false;
+  }
+
   askReturn(r: MergeRequest): void {
     this.cancelReject();
     this.busyId = r.id;
@@ -197,6 +216,7 @@ export class AgentReviewComponent implements OnInit, OnChanges, OnDestroy {
         this.returnTargets = targets || [];
         if (this.returnTargets.length === 0) { this.toast('AGENT_REVIEW.RETURN_NONE'); return; }
         this.returningId = r.id;
+        this.openPicks(r);
         // Il passo più vicino: l'ultimo prima di questo, nell'ordine del workflow.
         this.returnStep = this.returnTargets[this.returnTargets.length - 1].step;
         this.returnNote = '';
@@ -214,6 +234,7 @@ export class AgentReviewComponent implements OnInit, OnChanges, OnDestroy {
 
   cancelReturn(): void {
     this.returningId = null;
+    this.closePicks();
     this.returnTargets = [];
     this.returnStep = '';
     this.returnNote = '';
@@ -223,7 +244,7 @@ export class AgentReviewComponent implements OnInit, OnChanges, OnDestroy {
     const note = this.returnNote.trim();
     if (!note || !this.returnStep) return;
     this.busyId = r.id;
-    this.review.returnToStep(r.id, this.returnStep, note).subscribe({
+    this.review.returnToStep(r.id, this.returnStep, note, this.picks).subscribe({
       next: (done) => {
         this.busyId = null; this.cancelReturn();
         const how = this.translate.instant(done.startedHere ? 'AGENT_REVIEW.RETURNED_STARTED' : 'AGENT_REVIEW.RETURNED_HELD', { step: done.to, owner: done.owner || '?' });
@@ -248,9 +269,11 @@ export class AgentReviewComponent implements OnInit, OnChanges, OnDestroy {
     this.cancelReturn();
     this.rejectingId = r.id;
     this.rejectNote = '';
+    this.openPicks(r);
   }
 
   cancelReject(): void {
+    if (this.rejectingId) this.closePicks();
     this.rejectingId = null;
     this.rejectNote = '';
   }
@@ -259,13 +282,17 @@ export class AgentReviewComponent implements OnInit, OnChanges, OnDestroy {
     const note = this.rejectNote.trim();
     if (!note) return;
     this.busyId = r.id;
-    this.review.reject(r.id, note).subscribe({
+    this.review.reject(r.id, note, this.picks).subscribe({
       next: () => {
         this.busyId = null; this.cancelReject();
         this.toast(r.someoneWaiting ? 'AGENT_REVIEW.REJECTED_STOPPED' : 'AGENT_REVIEW.REJECTED');
         this.refresh(); this.changed.emit();
       },
-      error: () => { this.busyId = null; this.refresh(); this.changed.emit(); },
+      error: (err) => {
+        this.busyId = null;
+        if (err?.error?.error) this.snackBar.open(err.error.error, 'OK', { duration: 9000 });
+        this.refresh(); this.changed.emit();
+      },
     });
   }
 

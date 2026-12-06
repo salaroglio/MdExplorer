@@ -250,10 +250,15 @@ namespace MdExplorer.Controllers.A2A
         /// nessun computer; qui gli incarichi escono dalla posta, i turni in corso si fermano, e il giro va nell'archivio.
         /// </summary>
         [HttpPost("rounds/{roundId}/cancel")]
-        public IActionResult CancelRound(string roundId, [FromQuery] string? projectPath, [FromBody] CancelRoundRequest? body)
+        public async System.Threading.Tasks.Task<IActionResult> CancelRound(string roundId, [FromQuery] string? projectPath, [FromBody] CancelRoundRequest? body)
         {
             if (string.IsNullOrWhiteSpace(projectPath)) return BadRequest(new { error = UiText.Say("projectPath è obbligatorio.", "projectPath is required.") });
-            try { _workflow.Cancel(projectPath, roundId, body?.Note); }
+            try
+            {
+                // D18: le correzioni scelte entrano prima nel ramo di partenza; quelle che restano si perdono con il ramo del giro.
+                if (body?.Carry is { Count: > 0 }) await _workflow.CarryBeforeCancelAsync(projectPath, roundId, body.Carry);
+                _workflow.Cancel(projectPath, roundId, body?.Note);
+            }
             catch (UnauthorizedAccessException ex) { return StatusCode(403, new { error = ex.Message }); }
             catch (InvalidOperationException ex) { return Conflict(new { error = ex.Message }); }
             var round = _workflow.Rounds(projectPath).FirstOrDefault(r => r.Id == roundId);
@@ -264,6 +269,8 @@ namespace MdExplorer.Controllers.A2A
         public class CancelRoundRequest
         {
             public string? Note { get; set; }
+            /// <summary>D18: le correzioni del ramo del giro da portare nel ramo di partenza prima di annullare.</summary>
+            public List<StructureChoice>? Carry { get; set; }
         }
 
         /// <summary>Riporta in posta un giro archiviato, con i suoi messaggi.</summary>

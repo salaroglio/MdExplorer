@@ -184,6 +184,21 @@ namespace MdExplorer.Services.AgentRun
         /// <summary>D19: un commit a nome della persona in <paramref name="target"/> con solo i file scelti, presi dal ramo del giro, pubblicato.</summary>
         Task<StructureCarried> CarryStructureAsync(string projectPath, string roundId, string target, IReadOnlyList<StructureChoice> choices, CancellationToken ct = default);
 
+        /// <summary>D18: la consegna è il lavoro di un passo di un giro.</summary>
+        bool IsRoundDelivery(AgentMergeRequest request);
+
+        /// <summary>D18: i file del workflow cambiati nel ramo di una consegna ancora da decidere, rispetto al ramo in cui entrerebbe.</summary>
+        RoundStructure DeliveryStructure(AgentMergeRequest request, IReadOnlyCollection<string> extra = null);
+
+        /// <summary>D18: le differenze di un file fra la consegna e il ramo in cui entrerebbe.</summary>
+        string DeliveryStructureDiff(AgentMergeRequest request, string path);
+
+        /// <summary>D18: prima di chiudere una consegna senza autorizzarla, porta i file scelti nel ramo in cui sarebbe entrata.</summary>
+        Task<StructureCarried> CarryFromDeliveryAsync(AgentMergeRequest request, IReadOnlyList<StructureChoice> choices, CancellationToken ct = default);
+
+        /// <summary>D18: prima di annullare un giro con il suo ramo, porta i file scelti nel ramo di partenza.</summary>
+        Task<StructureCarried> CarryBeforeCancelAsync(string projectPath, string roundId, IReadOnlyList<StructureChoice> choices, CancellationToken ct = default);
+
         /// <summary>«Fondi nel ramo di partenza»: in conflitto non cambia niente e dice i file.</summary>
         Task<RoundBranchEnded> MergeRoundAsync(string projectPath, string roundId, CancellationToken ct = default);
 
@@ -642,6 +657,7 @@ namespace MdExplorer.Services.AgentRun
                 RoundLedger.AppendDecision(_store.Root(request.ProjectPath), link.RoundId, step.Id, decision);
                 CommitAndPublish(request.ProjectPath, link.RoundId, message + $" ({step.ApprovalBy})");
             });
+            if (type == RoundEventType.Rejected) TellLostCorrections(request);
             Evaluate(request.ProjectPath, link.RoundId);
         }
 
@@ -1523,18 +1539,31 @@ namespace MdExplorer.Services.AgentRun
 
         public RoundCancellation Cancel(string projectPath, string roundId, string note)
         {
+            var summary = CancelCheck(projectPath, roundId);
+            if (summary.Cancelled) return CancellationOf(projectPath, roundId);
+            var me = Me(projectPath);
+            return CancelLocked(projectPath, roundId, note, me);
+        }
+
+        /// <summary>Il giro si può annullare da qui (chi l'ha lanciato, non concluso); throws con il perché.</summary>
+        private RoundSummary CancelCheck(string projectPath, string roundId)
+        {
             if (!_store.IsAvailable(projectPath))
                 throw new InvalidOperationException(MdExplorer.Features.Services.UiText.Say("Il progetto non è un repository git: qui non ci sono giri.", "The project is not a git repository: there are no rounds here."));
             var summary = Rounds(projectPath).FirstOrDefault(r => r.Id == roundId)
                 ?? throw new InvalidOperationException(MdExplorer.Features.Services.UiText.Say($"Il giro '{roundId}' non c'è nel registro di questo progetto.", $"Round '{roundId}' is not in this project's ledger."));
-            if (summary.Cancelled) return CancellationOf(projectPath, roundId);
+            if (summary.Cancelled) return summary;
             if (summary.Finished)
                 throw new InvalidOperationException(MdExplorer.Features.Services.UiText.Say("Il giro è già concluso: non c'è niente da annullare, si archivia.", "The round is already finished: there is nothing to cancel, archive it."));
             var me = Me(projectPath);
             if (!string.IsNullOrWhiteSpace(summary.StartedBy) && !Same(summary.StartedBy, me))
                 throw new UnauthorizedAccessException(MdExplorer.Features.Services.UiText.Say(
                     $"Il giro lo annulla chi l'ha lanciato ({summary.StartedBy}).", $"The round is cancelled by whoever launched it ({summary.StartedBy})."));
+            return summary;
+        }
 
+        private RoundCancellation CancelLocked(string projectPath, string roundId, string note, string me)
+        {
             return Locked(projectPath, () =>
             {
                 var written = RoundLedger.Cancel(_store.Root(projectPath), roundId, new RoundCancellation
@@ -1549,14 +1578,16 @@ namespace MdExplorer.Services.AgentRun
                 var round = RoundLedger.Load(_store.Root(projectPath), roundId);
                 if (round.Header.BaseBranch != null && round.Ended == null)
                 {
+                    // D18: le correzioni rimaste solo nel ramo del giro si perdono con lui, e lo si dice.
+                    var lost = LostWithRoundBranch(projectPath, round.Header.Branch, round.Header.BaseBranch) ?? "";
                     var problem = DeleteRoundBranch(projectPath, roundId, round.Header.Branch);
                     TellUser(projectPath, MdExplorer.Features.Agents.AgentTexts.PersonStepSender, problem == null
                         ? MdExplorer.Features.Agents.AgentTexts.Pick(_language.Current,
-                            $"[INFO] Giro {roundId} annullato: il suo ramo «{round.Header.Branch}» è cancellato, su origin e su questo computer.",
-                            $"[INFO] Round {roundId} cancelled: its branch «{round.Header.Branch}» is deleted, on origin and on this computer.")
+                            $"[INFO] Giro {roundId} annullato: il suo ramo «{round.Header.Branch}» è cancellato, su origin e su questo computer." + lost,
+                            $"[INFO] Round {roundId} cancelled: its branch «{round.Header.Branch}» is deleted, on origin and on this computer." + lost)
                         : MdExplorer.Features.Agents.AgentTexts.Pick(_language.Current,
-                            $"[INFO] Giro {roundId} annullato, ma il suo ramo «{round.Header.Branch}» non si cancella da origin: {problem}",
-                            $"[INFO] Round {roundId} cancelled, but its branch «{round.Header.Branch}» cannot be deleted from origin: {problem}"));
+                            $"[INFO] Giro {roundId} annullato, ma il suo ramo «{round.Header.Branch}» non si cancella da origin: {problem}" + lost,
+                            $"[INFO] Round {roundId} cancelled, but its branch «{round.Header.Branch}» cannot be deleted from origin: {problem}" + lost));
                 }
                 return written;
             });
@@ -1653,6 +1684,7 @@ namespace MdExplorer.Services.AgentRun
                 dal.Save(r);
             }
             db.Commit();
+            foreach (var r in pending) TellLostCorrections(r);
             return pending.Count;
         }
 
