@@ -478,7 +478,7 @@ namespace MdExplorer.Controllers.A2A
 
             // Il «tocca a te» di un passo di una persona (workflow v3, F4): un pulsante è il suo esito e chiude il passo; non
             // c'è un agente a cui rispondere, né testo libero.
-            if (lastToUser.TriggerSource == MdExplorer.Features.Agents.AgentTexts.PersonStepSource)
+            if (MdExplorer.Features.Agents.AgentTexts.IsWorkflowQuestion(lastToUser.TriggerSource))
             {
                 if (request.Choice != true)
                     return UnprocessableEntity(new { error = UiText.Say("Questo passo si chiude con uno dei suoi pulsanti.", "This step is closed with one of its buttons.") });
@@ -808,7 +808,7 @@ namespace MdExplorer.Controllers.A2A
         /// </summary>
         private bool Answered(AgentMessage m)
         {
-            if (m.TriggerSource == MdExplorer.Features.Agents.AgentTexts.PersonStepSource)
+            if (MdExplorer.Features.Agents.AgentTexts.IsWorkflowQuestion(m.TriggerSource))
             {
                 try { return _workflow.IsPersonStepClosed(m); }
                 catch (Exception ex) { _logger.LogWarning(ex, "[Mailbox] passo {Step} del giro {Round} non letto", m.WorkflowStep, m.WorkflowRound); return false; }
@@ -864,6 +864,8 @@ namespace MdExplorer.Controllers.A2A
                 fromAgent = m.FromAgent,
                 toAgent = m.ToAgent,
                 body = m.Body,
+                // Perché il passo si rifà: il motivo di un rifiuto o la nota di un ritorno (D17). L'agente la riceve partendo.
+                reworkNote = m.ReworkNote,
                 createdAt = m.CreatedAt,
                 runId = m.RunId,
                 step,
@@ -1238,10 +1240,12 @@ namespace MdExplorer.Controllers.A2A
                 : System.Text.Json.JsonSerializer.Deserialize<List<MdExplorer.Features.Agents.ResolvedReply>>(m.Replies),
             // La scheda dell'agente dichiara le sue risposte: allora non c'è un campo libero, perché promettere
             // una conversazione a un agente che accetta solo quelle sarebbe falso.
-            declaresReplies = m.TriggerSource == MdExplorer.Features.Agents.AgentTexts.PersonStepSource
+            declaresReplies = MdExplorer.Features.Agents.AgentTexts.IsWorkflowQuestion(m.TriggerSource)
                               || context != null && context.DeclaresReplies.Contains(m.ProjectPath + "\n" + m.FromAgent),
             // Il «tocca a te» di un passo di una persona: i pulsanti sono i suoi esiti e chiudono il passo.
-            personStep = m.TriggerSource == MdExplorer.Features.Agents.AgentTexts.PersonStepSource,
+            personStep = MdExplorer.Features.Agents.AgentTexts.IsWorkflowQuestion(m.TriggerSource),
+            // «Rifai o tieni?» dopo un ritorno a un passo precedente (D17): i pulsanti decidono, non chiudono un passo.
+            recheck = m.TriggerSource == MdExplorer.Features.Agents.AgentTexts.RecheckSource,
             // L'artefatto del turno che ha scritto questo messaggio: pending = ancora da decidere, rejected =
             // rifiutato. In entrambi i casi non si risponde (vedi Reply). null = nessun artefatto.
             artifact = context != null && !string.IsNullOrEmpty(m.RunId) && context.ArtifactByRun.TryGetValue(m.RunId, out var artifactStatus)

@@ -3,6 +3,24 @@ import { HttpClient } from '@angular/common/http';
 import { Observable } from 'rxjs';
 
 /** Come è cambiato un file nel lavoro dell'agente. */
+/** Un passo a cui si può tornare (D17). */
+export interface ReturnTarget {
+  step: string;
+  label: string;
+  agent: string;
+  owner?: string | null;
+  mine: boolean;
+}
+
+/** Che cosa ha fatto «Torna a un passo precedente». */
+export interface ReturnDone {
+  to: string;
+  startedHere: boolean;
+  owner?: string | null;
+  reopened: string[];
+  toDecide: string[];
+}
+
 export type FileChange = 'added' | 'modified' | 'deleted' | 'renamed';
 
 export interface ChangedFile {
@@ -29,6 +47,8 @@ export interface MergeRequest {
   someoneWaiting?: boolean;
   /** Rifiutato: quante volte il workflow lascia ancora farlo ripartire. null/undefined = senza limite. */
   reworksLeft?: number | null;
+  /** Da approvare, in un giro: si può tornare a un passo precedente (D17). */
+  canReturn?: boolean;
   /** A zero: perché non si può più far ripartire (il massimo del ciclo, o nessun ciclo nel workflow). */
   reworkBlocked?: string | null;
   /** C'è una sessione d'intervento aperta su questo agente: ci stai già lavorando. */
@@ -106,6 +126,16 @@ export class AgentReviewService {
   /** «Fai ripartire» un lavoro rifiutato che qualcuno aspetta: l'incarico torna in coda con il motivo del rifiuto. */
   rework(id: string): Observable<MergeRequest> {
     return this.http.post<MergeRequest>(`../api/AgentReview/requests/${id}/rework`, {});
+  }
+
+  /** «Torna a un passo precedente» (D17): i passi di un agente prima di quello della consegna. */
+  returnTargets(id: string): Observable<ReturnTarget[]> {
+    return this.http.get<ReturnTarget[]>(`../api/AgentReview/requests/${id}/return-targets`);
+  }
+
+  /** Si torna a <step> con una nota: la consegna si chiude, il passo si rifà, quelli dopo si rifanno o si decidono. */
+  returnToStep(id: string, step: string, note: string): Observable<ReturnDone> {
+    return this.http.post<ReturnDone>(`../api/AgentReview/requests/${id}/return`, { step, note });
   }
 
   /** Apre la sessione d'intervento e la cartella del worktree sul filesystem. */

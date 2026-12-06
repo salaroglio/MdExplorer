@@ -2,7 +2,7 @@ import { Component, EventEmitter, Input, OnChanges, OnDestroy, OnInit, Output } 
 import { MatLegacySnackBar as MatSnackBar } from '@angular/material/legacy-snack-bar';
 import { TranslateService } from '@ngx-translate/core';
 import { Subscription } from 'rxjs';
-import { AgentReviewService, ApproveChoice, ChangedFile, MergeRequest, NotifyCandidate } from '../../services/agent-review.service';
+import { AgentReviewService, ApproveChoice, ChangedFile, MergeRequest, NotifyCandidate, ReturnTarget } from '../../services/agent-review.service';
 import { MdServerMessagesService } from '../../../signalR/services/server-messages.service';
 import { ProjectsService } from '../../services/projects.service';
 import { ReviewContextService } from '../../services/review-context.service';
@@ -182,12 +182,70 @@ export class AgentReviewComponent implements OnInit, OnChanges, OnDestroy {
     });
   }
 
+  /** «Torna a un passo precedente» (D17): la consegna da cui si torna, i passi possibili, la scelta e la nota. */
+  returningId: string | null = null;
+  returnTargets: ReturnTarget[] = [];
+  returnStep = '';
+  returnNote = '';
+
+  askReturn(r: MergeRequest): void {
+    this.cancelReject();
+    this.busyId = r.id;
+    this.review.returnTargets(r.id).subscribe({
+      next: (targets) => {
+        this.busyId = null;
+        this.returnTargets = targets || [];
+        if (this.returnTargets.length === 0) { this.toast('AGENT_REVIEW.RETURN_NONE'); return; }
+        this.returningId = r.id;
+        // Il passo più vicino: l'ultimo prima di questo, nell'ordine del workflow.
+        this.returnStep = this.returnTargets[this.returnTargets.length - 1].step;
+        this.returnNote = '';
+      },
+      error: (err) => {
+        this.busyId = null;
+        this.snackBar.open(err?.error?.error || this.translate.instant('AGENT_REVIEW.RETURN_FAILED'), 'OK', { duration: 7000 });
+      },
+    });
+  }
+
+  chosenTarget(): ReturnTarget | undefined {
+    return this.returnTargets.find(t => t.step === this.returnStep);
+  }
+
+  cancelReturn(): void {
+    this.returningId = null;
+    this.returnTargets = [];
+    this.returnStep = '';
+    this.returnNote = '';
+  }
+
+  returnTo(r: MergeRequest): void {
+    const note = this.returnNote.trim();
+    if (!note || !this.returnStep) return;
+    this.busyId = r.id;
+    this.review.returnToStep(r.id, this.returnStep, note).subscribe({
+      next: (done) => {
+        this.busyId = null; this.cancelReturn();
+        const how = this.translate.instant(done.startedHere ? 'AGENT_REVIEW.RETURNED_STARTED' : 'AGENT_REVIEW.RETURNED_HELD', { step: done.to, owner: done.owner || '?' });
+        const decide = done.toDecide?.length ? ' ' + this.translate.instant('AGENT_REVIEW.RETURNED_TO_DECIDE', { steps: done.toDecide.join(', ') }) : '';
+        this.snackBar.open(how + decide, 'OK', { duration: 9000 });
+        this.refresh(); this.changed.emit();
+      },
+      error: (err) => {
+        this.busyId = null;
+        this.snackBar.open(err?.error?.error || this.translate.instant('AGENT_REVIEW.RETURN_FAILED'), 'OK', { duration: 7000 });
+        this.refresh(); this.changed.emit();
+      },
+    });
+  }
+
   /** La richiesta di cui si sta scrivendo il motivo del rifiuto (null = nessuna). */
   rejectingId: string | null = null;
   rejectNote = '';
 
   /** Rifiutare chiede il motivo: è ciò che l'agente legge se deve rifare il lavoro. */
   askReject(r: MergeRequest): void {
+    this.cancelReturn();
     this.rejectingId = r.id;
     this.rejectNote = '';
   }

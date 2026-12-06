@@ -28,6 +28,13 @@ namespace MdExplorer.Features.Agents.Workflow.Scheduler
         RoundApproved,
         /// <summary>Finito: approvato (o concluso, se non produce artefatti) in tutti i giri che deve fare.</summary>
         Finished,
+        /// <summary>
+        /// D17: era fatto, ma un passo da cui dipende è stato rifatto dopo un ritorno. Il suo responsabile decide: «Rifai» o
+        /// «Tieni il mio lavoro». Chi viene dopo aspetta.
+        /// </summary>
+        Recheck,
+        /// <summary>D17: era fatto, e un passo da cui dipende si sta rifacendo: la domanda arriverà quando sarà finito.</summary>
+        RecheckWaiting,
     }
 
     public class StepView
@@ -90,6 +97,8 @@ namespace MdExplorer.Features.Agents.Workflow.Scheduler
         Blocked,
         /// <summary>Il passo di una persona: «tocca a te» nella sua posta, con il compito e i pulsanti degli esiti.</summary>
         Ask,
+        /// <summary>D17: chiedere al responsabile di un passo già fatto «Rifai o tieni?», perché un passo da cui dipende è stato rifatto.</summary>
+        Recheck,
     }
 
     /// <summary>Una cosa da fare per un passo dei miei agenti. L'esecutore la fa e scrive l'evento corrispondente.</summary>
@@ -124,6 +133,9 @@ namespace MdExplorer.Features.Agents.Workflow.Scheduler
         public IReadOnlyList<AssignmentInput> MissingEntries => Inputs.Where(i => i.Pending && i.Ask == WorkflowInput.AskRequired).ToList();
         /// <summary>Per un rifacimento: il motivo del rifiuto, che l'agente riceve.</summary>
         public string ReworkNote { get; set; }
+        /// <summary><see cref="SchedulerActionKind.Recheck"/>: il ritorno (D17) e i passi rifatti da cui il passo dipende.</summary>
+        public RoundReturn Return { get; set; }
+        public IReadOnlyList<WorkflowStep> ChangedBy { get; set; } = Array.Empty<WorkflowStep>();
         /// <summary><see cref="SchedulerActionKind.Blocked"/>: le variabili del giro che mancano (per dire come darle).</summary>
         public IReadOnlyList<string> Missing { get; set; } = Array.Empty<string>();
         /// <summary><see cref="SchedulerActionKind.Blocked"/>: perché.</summary>
@@ -142,10 +154,15 @@ namespace MdExplorer.Features.Agents.Workflow.Scheduler
     {
         private static readonly Regex Placeholder = new(@"\{([^{}\s]+)\}", RegexOptions.Compiled);
 
-        /// <summary>Lo stato di un passo nel giro.</summary>
-        public static StepView View(WorkflowDescriptor wf, RoundState round, WorkflowStep step)
+        /// <summary>Lo stato di un passo nel giro (con i ritorni a un passo precedente, D17).</summary>
+        public static StepView View(WorkflowDescriptor wf, RoundState round, WorkflowStep step) => Views(wf, round)[step.Id];
+
+        /// <summary>Lo stato di un passo dai suoi soli eventi, senza guardare i passi da cui dipende.</summary>
+        private static StepView BaseView(WorkflowDescriptor wf, RoundState round, WorkflowStep step)
         {
-            var events = round.EventsOf(step.Id).Where(e => e.Type != RoundEventType.Replied && e.Type != RoundEventType.Assigned).ToList();
+            // «Rifai o tieni?» e «Tieni» (D17) non cambiano lo stato del lavoro: lo dice Views.
+            var events = round.EventsOf(step.Id).Where(e => e.Type is not (RoundEventType.Replied or RoundEventType.Assigned
+                                                                              or RoundEventType.Rechecked or RoundEventType.Kept)).ToList();
             var forLoop = wf.LoopOf(step.Id, WorkflowLoopKind.Times);
             var view = new StepView { Step = step, RoundsNeeded = forLoop?.Times ?? 1, Last = events.LastOrDefault() };
             if (events.Count == 0) return view;
@@ -191,7 +208,113 @@ namespace MdExplorer.Features.Agents.Workflow.Scheduler
 
         /// <summary>Lo stato di tutti i passi del giro.</summary>
         public static IReadOnlyDictionary<string, StepView> Views(WorkflowDescriptor wf, RoundState round)
-            => wf.Steps.Where(s => s.Id != null).ToDictionary(s => s.Id, s => View(wf, round, s));
+        {
+            var views = wf.Steps.Where(s => s.Id != null).ToDictionary(s => s.Id, s => BaseView(wf, round, s));
+            if (round.Returns.Count == 0) return views;
+            var memo = new Dictionary<string, (Effect Effect, List<WorkflowStep> Changed)>(StringComparer.Ordinal);
+            foreach (var step in wf.Steps.Where(s => s.Id != null))
+            {
+                var back = round.LastReturnFor(step.Id);
+                if (back == null || !back.Affected.ContainsKey(step.Id)) continue;
+                // Rifatto o tenuto dopo il ritorno: il suo stato è quello dei suoi eventi.
+                if (round.EventsOf(step.Id).Any(e => e.Attempt > back.Affected[step.Id] || e.Type == RoundEventType.Kept && e.Note == back.Id)) continue;
+                var (effect, _) = Recheck(wf, round, views, back, step, memo, new HashSet<string>(StringComparer.Ordinal));
+                if (effect == Effect.Changed) views[step.Id].Status = StepStatus.Recheck;
+                else if (effect == Effect.Pending) views[step.Id].Status = StepStatus.RecheckWaiting;
+            }
+            return views;
+        }
+
+        private enum Effect { Unchanged, Changed, Pending }
+
+        /// <summary>I passi da cui uno dipende: quelli che lo fanno partire e quelli da cui riceve file.</summary>
+        public static IReadOnlyList<string> DependenciesOf(WorkflowStep step)
+            => (step.Trigger?.Sources ?? new List<string>()).Where(x => x != null)
+               .Concat(step.Inputs.Values.SelectMany(i => i.From).Select(f => f.Substring(0, f.IndexOf('.'))))
+               .Distinct(StringComparer.Ordinal).ToList();
+
+        /// <summary>I passi che vengono dopo <paramref name="stepId"/>, anche alla lontana (lui escluso).</summary>
+        public static IReadOnlyCollection<string> DownstreamOf(WorkflowDescriptor wf, string stepId)
+        {
+            var seen = new HashSet<string>(StringComparer.Ordinal);
+            var queue = new Queue<string>(new[] { stepId });
+            while (queue.Count > 0)
+            {
+                var current = queue.Dequeue();
+                foreach (var next in wf.Steps.Where(s => s.Id != null && s.Id != stepId && DependenciesOf(s).Contains(current)))
+                    if (seen.Add(next.Id)) queue.Enqueue(next.Id);
+            }
+            return seen;
+        }
+
+        /// <summary>
+        /// Un passo già fatto quando si è tornati indietro (<paramref name="back"/>): il suo lavoro vale ancora? Cambiato se un passo
+        /// da cui dipende è stato rifatto; in attesa se uno si sta ancora rifacendo o aspetta una decisione; altrimenti vale.
+        /// </summary>
+        private static (Effect Effect, List<WorkflowStep> Changed) Recheck(WorkflowDescriptor wf, RoundState round, IReadOnlyDictionary<string, StepView> views,
+            RoundReturn back, WorkflowStep step, Dictionary<string, (Effect, List<WorkflowStep>)> memo, HashSet<string> visiting)
+        {
+            var key = back.Id + "|" + step.Id;
+            if (memo.TryGetValue(key, out var known)) return known;
+            var events = round.EventsOf(step.Id).ToList();
+            var done = back.Affected[step.Id];
+            (Effect, List<WorkflowStep>) result;
+            if (events.Any(e => e.Type == RoundEventType.Kept && e.Note == back.Id)) result = (Effect.Unchanged, new List<WorkflowStep>());
+            else if (events.Any(e => e.Attempt > done)) result = (Passed(views[step.Id]) ? Effect.Changed : Effect.Pending, new List<WorkflowStep>());
+            else if (!visiting.Add(step.Id)) result = (Effect.Unchanged, new List<WorkflowStep>());
+            else
+            {
+                var changed = new List<WorkflowStep>();
+                var pending = false;
+                foreach (var id in DependenciesOf(step))
+                {
+                    var dep = wf.Step(id);
+                    if (dep == null) continue;
+                    Effect effect;
+                    if (back.Reopened.ContainsKey(id)) effect = Passed(views[id]) ? Effect.Changed : Effect.Pending;
+                    else if (back.Affected.ContainsKey(id))
+                    {
+                        var (e, _) = Recheck(wf, round, views, back, dep, memo, visiting);
+                        // Rifatto e finito: per chi dipende da lui è cambiato. Da decidere: aspetta. Tenuto: non cambia.
+                        effect = e == Effect.Pending ? Effect.Pending
+                               : round.EventsOf(id).Any(x => x.Attempt > back.Affected[id]) ? (Passed(views[id]) ? Effect.Changed : Effect.Pending)
+                               : e == Effect.Changed ? Effect.Pending
+                               : Effect.Unchanged;
+                    }
+                    else effect = Effect.Unchanged;
+                    if (effect == Effect.Pending) pending = true;
+                    if (effect == Effect.Changed) changed.Add(dep);
+                }
+                result = pending ? (Effect.Pending, changed) : changed.Count > 0 ? (Effect.Changed, changed) : (Effect.Unchanged, changed);
+                // Rifatto o tenuto, il passo stesso non è più «da decidere»: il primo ramo sopra lo dice.
+            }
+            memo[key] = result;
+            return result;
+        }
+
+        /// <summary>I passi rifatti da cui dipende un passo «da decidere» (D17), per la domanda al suo responsabile.</summary>
+        public static IReadOnlyList<WorkflowStep> ChangedFor(WorkflowDescriptor wf, RoundState round, WorkflowStep step)
+        {
+            var back = round.LastReturnFor(step.Id);
+            if (back == null || !back.Affected.ContainsKey(step.Id)) return Array.Empty<WorkflowStep>();
+            var views = Views(wf, round);
+            return Recheck(wf, round, views, back, step, new Dictionary<string, (Effect, List<WorkflowStep>)>(StringComparer.Ordinal),
+                new HashSet<string>(StringComparer.Ordinal)).Changed;
+        }
+
+        /// <summary>
+        /// Quello che riceve l'agente di un passo che ricomincia dopo un ritorno (D17): la nota, a chi si è tornati; e, per chi
+        /// viene dopo, che quel passo è stato rifatto. Null se il passo non ricomincia per un ritorno.
+        /// </summary>
+        public static string ReturnNote(WorkflowDescriptor wf, RoundState round, WorkflowStep step)
+        {
+            var back = round.LastReturnFor(step.Id);
+            if (back == null) return null;
+            if (back.To == step.Id) return back.Note;
+            var to = wf.Step(back.To)?.Label ?? back.To;
+            return UiText.Say($"Si è tornati a «{to}» con questa nota: {back.Note}. «{to}» è stato rifatto: rifai il tuo lavoro sul suo nuovo risultato.",
+                              $"The round went back to «{to}» with this note: {back.Note}. «{to}» has been redone: redo your work on its new result.");
+        }
 
         /// <summary>
         /// Che cosa fare adesso per i passi degli agenti di cui risponde chi esegue (<paramref name="isMine"/>). Gli altri
@@ -226,22 +349,36 @@ namespace MdExplorer.Features.Agents.Workflow.Scheduler
                 if (step.IsPerson)
                 {
                     if (view.Status == StepStatus.NotStarted && TriggerSatisfied(wf, round, views, step))
-                        actions.Add(BeginPerson(wf, step, views, variables));
+                        actions.Add(BeginPerson(wf, step, views, variables, round.FloorOf(step.Id)));
                     continue;
                 }
                 // Un lancio a mano lo fa la persona: lo schedulatore non apre i giri, li prosegue. In un giro nato dall'avvio
                 // del workflow (01/12/2026) i passi di lancio partono con lui, come gli altri.
-                if (step.Trigger.Kind == WorkflowTriggerKind.Launch && !round.StartedFromWorkflow) continue;
+                // Dopo un ritorno a lui (D17) riparte anche in un giro aperto da un lancio a mano.
+                if (step.Trigger.Kind == WorkflowTriggerKind.Launch && !round.StartedFromWorkflow
+                    && round.LastReturnFor(step.Id)?.To != step.Id) continue;
 
                 switch (view.Status)
                 {
                     case StepStatus.NotStarted when TriggerSatisfied(wf, round, views, step):
-                        actions.Add(Begin(wf, step, views, variables, round: 1, attempt: 1, reworkNote: null));
+                        // Dopo un ritorno (D17) il passo ricomincia dal primo tentativo che conta, con la nota.
+                        actions.Add(Begin(wf, step, views, variables, round: 1, attempt: round.FloorOf(step.Id), reworkNote: ReturnNote(wf, round, step)));
                         break;
 
                     case StepStatus.RoundApproved:
                         // «For»: il giro successivo, avviato come il passo dice (da solo o dal responsabile).
-                        actions.Add(Begin(wf, step, views, variables, view.Round + 1, attempt: 1, reworkNote: null));
+                        actions.Add(Begin(wf, step, views, variables, view.Round + 1, attempt: round.FloorOf(step.Id), reworkNote: null));
+                        break;
+
+                    case StepStatus.Recheck:
+                        var back = round.LastReturnFor(step.Id);
+                        // La domanda si fa una volta per ritorno: il suo evento la ricorda su ogni computer.
+                        if (round.EventsOf(step.Id).Any(e => e.Type == RoundEventType.Rechecked && e.Note == back.Id)) break;
+                        actions.Add(new SchedulerAction
+                        {
+                            Kind = SchedulerActionKind.Recheck, Step = step, Round = view.Round, Attempt = back.Affected[step.Id],
+                            Return = back, ChangedBy = ChangedFor(wf, round, step),
+                        });
                         break;
 
                     case StepStatus.Rejected:
@@ -306,6 +443,8 @@ namespace MdExplorer.Features.Agents.Workflow.Scheduler
                 case StepStatus.Working:
                 case StepStatus.RoundApproved:
                 case StepStatus.Delivered:
+                case StepStatus.Recheck:
+                case StepStatus.RecheckWaiting:
                     return true;
                 case StepStatus.NotStarted:
                     break;
@@ -356,6 +495,8 @@ namespace MdExplorer.Features.Agents.Workflow.Scheduler
         /// <summary>Quello che fa partire il passo è successo?</summary>
         public static bool TriggerSatisfied(WorkflowDescriptor wf, RoundState round, IReadOnlyDictionary<string, StepView> views, WorkflowStep step)
         {
+            // Il passo a cui si è tornati (D17) riparte per il ritorno: anche il primo passo, che altrimenti parte solo all'avvio.
+            if (round.LastReturnFor(step.Id) is { } back && back.To == step.Id && back.Reopened.ContainsKey(step.Id)) return true;
             var t = step.Trigger;
             switch (t.Kind)
             {
@@ -437,6 +578,43 @@ namespace MdExplorer.Features.Agents.Workflow.Scheduler
         /// Un passo rifiutato che la persona fa ripartire: lo stesso incarico, al tentativo dopo, con il motivo del rifiuto.
         /// Se non si può comporre (un ingresso non c'è più) si dice perché invece di partire sul niente.
         /// </summary>
+        /// <summary>
+        /// D17: il passo a cui si è tornati, se è di chi torna indietro, parte subito: l'ha appena chiesto. Dal primo tentativo che
+        /// conta, con la nota del ritorno.
+        /// </summary>
+        public static SchedulerAction Reopen(WorkflowDescriptor wf, RoundState round, WorkflowStep step)
+        {
+            var views = Views(wf, round);
+            var action = Begin(wf, step, views, round.Variables, 1, round.FloorOf(step.Id), ReturnNote(wf, round, step), round.EntriesOf(step.Id));
+            if (action.Kind == SchedulerActionKind.Blocked) throw new InvalidOperationException(action.Reason);
+            action.Kind = SchedulerActionKind.Start;
+            return action;
+        }
+
+        /// <summary>D17, «Rifai»: il passo già fatto riparte dopo il tentativo fatto, con che cosa è cambiato prima di lui.</summary>
+        public static SchedulerAction RedoAfterReturn(WorkflowDescriptor wf, RoundState round, WorkflowStep step)
+        {
+            var views = Views(wf, round);
+            var v = views[step.Id];
+            if (v.Status != StepStatus.Recheck)
+                throw new InvalidOperationException(UiText.Say($"«{step.Label}» non è da decidere ({v.Status}).", $"«{step.Label}» is not waiting for a decision ({v.Status})."));
+            var back = round.LastReturnFor(step.Id);
+            if (step.IsPerson)
+            {
+                // «Rifai» sul passo di una persona: le torna il «tocca a te», dal tentativo dopo.
+                var ask = BeginPerson(wf, step, views, round.Variables, round.MaxAttemptOf(step.Id) + 1);
+                if (ask.Kind == SchedulerActionKind.Blocked) throw new InvalidOperationException(ask.Reason);
+                return ask;
+            }
+            var changed = string.Join("», «", ChangedFor(wf, round, step).Select(s => s.Label));
+            var note = UiText.Say($"Si è tornati a «{wf.Step(back.To)?.Label ?? back.To}» con questa nota: {back.Note}. Sono stati rifatti «{changed}», da cui dipende il tuo lavoro: aggiornalo sul loro nuovo risultato.",
+                                  $"The round went back to «{wf.Step(back.To)?.Label ?? back.To}» with this note: {back.Note}. «{changed}» were redone, and your work depends on them: update it on their new result.");
+            var action = Begin(wf, step, views, round.Variables, v.Round, round.MaxAttemptOf(step.Id) + 1, note, round.EntriesOf(step.Id));
+            if (action.Kind == SchedulerActionKind.Blocked) throw new InvalidOperationException(action.Reason);
+            action.Kind = SchedulerActionKind.Start;   // chi preme «Rifai» l'ha già deciso
+            return action;
+        }
+
         public static SchedulerAction Rework(WorkflowDescriptor wf, RoundState round, WorkflowStep step, string note)
         {
             var views = Views(wf, round);
@@ -511,7 +689,7 @@ namespace MdExplorer.Features.Agents.Workflow.Scheduler
         /// che scrive, gli esiti. Se manca qualcosa non le tocca e si dice perché: come a un agente.
         /// </summary>
         private static SchedulerAction BeginPerson(WorkflowDescriptor wf, WorkflowStep step, IReadOnlyDictionary<string, StepView> views,
-            IReadOnlyDictionary<string, string> variables)
+            IReadOnlyDictionary<string, string> variables, int attempt = 1)
         {
             var missing = new List<string>();
             string Fill(string text) => text == null ? null : Placeholder.Replace(text, m =>
@@ -536,10 +714,10 @@ namespace MdExplorer.Features.Agents.Workflow.Scheduler
                 inputs.Add(input);
             }
             if (missing.Count > 0 || empty.Count > 0)
-                return Blocked(step, 1, 1, missing, empty);
+                return Blocked(step, 1, attempt, missing, empty);
             return new SchedulerAction
             {
-                Kind = SchedulerActionKind.Ask, Step = step, Task = task, Inputs = inputs, Outputs = step.Outputs.ToList(),
+                Kind = SchedulerActionKind.Ask, Step = step, Task = task, Inputs = inputs, Outputs = step.Outputs.ToList(), Attempt = attempt,
             };
         }
 

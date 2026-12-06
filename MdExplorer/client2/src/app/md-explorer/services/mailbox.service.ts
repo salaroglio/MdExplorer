@@ -30,6 +30,8 @@ export interface MailboxMessage {
   answered?: boolean;
   /** «Tocca a te»: il passo di una persona nel workflow. I pulsanti sono i suoi esiti e chiudono il passo. */
   personStep?: boolean;
+  /** «Rifai o tieni?» (D17): un passo già fatto dipende da un passo rifatto dopo un ritorno. */
+  recheck?: boolean;
 }
 
 /** Un lavoro chiesto a un altro agente, visto da chi lo aspetta. */
@@ -43,6 +45,8 @@ export interface ToStartAssignment {
   fromAgent: string;
   toAgent: string;
   body: string;
+  /** Perché il passo si rifà (un rifiuto, o la nota di un ritorno a un passo precedente): l'agente la riceve partendo. */
+  reworkNote?: string | null;
   createdAt: string;
   runId?: string | null;
   /** Il passo del workflow, con il suo titolo («Scheda tecnica»). */

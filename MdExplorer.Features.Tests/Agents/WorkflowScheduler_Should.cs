@@ -644,5 +644,155 @@ Giro g1, passo «sintesi».".Replace("\r\n", "\n"), MdExplorer.Features.Agents.A
             var (wf, round) = TechnicalDelivered();
             Assert.ThrowsExactly<ArgumentException>(() => WorkflowScheduler.Redo(wf, round, wf.Step("tecnica"), "  "));
         }
+            // ── «Torna al passo» (D17, 06/12/2026) ─────────────────────────────────────────────────────────────────────────────
+
+        /// <summary>Scrittore → revisore → pubblica, e un indice che dipende solo dalla bozza: un giro finito.</summary>
+        private (WorkflowDescriptor Wf, RoundState Round) ChainDone()
+        {
+            var wf = Parse(@"{ ""mde_workflow"": 3, ""title"": ""Catena"",
+              ""steps"": [
+                { ""id"": ""bozza"", ""agent"": ""scrittore"", ""skill"": ""bozza"", ""trigger"": { ""launch"": true }, ""start"": ""manual"" },
+                { ""id"": ""revisione"", ""agent"": ""revisore"", ""skill"": ""rivedi"", ""trigger"": { ""after"": [""bozza""] }, ""start"": ""auto"", ""brief"": ""Rivedi."" },
+                { ""id"": ""pubblica"", ""agent"": ""editore"", ""skill"": ""pubblica"", ""trigger"": { ""after"": [""revisione""] }, ""start"": ""auto"", ""brief"": ""Pubblica."" },
+                { ""id"": ""indice"", ""agent"": ""indicizzatore"", ""skill"": ""indicizza"", ""trigger"": { ""after"": [""bozza""] }, ""start"": ""auto"", ""brief"": ""Indicizza."" } ] }",
+                new WorkflowCardSet().Job("scrittore", "bozza", "doc/b.md").Job("revisore", "rivedi", "doc/r.md")
+                                     .Job("editore", "pubblica", "doc/p.md").Job("indicizzatore", "indicizza", "doc/i.md"));
+            var round = NewRound();
+            Approve(round, "bozza", "scrittore", "doc/b.md");
+            Approve(round, "revisione", "revisore", "doc/r.md");
+            Approve(round, "indice", "indicizzatore", "doc/i.md");
+            return (wf, round);
+        }
+
+        private static RoundReturn Back(string id, string from, string to, string note, Dictionary<string, int> reopened, Dictionary<string, int> affected)
+            => new() { Id = id, From = from, To = to, Note = note, By = "io@test.local", Reopened = reopened, Affected = affected };
+
+        [TestMethod]
+        public void Redo_the_step_returned_to_with_the_note_and_then_the_step_returned_from()
+        {
+            var (wf, round) = ChainDone();
+            // «pubblica» consegna; la persona torna da lì a «revisione».
+            Add(round, "pubblica", "editore", RoundEventType.Started);
+            Add(round, "pubblica", "editore", RoundEventType.Delivered, files: new() { "doc/p.md" });
+            round.Returns.Add(Back("r1", "pubblica", "revisione", "manca la sezione dei costi",
+                new() { ["revisione"] = 2, ["pubblica"] = 2 }, new()));
+
+            Assert.AreEqual(StepStatus.NotStarted, WorkflowScheduler.View(wf, round, wf.Step("revisione")).Status, "i tentativi di prima non contano più");
+            Assert.AreEqual(StepStatus.NotStarted, WorkflowScheduler.View(wf, round, wf.Step("pubblica")).Status);
+            var first = WorkflowScheduler.Decide(wf, round, Everyone);
+            Assert.AreEqual("revisione", first.Single().Step.Id, "prima si rifà il passo a cui si è tornati; «pubblica» aspetta");
+            Assert.AreEqual(2, first[0].Attempt);
+            Assert.AreEqual("manca la sezione dei costi", first[0].ReworkNote, "l'agente riceve la nota");
+
+            var reopen = WorkflowScheduler.Reopen(wf, round, wf.Step("revisione"));
+            Assert.AreEqual(SchedulerActionKind.Start, reopen.Kind, "se è di chi torna indietro parte subito");
+
+            Add(round, "revisione", "revisore", RoundEventType.Started, attempt: 2);
+            Add(round, "revisione", "revisore", RoundEventType.Delivered, attempt: 2, files: new() { "doc/r.md" });
+            Add(round, "revisione", "revisore", RoundEventType.Approved, attempt: 2);
+            var then = WorkflowScheduler.Decide(wf, round, Everyone).Single();
+            Assert.AreEqual("pubblica", then.Step.Id);
+            Assert.AreEqual(2, then.Attempt);
+            StringAssert.Contains(then.ReworkNote, "manca la sezione dei costi", "chi viene dopo sa perché si rifà");
+            Assert.AreEqual(StepStatus.Finished, WorkflowScheduler.View(wf, round, wf.Step("indice")).Status, "l'indice non dipende dalla revisione");
+        }
+
+        [TestMethod]
+        public void Ask_the_owner_of_a_finished_step_only_when_what_it_depends_on_has_been_redone()
+        {
+            var (wf, round) = ChainDone();
+            Approve(round, "pubblica", "editore", "doc/p.md");
+            // Da «pubblica» si torna a «bozza»: «revisione» e «indice» erano già fatti.
+            round.Returns.Add(Back("r1", "pubblica", "bozza", "titolo sbagliato",
+                new() { ["bozza"] = 2, ["pubblica"] = 2 }, new() { ["revisione"] = 1, ["indice"] = 1 }));
+
+            Assert.AreEqual(StepStatus.RecheckWaiting, WorkflowScheduler.View(wf, round, wf.Step("revisione")).Status, "la bozza si sta rifacendo");
+            Assert.IsFalse(WorkflowScheduler.Decide(wf, round, Everyone).Any(a => a.Kind == SchedulerActionKind.Recheck), "nessuna domanda finché la bozza non è rifatta");
+
+            Add(round, "bozza", "scrittore", RoundEventType.Started, attempt: 2);
+            Add(round, "bozza", "scrittore", RoundEventType.Delivered, attempt: 2, files: new() { "doc/b.md" });
+            Add(round, "bozza", "scrittore", RoundEventType.Approved, attempt: 2);
+
+            var asked = WorkflowScheduler.Decide(wf, round, Everyone).Where(a => a.Kind == SchedulerActionKind.Recheck).OrderBy(a => a.Step.Id).ToList();
+            CollectionAssert.AreEqual(new[] { "indice", "revisione" }, asked.Select(a => a.Step.Id).ToArray(), "la domanda va a chi ne risponde, uno per passo");
+            Assert.AreEqual("bozza", asked[0].ChangedBy.Single().Id);
+            Assert.AreEqual(1, asked[0].Attempt, "il tentativo già fatto");
+            Assert.AreEqual(StepStatus.Recheck, WorkflowScheduler.View(wf, round, wf.Step("revisione")).Status);
+            Assert.IsFalse(WorkflowScheduler.Decide(wf, round, Everyone).Any(a => a.Step.Id == "pubblica"), "«pubblica» aspetta la decisione su «revisione»");
+
+            Add(round, "revisione", "revisore", RoundEventType.Rechecked, note: "r1");
+            Assert.IsFalse(WorkflowScheduler.Decide(wf, round, Everyone).Any(a => a.Kind == SchedulerActionKind.Recheck && a.Step.Id == "revisione"), "la domanda si fa una volta");
+
+            // «Tieni» sull'indice: vale com'era. «Rifai» sulla revisione: riparte dal tentativo 2, con che cosa è cambiato.
+            Add(round, "indice", "indicizzatore", RoundEventType.Kept, note: "r1");
+            Assert.AreEqual(StepStatus.Finished, WorkflowScheduler.View(wf, round, wf.Step("indice")).Status);
+            var redo = WorkflowScheduler.RedoAfterReturn(wf, round, wf.Step("revisione"));
+            Assert.AreEqual(2, redo.Attempt);
+            StringAssert.Contains(redo.ReworkNote, "titolo sbagliato");
+            StringAssert.Contains(redo.ReworkNote, "«bozza»");
+        }
+
+        [TestMethod]
+        public void Restart_the_first_step_when_the_round_goes_back_to_it()
+        {
+            var (wf, round) = ChainDone();
+            Add(round, "revisione", "revisore", RoundEventType.Started, attempt: 2);
+            round.Returns.Add(Back("r1", "revisione", "bozza", "titolo", new() { ["bozza"] = 2, ["revisione"] = 2 }, new() { ["indice"] = 1 }));
+
+            var bozza = WorkflowScheduler.Decide(wf, round, Pc("scrittore")).Single();
+            Assert.AreEqual("bozza", bozza.Step.Id, "il primo passo parte all'avvio; dopo un ritorno riparte per il ritorno");
+            Assert.AreEqual(2, bozza.Attempt);
+            Assert.AreEqual(SchedulerActionKind.Hold, bozza.Kind, "sul computer del suo responsabile arriva «da avviare»: lo avvia lui");
+            Assert.AreEqual("titolo", bozza.ReworkNote);
+        }
+
+        [TestMethod]
+        public void Ask_further_down_only_if_the_step_before_was_redone_not_if_it_was_kept()
+        {
+            var (wf, round) = ChainDone();
+            Approve(round, "pubblica", "editore", "doc/p.md");
+            // Si torna a «bozza» dall'indice: «revisione» e «pubblica» erano fatti.
+            round.Returns.Add(Back("r1", "indice", "bozza", "titolo",
+                new() { ["bozza"] = 2, ["indice"] = 2 }, new() { ["revisione"] = 1, ["pubblica"] = 1 }));
+            Add(round, "bozza", "scrittore", RoundEventType.Started, attempt: 2);
+            Add(round, "bozza", "scrittore", RoundEventType.Delivered, attempt: 2, files: new() { "doc/b.md" });
+            Add(round, "bozza", "scrittore", RoundEventType.Approved, attempt: 2);
+
+            Assert.AreEqual(StepStatus.RecheckWaiting, WorkflowScheduler.View(wf, round, wf.Step("pubblica")).Status, "aspetta la decisione su «revisione»");
+            Add(round, "revisione", "revisore", RoundEventType.Kept, note: "r1");
+            Assert.AreEqual(StepStatus.Finished, WorkflowScheduler.View(wf, round, wf.Step("pubblica")).Status, "revisione tenuta: il suo ingresso non è cambiato, niente domanda");
+        }
+
+        [TestMethod]
+        public void Ask_further_down_when_the_step_before_was_redone()
+        {
+            var (wf, round) = ChainDone();
+            Approve(round, "pubblica", "editore", "doc/p.md");
+            round.Returns.Add(Back("r1", "indice", "bozza", "titolo",
+                new() { ["bozza"] = 2, ["indice"] = 2 }, new() { ["revisione"] = 1, ["pubblica"] = 1 }));
+            Add(round, "bozza", "scrittore", RoundEventType.Started, attempt: 2);
+            Add(round, "bozza", "scrittore", RoundEventType.Delivered, attempt: 2, files: new() { "doc/b.md" });
+            Add(round, "bozza", "scrittore", RoundEventType.Approved, attempt: 2);
+
+            Add(round, "revisione", "revisore", RoundEventType.Started, attempt: 2);
+            Assert.AreEqual(StepStatus.RecheckWaiting, WorkflowScheduler.View(wf, round, wf.Step("pubblica")).Status, "la revisione si sta rifacendo");
+            Add(round, "revisione", "revisore", RoundEventType.Delivered, attempt: 2, files: new() { "doc/r.md" });
+            Add(round, "revisione", "revisore", RoundEventType.Approved, attempt: 2);
+            var asked = WorkflowScheduler.Decide(wf, round, Everyone).Single(a => a.Kind == SchedulerActionKind.Recheck);
+            Assert.AreEqual("pubblica", asked.Step.Id);
+            Assert.AreEqual("revisione", asked.ChangedBy.Single().Id);
+        }
+
+        [TestMethod]
+        public void Keep_the_values_given_at_launch_when_the_launch_step_is_redone()
+        {
+            var wf = Parse(Gara);
+            var round = RoundStarted();
+            round.Steps["ricerca"].Events.Insert(0, new RoundEvent { Type = RoundEventType.Started, At = T0, Attempt = 1, Round = 1, Values = new() { ["profilo"] = "standard" } });
+            round.Returns.Add(Back("r1", "tecnica", "ricerca", "cerca anche nel portale regionale", new() { ["ricerca"] = 2, ["tecnica"] = 2 }, new()));
+
+            Assert.AreEqual("standard", round.Variables["profilo"], "il valore dato al lancio resta");
+            Assert.IsFalse(round.Variables.ContainsKey("codice"), "il pulsante della ricerca di prima non vale più");
+        }
     }
 }
