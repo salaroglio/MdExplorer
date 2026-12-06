@@ -56044,6 +56044,8 @@ class ToolbarComponent {
     /** An HTML export is running: the button waits for it (a big project takes a while). */
     this.staticSiteExporting = false;
     this.screenType = "fullscreen";
+    /** La copia (dell'agente o del giro) in cui lavora questa finestra; null = il progetto. */
+    this.copyPath = null;
     /** I template del progetto (P3): versione nuova, note, problemi. */
     this.templateUpdates = [];
     /** Per ogni template con una versione che rompe qualcosa: la persona ha letto e aggiorna lo stesso. */
@@ -56155,6 +56157,17 @@ class ToolbarComponent {
     this.citySubscriptions.add(this.gitQueue.waiting$.subscribe(w => this.gitWaiting = w));
     this.citySubscriptions.add(this.gitQueue.state$.subscribe(st => this.gitPending = st.running + st.queued));
     this.slideDeckSubscription = this.documentRefreshService.slideDeckShown$.subscribe(shown => this.slideDeckShown = shown);
+    // Entrare o uscire da una copia cambia la cartella di git: ramo, contatori e polling la seguono.
+    this.citySubscriptions.add(this.agentWorkspace.copyPath$.subscribe(path => {
+      if (path === this.copyPath) return;
+      this.copyPath = path;
+      const folder = this.gitFolder();
+      if (!folder) return;
+      this.resetGitState();
+      this.gitservice.setProjectPath(folder);
+      this.checkConnection();
+      this.loadChangedFiles();
+    }));
     // Entrare o uscire dalla revisione cambia di chi sono i numeri della finestrella.
     this.citySubscriptions.add(this.reviewContext.agent$.subscribe(agent => {
       const changed = agent !== this.reviewAgent;
@@ -56240,7 +56253,7 @@ class ToolbarComponent {
           // Reset Git state immediately when switching projects
           this.resetGitState();
           // Then set new project path and trigger poll
-          this.gitservice.setProjectPath(project.path);
+          this.gitservice.setProjectPath(this.gitFolder() || project.path);
           // Chi accende «sto controllando» lancia anche il controllo: ogni suo esito lo spegne.
           this.checkConnection();
         }
@@ -56379,7 +56392,7 @@ class ToolbarComponent {
   }
   checkConnection() {
     this.isCheckingConnection = true;
-    const projectPath = this.getProjectPath(true);
+    const projectPath = this.gitFolder();
     if (!projectPath) {
       this.isCheckingConnection = false;
       return;
@@ -56782,7 +56795,7 @@ class ToolbarComponent {
    * checkConnection() per conto suo, quando arriva.
    */
   refreshLocalGitCounters() {
-    const projectPath = this.getProjectPath(true);
+    const projectPath = this.gitFolder();
     if (!projectPath) return;
     this.gitservice.modernGetBranchStatus(projectPath).subscribe(
     // La sottoscrizione a currentBranch$ ricarica anche la vista per repository: una fonte
@@ -56797,6 +56810,9 @@ class ToolbarComponent {
    * rilettura dopo un evento) non sono un'azione dell'utente e non devono protestare.
    */
   getProjectPath(silent = false) {
+    // Nella copia del giro il lavoro sta lì: file in attesa, commit e pubblicazione si fanno sulla copia. Nella copia di
+    // un agente no: lì la vista delle modifiche passa dal progetto con il nome dell'agente (reviewAgent), come prima.
+    if (this.copyPath && this.agentWorkspace.insideRound$.value) return this.copyPath;
     const currentProject = this.projectService.currentProjects$.value;
     if (!currentProject || !currentProject.path) {
       if (silent) return null;
@@ -56811,6 +56827,7 @@ class ToolbarComponent {
     return currentProject.path;
   }
   openBranch(branch) {
+    if (this.refuseInsideCopy()) return;
     this.gitservice.checkoutSelectedBranch(branch).subscribe(_ => {
       this.currentBranch = _.name;
       var mdFile = new _models_md_file__WEBPACK_IMPORTED_MODULE_4__.MdFile("Welcome to MDExplorer", '/../welcome.html', 0, false);
@@ -56827,6 +56844,19 @@ class ToolbarComponent {
       duration: 8000,
       verticalPosition: 'top'
     });
+  }
+  /** La cartella di git della finestra: la copia, se si è dentro, altrimenti il progetto. Ramo e contatori si leggono da qui. */
+  gitFolder() {
+    return this.copyPath || this.getProjectPath(true);
+  }
+  /** Dentro una copia il ramo è quello della copia: cambiarlo, crearne uno o toccare remoti e submodule si fa dal progetto. */
+  refuseInsideCopy() {
+    if (!this.copyPath) return false;
+    this.matMenuTrigger?.closeMenu();
+    this._snackBar.open(this.translate.instant('TOOLBAR.NOT_INSIDE_COPY'), this.translate.instant('COMMON.CLOSE'), {
+      duration: 8000
+    });
+    return true;
   }
   get currentProjectPath() {
     return this.projectService.currentProjects$.value?.path || '';
@@ -56906,7 +56936,7 @@ class ToolbarComponent {
     this.matMenuTrigger?.closeMenu();
   }
   openHistory() {
-    const projectPath = this.getProjectPath();
+    const projectPath = this.copyPath || this.getProjectPath();
     if (!projectPath) return;
     const currentProject = this.projectService.currentProjects$.value;
     const projectName = currentProject?.name || 'Current Project';
@@ -56946,6 +56976,7 @@ class ToolbarComponent {
     }));
   }
   openBranchDialog() {
+    if (this.refuseInsideCopy()) return;
     const projectPath = this.getProjectPath();
     if (!projectPath) return;
     const currentProject = this.projectService.currentProjects$.value;
@@ -56969,6 +57000,7 @@ class ToolbarComponent {
   }
   /** «Nuovo ramo» (sprint 2026-11-25-Nuovo-Ramo-E-Lavoro-All-Agente, A2): il ramo nasce nel repository scelto, dal punto in cui è. */
   openNewBranchDialog() {
+    if (this.refuseInsideCopy()) return;
     const projectPath = this.getProjectPath();
     if (!projectPath) return;
     const currentProject = this.projectService.currentProjects$.value;
@@ -56982,6 +57014,7 @@ class ToolbarComponent {
     this.matMenuTrigger?.closeMenu();
   }
   openAddSubmoduleDialog() {
+    if (this.refuseInsideCopy()) return;
     const projectPath = this.getProjectPath();
     if (!projectPath) return;
     const dialogRef = this.dialog.open(_git_dialogs_git_add_submodule_dialog_git_add_submodule_dialog_component__WEBPACK_IMPORTED_MODULE_14__.GitAddSubmoduleDialogComponent, {
@@ -57000,6 +57033,7 @@ class ToolbarComponent {
     this.matMenuTrigger?.closeMenu();
   }
   openSetupRemote() {
+    if (this.refuseInsideCopy()) return;
     const projectPath = this.getProjectPath();
     if (!projectPath) return;
     const currentProject = this.projectService.currentProjects$.value;
@@ -57043,6 +57077,7 @@ class ToolbarComponent {
     });
   }
   openGitInitWizard() {
+    if (this.refuseInsideCopy()) return;
     const projectPath = this.getProjectPath();
     if (!projectPath) {
       this._snackBar.open(this.translate.instant('TOOLBAR.NO_PROJECT_PATH'), 'OK', {
@@ -57206,7 +57241,7 @@ class ToolbarComponent {
   }
   loadTemplateUpdates(fetch) {
     const projectPath = this.getProjectPath(true);
-    if (!projectPath || this.reviewAgent) {
+    if (!projectPath || this.reviewAgent || this.copyPath) {
       this.templateUpdates = [];
       return;
     }
@@ -57227,6 +57262,7 @@ class ToolbarComponent {
   }
   /** Porta un template all'ultima versione: unione, manifesto riapplicato, un commit, origin allineato. */
   updateTemplate(t) {
+    if (this.refuseInsideCopy()) return;
     const projectPath = this.getProjectPath();
     if (!projectPath) return;
     const info = new _commons_waitingdialog_waiting_dialog_models_WaitingDialogInfo__WEBPACK_IMPORTED_MODULE_5__.WaitingDialogInfo();
@@ -57265,7 +57301,7 @@ class ToolbarComponent {
   /** Rilegge cosa ha di nuovo la sorgente; `fetch` la interroga, altrimenti vale l'ultima risposta. */
   loadUpstream(fetch) {
     const projectPath = this.getProjectPath(true);
-    if (!projectPath || this.reviewAgent) {
+    if (!projectPath || this.reviewAgent || this.copyPath) {
       this.upstream = null;
       return;
     }
@@ -57355,7 +57391,7 @@ class ToolbarComponent {
    */
   refreshRemotes(force) {
     const projectPath = this.getProjectPath(true);
-    if (!projectPath || this.reviewAgent) {
+    if (!projectPath || this.reviewAgent || this.copyPath) {
       this.loadChangedFiles();
       return;
     }
@@ -57394,7 +57430,7 @@ class ToolbarComponent {
    */
   askUpstreamNowAndThen() {
     const projectPath = this.getProjectPath(true);
-    if (!projectPath || this.reviewAgent) return;
+    if (!projectPath || this.reviewAgent || this.copyPath) return;
     const firstTime = this.upstreamAskedFor !== projectPath;
     if (!firstTime && Date.now() - this.lastUpstreamFetch < 5 * 60 * 1000) return;
     this.upstreamAskedFor = projectPath;
@@ -62208,12 +62244,19 @@ class AgentWorkspaceService {
     this.busy$ = new rxjs__WEBPACK_IMPORTED_MODULE_7__.BehaviorSubject(null);
     /** D20: il giro nella cui copia lavora questa finestra (null = nessuno). */
     this.insideRound$ = new rxjs__WEBPACK_IMPORTED_MODULE_7__.BehaviorSubject(null);
+    /**
+     * La cartella della copia in cui lavora questa finestra, dell'agente o del giro (null = il proprio progetto). È la
+     * cartella di git della finestra: la barra in alto legge ramo, file in attesa e pubblicazione da qui, così dentro una
+     * copia non racconta (e non salva) il ramo della cartella del progetto.
+     */
+    this.copyPath$ = new rxjs__WEBPACK_IMPORTED_MODULE_7__.BehaviorSubject(null);
     /** L'agente che sta rilavorando in questa copia (null = nessuno). */
     this.rerunning$ = new rxjs__WEBPACK_IMPORTED_MODULE_7__.BehaviorSubject(null);
     /** Il rilancio è finito: com'è andata (error null = bene). */
     this.rerunEnded$ = new rxjs__WEBPACK_IMPORTED_MODULE_8__.Subject();
     /** Il ramo git della copia in cui si lavora (la striscia lo dice). */
     this.insideBranch = null;
+    this.roundPath = null;
     this.messages.agentCopyRerun$.subscribe(e => {
       if (e.agentName !== this.inside && e.agentName !== this.rerunning$.value) return;
       this.rerunning$.next(e.phase === 'started' ? e.agentName : null);
@@ -62270,6 +62313,7 @@ class AgentWorkspaceService {
     return fromRound.pipe((0,rxjs_operators__WEBPACK_IMPORTED_MODULE_10__.switchMap)(() => this.http.post('../api/AgentWorkspace/enter', this.body(agentName))), (0,rxjs_operators__WEBPACK_IMPORTED_MODULE_12__.tap)(r => {
       this.insideBranch = r?.branch || null;
       this.inside$.next(agentName);
+      this.copyPath$.next(r?.worktreePath || null);
       this.review.enterAgent(agentName);
       this.reloadEverything();
     }), (0,rxjs_operators__WEBPACK_IMPORTED_MODULE_13__.finalize)(() => this.busy$.next(null)));
@@ -62316,6 +62360,7 @@ class AgentWorkspaceService {
     }).pipe((0,rxjs_operators__WEBPACK_IMPORTED_MODULE_11__.map)(r => r?.published || []), (0,rxjs_operators__WEBPACK_IMPORTED_MODULE_12__.tap)(() => {
       this.insideBranch = null;
       this.inside$.next(null);
+      this.copyPath$.next(null);
       this.review.backToUser();
       this.reloadEverything();
     }));
@@ -62355,12 +62400,13 @@ class AgentWorkspaceService {
     return this.http.post('../api/AgentWorkspace/round-enter', {
       ...this.body(''),
       roundId
-    }).pipe((0,rxjs_operators__WEBPACK_IMPORTED_MODULE_11__.map)(r => ({
+    }).pipe((0,rxjs_operators__WEBPACK_IMPORTED_MODULE_12__.tap)(r => this.roundPath = r.path || null), (0,rxjs_operators__WEBPACK_IMPORTED_MODULE_11__.map)(r => ({
       roundId: r.roundId,
       title: r.title,
       branch: r.branch
     })), (0,rxjs_operators__WEBPACK_IMPORTED_MODULE_12__.tap)(r => {
       this.insideRound$.next(r);
+      this.copyPath$.next(this.roundPath);
       this.reloadEverything();
       if (notice) this.snackBar.open(this.translate.instant('MAIN_CONTENT.ROUND_ENTERED', {
         title: r.title,
@@ -62381,6 +62427,7 @@ class AgentWorkspaceService {
     });
     return this.http.post('../api/AgentWorkspace/round-leave', this.body('')).pipe((0,rxjs_operators__WEBPACK_IMPORTED_MODULE_11__.map)(() => true), (0,rxjs_operators__WEBPACK_IMPORTED_MODULE_12__.tap)(() => {
       this.insideRound$.next(null);
+      this.copyPath$.next(null);
       this.reloadEverything();
     }), (0,rxjs_operators__WEBPACK_IMPORTED_MODULE_13__.finalize)(() => this.busy$.next(null)));
   }
@@ -70637,4 +70684,4 @@ DragDropModule.ɵinj = /* @__PURE__ */_angular_core__WEBPACK_IMPORTED_MODULE_10_
 /***/ })
 
 }]);
-//# sourceMappingURL=src_app_md-explorer_md-explorer_module_ts.a0e29417cf1d9d7c.js.map
+//# sourceMappingURL=src_app_md-explorer_md-explorer_module_ts.2928ba76fb1784fc.js.map

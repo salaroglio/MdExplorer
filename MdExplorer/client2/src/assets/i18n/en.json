@@ -804,6 +804,7 @@
     "LOGIN_HINT": "git has no credential for this host. On Windows: at the first push Git Credential Manager opens the login in the browser. On Linux and Mac: push once from the terminal so the credential helper stores it."
   },
   "TOOLBAR": {
+    "NOT_INSIDE_COPY": "Inside a copy the branch is the copy's: to switch branch, create a new one or change remotes, submodules and templates, go back to the project.",
     "BRANCH_AGENT_TIP": "You are looking at the work of {{agent}}, not your branch",
     "HIDE_SHOW_MENU": "hide/show menu",
     "EDIT_DOCUMENT": "edit document",

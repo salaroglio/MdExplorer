@@ -738,8 +738,9 @@ namespace MdExplorer.Controllers.ModernGit
                     return Ok(new { hasRemote = false, error = "Directory does not exist" });
                 }
 
+                // In una copia di lavoro (git worktree) «.git» è un file, non una cartella.
                 var gitPath = Path.Combine(repositoryPath, ".git");
-                if (!Directory.Exists(gitPath))
+                if (!Directory.Exists(gitPath) && !System.IO.File.Exists(gitPath))
                 {
                     return Ok(new { hasRemote = false, error = "Not a Git repository" });
                 }

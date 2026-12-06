@@ -43,6 +43,13 @@ export class AgentWorkspaceService {
   /** D20: il giro nella cui copia lavora questa finestra (null = nessuno). */
   readonly insideRound$ = new BehaviorSubject<InsideRound | null>(null);
 
+  /**
+   * La cartella della copia in cui lavora questa finestra, dell'agente o del giro (null = il proprio progetto). È la
+   * cartella di git della finestra: la barra in alto legge ramo, file in attesa e pubblicazione da qui, così dentro una
+   * copia non racconta (e non salva) il ramo della cartella del progetto.
+   */
+  readonly copyPath$ = new BehaviorSubject<string | null>(null);
+
   constructor(
     private http: HttpClient,
     private projects: ProjectsService,
@@ -105,6 +112,8 @@ export class AgentWorkspaceService {
     };
   }
 
+  private roundPath: string | null = null;
+
   enter(agentName: string): Observable<{ worktreePath: string; branch: string } | null> {
     if (this.busy$.value) return of(null);
     // Dalla copia di un giro si passa alla copia dell'agente passando dal progetto: la copia del giro resta com'è.
@@ -117,6 +126,7 @@ export class AgentWorkspaceService {
       tap(r => {
         this.insideBranch = r?.branch || null;
         this.inside$.next(agentName);
+        this.copyPath$.next(r?.worktreePath || null);
         this.review.enterAgent(agentName);
         this.reloadEverything();
       }),
@@ -159,6 +169,7 @@ export class AgentWorkspaceService {
       tap(() => {
         this.insideBranch = null;
         this.inside$.next(null);
+        this.copyPath$.next(null);
         this.review.backToUser();
         this.reloadEverything();
       }),
@@ -189,9 +200,11 @@ export class AgentWorkspaceService {
     }
     this.busy$.next({ what: 'roundEntering', agent: roundId });
     return this.http.post<InsideRound & { path: string }>('../api/AgentWorkspace/round-enter', { ...this.body(''), roundId }).pipe(
+      tap(r => this.roundPath = r.path || null),
       map(r => ({ roundId: r.roundId, title: r.title, branch: r.branch })),
       tap(r => {
         this.insideRound$.next(r);
+        this.copyPath$.next(this.roundPath);
         this.reloadEverything();
         if (notice) this.snackBar.open(this.translate.instant('MAIN_CONTENT.ROUND_ENTERED', { title: r.title, branch: r.branch }),
           this.translate.instant('COMMON.CLOSE'), { duration: 12000 });
@@ -210,6 +223,7 @@ export class AgentWorkspaceService {
       map(() => true),
       tap(() => {
         this.insideRound$.next(null);
+        this.copyPath$.next(null);
         this.reloadEverything();
       }),
       finalize(() => this.busy$.next(null)),

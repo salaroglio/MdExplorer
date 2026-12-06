@@ -804,6 +804,7 @@
     "LOGIN_HINT": "git non ha una credenziale per questo host. Su Windows: al primo push Git Credential Manager apre il login nel browser. Su Linux e Mac: fai un push dal terminale una volta, così il credential helper la salva."
   },
   "TOOLBAR": {
+    "NOT_INSIDE_COPY": "Dentro una copia il ramo è quello della copia: per cambiare ramo, crearne uno nuovo o toccare remoti, submodule e template torna al progetto.",
     "BRANCH_AGENT_TIP": "Stai guardando il lavoro di {{agent}}, non il tuo ramo",
     "HIDE_SHOW_MENU": "mostra/nascondi menu",
     "EDIT_DOCUMENT": "modifica documento",
