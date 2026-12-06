@@ -187,10 +187,22 @@ namespace MdExplorer.Services.AgentRun
             var into = string.IsNullOrWhiteSpace(target) ? round.Header.BaseBranch : target.Trim();
             if (into == branch)
                 throw new InvalidOperationException(Say("Il ramo in cui portare la struttura è il ramo del giro stesso: scegline un altro.", "The branch to bring the structure into is the round branch itself: choose another one."));
+            var structure = StructureBetween(projectPath, branch, into, extra, out roundTip, out targetTip, out prefix);
+            return new RoundStructure { Round = roundId, Branch = branch, BaseBranch = round.Header.BaseBranch, Target = into, Files = structure.Files };
+        }
+
+        /// <summary>
+        /// I file che definiscono il workflow cambiati in <paramref name="branch"/> rispetto alla base comune con
+        /// <paramref name="into"/> e diversi da come sono in <paramref name="into"/> (D19). Vale per il ramo di un giro e per il ramo
+        /// di una consegna (D18).
+        /// </summary>
+        private RoundStructure StructureBetween(string projectPath, string branch, string into, IReadOnlyCollection<string> extra,
+            out string roundTip, out string targetTip, out string prefix)
+        {
             var tips = FetchTips(projectPath, branch, into);
             roundTip = tips[branch];
             targetTip = tips[into];
-            if (roundTip.Length == 0) throw new InvalidOperationException(Say($"Il ramo del giro «{branch}» non c'è su origin.", $"The round branch «{branch}» is not on origin."));
+            if (roundTip.Length == 0) throw new InvalidOperationException(Say($"Il ramo «{branch}» non c'è su origin.", $"The branch «{branch}» is not on origin."));
             if (targetTip.Length == 0) throw new InvalidOperationException(Say($"Il ramo «{into}» non c'è su origin: pubblicalo dalla barra di git e riprova.", $"The branch «{into}» is not on origin: publish it from the git bar and try again."));
             prefix = Git(projectPath, "rev-parse", "--show-prefix").Out.Trim();
             var mergeBase = Git(projectPath, "merge-base", roundTip, targetTip).Out.Trim();
@@ -237,12 +249,12 @@ namespace MdExplorer.Services.AgentRun
             }
             var missing = asked.Where(p => result.All(f => f.Path != p)).ToList();
             if (missing.Count > 0)
-                throw new InvalidOperationException(Say($"Nel giro non sono cambiati, rispetto a «{into}»: {string.Join(", ", missing)}.",
-                                                        $"These did not change in the round, compared with «{into}»: {string.Join(", ", missing)}."));
+                throw new InvalidOperationException(Say($"In «{branch}» non sono cambiati, rispetto a «{into}»: {string.Join(", ", missing)}.",
+                                                        $"These did not change in «{branch}», compared with «{into}»: {string.Join(", ", missing)}."));
             var order = new[] { StructureKind.Agent, StructureKind.Skill, StructureKind.Ownership, StructureKind.Workflow, StructureKind.AgentConfig, StructureKind.Instructions, StructureKind.Other };
             return new RoundStructure
             {
-                Round = roundId, Branch = branch, BaseBranch = round.Header.BaseBranch, Target = into,
+                Branch = branch, Target = into,
                 Files = result.OrderBy(f => Array.IndexOf(order, f.Kind)).ThenBy(f => f.Path, StringComparer.Ordinal).ToList(),
             };
         }
@@ -262,12 +274,22 @@ namespace MdExplorer.Services.AgentRun
                 throw new InvalidOperationException(Say("Non hai scelto nessun file da portare.", "You have not chosen any file to bring."));
             var paths = choices.Select(c => (c.Path ?? "").Replace('\\', '/').TrimStart('/')).ToList();
             var structure = StructureAt(projectPath, roundId, target, paths, out var roundTip, out var targetTip, out var prefix);
+            return await CarryBetweenAsync(projectPath, $"dal giro {roundId} ({structure.Branch})", structure, choices, paths, roundTip, targetTip, prefix, ct);
+        }
+
+        /// <summary>
+        /// Porta in <c>structure.Target</c> i file scelti, presi come sono in <c>structure.Branch</c>: un commit a nome della persona
+        /// costruito con un indice temporaneo, poi pubblicato.
+        /// </summary>
+        private async Task<StructureCarried> CarryBetweenAsync(string projectPath, string from, RoundStructure structure, IReadOnlyList<StructureChoice> choices,
+            List<string> paths, string roundTip, string targetTip, string prefix, CancellationToken ct)
+        {
             var byPath = structure.Files.ToDictionary(f => f.Path, StringComparer.Ordinal);
             var conflicted = choices.Where(c => byPath[(c.Path ?? "").Replace('\\', '/').TrimStart('/')].ChangedInTarget && !c.Overwrite)
                 .Select(c => c.Path).ToList();
             if (conflicted.Count > 0)
-                throw new InvalidOperationException(Say($"Questi file sono cambiati anche in «{structure.Target}»: scegli se usare la versione del giro o lasciare quella di «{structure.Target}»: {string.Join(", ", conflicted)}.",
-                                                        $"These files also changed in «{structure.Target}»: choose whether to use the round's version or keep the one in «{structure.Target}»: {string.Join(", ", conflicted)}."));
+                throw new InvalidOperationException(Say($"Questi file sono cambiati anche in «{structure.Target}»: scegli se usare la versione di «{structure.Branch}» o lasciare quella di «{structure.Target}»: {string.Join(", ", conflicted)}.",
+                                                        $"These files also changed in «{structure.Target}»: choose whether to use the version in «{structure.Branch}» or keep the one in «{structure.Target}»: {string.Join(", ", conflicted)}."));
 
             var name = Git(projectPath, "config", "user.name").Out.Trim();
             var email = Git(projectPath, "config", "user.email").Out.Trim();
@@ -308,7 +330,7 @@ namespace MdExplorer.Services.AgentRun
                 }
                 var tree = G(null, "write-tree");
                 Must(tree, "write-tree");
-                var message = $"struttura del workflow dal giro {roundId} ({structure.Branch}): {paths.Count} file";
+                var message = $"struttura del workflow {from}: {paths.Count} file";
                 var commit = G(null, "commit-tree", tree.Out.Trim(), "-p", targetTip, "-m", message);
                 Must(commit, "commit-tree");
                 var sha = commit.Out.Trim();
@@ -317,7 +339,7 @@ namespace MdExplorer.Services.AgentRun
                     throw new InvalidOperationException(Say($"Il commit non si pubblica su «{structure.Target}» (qualcuno ha pubblicato nel frattempo? riprova): {push.Err.Trim()}",
                                                             $"The commit cannot be published on «{structure.Target}» (did someone publish meanwhile? try again): {push.Err.Trim()}"));
                 Git(projectPath, "update-ref", "refs/remotes/origin/" + structure.Target, sha);
-                _logger.LogInformation("[Workflow] giro {Round}: struttura portata in {Target} ({Commit}): {Files}", roundId, structure.Target, sha, string.Join(", ", paths));
+                _logger.LogInformation("[Workflow] struttura {From} portata in {Target} ({Commit}): {Files}", from, structure.Target, sha, string.Join(", ", paths));
                 return new StructureCarried { Target = structure.Target, Commit = sha, Files = paths, Folder = await FolderNoteAsync(projectPath, structure.Target, ct) };
             }
             finally

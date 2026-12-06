@@ -1,0 +1,31 @@
+<div class="structure-pick">
+  <div class="loading" *ngIf="loading"><mat-spinner diameter="20"></mat-spinner> {{ 'STRUCTURE_PICK.LOADING' | translate }}</div>
+  <p class="error" *ngIf="error">{{ 'STRUCTURE_PICK.ERROR' | translate }} {{ error }}</p>
+  <ng-container *ngIf="!loading && !error && rows.length > 0">
+    <div class="title"><mat-icon>save</mat-icon> {{ 'STRUCTURE_PICK.TITLE' | translate }}</div>
+    <p class="hint">{{ 'STRUCTURE_PICK.HINT' | translate: { into: target } }}</p>
+    <ng-container *ngFor="let kind of kinds">
+      <ng-container *ngIf="rowsOf(kind).length > 0">
+        <div class="group-title">{{ ('ROUND_STRUCTURE.KIND_' + kind) | translate }}</div>
+        <div class="file" *ngFor="let row of rowsOf(kind)">
+          <div class="file-line">
+            <mat-checkbox [(ngModel)]="row.checked" (ngModelChange)="emit()" [disabled]="disabled">
+              <code>{{ row.file.path }}</code>
+            </mat-checkbox>
+            <span class="change">{{ ('ROUND_STRUCTURE.CHANGE_' + row.file.change) | translate }}</span>
+            <span class="both-tag" *ngIf="row.file.changedInTarget">
+              <mat-icon>warning</mat-icon> {{ 'ROUND_STRUCTURE.ALSO_IN_TARGET' | translate: { into: target } }}
+            </span>
+            <span class="flexExpand"></span>
+            <button mat-button class="btn-diff" (click)="toggleDiff(row)">{{ (row.diffOpen ? 'ROUND_STRUCTURE.HIDE' : 'ROUND_STRUCTURE.SEE') | translate }}</button>
+          </div>
+          <ng-container *ngIf="row.diffOpen">
+            <mat-spinner *ngIf="row.diff === null" diameter="20"></mat-spinner>
+            <pre class="diff" *ngIf="row.diff !== null">{{ row.diff }}</pre>
+          </ng-container>
+        </div>
+      </ng-container>
+    </ng-container>
+    <p class="lost" *ngIf="lost() > 0"><mat-icon>delete_outline</mat-icon> {{ 'STRUCTURE_PICK.LOST' | translate: { count: lost() } }}</p>
+  </ng-container>
+</div>

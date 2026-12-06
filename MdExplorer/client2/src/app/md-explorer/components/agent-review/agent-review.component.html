@@ -125,9 +125,11 @@
       <label class="reject-label" [attr.for]="'return-note-' + r.id">{{ 'AGENT_REVIEW.RETURN_NOTE_LABEL' | translate }}</label>
       <textarea class="reject-note" [id]="'return-note-' + r.id" rows="3" [(ngModel)]="returnNote"
                 [placeholder]="'AGENT_REVIEW.RETURN_NOTE_PLACEHOLDER' | translate"></textarea>
+      <app-structure-pick *ngIf="pickLoad" [load]="pickLoad" [diffOf]="pickDiff!" [disabled]="busyId === r.id"
+                          (picksChange)="picks = $event" (loadingChange)="picksLoading = $event"></app-structure-pick>
       <div class="reject-actions">
         <button mat-button (click)="cancelReturn()">{{ 'AGENT_REVIEW.REJECT_CANCEL' | translate }}</button>
-        <button mat-flat-button color="primary" class="btn-confirm-return" [disabled]="!returnStep || !returnNote.trim() || busyId === r.id" (click)="returnTo(r)">
+        <button mat-flat-button color="primary" class="btn-confirm-return" [disabled]="!returnStep || !returnNote.trim() || busyId === r.id || picksLoading" (click)="returnTo(r)">
           {{ 'AGENT_REVIEW.RETURN_CONFIRM' | translate }}
         </button>
       </div>
@@ -142,9 +144,11 @@
       <label class="reject-label" [attr.for]="'reject-note-' + r.id">{{ 'AGENT_REVIEW.REJECT_NOTE_LABEL' | translate }}</label>
       <textarea class="reject-note" [id]="'reject-note-' + r.id" rows="3" [(ngModel)]="rejectNote"
                 [placeholder]="'AGENT_REVIEW.REJECT_NOTE_PLACEHOLDER' | translate"></textarea>
+      <app-structure-pick *ngIf="pickLoad" [load]="pickLoad" [diffOf]="pickDiff!" [disabled]="busyId === r.id"
+                          (picksChange)="picks = $event" (loadingChange)="picksLoading = $event"></app-structure-pick>
       <div class="reject-actions">
         <button mat-button (click)="cancelReject()">{{ 'AGENT_REVIEW.REJECT_CANCEL' | translate }}</button>
-        <button mat-flat-button color="warn" class="btn-confirm-reject" [disabled]="!rejectNote.trim() || busyId === r.id" (click)="reject(r)">
+        <button mat-flat-button color="warn" class="btn-confirm-reject" [disabled]="!rejectNote.trim() || busyId === r.id || picksLoading" (click)="reject(r)">
           {{ 'AGENT_REVIEW.REJECT_CONFIRM' | translate }}
         </button>
       </div>

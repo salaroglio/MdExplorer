@@ -3614,5 +3614,12 @@
     "KEEP_PLACEHOLDER": "per esempio cliente/nordica",
     "KEEP_HINT": "Il ramo «{{branch}}» prende questo nome e resta, con la struttura e gli output del giro.",
     "GO": "Porta in {{into}}"
+  },
+  "STRUCTURE_PICK": {
+    "TITLE": "Correzioni da salvare",
+    "HINT": "Qui sono cambiati file che definiscono il workflow. Quelli spuntati entrano prima in «{{into}}», con un commit a tuo nome; gli altri si perdono.",
+    "LOST": "{{count}} senza spunta: si perderanno, e un avviso nella posta dirà quali.",
+    "LOADING": "Cerco le correzioni da salvare…",
+    "ERROR": "Non ho potuto leggere le correzioni da salvare:"
   }
 }

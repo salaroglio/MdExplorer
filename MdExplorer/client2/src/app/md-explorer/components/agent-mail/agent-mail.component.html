@@ -117,7 +117,7 @@
             <span class="flexExpand"></span>
             <span class="head-when">{{ selected.round.startedAt | date:'medium' }}</span>
             <button mat-stroked-button color="warn" class="btn-cancel-round" *ngIf="selected.round.canCancel && !cancellingRound"
-                    (click)="cancellingRound = true; cancelRoundNote = ''" [matTooltip]="'AGENT_MAIL.ROUND_CANCEL_TIP' | translate">
+                    (click)="askCancelRound(selected)" [matTooltip]="'AGENT_MAIL.ROUND_CANCEL_TIP' | translate">
               <mat-icon>cancel</mat-icon> {{ 'AGENT_MAIL.ROUND_CANCEL' | translate }}
             </button>
             <button mat-stroked-button class="btn-archive-round" *ngIf="!showArchive && (selected.round.finished || selected.round.stopped || selected.round.cancelled)" (click)="archiveRound(selected, true)"
@@ -152,9 +152,11 @@
             <label class="reply-label" for="round-cancel-note">{{ 'AGENT_MAIL.ROUND_CANCEL_LABEL' | translate }}</label>
             <textarea id="round-cancel-note" class="reply-text" rows="2" [(ngModel)]="cancelRoundNote"
                       [placeholder]="'AGENT_MAIL.ROUND_CANCEL_PLACEHOLDER' | translate"></textarea>
+            <app-structure-pick *ngIf="cancelPickLoad" [load]="cancelPickLoad" [diffOf]="cancelPickDiff!" [disabled]="deciding"
+                                (picksChange)="cancelPicks = $event" (loadingChange)="cancelPicksLoading = $event"></app-structure-pick>
             <div class="decide">
-              <button mat-button (click)="cancellingRound = false; cancelRoundNote = ''" [disabled]="deciding">{{ 'COMMON.CANCEL' | translate }}</button>
-              <button mat-raised-button color="warn" class="btn-confirm-cancel-round" [disabled]="deciding" (click)="cancelRound(selected)">
+              <button mat-button (click)="closeCancelRound()" [disabled]="deciding">{{ 'COMMON.CANCEL' | translate }}</button>
+              <button mat-raised-button color="warn" class="btn-confirm-cancel-round" [disabled]="deciding || cancelPicksLoading" (click)="cancelRound(selected)">
                 <mat-icon>cancel</mat-icon> {{ 'AGENT_MAIL.ROUND_CANCEL_CONFIRM' | translate }}
               </button>
             </div>

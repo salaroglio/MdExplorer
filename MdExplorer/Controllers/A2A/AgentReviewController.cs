@@ -210,10 +210,38 @@ namespace MdExplorer.Controllers.A2A
 
         /// <summary>Rifiuta. Il branch resta: il lavoro non si butta, si riprende.</summary>
         [HttpPost("requests/{id}/reject")]
-        public IActionResult Reject(Guid id, [FromBody] RejectRequest body)
+        public async Task<IActionResult> Reject(Guid id, [FromBody] RejectRequest body)
         {
-            try { return Ok(ToDto(_requests.Reject(id, body?.Note))); }
+            try
+            {
+                // D18: le correzioni scelte entrano prima nel ramo in cui la consegna sarebbe entrata; il motivo serve comunque.
+                if (string.IsNullOrWhiteSpace(body?.Note))
+                    return UnprocessableEntity(new { error = UiText.Say("Per rifiutare serve il motivo: è ciò che l'agente legge se il lavoro riparte.", "To decline you need a reason: it is what the agent reads if the work restarts.") });
+                if (body.Carry is { Count: > 0 })
+                    await _workflow.CarryFromDeliveryAsync(_requests.Get(id), body.Carry);
+                return Ok(ToDto(_requests.Reject(id, body.Note)));
+            }
             catch (InvalidOperationException ex) { return UnprocessableEntity(new { error = ex.Message }); }
+        }
+
+        /// <summary>D18: i file del workflow cambiati nella consegna, rispetto al ramo in cui entrerebbe.</summary>
+        [HttpGet("requests/{id}/structure")]
+        public IActionResult DeliveryStructure(Guid id, [FromQuery] string[]? extra)
+        {
+            var request = _requests.Get(id);
+            if (request == null) return NotFound(new { error = UiText.Say($"Consegna '{id}' non trovata.", $"Delivery '{id}' not found.") });
+            try { return Ok(_workflow.DeliveryStructure(request, extra)); }
+            catch (InvalidOperationException ex) { return Conflict(new { error = ex.Message }); }
+        }
+
+        [HttpGet("requests/{id}/structure/diff")]
+        public IActionResult DeliveryStructureDiff(Guid id, [FromQuery] string? path)
+        {
+            var request = _requests.Get(id);
+            if (request == null) return NotFound(new { error = UiText.Say($"Consegna '{id}' non trovata.", $"Delivery '{id}' not found.") });
+            if (string.IsNullOrWhiteSpace(path)) return BadRequest(new { error = UiText.Say("path è obbligatorio.", "path is required.") });
+            try { return Ok(new { diff = _workflow.DeliveryStructureDiff(request, path) }); }
+            catch (InvalidOperationException ex) { return Conflict(new { error = ex.Message }); }
         }
 
         /// <summary>
@@ -240,14 +268,21 @@ namespace MdExplorer.Controllers.A2A
         /// rifanno, o li decide chi ne risponde.
         /// </summary>
         [HttpPost("requests/{id}/return")]
-        public IActionResult ReturnToStep(Guid id, [FromBody] ReturnToStepRequest body)
+        public async Task<IActionResult> ReturnToStep(Guid id, [FromBody] ReturnToStepRequest body)
         {
             var request = _requests.Get(id);
             if (request == null) return NotFound(new { error = UiText.Say($"Consegna '{id}' non trovata.", $"Delivery '{id}' not found.") });
             // Chi è dentro la copia sta lavorando su questa consegna: prima ne esce, poi si decide.
             if (_sessions.IsHeld(request.ProjectPath, request.AgentName))
                 return UnprocessableEntity(new { error = UiText.Say("Sei dentro la copia di questo agente: torna al tuo lavoro, poi torna al passo precedente.", "You are inside this agent's copy: go back to your work, then go back to the earlier step.") });
-            try { return Ok(_workflow.ReturnToStep(request, body?.Step, body?.Note)); }
+            try
+            {
+                if (string.IsNullOrWhiteSpace(body?.Note))
+                    return UnprocessableEntity(new { error = UiText.Say("Scrivi che cosa manca: è la nota che riceve l'agente che rifà il passo.", "Write what is missing: it is the note the agent redoing the step receives.") });
+                // D18: le correzioni scelte entrano prima nel ramo del giro, così il passo rifatto le trova.
+                if (body.Carry is { Count: > 0 }) await _workflow.CarryFromDeliveryAsync(request, body.Carry);
+                return Ok(_workflow.ReturnToStep(request, body.Step, body.Note));
+            }
             catch (ArgumentException ex) { return UnprocessableEntity(new { error = ex.Message }); }
             catch (InvalidOperationException ex) { return UnprocessableEntity(new { error = ex.Message }); }
         }
@@ -256,6 +291,8 @@ namespace MdExplorer.Controllers.A2A
         {
             public string? Step { get; set; }
             public string? Note { get; set; }
+            /// <summary>D18: le correzioni da portare nel ramo del giro prima di chiudere la consegna.</summary>
+            public List<StructureChoice>? Carry { get; set; }
         }
 
         /// <summary>
@@ -358,6 +395,8 @@ namespace MdExplorer.Controllers.A2A
             reworkBlocked = ReworkOf(r).Why,
             // Da approvare, di un passo di un giro con passi di un agente prima: si può tornare a uno di loro (D17).
             canReturn = CanReturn(r),
+            // D18: una consegna di un passo di un giro; chiuderla senza autorizzarla lascia fuori le sue correzioni.
+            inRound = r.Status == AgentMergeRequest.StatusEnum.Pending && _workflow != null && _workflow.IsRoundDelivery(r),
             // Sessione d'intervento in corso su questo agente: la UI deve poter mostrare
             // "ci stai lavorando" invece di riproporre "prendi in mano".
             sessionOpen = _sessions.IsHeld(r.ProjectPath, r.AgentName),
@@ -392,6 +431,8 @@ namespace MdExplorer.Controllers.A2A
         {
             /// <summary>Il motivo del rifiuto: obbligatorio, è ciò che l'agente legge per rifare il lavoro.</summary>
             public string? Note { get; set; }
+            /// <summary>D18: le correzioni da portare nel ramo in cui la consegna sarebbe entrata, prima di rifiutarla.</summary>
+            public List<StructureChoice>? Carry { get; set; }
         }
     }
 }

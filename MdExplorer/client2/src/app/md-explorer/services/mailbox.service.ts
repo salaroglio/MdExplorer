@@ -422,10 +422,10 @@ export class MailboxService {
   }
 
   /** «Annulla il giro»: lo annulla chi l'ha lanciato; niente del giro riparte, e va nell'archivio. */
-  cancelRound(projectPath: string, roundId: string, note: string): Observable<{ archived: boolean; messages: number }> {
+  cancelRound(projectPath: string, roundId: string, note: string, carry?: { path: string; overwrite: boolean }[]): Observable<{ archived: boolean; messages: number }> {
     const params = new HttpParams().set('projectPath', projectPath);
     return this.http.post<{ archived: boolean; messages: number }>(
-      `/api/A2A/mailbox/rounds/${encodeURIComponent(roundId)}/cancel`, { note: note?.trim() || null }, { params });
+      `/api/A2A/mailbox/rounds/${encodeURIComponent(roundId)}/cancel`, { note: note?.trim() || null, carry: carry?.length ? carry : null }, { params });
   }
 
   /** D19: i file che definiscono il workflow, cambiati nel ramo del giro rispetto al ramo scelto. */

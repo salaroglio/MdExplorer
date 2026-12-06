@@ -72,6 +72,7 @@ import { WorkflowSettingsDialogComponent } from './components/workflow-settings-
 import { WorkflowStartDialogComponent } from './components/workflow-start-dialog/workflow-start-dialog.component';
 import { BranchPickerDialogComponent } from './components/branch-picker-dialog/branch-picker-dialog.component';
 import { RoundStructureDialogComponent } from './components/round-structure-dialog/round-structure-dialog.component';
+import { StructurePickComponent } from './components/structure-pick/structure-pick.component';
 import { AgentScheduleDialogComponent } from './components/agent-schedule-dialog/agent-schedule-dialog.component';
 import { AgentRegistryDialogComponent } from './components/agent-registry-dialog/agent-registry-dialog.component';
 import { AgentTrustDialogComponent } from './components/agent-trust-dialog/agent-trust-dialog.component';
@@ -166,6 +167,7 @@ const routes: Routes = [
     WorkflowStartDialogComponent,
     BranchPickerDialogComponent,
     RoundStructureDialogComponent,
+    StructurePickComponent,
     AgentScheduleDialogComponent,
     AgentRegistryDialogComponent,
     AgentTrustDialogComponent,

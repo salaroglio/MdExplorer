@@ -1,3 +1,5 @@
+import { HttpParams } from '@angular/common/http';
+import { RoundStructure } from './mailbox.service';
 import { Injectable } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Observable } from 'rxjs';
@@ -49,6 +51,8 @@ export interface MergeRequest {
   reworksLeft?: number | null;
   /** Da approvare, in un giro: si può tornare a un passo precedente (D17). */
   canReturn?: boolean;
+  /** D18: la consegna è di un passo di un giro; chiuderla senza autorizzarla lascia fuori le sue correzioni. */
+  inRound?: boolean;
   /** A zero: perché non si può più far ripartire (il massimo del ciclo, o nessun ciclo nel workflow). */
   reworkBlocked?: string | null;
   /** C'è una sessione d'intervento aperta su questo agente: ci stai già lavorando. */
@@ -119,8 +123,17 @@ export class AgentReviewService {
     return this.http.post<MergeRequest>(`../api/AgentReview/requests/${id}/approve`, choice);
   }
 
-  reject(id: string, note?: string): Observable<MergeRequest> {
-    return this.http.post<MergeRequest>(`../api/AgentReview/requests/${id}/reject`, { note });
+  reject(id: string, note?: string, carry?: { path: string; overwrite: boolean }[]): Observable<MergeRequest> {
+    return this.http.post<MergeRequest>(`../api/AgentReview/requests/${id}/reject`, { note, carry: carry?.length ? carry : null });
+  }
+
+  /** D18: i file del workflow cambiati nella consegna, rispetto al ramo in cui entrerebbe. */
+  structure(id: string): Observable<RoundStructure> {
+    return this.http.get<RoundStructure>(`../api/AgentReview/requests/${id}/structure`);
+  }
+
+  structureDiff(id: string, path: string): Observable<{ diff: string }> {
+    return this.http.get<{ diff: string }>(`../api/AgentReview/requests/${id}/structure/diff`, { params: new HttpParams().set('path', path) });
   }
 
   /** «Fai ripartire» un lavoro rifiutato che qualcuno aspetta: l'incarico torna in coda con il motivo del rifiuto. */
@@ -134,8 +147,8 @@ export class AgentReviewService {
   }
 
   /** Si torna a <step> con una nota: la consegna si chiude, il passo si rifà, quelli dopo si rifanno o si decidono. */
-  returnToStep(id: string, step: string, note: string): Observable<ReturnDone> {
-    return this.http.post<ReturnDone>(`../api/AgentReview/requests/${id}/return`, { step, note });
+  returnToStep(id: string, step: string, note: string, carry?: { path: string; overwrite: boolean }[]): Observable<ReturnDone> {
+    return this.http.post<ReturnDone>(`../api/AgentReview/requests/${id}/return`, { step, note, carry: carry?.length ? carry : null });
   }
 
   /** Apre la sessione d'intervento e la cartella del worktree sul filesystem. */
