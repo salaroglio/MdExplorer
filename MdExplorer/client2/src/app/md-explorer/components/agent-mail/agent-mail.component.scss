@@ -265,3 +265,9 @@
 // La testata del giro: con un titolo lungo i pulsanti non si schiacciano, vanno a capo.
 .detail.round .detail-head { flex-wrap: wrap; row-gap: 6px; }
 .detail.round .detail-head button { flex: none; }
+
+/* Il ramo del giro (F5 del ramo del workflow). */
+.detail.round .round-branch {
+  display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
+  margin: 6px 0 10px; padding: 6px 10px; border: 1px solid rgba(127, 127, 127, 0.35); border-radius: 6px;
+}

@@ -151,8 +151,28 @@ namespace MdExplorer.Features.Agents.Workflow.Scheduler
     }
 
     /// <summary>Un giro: l'apertura e i passi che hanno già un evento.</summary>
+    /// <summary>Come è finito il ramo di un giro (F5 del ramo del workflow, 06/12/2026).</summary>
+    public class RoundEnding
+    {
+        public const string Merged = "fuso";
+        public const string KeptAsProject = "ramo-di-progetto";
+
+        [JsonPropertyName("mde_round_end")] public int Format { get; set; } = 1;
+        [JsonPropertyName("at")] public DateTime At { get; set; }
+        [JsonPropertyName("by")] public string By { get; set; }
+        /// <summary><see cref="Merged"/> o <see cref="KeptAsProject"/>.</summary>
+        [JsonPropertyName("how")] public string How { get; set; }
+        /// <summary>Fuso: il ramo in cui è entrato. Tenuto: il nome del ramo di progetto.</summary>
+        [JsonPropertyName("branch")] public string Branch { get; set; }
+        /// <summary>Il commit: la fusione, o la punta del ramo tenuto.</summary>
+        [JsonPropertyName("commit")] public string Commit { get; set; }
+    }
+
     public class RoundState
     {
+        /// <summary>Come è finito il ramo del giro; null finché non è finito.</summary>
+        public RoundEnding Ended { get; set; }
+
         public RoundHeader Header { get; set; }
         /// <summary>Null finché il giro non è annullato.</summary>
         public RoundCancellation Cancelled { get; set; }

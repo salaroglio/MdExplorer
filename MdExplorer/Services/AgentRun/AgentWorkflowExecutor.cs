@@ -159,6 +159,25 @@ namespace MdExplorer.Services.AgentRun
         MdExplorer.Features.Agents.Workflow.ProjectFiles RoundFiles(string projectPath, string roundId, bool fetch);
 
         /// <summary>
+        /// D19: i file che definiscono il workflow (schede degli agenti, skill, responsabilità, workflow, sezioni degli agenti di
+        /// <c>.development.yml</c>, istruzioni generali) cambiati nel ramo del giro rispetto a <paramref name="target"/> (null: il
+        /// ramo di partenza), più quelli aggiunti a mano in <paramref name="extra"/>. Throws con il perché.
+        /// </summary>
+        RoundStructure Structure(string projectPath, string roundId, string target, IReadOnlyCollection<string> extra = null);
+
+        /// <summary>D19, «vedi»: le differenze di un file fra il ramo scelto e il ramo del giro.</summary>
+        string StructureDiff(string projectPath, string roundId, string target, string path);
+
+        /// <summary>D19: un commit a nome della persona in <paramref name="target"/> con solo i file scelti, presi dal ramo del giro, pubblicato.</summary>
+        Task<StructureCarried> CarryStructureAsync(string projectPath, string roundId, string target, IReadOnlyList<StructureChoice> choices, CancellationToken ct = default);
+
+        /// <summary>«Fondi nel ramo di partenza»: in conflitto non cambia niente e dice i file.</summary>
+        Task<RoundBranchEnded> MergeRoundAsync(string projectPath, string roundId, CancellationToken ct = default);
+
+        /// <summary>«Tienilo come ramo di progetto»: il ramo del giro prende il nome dato, con la sua origine registrata.</summary>
+        RoundBranchEnded KeepAsProject(string projectPath, string roundId, string name);
+
+        /// <summary>
         /// L'incarico di un passo «da avviare» con gli entry point compilati: il prompt dell'agente riempito anche con quelli.
         /// Null se il passo non ne ha (l'incarico resta com'è). Throws <see cref="InvalidOperationException"/> se manca un
         /// entry point obbligatorio.
@@ -289,6 +308,14 @@ namespace MdExplorer.Services.AgentRun
         public int StepsDone { get; init; }
         public int StepsTotal { get; init; }
         public IReadOnlyList<RoundProgress> Steps { get; init; } = Array.Empty<RoundProgress>();
+        /// <summary>Il ramo in cui entra il lavoro del giro (il suo, o quello corrente all'avvio); null per un giro di prima del 04/12/2026.</summary>
+        public string Branch { get; init; }
+        /// <summary>Il ramo di partenza, solo per un giro con un ramo suo (F3).</summary>
+        public string BaseBranch { get; init; }
+        /// <summary>Come è finito il ramo del giro (F5): <c>fuso</c> o <c>ramo-di-progetto</c>; null finché non è finito.</summary>
+        public string EndedHow { get; init; }
+        /// <summary>Il ramo in cui è stato fuso, o il nome del ramo di progetto.</summary>
+        public string EndedBranch { get; init; }
         /// <summary>I turni di lavoro del giro: i messaggi scritti da questi turni sono messaggi del giro.</summary>
         public IReadOnlyList<string> Runs { get; init; } = Array.Empty<string>();
     }
@@ -330,7 +357,7 @@ namespace MdExplorer.Services.AgentRun
         public bool NeedsChoice => Owners.Count > 1;
     }
 
-    public class AgentWorkflowExecutor : IAgentWorkflowExecutor
+    public partial class AgentWorkflowExecutor : IAgentWorkflowExecutor
     {
         private readonly IServiceScopeFactory _scopeFactory;
         private readonly MdExplorer.Services.IProjectMetadataService _metadata;
@@ -347,6 +374,7 @@ namespace MdExplorer.Services.AgentRun
         /// <summary>Un lock per progetto: registro e git di un progetto si toccano uno alla volta.</summary>
         /// <summary>Gli avvisi «bloccato» già dati: lo schedulatore ripete l'azione finché la causa resta, l'avviso no.</summary>
         private readonly ConcurrentDictionary<string, byte> _told = new();
+        private readonly IAgentWorktreeManager _worktrees;
         /// <summary>Il workflow di un giro con le schede del suo ramo, per commit del ramo (D16): si rilegge solo quando il ramo cambia.</summary>
         private readonly ConcurrentDictionary<string, WorkflowDescriptor> _boundAt = new();
         /// <summary>Le responsabilità del ramo di un giro, per commit del ramo (D16).</summary>
@@ -377,9 +405,11 @@ namespace MdExplorer.Services.AgentRun
             MdExplorer.Features.Services.IUiLanguage language,
             IOverdueWorkWatcher overdue,
             MdExplorer.Features.Agents.IAgentActivityBoard board,
-            IBranchLineage lineage)
+            IBranchLineage lineage,
+            IAgentWorktreeManager worktrees)
         {
             _lineage = lineage;
+            _worktrees = worktrees;
             _board = board;
             _language = language;
             _overdue = overdue;
@@ -1490,6 +1520,19 @@ namespace MdExplorer.Services.AgentRun
                 _told.TryAdd($"{projectPath}|{roundId}|cancelled", 0);
                 CloseHere(projectPath, roundId, written);
                 _logger.LogInformation("[Workflow] giro {Round} annullato da {Me}", roundId, me);
+                // D8: il ramo del giro sparisce con il giro, e lo si dice.
+                var round = RoundLedger.Load(_store.Root(projectPath), roundId);
+                if (round.Header.BaseBranch != null && round.Ended == null)
+                {
+                    var problem = DeleteRoundBranch(projectPath, roundId, round.Header.Branch);
+                    TellUser(projectPath, MdExplorer.Features.Agents.AgentTexts.PersonStepSender, problem == null
+                        ? MdExplorer.Features.Agents.AgentTexts.Pick(_language.Current,
+                            $"[INFO] Giro {roundId} annullato: il suo ramo «{round.Header.Branch}» è cancellato, su origin e su questo computer.",
+                            $"[INFO] Round {roundId} cancelled: its branch «{round.Header.Branch}» is deleted, on origin and on this computer.")
+                        : MdExplorer.Features.Agents.AgentTexts.Pick(_language.Current,
+                            $"[INFO] Giro {roundId} annullato, ma il suo ramo «{round.Header.Branch}» non si cancella da origin: {problem}",
+                            $"[INFO] Round {roundId} cancelled, but its branch «{round.Header.Branch}» cannot be deleted from origin: {problem}"));
+                }
                 return written;
             });
         }
@@ -1633,6 +1676,10 @@ namespace MdExplorer.Services.AgentRun
                     Finished = steps.All(s => closed.Contains(s.State)),
                     Stopped = !steps.All(s => closed.Contains(s.State)) && round.Cancelled == null && WorkflowScheduler.IsStopped(rwf, round, views),
                     Cancelled = round.Cancelled != null,
+                    Branch = round.Header.Branch,
+                    BaseBranch = round.Header.BaseBranch,
+                    EndedHow = round.Ended?.How,
+                    EndedBranch = round.Ended?.Branch,
                     CancelledBy = round.Cancelled?.By,
                     CancelNote = round.Cancelled?.Note,
                     CanCancel = round.Cancelled == null && !steps.All(s => closed.Contains(s.State))
@@ -1697,7 +1744,7 @@ namespace MdExplorer.Services.AgentRun
         /// <summary>Chi risponde del passo, dal registro e dal documento delle responsabilità (W22).</summary>
         private StepOwner OwnerOf(string projectPath, WorkflowDescriptor wf, RoundState round, WorkflowStep step)
         {
-            var table = TableOf(projectPath, round.Header.Id, round.Header.BaseBranch != null ? round.Header.Branch : null);
+            var table = TableOf(projectPath, round.Header.Id, round.Header.BaseBranch != null && round.Cancelled == null && round.Ended == null ? round.Header.Branch : null);
             return StepOwners.Of(wf, round, step, agent => Team(projectPath, table, agent).Select(o => o.Email).ToList(),
                 role => AgentOwnerRule.Members(table, role).Select(o => o.Email).ToList());
         }
@@ -1705,7 +1752,7 @@ namespace MdExplorer.Services.AgentRun
         /// <summary>Chi approva le consegne del passo: il responsabile, o chi ha il ruolo di <c>approval.by</c> (F5).</summary>
         private StepOwner ApproverOf(string projectPath, WorkflowDescriptor wf, RoundState round, WorkflowStep step)
         {
-            var table = TableOf(projectPath, round.Header.Id, round.Header.BaseBranch != null ? round.Header.Branch : null);
+            var table = TableOf(projectPath, round.Header.Id, round.Header.BaseBranch != null && round.Cancelled == null && round.Ended == null ? round.Header.Branch : null);
             return StepOwners.Approver(wf, round, step, agent => Team(projectPath, table, agent).Select(o => o.Email).ToList(),
                 role => AgentOwnerRule.Members(table, role).Select(o => o.Email).ToList());
         }
@@ -2243,10 +2290,11 @@ namespace MdExplorer.Services.AgentRun
         private string OwnRoundBranch(string projectPath, string roundId)
         {
             if (string.IsNullOrWhiteSpace(roundId) || !_store.IsAvailable(projectPath)) return null;
-            RoundHeader header;
-            try { header = RoundLedger.Load(_store.Root(projectPath), roundId)?.Header; }
+            RoundState round;
+            try { round = RoundLedger.Load(_store.Root(projectPath), roundId); }
             catch (ArgumentException) { return null; }
-            return header?.BaseBranch != null ? header.Branch : null;
+            // Un giro annullato o il cui ramo è finito (fuso, o tenuto con un altro nome) non ha più un ramo da leggere.
+            return round?.Header?.BaseBranch != null && round.Cancelled == null && round.Ended == null ? round.Header.Branch : null;
         }
 
         private static (string Branch, string Tip) TipOfRoundBranch(string projectPath, string branch, bool fetch)
