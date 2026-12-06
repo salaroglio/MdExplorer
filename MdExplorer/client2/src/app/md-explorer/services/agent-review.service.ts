@@ -91,7 +91,10 @@ export interface ApproveChoice {
 export interface MailArtifact {
   path: string;
   /** `toPull` = approvato, sul ramo principale di origin, non ancora scaricato nella cartella. */
-  state: 'pending' | 'inProject' | 'toPull' | 'missing';
+  /** `inRound` = nel ramo del giro (D20): si apre entrando nella copia del giro. */
+  state: 'pending' | 'inProject' | 'toPull' | 'missing' | 'inRound';
+  /** Il giro, quando è `inRound`. */
+  roundId?: string | null;
   /** La richiesta da approvare che lo contiene, quando è `pending`. */
   requestId: string | null;
   agentName: string | null;
@@ -115,8 +118,8 @@ export class AgentReviewService {
   }
 
   /** Dove stanno i documenti che un messaggio cita. */
-  artifacts(projectPath: string, agent: string, paths: string[]): Observable<{ artifacts: MailArtifact[] }> {
-    return this.http.post<{ artifacts: MailArtifact[] }>('../api/AgentReview/artifacts', { projectPath, agent, paths });
+  artifacts(projectPath: string, agent: string, paths: string[], roundId?: string | null): Observable<{ artifacts: MailArtifact[] }> {
+    return this.http.post<{ artifacts: MailArtifact[] }>('../api/AgentReview/artifacts', { projectPath, agent, paths, roundId: roundId || undefined });
   }
 
   approve(id: string, choice: ApproveChoice = {}): Observable<MergeRequest> {

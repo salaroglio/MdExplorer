@@ -259,7 +259,7 @@
                 <span class="artifact-path">{{ a.path }}</span>
                 <span class="artifact-state">{{ ('AGENT_MAIL.STATE_' + (a.state | uppercase)) | translate }}</span>
               </span>
-              <button mat-stroked-button class="btn-open-artifact" *ngIf="a.state === 'pending' || a.state === 'inProject'" (click)="openArtifact(a)">
+              <button mat-stroked-button class="btn-open-artifact" *ngIf="a.state === 'pending' || a.state === 'inProject' || a.state === 'inRound'" (click)="openArtifact(a)">
                 <mat-icon>open_in_new</mat-icon> {{ 'AGENT_MAIL.OPEN' | translate }}
               </button>
               <button mat-button color="primary" class="btn-go-review" *ngIf="a.state === 'pending'" (click)="goToReview(a)">

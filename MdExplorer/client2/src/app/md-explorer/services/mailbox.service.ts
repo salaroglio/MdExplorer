@@ -46,6 +46,8 @@ export interface MailboxMessage {
 export interface ToStartAssignment {
   id: string;
   conversationId: string;
+  /** Il giro dell'incarico: prima di avviare si guarda la sua copia, se ne ha una (D20). */
+  workflowRound?: string | null;
   fromAgent: string;
   toAgent: string;
   body: string;

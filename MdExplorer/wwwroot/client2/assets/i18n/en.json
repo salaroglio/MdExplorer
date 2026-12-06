@@ -2844,6 +2844,7 @@
     "OPEN": "Open",
     "GO_TO_REVIEW": "Go to the request",
     "STATE_PENDING": "In the agent's copy, waiting for your approval",
+    "STATE_INROUND": "In the round branch: it opens in the round copy",
     "STATE_INPROJECT": "In the project",
     "STATE_TOPULL": "Approved: it is in the repository, not in your folder yet. It arrives with “Download everything”.",
     "STATE_MISSING": "Not found: neither in the project nor in a delivery",

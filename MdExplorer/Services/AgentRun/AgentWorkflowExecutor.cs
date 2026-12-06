@@ -175,6 +175,9 @@ namespace MdExplorer.Services.AgentRun
         /// <summary>D20: dove la persona scrive per il giro: la copia, se il giro ha un ramo suo; altrimenti la cartella del progetto.</summary>
         string RoundWorkFolder(string projectPath, string roundId);
 
+        /// <summary>Il ramo del giro, se il giro ne ha uno suo ed è ancora aperto; null altrimenti.</summary>
+        string RoundBranchOf(string projectPath, string roundId);
+
         /// <summary>D20: toglie le copie pulite dei giri finiti o annullati.</summary>
         void SweepRoundCopies(string projectPath);
 
@@ -2400,6 +2403,9 @@ namespace MdExplorer.Services.AgentRun
         /// partenza). Un giro che lavora nel ramo corrente, o aperto dal lancio a mano di un workflow di prima, legge ancora
         /// dalla cartella: è lì che la persona lavora (D16 vale per il giro con il suo ramo).
         /// </summary>
+        public string RoundBranchOf(string projectPath, string roundId)
+            => string.IsNullOrWhiteSpace(projectPath) || string.IsNullOrWhiteSpace(roundId) ? null : OwnRoundBranch(projectPath, roundId);
+
         private string OwnRoundBranch(string projectPath, string roundId)
         {
             if (string.IsNullOrWhiteSpace(roundId) || !_store.IsAvailable(projectPath)) return null;

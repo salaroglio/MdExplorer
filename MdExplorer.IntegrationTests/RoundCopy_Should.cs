@@ -184,5 +184,44 @@ namespace MdExplorer.IntegrationTests
             Assert.IsFalse(Directory.Exists(copy), "la copia del giro è chiusa");
             Assert.AreEqual(string.Empty, Git(path, "branch", "--list", branch), "e il suo ramo locale");
         }
+
+        /// <summary>
+        /// Trovati nella prova con agenti veri (F6): prima di avviare un agente di un giro con la sua copia si guarda la copia del
+        /// giro, non la cartella del progetto, e il salvataggio va nel ramo del giro; un documento che il giro ha scritto si trova
+        /// nel ramo del giro («inRound»), non «non trovato».
+        /// </summary>
+        [TestMethod]
+        public async Task Look_at_the_round_copy_before_starting_an_agent_and_find_the_round_documents_there()
+        {
+            using var ctx = new AgentCityContext();
+            var (path, origin) = Setup(ctx, "avvio-dalla-copia");
+            var (roundId, branch, _) = await StartAndWaitForTurn(ctx, path);
+            var copy = AgentWorkflowExecutor.RoundCopyPath(path, roundId);
+            ctx.Factory.Services.GetRequiredService<IAgentWorkflowExecutor>().EnsureRoundCopy(path, roundId);
+
+            // Nella cartella del progetto un appunto che col giro non c'entra; nella copia del giro la scheda corretta e un documento.
+            File.WriteAllText(Path.Combine(path, "appunti.md"), "# Miei\n");
+            File.AppendAllText(Path.Combine(copy, "capo.agent.md"), "\nRegola nuova.\n");
+            File.WriteAllText(Path.Combine(copy, "valutazioni", "nota.md"), "# Nota\n");
+
+            var (st, body) = await ctx.PostJson("/api/AgentWorkspace/project-pending", Json(new { projectPath = path, roundId }));
+            Assert.AreEqual(HttpStatusCode.OK, st, body);
+            StringAssert.Contains(body, "capo.agent.md");
+            Assert.IsFalse(body.Contains("appunti.md"), "il lavoro della cartella del progetto il giro non lo vede: non si propone di salvarlo: " + body);
+            (st, body) = await ctx.PostJson("/api/AgentWorkspace/project-pending", Json(new { projectPath = path }));
+            StringAssert.Contains(body, "appunti.md", "senza giro resta la cartella del progetto");
+
+            (st, body) = await ctx.PostJson("/api/AgentWorkspace/project-save", Json(new { projectPath = path, roundId, commitMessage = "scheda corretta nel giro" }));
+            Assert.AreEqual(HttpStatusCode.OK, st, body);
+            Assert.AreEqual("scheda corretta nel giro", Git(origin, "log", "-1", "--format=%s", branch), "il salvataggio va nel ramo del giro");
+            Assert.AreEqual("base", Git(origin, "log", "-1", "--format=%s", "main"), "main non cambia");
+            StringAssert.Contains(Git(path, "status", "--porcelain"), "appunti.md", "l'appunto resta nella cartella del progetto, non salvato");
+
+            (st, body) = await ctx.PostJson("/api/AgentReview/artifacts", Json(new { projectPath = path, agent = "capo", paths = new[] { "valutazioni/nota.md" }, roundId }));
+            Assert.AreEqual(HttpStatusCode.OK, st, body);
+            StringAssert.Contains(body, "\"inRound\"", body);
+            (st, body) = await ctx.PostJson("/api/AgentReview/artifacts", Json(new { projectPath = path, agent = "capo", paths = new[] { "valutazioni/nota.md" } }));
+            StringAssert.Contains(body, "\"missing\"", "senza il giro il documento non è nel progetto");
+        }
     }
 }

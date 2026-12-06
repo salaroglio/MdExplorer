@@ -76,6 +76,7 @@ namespace MdExplorer.Controllers.A2A
                 .Select(r => new { Request = r, Files = _requests.FilesOf(r) })
                 .ToList();
             var root = System.IO.Path.GetFullPath(body.ProjectPath);
+            var roundBranch = string.IsNullOrWhiteSpace(body.RoundId) ? null : _workflow.RoundBranchOf(body.ProjectPath, body.RoundId);
 
             var artifacts = new List<object>();
             foreach (var path in (body.Paths ?? new List<string>())
@@ -98,6 +99,17 @@ namespace MdExplorer.Controllers.A2A
                     if (delivery != null)
                         return (object)new { path, state = "pending", requestId = delivery.Request.Id, agentName = delivery.Request.AgentName };
 
+                    // Il messaggio è di un giro con il suo ramo (D20): il documento del giro sta lì, nella sua copia o sul ramo
+                    // del giro su origin; nel progetto c'è, se c'è, la versione di prima. Si apre entrando nel giro.
+                    if (roundBranch != null)
+                    {
+                        var copy = System.IO.Path.GetFullPath(_workflow.RoundWorkFolder(body.ProjectPath, body.RoundId!));
+                        var inCopy = System.IO.Path.GetFullPath(System.IO.Path.Combine(copy, path));
+                        if ((inCopy.StartsWith(copy + System.IO.Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase) && System.IO.File.Exists(inCopy))
+                            || await _worktree.ReadFileAtAsync(root, "origin/" + roundBranch, path) != null)
+                            return new { path, state = "inRound", requestId = (Guid?)null, agentName = (string)null, roundId = body.RoundId };
+                    }
+
                     var full = System.IO.Path.GetFullPath(System.IO.Path.Combine(root, path));
                     var inside = full.StartsWith(root + System.IO.Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase);
                     if (inside && System.IO.File.Exists(full))
@@ -118,6 +130,8 @@ namespace MdExplorer.Controllers.A2A
             /// <summary>L'agente che ha scritto il messaggio: a parità di percorso vale la sua consegna.</summary>
             public string? Agent { get; set; }
             public List<string>? Paths { get; set; }
+            /// <summary>Il giro del messaggio: con un ramo suo, i documenti del giro si cercano lì (D20).</summary>
+            public string? RoundId { get; set; }
         }
 
         /// <summary>

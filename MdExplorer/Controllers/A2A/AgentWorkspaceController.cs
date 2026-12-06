@@ -417,8 +417,20 @@ namespace MdExplorer.Controllers.A2A
         {
             if (string.IsNullOrWhiteSpace(body?.ProjectPath))
                 return BadRequest(new { error = UiText.Say("projectPath è obbligatorio.", "projectPath is required.") });
-            return await FolderPendingAsync(body.ProjectPath);
+            var folder = StartFolder(body);
+            // Un giro con la sua copia, che su questo computer non c'è: nessun lavoro del giro può essere rimasto fuori.
+            if (!System.IO.Directory.Exists(folder))
+                return Ok(new { uncommitted = Array.Empty<object>(), unpublished = Array.Empty<object>() });
+            return await FolderPendingAsync(folder);
         }
+
+        /// <summary>
+        /// Dove sta il lavoro che l'agente non vedrebbe. Per un passo di un giro con il suo ramo (D20) è la copia del giro: l'agente
+        /// parte dal ramo del giro, e quello che c'è di non salvato nella cartella del progetto il giro non lo vede comunque.
+        /// Per tutto il resto la cartella del progetto.
+        /// </summary>
+        private string StartFolder(WorkspaceRequest body)
+            => string.IsNullOrWhiteSpace(body.RoundId) ? body.ProjectPath : _workflow.RoundWorkFolder(body.ProjectPath, body.RoundId);
 
         private async Task<IActionResult> FolderPendingAsync(string folder)
         {
@@ -445,7 +457,11 @@ namespace MdExplorer.Controllers.A2A
         {
             if (string.IsNullOrWhiteSpace(body?.ProjectPath))
                 return BadRequest(new { error = UiText.Say("projectPath è obbligatorio.", "projectPath is required.") });
-            return await SaveFolderAsync(body.ProjectPath, body.CommitMessage, UiText.Say("L'agente non è partito.", "The agent did not start."));
+            var folder = StartFolder(body);
+            if (!System.IO.Directory.Exists(folder))
+                return UnprocessableEntity(new { error = UiText.Say("Su questo computer la copia del giro non c'è: non c'è niente da salvare per il giro.",
+                                                                    "This computer does not have the round copy: there is nothing to save for the round.") });
+            return await SaveFolderAsync(folder, body.CommitMessage, UiText.Say("L'agente non è partito.", "The agent did not start."));
         }
 
         /// <summary>Commit di ciò che è cambiato in <paramref name="folder"/> (submodule prima) e pubblicazione; <paramref name="stopped"/> chiude ogni rifiuto.</summary>

@@ -2844,6 +2844,7 @@
     "OPEN": "Apri",
     "GO_TO_REVIEW": "Vai alla richiesta",
     "STATE_PENDING": "Nella copia dell'agente, in attesa della tua approvazione",
+    "STATE_INROUND": "Nel ramo del giro: si apre nella copia del giro",
     "STATE_INPROJECT": "Nel progetto",
     "STATE_TOPULL": "Approvato: è nel repository, non ancora nella tua cartella. Arriva con «Scarica tutto».",
     "STATE_MISSING": "Non trovato: né nel progetto né in una consegna",
