@@ -1617,8 +1617,9 @@ public async Task<GitOperationResult> FetchAsync(string repositoryPath, string r
                         return status;
                     }
 
+                    // In una copia di lavoro (git worktree: la copia di un agente o del giro) «.git» è un file, non una cartella.
                     var gitPath = Path.Combine(repositoryPath, ".git");
-                    if (!Directory.Exists(gitPath))
+                    if (!Directory.Exists(gitPath) && !File.Exists(gitPath))
                     {
                         status.IsGitRepository = false;
                         status.ErrorMessage = "Not a Git repository";
@@ -1924,8 +1925,8 @@ private AuthTestResult TestRemoteAuthentication(Repository repo, Remote remote, 
 
                 var gitPath = Path.Combine(request.RepositoryPath, ".git");
 
-                // Check if Git repository already exists
-                if (Directory.Exists(gitPath))
+                // Check if Git repository already exists (in una copia di lavoro «.git» è un file)
+                if (Directory.Exists(gitPath) || File.Exists(gitPath))
                 {
                     _logger.LogInformation($"[INIT REPOSITORY {callId}] Git repository already exists");
                     return new InitRepositoryResponse

@@ -223,5 +223,34 @@ namespace MdExplorer.IntegrationTests
             (st, body) = await ctx.PostJson("/api/AgentReview/artifacts", Json(new { projectPath = path, agent = "capo", paths = new[] { "valutazioni/nota.md" } }));
             StringAssert.Contains(body, "\"missing\"", "senza il giro il documento non è nel progetto");
         }
+
+        /// <summary>
+        /// La barra di git dentro la copia del giro: la copia è un repository (in una copia di lavoro «.git» è un file), il ramo
+        /// è quello del giro, e il commit fatto dalla barra va nel ramo del giro con l'identità del progetto, non in main.
+        /// </summary>
+        [TestMethod]
+        public async Task Show_and_commit_the_round_copy_from_the_git_bar()
+        {
+            using var ctx = new AgentCityContext();
+            var (path, _) = Setup(ctx, "barra-nella-copia");
+            var (roundId, branch, _) = await StartAndWaitForTurn(ctx, path);
+            var copy = AgentWorkflowExecutor.RoundCopyPath(path, roundId);
+            var (st, body) = await ctx.PostJson("/api/AgentWorkspace/round-enter", Json(new { projectPath = path, roundId, connectionId = "prova" }));
+            Assert.AreEqual(HttpStatusCode.OK, st, body);
+            Assert.IsTrue(File.Exists(Path.Combine(copy, ".git")), "nella copia «.git» è un file");
+
+            var (_, remote) = await ctx.GetJson("/api/ModernGit/remote-status?repositoryPath=" + Uri.EscapeDataString(copy));
+            Assert.IsTrue(remote.RootElement.GetProperty("isGitRepository").GetBoolean(), remote.RootElement.ToString());
+            var (_, status) = await ctx.GetJson("/api/ModernGitToolbar/branch-status?projectPath=" + Uri.EscapeDataString(copy));
+            Assert.AreEqual(branch, status.RootElement.GetProperty("name").GetString());
+
+            Git(path, "config", "user.name", "Mario Rossi");
+            File.WriteAllText(Path.Combine(copy, "valutazioni", "nota.md"), "# Nota\n");
+            (st, body) = await ctx.PostJson("/api/ModernGitToolbar/commit", Json(new { projectPath = copy, commitMessage = "nota dalla barra" }));
+            Assert.AreEqual(HttpStatusCode.OK, st, body);
+            Assert.AreEqual("nota dalla barra|Mario Rossi|io@test.local", Git(copy, "log", "-1", "--format=%s|%an|%ae"),
+                "nel ramo del giro, con l'identità del repository (che nella copia sta nella cartella comune)");
+            Assert.AreEqual("base", Git(path, "log", "-1", "--format=%s", "main"), "main non cambia");
+        }
     }
 }

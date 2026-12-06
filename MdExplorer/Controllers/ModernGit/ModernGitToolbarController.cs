@@ -33,6 +33,7 @@ namespace MdExplorer.Controllers.ModernGit
     {
         private readonly IModernGitService _modernGitService;
         private readonly IMdIgnoreService _mdIgnoreService;
+        private readonly MdExplorer.Services.Git.INativeGitRunner _nativeGit;
 
         public ModernGitToolbarController(
             IModernGitService modernGitService,
@@ -42,6 +43,7 @@ namespace MdExplorer.Controllers.ModernGit
             IUserSettingsDB userSettingsDB,
             IEngineDB engineDB,
             IMdIgnoreService mdIgnoreService,
+            MdExplorer.Services.Git.INativeGitRunner nativeGit,
             IDatabaseManager databaseManager = null,
             IFileSystemWatcherManager fileSystemWatcherManager = null)
             : base(logger, options, hubContext, userSettingsDB, engineDB,
@@ -50,6 +52,7 @@ namespace MdExplorer.Controllers.ModernGit
         {
             _modernGitService = modernGitService;
             _mdIgnoreService = mdIgnoreService;
+            _nativeGit = nativeGit;
 
             _logger.LogInformation("ModernGitToolbarController instantiated successfully");
         }
@@ -549,12 +552,12 @@ namespace MdExplorer.Controllers.ModernGit
         {
             try
             {
-                // Read from Git configuration
+                // L'identità la legge git stesso: segue le sue regole (repository, globale) anche in una copia di lavoro
+                // (git worktree), dove la configurazione del repository sta nella cartella comune e la libreria non la vede.
+                var name = (await _nativeGit.RunAsync(repositoryPath, new[] { "config", "user.name" })).Stdout?.Trim();
+                var email = (await _nativeGit.RunAsync(repositoryPath, new[] { "config", "user.email" })).Stdout?.Trim();
                 using var repo = new LibGit2Sharp.Repository(repositoryPath);
                 var config = repo.Config;
-
-                var name = config.Get<string>("user.name")?.Value;
-                var email = config.Get<string>("user.email")?.Value;
 
                 // If we have valid Git config, use it
                 if (!string.IsNullOrEmpty(name) && !string.IsNullOrEmpty(email))

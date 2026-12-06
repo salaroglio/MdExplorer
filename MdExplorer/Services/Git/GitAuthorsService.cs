@@ -31,7 +31,7 @@ namespace MdExplorer.Services.Git
 
         public IList<GitAuthorInfo> GetAuthors(string repositoryPath)
         {
-            if (string.IsNullOrWhiteSpace(repositoryPath) || !Directory.Exists(Path.Combine(repositoryPath, ".git")))
+            if (string.IsNullOrWhiteSpace(repositoryPath) || !(Directory.Exists(Path.Combine(repositoryPath, ".git")) || File.Exists(Path.Combine(repositoryPath, ".git"))))
             {
                 return new List<GitAuthorInfo>();
             }
@@ -73,7 +73,7 @@ namespace MdExplorer.Services.Git
             try
             {
                 // Local repo config wins over global — matches git's own precedence.
-                if (Directory.Exists(Path.Combine(repositoryPath, ".git")))
+                if (Directory.Exists(Path.Combine(repositoryPath, ".git")) || File.Exists(Path.Combine(repositoryPath, ".git")))
                 {
                     using var repo = new Repository(repositoryPath);
                     var email = repo.Config.Get<string>("user.email")?.Value;

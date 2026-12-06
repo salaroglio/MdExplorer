@@ -309,6 +309,18 @@ export class ToolbarComponent implements OnInit, OnDestroy {
     this.slideDeckSubscription = this.documentRefreshService.slideDeckShown$
       .subscribe(shown => this.slideDeckShown = shown);
 
+    // Entrare o uscire da una copia cambia la cartella di git: ramo, contatori e polling la seguono.
+    this.citySubscriptions.add(this.agentWorkspace.copyPath$.subscribe(path => {
+      if (path === this.copyPath) return;
+      this.copyPath = path;
+      const folder = this.gitFolder();
+      if (!folder) return;
+      this.resetGitState();
+      this.gitservice.setProjectPath(folder);
+      this.checkConnection();
+      this.loadChangedFiles();
+    }));
+
     // Entrare o uscire dalla revisione cambia di chi sono i numeri della finestrella.
     this.citySubscriptions.add(this.reviewContext.agent$.subscribe(agent => {
       const changed = agent !== this.reviewAgent;
@@ -407,7 +419,7 @@ export class ToolbarComponent implements OnInit, OnDestroy {
           // Reset Git state immediately when switching projects
           this.resetGitState();
           // Then set new project path and trigger poll
-          this.gitservice.setProjectPath(project.path);
+          this.gitservice.setProjectPath(this.gitFolder() || project.path);
           // Chi accende «sto controllando» lancia anche il controllo: ogni suo esito lo spegne.
           this.checkConnection();
         }
@@ -571,7 +583,7 @@ export class ToolbarComponent implements OnInit, OnDestroy {
   checkConnection(): void {
     this.isCheckingConnection = true;
 
-    const projectPath = this.getProjectPath(true);
+    const projectPath = this.gitFolder();
     if (!projectPath) {
       this.isCheckingConnection = false;
       return;
@@ -963,7 +975,7 @@ export class ToolbarComponent implements OnInit, OnDestroy {
    * checkConnection() per conto suo, quando arriva.
    */
   private refreshLocalGitCounters(): void {
-    const projectPath = this.getProjectPath(true);
+    const projectPath = this.gitFolder();
     if (!projectPath) return;
 
     this.gitservice.modernGetBranchStatus(projectPath).subscribe(
@@ -981,6 +993,9 @@ export class ToolbarComponent implements OnInit, OnDestroy {
    * rilettura dopo un evento) non sono un'azione dell'utente e non devono protestare.
    */
   private getProjectPath(silent = false): string | null {
+    // Nella copia del giro il lavoro sta lì: file in attesa, commit e pubblicazione si fanno sulla copia. Nella copia di
+    // un agente no: lì la vista delle modifiche passa dal progetto con il nome dell'agente (reviewAgent), come prima.
+    if (this.copyPath && this.agentWorkspace.insideRound$.value) return this.copyPath;
     const currentProject = this.projectService.currentProjects$.value;
     
     if (!currentProject || !currentProject.path) {
@@ -998,6 +1013,7 @@ export class ToolbarComponent implements OnInit, OnDestroy {
   }
 
   openBranch(branch: IBranch): void {
+    if (this.refuseInsideCopy()) return;
     this.gitservice.checkoutSelectedBranch(branch).subscribe(_ => {
       this.currentBranch = _.name;
       var mdFile = new MdFile("Welcome to MDExplorer", '/../welcome.html', 0, false);
@@ -1014,6 +1030,22 @@ export class ToolbarComponent implements OnInit, OnDestroy {
   private showError(err: any): void {
     const msg = err?.error?.error || err?.message || 'Operazione fallita.';
     this._snackBar.open(`⚠️ ${msg}`, 'OK', { duration: 8000, verticalPosition: 'top' });
+  }
+
+  /** La copia (dell'agente o del giro) in cui lavora questa finestra; null = il progetto. */
+  private copyPath: string | null = null;
+
+  /** La cartella di git della finestra: la copia, se si è dentro, altrimenti il progetto. Ramo e contatori si leggono da qui. */
+  private gitFolder(): string | null {
+    return this.copyPath || this.getProjectPath(true);
+  }
+
+  /** Dentro una copia il ramo è quello della copia: cambiarlo, crearne uno o toccare remoti e submodule si fa dal progetto. */
+  private refuseInsideCopy(): boolean {
+    if (!this.copyPath) return false;
+    this.matMenuTrigger?.closeMenu();
+    this._snackBar.open(this.translate.instant('TOOLBAR.NOT_INSIDE_COPY'), this.translate.instant('COMMON.CLOSE'), { duration: 8000 });
+    return true;
   }
 
   private get currentProjectPath(): string {
@@ -1084,7 +1116,7 @@ export class ToolbarComponent implements OnInit, OnDestroy {
   }
 
   openHistory(): void {
-    const projectPath = this.getProjectPath();
+    const projectPath = this.copyPath || this.getProjectPath();
     if (!projectPath) return;
 
     const currentProject = this.projectService.currentProjects$.value;
@@ -1133,6 +1165,7 @@ export class ToolbarComponent implements OnInit, OnDestroy {
   }
 
   openBranchDialog(): void {
+    if (this.refuseInsideCopy()) return;
     const projectPath = this.getProjectPath();
     if (!projectPath) return;
 
@@ -1161,6 +1194,7 @@ export class ToolbarComponent implements OnInit, OnDestroy {
 
   /** «Nuovo ramo» (sprint 2026-11-25-Nuovo-Ramo-E-Lavoro-All-Agente, A2): il ramo nasce nel repository scelto, dal punto in cui è. */
   openNewBranchDialog(): void {
+    if (this.refuseInsideCopy()) return;
     const projectPath = this.getProjectPath();
     if (!projectPath) return;
     const currentProject = this.projectService.currentProjects$.value;
@@ -1172,6 +1206,7 @@ export class ToolbarComponent implements OnInit, OnDestroy {
   }
 
   openAddSubmoduleDialog(): void {
+    if (this.refuseInsideCopy()) return;
     const projectPath = this.getProjectPath();
     if (!projectPath) return;
 
@@ -1194,6 +1229,7 @@ export class ToolbarComponent implements OnInit, OnDestroy {
   }
 
   openSetupRemote(): void {
+    if (this.refuseInsideCopy()) return;
     const projectPath = this.getProjectPath();
     if (!projectPath) return;
 
@@ -1236,6 +1272,7 @@ export class ToolbarComponent implements OnInit, OnDestroy {
   }
 
   openGitInitWizard(): void {
+    if (this.refuseInsideCopy()) return;
     const projectPath = this.getProjectPath();
     if (!projectPath) {
       this._snackBar.open(this.translate.instant('TOOLBAR.NO_PROJECT_PATH'), 'OK', {
@@ -1430,7 +1467,7 @@ export class ToolbarComponent implements OnInit, OnDestroy {
 
   private loadTemplateUpdates(fetch: boolean): void {
     const projectPath = this.getProjectPath(true);
-    if (!projectPath || this.reviewAgent) { this.templateUpdates = []; return; }
+    if (!projectPath || this.reviewAgent || this.copyPath) { this.templateUpdates = []; return; }
     this.workingChanges.templateUpdates(projectPath, fetch).subscribe({
       next: res => this.templateUpdates = res?.templates || [],
       // Il motivo arriva dal servizio: lo si mostra come problema del pannello, non lo si nasconde.
@@ -1443,6 +1480,7 @@ export class ToolbarComponent implements OnInit, OnDestroy {
 
   /** Porta un template all'ultima versione: unione, manifesto riapplicato, un commit, origin allineato. */
   updateTemplate(t: TemplateUpdateInfo): void {
+    if (this.refuseInsideCopy()) return;
     const projectPath = this.getProjectPath();
     if (!projectPath) return;
     const info = new WaitingDialogInfo();
@@ -1472,7 +1510,7 @@ export class ToolbarComponent implements OnInit, OnDestroy {
   /** Rilegge cosa ha di nuovo la sorgente; `fetch` la interroga, altrimenti vale l'ultima risposta. */
   private loadUpstream(fetch: boolean): void {
     const projectPath = this.getProjectPath(true);
-    if (!projectPath || this.reviewAgent) { this.upstream = null; return; }
+    if (!projectPath || this.reviewAgent || this.copyPath) { this.upstream = null; return; }
     this.loadTemplateUpdates(fetch);
     this.workingChanges.upstreamStatus(projectPath, fetch).subscribe({
       next: status => this.upstream = status?.hasUpstream ? status : null,
@@ -1568,7 +1606,7 @@ export class ToolbarComponent implements OnInit, OnDestroy {
    */
   refreshRemotes(force: boolean): void {
     const projectPath = this.getProjectPath(true);
-    if (!projectPath || this.reviewAgent) { this.loadChangedFiles(); return; }
+    if (!projectPath || this.reviewAgent || this.copyPath) { this.loadChangedFiles(); return; }
     // Senza una connessione buona al remoto del progetto non si prova nemmeno con gli altri.
     if (!this.connectionIsActive || this.authenticationMissing || this.authenticationFailed) {
       this.loadChangedFiles();
@@ -1603,7 +1641,7 @@ export class ToolbarComponent implements OnInit, OnDestroy {
    */
   private askUpstreamNowAndThen(): void {
     const projectPath = this.getProjectPath(true);
-    if (!projectPath || this.reviewAgent) return;
+    if (!projectPath || this.reviewAgent || this.copyPath) return;
     const firstTime = this.upstreamAskedFor !== projectPath;
     if (!firstTime && Date.now() - this.lastUpstreamFetch < 5 * 60 * 1000) return;
     this.upstreamAskedFor = projectPath;
