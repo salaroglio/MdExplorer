@@ -73,6 +73,19 @@ namespace MdExplorer.Services.AgentRun
         bool IsSuperseded(AgentMergeRequest request);
 
         /// <summary>
+        /// «Torna al passo» (D17): i passi di un agente che vengono prima di quello di questa consegna, a cui si può tornare. Vuota
+        /// se la consegna non è di un giro.
+        /// </summary>
+        IReadOnlyList<ReturnTarget> ReturnTargets(AgentMergeRequest request);
+
+        /// <summary>
+        /// Dalla consegna ancora da approvare si torna a <paramref name="toStep"/> con una nota: la consegna si chiude, il passo
+        /// riparte (subito se è mio, altrimenti «da avviare» al suo responsabile), quelli dopo si rifanno o si decidono. Throws
+        /// con il motivo se non si può.
+        /// </summary>
+        ReturnDone ReturnToStep(AgentMergeRequest request, string toStep, string note);
+
+        /// <summary>
         /// Per un lavoro rifiutato di un giro: quante volte si può ancora far ripartire. Null = senza limite, o non è di un giro
         /// (<paramref name="linked"/> dice quale dei due).
         /// </summary>
@@ -607,6 +620,12 @@ namespace MdExplorer.Services.AgentRun
             if (link == null) return;
             var step = WorkflowFor(request.ProjectPath, link.RoundId)?.Step(link.Step);
             if (step == null) return;
+            // Una consegna superata da un ritorno (D17): la sua decisione non conta più, e non si scrive.
+            if (link.Attempt < RoundLedger.Load(_store.Root(request.ProjectPath), link.RoundId).FloorOf(step.Id))
+            {
+                _logger.LogInformation("[Workflow] giro {Round}: decisione su «{Step}» (tentativo {Attempt}) non scritta, superata da un ritorno", link.RoundId, step.Label, link.Attempt);
+                return;
+            }
 
             var decision = new RoundEvent
             {
@@ -701,6 +720,11 @@ namespace MdExplorer.Services.AgentRun
             if (answered.TriggerSource == MdExplorer.Features.Agents.AgentTexts.PersonStepSource)
             {
                 ClosePersonStep(answered, chosen, assign, values);
+                return true;
+            }
+            if (answered.TriggerSource == MdExplorer.Features.Agents.AgentTexts.RecheckSource)
+            {
+                AnswerRecheck(answered, chosen);
                 return true;
             }
             if (!Configured(projectPath)) return false;
@@ -851,12 +875,12 @@ namespace MdExplorer.Services.AgentRun
                 var now = DateTime.UtcNow;
                 RoundLedger.Append(_store.Root(projectPath), message.WorkflowRound, step.Id, null, new RoundEvent
                 {
-                    Type = RoundEventType.Replied, At = now, By = me, Reply = outcome.Id,
+                    Type = RoundEventType.Replied, At = now, By = me, Reply = outcome.Id, Attempt = view.Attempt,
                     Values = carried.Count > 0 ? carried : null, Assign = assignments.Count > 0 ? assignments : null,
                 });
                 Write(projectPath, message.WorkflowRound, step, new RoundEvent
                 {
-                    Type = RoundEventType.Done, At = now, By = me, Files = files, Commit = commit,
+                    Type = RoundEventType.Done, At = now, By = me, Files = files, Commit = commit, Attempt = view.Attempt,
                     Received = received.Count > 0 ? received : null,
                 }, $"giro {message.WorkflowRound}: «{step.Label}» — {outcome.Label}");
             });
@@ -916,6 +940,7 @@ namespace MdExplorer.Services.AgentRun
 
         public bool IsPersonStepClosed(AgentMessage message)
         {
+            if (message?.TriggerSource == MdExplorer.Features.Agents.AgentTexts.RecheckSource && message.WorkflowRound != null) return IsRecheckClosed(message);
             if (message?.TriggerSource != MdExplorer.Features.Agents.AgentTexts.PersonStepSource || message.WorkflowRound == null) return false;
             var wf = WorkflowFor(message.ProjectPath, message.WorkflowRound);
             var step = wf?.Step(message.WorkflowStep);
@@ -1710,6 +1735,8 @@ namespace MdExplorer.Services.AgentRun
             var owner = OwnerOf(projectPath, wf, round, step);
             var state = view.Status switch
             {
+                // Il passo a cui si è tornati (D17) non aspetta altri passi: aspetta il suo responsabile.
+                StepStatus.NotStarted when round.LastReturnFor(step.Id)?.To == step.Id => "tostart",
                 StepStatus.NotStarted => "waiting",
                 StepStatus.Held => "tostart",
                 StepStatus.Asked => "asked",
@@ -1719,6 +1746,9 @@ namespace MdExplorer.Services.AgentRun
                 StepStatus.Rejected => "rejected",
                 StepStatus.Failed => "failed",
                 StepStatus.Finished => step.Produces.Count > 0 && !step.IsPerson ? "approved" : "done",
+                // D17: dopo un ritorno, un passo già fatto che il suo responsabile deve decidere, o che aspetta i passi rifatti.
+                StepStatus.Recheck => "recheck",
+                StepStatus.RecheckWaiting => "recheckwaiting",
                 _ => "working",
             };
             return new RoundProgress
@@ -1923,6 +1953,7 @@ namespace MdExplorer.Services.AgentRun
                 {
                     var round = RoundLedger.Load(_store.Root(projectPath), roundId);
                     if (round.Cancelled != null) return 0;
+                    ApplyReturns(projectPath, round);
                     var me = Me(projectPath);
                     var owners = wf.Steps.ToDictionary(s => s.Id, s => OwnerOf(projectPath, wf, round, s));
                     var actions = WorkflowScheduler.Decide(wf, round, (WorkflowStep s) => Same(owners[s.Id].Email, me));
@@ -1985,6 +2016,11 @@ namespace MdExplorer.Services.AgentRun
             if (action.Kind == SchedulerActionKind.Ask)
             {
                 AskPerson(projectPath, roundId, action, resumed);
+                return;
+            }
+            if (action.Kind == SchedulerActionKind.Recheck)
+            {
+                AskRecheck(projectPath, roundId, action);
                 return;
             }
 
@@ -2076,7 +2112,7 @@ namespace MdExplorer.Services.AgentRun
                 WorkflowRound = roundId,
                 WorkflowStep = step.Id,
                 WorkflowRoundNo = 1,
-                WorkflowAttempt = 1,
+                WorkflowAttempt = action.Attempt,
             });
             if (!result.Accepted)
             {
@@ -2086,7 +2122,7 @@ namespace MdExplorer.Services.AgentRun
             if (!resumed)
                 Write(projectPath, roundId, step, new RoundEvent
                 {
-                    Type = RoundEventType.Asked, At = DateTime.UtcNow, By = Me(projectPath), Commit = head,
+                    Type = RoundEventType.Asked, At = DateTime.UtcNow, By = Me(projectPath), Commit = head, Attempt = action.Attempt,
                 }, $"giro {roundId}: «{step.Label}» tocca a {Me(projectPath)}");
             _logger.LogInformation("[Workflow] giro {Round}: «{Step}» tocca a {Me}{Resumed}", roundId, step.Label, Me(projectPath), resumed ? " (ripreso)" : "");
         }

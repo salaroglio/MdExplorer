@@ -57,6 +57,15 @@ namespace MdExplorer.Features.Agents.Workflow.Scheduler
         /// </summary>
         public const string EndingFile = "fine.giro";
 
+        /// <summary>I ritorni a un passo precedente (D17): <c>ritorno-&lt;id&gt;.giro</c>, uno per ritorno, scritti da chi torna indietro.</summary>
+        public const string ReturnPrefix = "ritorno-";
+        public const string ReturnExtension = ".giro";
+
+        /// <summary>Un id ordinabile nel tempo, unico anche fra due computer nello stesso istante.</summary>
+        public static string NewReturnId(DateTime when, Random random = null)
+            => when.ToUniversalTime().ToString("yyyyMMdd't'HHmmssfff", System.Globalization.CultureInfo.InvariantCulture)
+               + "-" + (random ?? Random.Shared).Next(0x10000).ToString("x4");
+
         private static readonly Regex RoundId = new(@"^[a-z0-9]+(-[a-z0-9]+)*$", RegexOptions.Compiled);
 
         private static readonly JsonSerializerOptions Strict = new()
@@ -208,6 +217,21 @@ namespace MdExplorer.Features.Agents.Workflow.Scheduler
             return ending;
         }
 
+        /// <summary>Scrive un ritorno a un passo precedente (D17). Un file nuovo per ritorno: niente si riscrive.</summary>
+        public static RoundReturn Return(string projectRoot, string roundId, RoundReturn back)
+        {
+            if (back == null) throw new ArgumentNullException(nameof(back));
+            if (string.IsNullOrWhiteSpace(back.Id) || !RoundId.IsMatch(back.Id))
+                throw new ArgumentException(UiText.Say($"'{back.Id}' non è l'id di un ritorno.", $"'{back.Id}' is not a return id."));
+            var folder = RoundFolder(projectRoot, roundId);
+            if (!File.Exists(Path.Combine(folder, HeaderFile)))
+                throw new InvalidOperationException(UiText.Say($"Il giro '{roundId}' non esiste.", $"The round '{roundId}' does not exist."));
+            var file = Path.Combine(folder, ReturnPrefix + back.Id + ReturnExtension);
+            if (File.Exists(file)) throw new InvalidOperationException(UiText.Say($"Il ritorno '{back.Id}' c'è già.", $"The return '{back.Id}' already exists."));
+            WriteAtomically(file, JsonSerializer.Serialize(back, Strict));
+            return back;
+        }
+
         /// <summary>Legge un giro intero. Un file che non si capisce solleva, con il suo nome.</summary>
         public static RoundState Load(string projectRoot, string roundId)
         {
@@ -221,6 +245,13 @@ namespace MdExplorer.Features.Agents.Workflow.Scheduler
             if (File.Exists(cancelFile)) state.Cancelled = Read<RoundCancellation>(cancelFile);
             var endFile = Path.Combine(folder, EndingFile);
             if (File.Exists(endFile)) state.Ended = Read<RoundEnding>(endFile);
+            foreach (var file in Directory.EnumerateFiles(folder, ReturnPrefix + "*" + ReturnExtension).OrderBy(f => f, StringComparer.Ordinal))
+            {
+                var back = Read<RoundReturn>(file);
+                if (ReturnPrefix + back.Id + ReturnExtension != Path.GetFileName(file))
+                    throw new InvalidDataException(UiText.Say($"{Relative(projectRoot, file)}: l'id dentro ('{back.Id}') non è quello del nome del file.", $"{Relative(projectRoot, file)}: the id inside ('{back.Id}') is not the one in the file name."));
+                state.Returns.Add(back);
+            }
             if (state.Header.Id != roundId)
                 throw new InvalidDataException(UiText.Say($"{Relative(projectRoot, headerFile)}: l'id dentro ('{state.Header.Id}') non è quello della cartella ('{roundId}').", $"{Relative(projectRoot, headerFile)}: the id inside ('{state.Header.Id}') is not the folder's ('{roundId}')."));
             foreach (var file in Directory.EnumerateFiles(folder, "*.json").Where(f => Path.GetFileName(f) != HeaderFile).OrderBy(f => f, StringComparer.Ordinal))

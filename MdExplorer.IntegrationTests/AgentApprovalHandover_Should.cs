@@ -85,7 +85,7 @@ namespace MdExplorer.IntegrationTests
         {
             var req = new FakeRequests();
             var n = new FakeNotifier { Candidates = candidates.ToList() };
-            var c = new AgentReviewController(req, null, new FakeHold(), n, NullLogger<AgentReviewController>.Instance)
+            var c = new AgentReviewController(req, null, new FakeHold(), n, null, NullLogger<AgentReviewController>.Instance)
             {
                 ControllerContext = new ControllerContext { HttpContext = new DefaultHttpContext() },
             };

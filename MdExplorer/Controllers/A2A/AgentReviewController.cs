@@ -30,6 +30,7 @@ namespace MdExplorer.Controllers.A2A
         private readonly IAgentWorktreeManager _worktree;
         private readonly IAgentWorktreeHoldService _sessions;
         private readonly IAgentApprovalNotifier _notifier;
+        private readonly IAgentWorkflowExecutor _workflow;
         private readonly ILogger<AgentReviewController> _logger;
 
         public AgentReviewController(
@@ -37,8 +38,10 @@ namespace MdExplorer.Controllers.A2A
             IAgentWorktreeManager worktree,
             IAgentWorktreeHoldService sessions,
             IAgentApprovalNotifier notifier,
+            IAgentWorkflowExecutor workflow,
             ILogger<AgentReviewController> logger)
         {
+            _workflow = workflow;
             _requests = requests;
             _worktree = worktree;
             _sessions = sessions;
@@ -223,6 +226,38 @@ namespace MdExplorer.Controllers.A2A
             catch (InvalidOperationException ex) { return UnprocessableEntity(new { error = ex.Message }); }
         }
 
+        /// <summary>«Torna a un passo precedente» (D17): i passi di un agente prima di quello della consegna.</summary>
+        [HttpGet("requests/{id}/return-targets")]
+        public IActionResult ReturnTargets(Guid id)
+        {
+            var request = _requests.Get(id);
+            if (request == null) return NotFound(new { error = UiText.Say($"Consegna '{id}' non trovata.", $"Delivery '{id}' not found.") });
+            return Ok(_workflow.ReturnTargets(request));
+        }
+
+        /// <summary>
+        /// «Torna a un passo precedente» (D17): la consegna si chiude e il passo scelto si rifà con la nota; i passi dopo si
+        /// rifanno, o li decide chi ne risponde.
+        /// </summary>
+        [HttpPost("requests/{id}/return")]
+        public IActionResult ReturnToStep(Guid id, [FromBody] ReturnToStepRequest body)
+        {
+            var request = _requests.Get(id);
+            if (request == null) return NotFound(new { error = UiText.Say($"Consegna '{id}' non trovata.", $"Delivery '{id}' not found.") });
+            // Chi è dentro la copia sta lavorando su questa consegna: prima ne esce, poi si decide.
+            if (_sessions.IsHeld(request.ProjectPath, request.AgentName))
+                return UnprocessableEntity(new { error = UiText.Say("Sei dentro la copia di questo agente: torna al tuo lavoro, poi torna al passo precedente.", "You are inside this agent's copy: go back to your work, then go back to the earlier step.") });
+            try { return Ok(_workflow.ReturnToStep(request, body?.Step, body?.Note)); }
+            catch (ArgumentException ex) { return UnprocessableEntity(new { error = ex.Message }); }
+            catch (InvalidOperationException ex) { return UnprocessableEntity(new { error = ex.Message }); }
+        }
+
+        public sealed class ReturnToStepRequest
+        {
+            public string? Step { get; set; }
+            public string? Note { get; set; }
+        }
+
         /// <summary>
         /// «Ci metto mano»: rimette il lavoro dell'agente su un posto di lavoro, se non c'è più, e apre la sessione
         /// d'intervento (l'agente non tocca quella copia finché non si chiude). Nella copia si entra poi dalla finestra.
@@ -298,6 +333,13 @@ namespace MdExplorer.Controllers.A2A
             return (left, left == 0 ? why : null);
         }
 
+        private bool CanReturn(AgentMergeRequest r)
+        {
+            if (r.Status != AgentMergeRequest.StatusEnum.Pending || _workflow == null) return false;
+            try { return _workflow.ReturnTargets(r).Count > 0; }
+            catch (Exception ex) { _logger.LogWarning(ex, "[AgentReview] passi precedenti di {Id} non letti", r.Id); return false; }
+        }
+
         private object ToDto(AgentMergeRequest r, ApprovalNotice notice = null, string into = null, FolderUpdate folder = null) => new
         {
             id = r.Id,
@@ -314,6 +356,8 @@ namespace MdExplorer.Controllers.A2A
             // Rifiutato: quante volte il workflow lascia ancora farlo ripartire (null = senza limite) e, a zero, perché.
             reworksLeft = ReworkOf(r).Left,
             reworkBlocked = ReworkOf(r).Why,
+            // Da approvare, di un passo di un giro con passi di un agente prima: si può tornare a uno di loro (D17).
+            canReturn = CanReturn(r),
             // Sessione d'intervento in corso su questo agente: la UI deve poter mostrare
             // "ci stai lavorando" invece di riproporre "prendi in mano".
             sessionOpen = _sessions.IsHeld(r.ProjectPath, r.AgentName),

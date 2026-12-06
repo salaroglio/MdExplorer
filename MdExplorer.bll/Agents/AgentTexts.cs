@@ -23,6 +23,16 @@ namespace MdExplorer.Features.Agents
         public const string PersonStepSender = "workflow";
         /// <summary>L'origine (<c>TriggerSource</c>) del «tocca a te»: i suoi pulsanti chiudono il passo, non svegliano un agente.</summary>
         public const string PersonStepSource = "person-step";
+        /// <summary>
+        /// L'origine della domanda «Rifai o tieni?» (D17, 06/12/2026): un passo già fatto dipende da un passo rifatto dopo un
+        /// ritorno. Come il «tocca a te», i suoi pulsanti rispondono al workflow, non a un agente.
+        /// </summary>
+        public const string RecheckSource = "workflow-recheck";
+        public const string RecheckRedo = "rifai";
+        public const string RecheckKeep = "tieni";
+
+        /// <summary>Un messaggio del workflow alla persona i cui pulsanti chiudono qualcosa nel giro: il «tocca a te» o «Rifai o tieni?».</summary>
+        public static bool IsWorkflowQuestion(string triggerSource) => triggerSource == PersonStepSource || triggerSource == RecheckSource;
 
         /// <summary>«it» o qualunque altra cosa (inglese): come <c>IUiLanguage.Current</c>.</summary>
         public static bool IsItalian(string lang) => lang == "it";
@@ -190,6 +200,26 @@ namespace MdExplorer.Features.Agents
                     text.Append($"\n- {o.Id}: {o.Path}" + (string.IsNullOrWhiteSpace(o.Note) ? "" : " — " + o.Note.Trim()));
             }
             text.Append(Say("\n\nChiudi il passo con uno dei pulsanti qui sotto.", "\n\nClose the step with one of the buttons below."));
+            text.Append(Say($"\n\nGiro {roundId}, passo «{step.Label}».", $"\n\nRound {roundId}, step «{step.Label}»."));
+            return text.ToString();
+        }
+
+        /// <summary>«Rifai o tieni?» (D17): che cosa è stato rifatto prima del passo, la nota del ritorno, che cosa fanno i due pulsanti.</summary>
+        public static string RecheckQuestion(string lang, SchedulerAction action, string roundId)
+        {
+            var it = IsItalian(lang);
+            string Say(string i, string e) => it ? i : e;
+            var step = action.Step;
+            var changed = string.Join("», «", action.ChangedBy.Select(s => s.Label));
+            var text = new StringBuilder(Say(
+                $"«{changed}» è stato rifatto: si era tornati indietro con questa nota: {action.Return.Note}",
+                $"«{changed}» has been redone: the round went back with this note: {action.Return.Note}"));
+            text.Append(Say($"\n\nIl tuo passo «{step.Label}» si basava sulla versione di prima. Decidi tu:",
+                            $"\n\nYour step «{step.Label}» was based on the previous version. You decide:"));
+            text.Append(Say("\n- Rifai: l'agente rifà il lavoro sul nuovo risultato e riceve la nota.",
+                            "\n- Redo: the agent redoes the work on the new result and receives the note."));
+            text.Append(Say("\n- Tieni il mio lavoro: quello già approvato resta valido e il giro va avanti.",
+                            "\n- Keep my work: what was already approved stays valid and the round goes on."));
             text.Append(Say($"\n\nGiro {roundId}, passo «{step.Label}».", $"\n\nRound {roundId}, step «{step.Label}»."));
             return text.ToString();
         }

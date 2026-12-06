@@ -325,7 +325,7 @@ export class AgentMailComponent implements OnInit, OnDestroy {
   }
 
   awaitedIcon(state: string): string {
-    return ({ waiting: 'schedule', tostart: 'pending_actions', asked: 'person', declined: 'do_not_disturb_on', working: 'hourglass_top', approval: 'rule', approved: 'check_circle', rejected: 'block', reworking: 'replay', done: 'check', failed: 'error' } as any)[state] || 'help';
+    return ({ waiting: 'schedule', tostart: 'pending_actions', asked: 'person', declined: 'do_not_disturb_on', working: 'hourglass_top', approval: 'rule', approved: 'check_circle', rejected: 'block', reworking: 'replay', done: 'check', failed: 'error', recheck: 'help_outline', recheckwaiting: 'hourglass_empty' } as any)[state] || 'help';
   }
 
   private fromMessage(m: MailboxMessage): MailItem {
