@@ -151,6 +151,14 @@ namespace MdExplorer.Services.AgentRun
         string RoundBranch(string projectPath, string roundId);
 
         /// <summary>
+        /// Il progetto com'è nel ramo di un giro al suo ultimo commit (D16 del ramo del workflow, 06/12/2026): da lì si leggono
+        /// la scheda dell'agente e le responsabilità quando l'agente parte. Con <paramref name="fetch"/> il ramo si scarica
+        /// prima da origin. Null per un giro senza un ramo suo (che legge dalla cartella). Throws con il perché se il ramo
+        /// non si trova o non si scarica.
+        /// </summary>
+        MdExplorer.Features.Agents.Workflow.ProjectFiles RoundFiles(string projectPath, string roundId, bool fetch);
+
+        /// <summary>
         /// L'incarico di un passo «da avviare» con gli entry point compilati: il prompt dell'agente riempito anche con quelli.
         /// Null se il passo non ne ha (l'incarico resta com'è). Throws <see cref="InvalidOperationException"/> se manca un
         /// entry point obbligatorio.
@@ -339,6 +347,10 @@ namespace MdExplorer.Services.AgentRun
         /// <summary>Un lock per progetto: registro e git di un progetto si toccano uno alla volta.</summary>
         /// <summary>Gli avvisi «bloccato» già dati: lo schedulatore ripete l'azione finché la causa resta, l'avviso no.</summary>
         private readonly ConcurrentDictionary<string, byte> _told = new();
+        /// <summary>Il workflow di un giro con le schede del suo ramo, per commit del ramo (D16): si rilegge solo quando il ramo cambia.</summary>
+        private readonly ConcurrentDictionary<string, WorkflowDescriptor> _boundAt = new();
+        /// <summary>Le responsabilità del ramo di un giro, per commit del ramo (D16).</summary>
+        private readonly ConcurrentDictionary<string, IReadOnlyList<OwnershipEntry>> _tableAt = new();
 
         /// <summary>La lingua dell'interfaccia: incarichi e avvisi in posta la seguono (16/10/2026).</summary>
         private readonly MdExplorer.Features.Services.IUiLanguage _language;
@@ -648,7 +660,7 @@ namespace MdExplorer.Services.AgentRun
             if (wf == null) return Array.Empty<ReplyTarget>();
             return wf.Steps.Where(s => s.Trigger?.Kind == WorkflowTriggerKind.Reply && s.Trigger.FromStep == link.Step
                                        && string.Equals(s.Trigger.ReplyId, replyId, StringComparison.OrdinalIgnoreCase))
-                .Select(s => new ReplyTarget { Step = s.Id, Label = s.Label, Agent = s.Agent, Person = s.Person, Owners = TeamOf(projectPath, s) })
+                .Select(s => new ReplyTarget { Step = s.Id, Label = s.Label, Agent = s.Agent, Person = s.Person, Owners = TeamOf(projectPath, link.RoundId, s) })
                 .ToList();
         }
 
@@ -712,8 +724,11 @@ namespace MdExplorer.Services.AgentRun
                 var origin = rounds.First();
                 var now = DateTime.UtcNow;
                 var id = RoundLedger.NewRoundId(jsonPath, now);
-                RoundLedger.Open(_store.Root(projectPath), new RoundHeader { Id = id, Workflow = jsonPath, StartedAt = now, StartedBy = Me(projectPath), Branch = origin.Header.Branch });
-                SnapshotWorkflow(projectPath, id, jsonPath, wf);
+                RoundLedger.Open(_store.Root(projectPath), new RoundHeader { Id = id, Workflow = jsonPath, StartedAt = now, StartedBy = Me(projectPath), Branch = origin.Header.Branch, BaseBranch = origin.Header.BaseBranch });
+                // Lo stesso workflow del giro da cui viene (F4c), non quello della cartella.
+                var originJson = RoundLedger.LoadWorkflowSnapshot(_store.Root(projectPath), origin.Header.Id);
+                if (originJson != null) SnapshotWorkflowText(projectPath, id, originJson, wf);
+                else SnapshotWorkflow(projectPath, id, jsonPath, wf);
                 foreach (var e in origin.EventsOf(source.Id).Where(e => e.Type != RoundEventType.Replied))
                     RoundLedger.Append(_store.Root(projectPath), id, source.Id, source.Agent, e);
                 Write(projectPath, id, source, replied, $"giro {id}: «{chosen.Label}» (dalla ricerca del giro {origin.Header.Id})");
@@ -1144,9 +1159,12 @@ namespace MdExplorer.Services.AgentRun
         public string StartBody(AgentMessage held, IReadOnlyDictionary<string, string> entries)
         {
             if (held?.WorkflowRound == null) return null;
+            // D16: un incarico che aspettava «Avvia» si ricompone con la scheda del ramo del giro com'è adesso (scaricato prima),
+            // non com'era quando è entrato in posta.
+            var fromBranch = RoundFiles(held.ProjectPath, held.WorkflowRound, fetch: true) != null;
             var wf = WorkflowFor(held.ProjectPath, held.WorkflowRound);
             var step = wf?.Step(held.WorkflowStep);
-            if (step == null || !step.Inputs.Values.Any(i => i.Ask != null)) return null;
+            if (step == null || (!fromBranch && !step.Inputs.Values.Any(i => i.Ask != null))) return null;
             var round = RoundLedger.Load(_store.Root(held.ProjectPath), held.WorkflowRound);
             var action = WorkflowScheduler.Resume(wf, round, step, entries);
             if (action.Kind == SchedulerActionKind.Blocked) throw new InvalidOperationException(action.Reason);
@@ -1347,7 +1365,7 @@ namespace MdExplorer.Services.AgentRun
                 var now = OwnerOf(projectPath, wf, round, step);
                 if (!Same(now.Email, me))
                     throw new InvalidOperationException(MdExplorer.Features.Services.UiText.Say($"«{step.Label}» non è tuo ({now.Email ?? now.Problem}): lo passa chi ne risponde.", $"«{step.Label}» is not yours ({now.Email ?? now.Problem}): its owner hands it over."));
-                var team = Team(projectPath, step.Agent);
+                var team = Team(projectPath, TableOf(projectPath, held.WorkflowRound), step.Agent);
                 if (Same(to, me)) throw new InvalidOperationException(MdExplorer.Features.Services.UiText.Say($"«{step.Label}» è già tuo.", $"«{step.Label}» is already yours."));
                 if (!team.Any(o => Same(o.Email, to)))
                     throw new InvalidOperationException($"{(to.Length == 0 ? "Scegli a chi" : to + " non risponde dell'agente '" + step.Agent + "'")}: " +
@@ -1678,13 +1696,19 @@ namespace MdExplorer.Services.AgentRun
 
         /// <summary>Chi risponde del passo, dal registro e dal documento delle responsabilità (W22).</summary>
         private StepOwner OwnerOf(string projectPath, WorkflowDescriptor wf, RoundState round, WorkflowStep step)
-            => StepOwners.Of(wf, round, step, agent => Team(projectPath, agent).Select(o => o.Email).ToList(),
-                role => AgentOwnerRule.Members(_ownership.GetActiveOwnership(projectPath), role).Select(o => o.Email).ToList());
+        {
+            var table = TableOf(projectPath, round.Header.Id, round.Header.BaseBranch != null ? round.Header.Branch : null);
+            return StepOwners.Of(wf, round, step, agent => Team(projectPath, table, agent).Select(o => o.Email).ToList(),
+                role => AgentOwnerRule.Members(table, role).Select(o => o.Email).ToList());
+        }
 
         /// <summary>Chi approva le consegne del passo: il responsabile, o chi ha il ruolo di <c>approval.by</c> (F5).</summary>
         private StepOwner ApproverOf(string projectPath, WorkflowDescriptor wf, RoundState round, WorkflowStep step)
-            => StepOwners.Approver(wf, round, step, agent => Team(projectPath, agent).Select(o => o.Email).ToList(),
-                role => AgentOwnerRule.Members(_ownership.GetActiveOwnership(projectPath), role).Select(o => o.Email).ToList());
+        {
+            var table = TableOf(projectPath, round.Header.Id, round.Header.BaseBranch != null ? round.Header.Branch : null);
+            return StepOwners.Approver(wf, round, step, agent => Team(projectPath, table, agent).Select(o => o.Email).ToList(),
+                role => AgentOwnerRule.Members(table, role).Select(o => o.Email).ToList());
+        }
 
         /// <summary>
         /// Sul computer di chi risponde dell'agente, la consegna aperta qui la decide chi approva per ruolo, altrove: quando
@@ -1719,12 +1743,15 @@ namespace MdExplorer.Services.AgentRun
         }
 
         /// <summary>Chi può fare un passo: chi risponde del suo agente, o chi ha il suo ruolo.</summary>
-        private IReadOnlyList<AgentOwnerPerson> TeamOf(string projectPath, WorkflowStep step)
-            => step.IsPerson ? AgentOwnerRule.Members(_ownership.GetActiveOwnership(projectPath), step.Person) : Team(projectPath, step.Agent);
+        private IReadOnlyList<AgentOwnerPerson> TeamOf(string projectPath, string roundId, WorkflowStep step)
+        {
+            var table = TableOf(projectPath, roundId);
+            return step.IsPerson ? AgentOwnerRule.Members(table, step.Person) : Team(projectPath, table, step.Agent);
+        }
 
         /// <summary>Chi risponde di un agente: una persona o un team.</summary>
-        private IReadOnlyList<AgentOwnerPerson> Team(string projectPath, string agent)
-            => AgentOwnerRule.Decide(_ownership.GetActiveOwnership(projectPath), agent, Me(projectPath)).Owners;
+        private IReadOnlyList<AgentOwnerPerson> Team(string projectPath, IReadOnlyList<OwnershipEntry> table, string agent)
+            => AgentOwnerRule.Decide(table, agent, Me(projectPath)).Owners;
 
         /// <summary>Un incarico «da avviare» di un passo che non è più mio esce dalla posta, con il perché. Sotto il lock.</summary>
         private void Withdraw(string projectPath, string roundId, WorkflowStep step, string who)
@@ -1832,8 +1859,15 @@ namespace MdExplorer.Services.AgentRun
         // ---- lo schedulatore e le sue azioni ----
 
         /// <summary>Chiede allo schedulatore che cosa fare per i miei passi del giro, e lo fa.</summary>
-        private void Evaluate(string projectPath, string roundId)
+        private void Evaluate(string projectPath, string roundId) => Evaluate(projectPath, roundId, fresh: false);
+
+        /// <param name="fresh">
+        /// Il ramo del giro è appena stato scaricato. Quando un agente sta per partire, prima si scarica il ramo (D16): la scheda
+        /// corretta e autorizzata da un collega sul suo computer deve valere già per l'incarico che si compone adesso.
+        /// </param>
+        private void Evaluate(string projectPath, string roundId, bool fresh)
         {
+            var refetch = false;
             try
             {
                 var wf = WorkflowFor(projectPath, roundId);
@@ -1856,6 +1890,12 @@ namespace MdExplorer.Services.AgentRun
                             TellUserOnce(projectPath, s.Agent ?? MdExplorer.Features.Agents.AgentTexts.PersonStepSender, MdExplorer.Features.Agents.AgentTexts.Pick(_language.Current,
                                 $"Il giro {roundId} è fermo: {owners[s.Id].Problem}", $"Round {roundId} is stopped: {owners[s.Id].Problem}"));
                         }
+                    if (!fresh && round.Header.BaseBranch != null
+                        && actions.Any(a => a.Kind is SchedulerActionKind.Start or SchedulerActionKind.Hold))
+                    {
+                        refetch = true;
+                        return 0;
+                    }
                     foreach (var action in actions)
                         Execute(projectPath, roundId, action, startedBy: null, resumed: false);
                     return 0;
@@ -1864,7 +1904,16 @@ namespace MdExplorer.Services.AgentRun
             catch (Exception ex)
             {
                 _logger.LogError(ex, "[Workflow] giro {Round}: la valutazione dello schedulatore è fallita", roundId);
+                return;
             }
+            if (!refetch) return;
+            try { RoundFiles(projectPath, roundId, fetch: true); }
+            catch (InvalidOperationException ex)
+            {
+                if (_told.TryAdd($"{projectPath}|{roundId}|fetch|{ex.Message}", 0))
+                    _logger.LogWarning("[Workflow] giro {Round}: {Problem}. L'agente parte con il ramo com'era all'ultimo scaricamento.", roundId, ex.Message);
+            }
+            Evaluate(projectPath, roundId, fresh: true);
         }
 
         /// <summary>Fa un'azione: l'incarico in coda (subito o «da avviare») e il suo evento nel registro. Va chiamato sotto il lock.</summary>
@@ -2123,12 +2172,124 @@ namespace MdExplorer.Services.AgentRun
             try { json = RoundLedger.LoadWorkflowSnapshot(_store.Root(projectPath), roundId); }
             catch (ArgumentException) { return OnlyWorkflow(projectPath); }   // id non di un giro: chi chiama lo dirà
             if (json == null) return CurrentOf(projectPath, roundId)?.Descriptor;
+            // D16 (06/12/2026): la struttura resta quella con cui il giro è nato; le schede degli agenti si leggono dal ramo del
+            // giro com'è adesso, così una scheda corretta e autorizzata a metà giro vale già per i passi dopo.
+            if (OwnRoundBranch(projectPath, roundId) != null) return BoundToRoundBranch(projectPath, roundId, json);
             var parsed = WorkflowFile.ReadSnapshot(json, RoundLedger.LoadCardsSnapshot(_store.Root(projectPath), roundId));
             if (parsed.IsValid) return parsed.Descriptor;
             var first = parsed.Issues.First(i => i.Severity == WorkflowSeverity.Error);
             if (_told.TryAdd($"{projectPath}|{roundId}|snapshot", 0))
                 _logger.LogError("[Workflow] giro {Round}: il workflow con cui è nato non si legge ({Problem}): il giro è fermo, va chiuso.", roundId, first);
             return null;
+        }
+
+        /// <summary>
+        /// Il workflow del giro (la struttura fotografata) unito alle schede del ramo del giro al suo ultimo commit noto. Una
+        /// scheda che nel ramo non va più bene (manca, non ha il prompt, ha due lavori) ferma il giro e lo dice alla persona,
+        /// una volta per commit: non si torna alla scheda di prima.
+        /// </summary>
+        private WorkflowDescriptor BoundToRoundBranch(string projectPath, string roundId, string json)
+        {
+            (string Branch, string Tip) at;
+            try { at = RoundTip(projectPath, roundId, fetch: false); }
+            catch (InvalidOperationException ex)
+            {
+                if (_told.TryAdd($"{projectPath}|{roundId}|branch|{ex.Message}", 0))
+                {
+                    _logger.LogError("[Workflow] giro {Round}: {Problem}", roundId, ex.Message);
+                    TellUserOnce(projectPath, MdExplorer.Features.Agents.AgentTexts.PersonStepSender, MdExplorer.Features.Agents.AgentTexts.Pick(_language.Current,
+                        $"Il giro {roundId} è fermo: {ex.Message}", $"Round {roundId} is stopped: {ex.Message}"));
+                }
+                return null;
+            }
+            var key = $"{projectPath}|{roundId}|{at.Tip}";
+            if (_boundAt.TryGetValue(key, out var known)) return known;
+            var files = ProjectFiles.AtCommit(projectPath, at.Tip, at.Branch);
+            var parsed = WorkflowFile.ReadBound(files, json);
+            if (!parsed.IsValid)
+            {
+                var first = parsed.Issues.First(i => i.Severity == WorkflowSeverity.Error);
+                if (_told.TryAdd(key + "|invalid", 0))
+                {
+                    _logger.LogError("[Workflow] giro {Round}: nel ramo {Branch} il workflow non si unisce alle schede ({Problem}): il giro è fermo.", roundId, files.Where, first);
+                    TellUserOnce(projectPath, MdExplorer.Features.Agents.AgentTexts.PersonStepSender, MdExplorer.Features.Agents.AgentTexts.Pick(_language.Current,
+                        $"Il giro {roundId} è fermo: nel ramo «{files.Where}» {first.Message}" + (first.Fix != null ? $" Che cosa fare: {first.Fix}, poi autorizza la correzione nel ramo del giro." : ""),
+                        $"Round {roundId} is stopped: in the branch «{files.Where}» {first.Message}" + (first.Fix != null ? $" What to do: {first.Fix}, then authorize the fix in the round branch." : "")));
+                }
+                return null;
+            }
+            _boundAt[key] = parsed.Descriptor;
+            return parsed.Descriptor;
+        }
+
+        public ProjectFiles RoundFiles(string projectPath, string roundId, bool fetch)
+        {
+            var at = RoundTip(projectPath, roundId, fetch);
+            return at.Branch == null ? null : ProjectFiles.AtCommit(projectPath, at.Tip, at.Branch);
+        }
+
+        /// <summary>Il ramo del giro e il suo ultimo commit (su origin se c'è, altrimenti locale); (null, null) per un giro senza ramo.</summary>
+        private (string Branch, string Tip) RoundTip(string projectPath, string roundId, bool fetch)
+        {
+            string Say(string it, string en) => MdExplorer.Features.Services.UiText.Say(it, en);
+            return TipOfRoundBranch(projectPath, OwnRoundBranch(projectPath, roundId), fetch);
+        }
+
+        /// <summary>
+        /// Il ramo del giro, solo se il giro ne ha uno suo (nato con «Crea un ramo per il workflow»: ricorda il ramo di
+        /// partenza). Un giro che lavora nel ramo corrente, o aperto dal lancio a mano di un workflow di prima, legge ancora
+        /// dalla cartella: è lì che la persona lavora (D16 vale per il giro con il suo ramo).
+        /// </summary>
+        private string OwnRoundBranch(string projectPath, string roundId)
+        {
+            if (string.IsNullOrWhiteSpace(roundId) || !_store.IsAvailable(projectPath)) return null;
+            RoundHeader header;
+            try { header = RoundLedger.Load(_store.Root(projectPath), roundId)?.Header; }
+            catch (ArgumentException) { return null; }
+            return header?.BaseBranch != null ? header.Branch : null;
+        }
+
+        private static (string Branch, string Tip) TipOfRoundBranch(string projectPath, string branch, bool fetch)
+        {
+            string Say(string it, string en) => MdExplorer.Features.Services.UiText.Say(it, en);
+            if (branch == null) return (null, null);
+            var tracking = "refs/remotes/origin/" + branch;
+            if (!fetch)
+            {
+                var known = Git(projectPath, "rev-parse", "--verify", "--quiet", tracking + "^{commit}");
+                if (known.Code == 0) return (branch, known.Out.Trim());
+            }
+            if (Git(projectPath, "remote", "get-url", "origin").Code == 0)
+            {
+                var got = Git(projectPath, "fetch", "--quiet", "origin", "+refs/heads/" + branch + ":" + tracking);
+                if (got.Code != 0)
+                    throw new InvalidOperationException(Say($"il ramo del giro «{branch}» non si scarica da origin ({got.Err.Trim()}). Controlla la connessione e che il ramo esista ancora su origin.",
+                                                            $"the round branch «{branch}» cannot be downloaded from origin ({got.Err.Trim()}). Check the connection and that the branch still exists on origin."));
+            }
+            var tip = TipOf(projectPath, branch) ?? throw new InvalidOperationException(Say(
+                $"il ramo del giro «{branch}» non c'è, né su origin né in questo computer.", $"the round branch «{branch}» does not exist, neither on origin nor on this computer."));
+            return (branch, tip);
+        }
+
+        /// <summary>Le responsabilità che valgono per un giro: quelle del suo ramo al suo ultimo commit noto (D16); per un giro senza ramo, quelle della cartella.</summary>
+        private IReadOnlyList<OwnershipEntry> TableOf(string projectPath, string roundId) => TableOf(projectPath, roundId, OwnRoundBranch(projectPath, roundId));
+
+        private IReadOnlyList<OwnershipEntry> TableOf(string projectPath, string roundId, string branch)
+        {
+            (string Branch, string Tip) at;
+            try { at = TipOfRoundBranch(projectPath, branch, fetch: false); }
+            catch (InvalidOperationException ex)
+            {
+                // Il giro è già fermo per questo (BoundToRoundBranch lo dice): nessuna tabella, nessun responsabile.
+                _logger.LogWarning("[Workflow] giro {Round}: responsabilità non lette dal ramo ({Problem})", roundId, ex.Message);
+                return null;
+            }
+            if (at.Branch == null) return _ownership.GetActiveOwnership(projectPath);
+            var key = $"{projectPath}|{at.Tip}";
+            if (_tableAt.TryGetValue(key, out var known)) return known;
+            var table = _ownership.GetActiveOwnership(projectPath, ProjectFiles.AtCommit(projectPath, at.Tip, at.Branch));
+            _tableAt[key] = table;
+            return table;
         }
 
         /// <summary>Salva nel giro appena aperto il workflow com'è adesso e le schede a cui è unito: il giro andrà avanti con quelli.</summary>
