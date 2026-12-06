@@ -868,6 +868,8 @@ namespace MdExplorer.Controllers.A2A
             {
                 id = m.Id,
                 conversationId = m.ConversationId,
+                // Il giro dell'incarico: prima di avviare si guarda la sua copia, se ne ha una (D20).
+                workflowRound = m.WorkflowRound,
                 fromAgent = m.FromAgent,
                 toAgent = m.ToAgent,
                 body = m.Body,

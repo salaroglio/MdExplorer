@@ -11593,7 +11593,7 @@ class AgentLaunchDialogComponent {
     if (this.isLaunching) return;
     this.isLaunching = true;
     this.aiError = null;
-    this.startGuard.beforeStart(this.data.projectPath, this.data.agentName).pipe((0,rxjs_operators__WEBPACK_IMPORTED_MODULE_12__.switchMap)(go => go ? this.mailbox.startAssignment(incoming.messageId, {
+    this.startGuard.beforeStart(this.data.projectPath, this.data.agentName, incoming.round).pipe((0,rxjs_operators__WEBPACK_IMPORTED_MODULE_12__.switchMap)(go => go ? this.mailbox.startAssignment(incoming.messageId, {
       note: this.prompt.trim() || undefined,
       provider: this.engineChoice || undefined,
       model: this.modelText.trim() || undefined,
@@ -13120,7 +13120,7 @@ function AgentMailComponent_ng_container_34_div_3_div_18_div_4_Template(rf, ctx)
     _angular_core__WEBPACK_IMPORTED_MODULE_14__["ɵɵadvance"](2);
     _angular_core__WEBPACK_IMPORTED_MODULE_14__["ɵɵtextInterpolate"](_angular_core__WEBPACK_IMPORTED_MODULE_14__["ɵɵpipeBind1"](8, 6, "AGENT_MAIL.STATE_" + _angular_core__WEBPACK_IMPORTED_MODULE_14__["ɵɵpipeBind1"](9, 8, a_r123.state)));
     _angular_core__WEBPACK_IMPORTED_MODULE_14__["ɵɵadvance"](3);
-    _angular_core__WEBPACK_IMPORTED_MODULE_14__["ɵɵproperty"]("ngIf", a_r123.state === "pending" || a_r123.state === "inProject");
+    _angular_core__WEBPACK_IMPORTED_MODULE_14__["ɵɵproperty"]("ngIf", a_r123.state === "pending" || a_r123.state === "inProject" || a_r123.state === "inRound");
     _angular_core__WEBPACK_IMPORTED_MODULE_14__["ɵɵadvance"](1);
     _angular_core__WEBPACK_IMPORTED_MODULE_14__["ɵɵproperty"]("ngIf", a_r123.state === "pending");
   }
@@ -14413,6 +14413,7 @@ class AgentMailComponent {
           fromAgent: this.requester(a),
           body: a.body,
           step: a.step,
+          round: a.workflowRound,
           entries: a.entries || [],
           autoStart: !!a.autoStart
         }
@@ -14512,7 +14513,7 @@ class AgentMailComponent {
       this.artifacts = [];
       return;
     }
-    this.review.artifacts(this.data.projectPath, item.from, paths).subscribe({
+    this.review.artifacts(this.data.projectPath, item.from, paths, item.message.workflowRound).subscribe({
       next: res => {
         if (this.selected === item) this.artifacts = res.artifacts || [];
       },
@@ -14524,6 +14525,16 @@ class AgentMailComponent {
   /** Apre un artefatto qui dentro: dalla consegna dell'agente finché è da approvare, dal progetto dopo. */
   openArtifact(a) {
     if (a.state === 'missing' || a.state === 'toPull') return;
+    // Un documento del giro (D20): si legge nella copia del giro, entrandoci se la finestra è altrove.
+    if (a.state === 'inRound' && a.roundId && !this.insideRound(a.roundId)) {
+      this.workspace.enterRound(a.roundId).subscribe({
+        next: inside => {
+          if (inside) this.openDocument(a.path, null);
+        },
+        error: () => {}
+      });
+      return;
+    }
     this.openDocument(a.path, a.state === 'pending' ? a.requestId : null);
   }
   /** Un file di un lavoro da approvare: sempre dalla consegna. */
@@ -61688,11 +61699,12 @@ class AgentReviewService {
     });
   }
   /** Dove stanno i documenti che un messaggio cita. */
-  artifacts(projectPath, agent, paths) {
+  artifacts(projectPath, agent, paths, roundId) {
     return this.http.post('../api/AgentReview/artifacts', {
       projectPath,
       agent,
-      paths
+      paths,
+      roundId: roundId || undefined
     });
   }
   approve(id, choice = {}) {
@@ -61894,9 +61906,12 @@ class AgentStartGuardService {
     this.git = git;
     this.serverMessages = serverMessages;
   }
-  /** Emette `true` se l'agente può partire, `false` se la persona ha annullato o il salvataggio non è riuscito. */
-  beforeStart(projectPath, agent) {
-    return this.guard(projectPath, agent, false).pipe((0,rxjs_operators__WEBPACK_IMPORTED_MODULE_3__.map)(decision => decision !== null));
+  /**
+   * Emette `true` se l'agente può partire, `false` se la persona ha annullato o il salvataggio non è riuscito. Con `roundId`
+   * (un passo di un giro con la sua copia, D20) si guarda la copia del giro, e il salvataggio va nel ramo del giro.
+   */
+  beforeStart(projectPath, agent, roundId) {
+    return this.guard(projectPath, agent, false, roundId || undefined).pipe((0,rxjs_operators__WEBPACK_IMPORTED_MODULE_3__.map)(decision => decision !== null));
   }
   /**
    * Il lancio a mano con la copia isolata: come {@link beforeStart}, e con la casella spuntata il lavoro aperto va
@@ -61905,9 +61920,10 @@ class AgentStartGuardService {
   beforeManualLaunch(projectPath, agent) {
     return this.guard(projectPath, agent, true);
   }
-  guard(projectPath, agent, offerNewBranch) {
+  guard(projectPath, agent, offerNewBranch, roundId) {
     return this.http.post('../api/AgentWorkspace/project-pending', {
-      projectPath
+      projectPath,
+      roundId
     }).pipe((0,rxjs_operators__WEBPACK_IMPORTED_MODULE_3__.map)(pending => pending),
     // Se non si sa com'è la cartella non si parte alla cieca: lo si dice, e l'agente non parte.
     (0,rxjs_operators__WEBPACK_IMPORTED_MODULE_4__.catchError)(err => {
@@ -61930,6 +61946,7 @@ class AgentStartGuardService {
         if (typeof answer !== 'string') return this.intoNewBranch(projectPath, answer);
         return this.http.post('../api/AgentWorkspace/project-save', {
           projectPath,
+          roundId,
           commitMessage: answer
         }).pipe((0,rxjs_operators__WEBPACK_IMPORTED_MODULE_3__.map)(() => ({})), (0,rxjs_operators__WEBPACK_IMPORTED_MODULE_4__.catchError)(err => {
           this.fail(err?.error?.error || this.translate.instant('BEFORE_START.SAVE_FAILED'));
@@ -70620,4 +70637,4 @@ DragDropModule.ɵinj = /* @__PURE__ */_angular_core__WEBPACK_IMPORTED_MODULE_10_
 /***/ })
 
 }]);
-//# sourceMappingURL=src_app_md-explorer_md-explorer_module_ts.1b3ffcaf751e3265.js.map
+//# sourceMappingURL=src_app_md-explorer_md-explorer_module_ts.a0e29417cf1d9d7c.js.map

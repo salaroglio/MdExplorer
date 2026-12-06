@@ -33,9 +33,12 @@ export class AgentStartGuardService {
     private serverMessages: MdServerMessagesService,
   ) {}
 
-  /** Emette `true` se l'agente può partire, `false` se la persona ha annullato o il salvataggio non è riuscito. */
-  beforeStart(projectPath: string, agent: string): Observable<boolean> {
-    return this.guard(projectPath, agent, false).pipe(map(decision => decision !== null));
+  /**
+   * Emette `true` se l'agente può partire, `false` se la persona ha annullato o il salvataggio non è riuscito. Con `roundId`
+   * (un passo di un giro con la sua copia, D20) si guarda la copia del giro, e il salvataggio va nel ramo del giro.
+   */
+  beforeStart(projectPath: string, agent: string, roundId?: string | null): Observable<boolean> {
+    return this.guard(projectPath, agent, false, roundId || undefined).pipe(map(decision => decision !== null));
   }
 
   /**
@@ -46,8 +49,8 @@ export class AgentStartGuardService {
     return this.guard(projectPath, agent, true);
   }
 
-  private guard(projectPath: string, agent: string, offerNewBranch: boolean): Observable<StartDecision | null> {
-    return this.http.post<PendingInCopy>('../api/AgentWorkspace/project-pending', { projectPath }).pipe(
+  private guard(projectPath: string, agent: string, offerNewBranch: boolean, roundId?: string): Observable<StartDecision | null> {
+    return this.http.post<PendingInCopy>('../api/AgentWorkspace/project-pending', { projectPath, roundId }).pipe(
       map(pending => pending as PendingInCopy | null),
       // Se non si sa com'è la cartella non si parte alla cieca: lo si dice, e l'agente non parte.
       catchError(err => {
@@ -65,7 +68,7 @@ export class AgentStartGuardService {
               if (answer === null || answer === undefined) return of(null);
               if (answer === PROCEED_WITHOUT_SAVING) return of({});
               if (typeof answer !== 'string') return this.intoNewBranch(projectPath, answer);
-              return this.http.post('../api/AgentWorkspace/project-save', { projectPath, commitMessage: answer }).pipe(
+              return this.http.post('../api/AgentWorkspace/project-save', { projectPath, roundId, commitMessage: answer }).pipe(
                 map(() => ({}) as StartDecision),
                 catchError(err => {
                   this.fail(err?.error?.error || this.translate.instant('BEFORE_START.SAVE_FAILED'));

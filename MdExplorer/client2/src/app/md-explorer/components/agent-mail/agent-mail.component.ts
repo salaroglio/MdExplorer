@@ -372,7 +372,7 @@ export class AgentMailComponent implements OnInit, OnDestroy {
         projectPath: this.data?.projectPath || '',
         agentFilePath: a.agentFilePath,
         agentName: a.toAgent,
-        incoming: { messageId: a.id, fromAgent: this.requester(a), body: a.body, step: a.step, entries: a.entries || [], autoStart: !!a.autoStart },
+        incoming: { messageId: a.id, fromAgent: this.requester(a), body: a.body, step: a.step, round: a.workflowRound, entries: a.entries || [], autoStart: !!a.autoStart },
       },
     }).afterClosed().subscribe(res => {
       if (res?.started) this.expectingUntil = Date.now() + 10 * 60 * 1000;
@@ -452,7 +452,7 @@ export class AgentMailComponent implements OnInit, OnDestroy {
     if (!item || item.kind !== 'message') return;
     const paths = Array.from(new Set(((item.message.body || '').match(/[A-Za-z0-9_.\-\/]+\.md\b/g) || []).filter(p => p.includes('/'))));
     if (!paths.length) { this.artifacts = []; return; }
-    this.review.artifacts(this.data.projectPath, item.from, paths).subscribe({
+    this.review.artifacts(this.data.projectPath, item.from, paths, item.message.workflowRound).subscribe({
       next: res => { if (this.selected === item) this.artifacts = res.artifacts || []; },
       error: () => { if (this.selected === item) this.artifacts = []; },
     });
@@ -461,6 +461,14 @@ export class AgentMailComponent implements OnInit, OnDestroy {
   /** Apre un artefatto qui dentro: dalla consegna dell'agente finché è da approvare, dal progetto dopo. */
   openArtifact(a: MailArtifact): void {
     if (a.state === 'missing' || a.state === 'toPull') return;
+    // Un documento del giro (D20): si legge nella copia del giro, entrandoci se la finestra è altrove.
+    if (a.state === 'inRound' && a.roundId && !this.insideRound(a.roundId)) {
+      this.workspace.enterRound(a.roundId).subscribe({
+        next: inside => { if (inside) this.openDocument(a.path, null); },
+        error: () => {},
+      });
+      return;
+    }
     this.openDocument(a.path, a.state === 'pending' ? a.requestId : null);
   }
 

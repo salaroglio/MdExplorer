@@ -31,6 +31,8 @@ export interface AgentLaunchDialogData {
    */
   incoming?: {
     messageId: string; fromAgent: string; body: string; step?: string | null;
+    /** Il giro dell'incarico (D20): il lavoro non salvato si guarda nella sua copia. */
+    round?: string | null;
     /** Gli entry point del passo: i valori che il responsabile dà avviandolo (01/12/2026). */
     entries?: { id: string; label: string; required: boolean; value?: string | null }[];
     /** La scelta del responsabile: i passi di questo agente partono da soli. */
@@ -545,7 +547,7 @@ export class AgentLaunchDialogComponent implements OnInit {
     if (this.isLaunching) return;
     this.isLaunching = true;
     this.aiError = null;
-    this.startGuard.beforeStart(this.data.projectPath, this.data.agentName).pipe(
+    this.startGuard.beforeStart(this.data.projectPath, this.data.agentName, incoming.round).pipe(
       switchMap(go => go
         ? this.mailbox.startAssignment(incoming.messageId, {
             note: this.prompt.trim() || undefined,
