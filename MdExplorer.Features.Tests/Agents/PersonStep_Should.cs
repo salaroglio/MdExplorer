@@ -21,10 +21,10 @@ namespace MdExplorer.Features.Tests.Agents
 
         /// <summary>La gara con la decisione della persona, e dopo la decisione un passo che parte solo da «Partecipiamo».</summary>
         private const string WithBranch = @"{
-  ""mde_workflow"": 3, ""title"": ""Gara"",
-  ""variables"": { ""codice"": ""il bando"", ""motivo"": ""perché si partecipa"" },
+  ""mde_workflow"": 4, ""title"": ""Gara"",
+  ""variables"": { ""motivo"": { ""description"": ""perché si partecipa"", ""from"": ""decisione.partecipa"" } },
   ""steps"": [
-    { ""id"": ""sintesi"", ""agent"": ""account-manager"", ""skill"": ""sintesi-gara"", ""trigger"": { ""launch"": true }, ""start"": ""manual"",
+    { ""id"": ""sintesi"", ""agent"": ""responsabile-offerta"", ""trigger"": { ""launch"": true },
       ""inputs"": { ""codice"": ""NC-1"", ""ricerca"": ""la ricerca"", ""schede"": ""le schede"" } },
     { ""id"": ""decisione"", ""person"": ""Account manager"", ""title"": ""Decidi se partecipare"", ""trigger"": { ""after"": [""sintesi""] },
       ""task"": ""Leggi la sintesi e decidi."",
@@ -37,7 +37,7 @@ namespace MdExplorer.Features.Tests.Agents
   ]
 }";
 
-        private static WorkflowDescriptor Wf() => GaraV3.Bound(WithBranch);
+        private static WorkflowDescriptor Wf() => GaraDiProva.Bound(WithBranch);
 
         private RoundState NewRound() => new() { Header = new RoundHeader { Id = "g1", Workflow = "gara.workflow.json", StartedAt = T0, StartedBy = "anna@x.it" } };
 
@@ -115,7 +115,7 @@ Giro g1, passo «Decidi se partecipare».".Replace("\r\n", "\n"), AgentTexts.Per
         [TestMethod]
         public void Give_the_documents_a_person_wrote_to_the_steps_after_her()
         {
-            var wf = GaraV3.Bound(WithBranch.Replace(@"""outcomes"": [ { ""id"": ""fatto"", ""label"": ""Fatto"" } ] }",
+            var wf = GaraDiProva.Bound(WithBranch.Replace(@"""outcomes"": [ { ""id"": ""fatto"", ""label"": ""Fatto"" } ] }",
                 @"""outcomes"": [ { ""id"": ""fatto"", ""label"": ""Fatto"" } ] },
     { ""id"": ""rilegge"", ""person"": ""Account manager"", ""trigger"": { ""after"": [""offerta""] }, ""task"": ""Rileggi."",
       ""inputs"": { ""offerta"": { ""from"": ""offerta.offerta"" } }, ""outcomes"": [ { ""id"": ""ok"", ""label"": ""Va bene"" } ] }"));
@@ -134,7 +134,7 @@ Giro g1, passo «Decidi se partecipare».".Replace("\r\n", "\n"), AgentTexts.Per
 
         private static readonly Dictionary<string, IReadOnlyList<string>> Agents = new()
         {
-            ["account-manager"] = new[] { "anna@x.it" },
+            ["responsabile-offerta"] = new[] { "anna@x.it" },
         };
 
         private static StepOwner Owner(WorkflowDescriptor wf, RoundState round, string step, params string[] members)

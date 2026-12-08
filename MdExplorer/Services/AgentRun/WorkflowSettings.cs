@@ -129,14 +129,12 @@ namespace MdExplorer.Services.AgentRun
                 if (!step.IsPerson)
                 {
                     var card = wf.Cards != null && step.Agent != null && wf.Cards.Agents.TryGetValue(step.Agent, out var c) ? c : null;
-                    var skill = card == null ? null : step.Skill != null ? card.Skill(step.Skill) : card.Skills.Count == 1 ? card.Skills[0] : null;
+                    var skill = card?.Skills.FirstOrDefault();
                     if (card == null)
                         problem = wf.Cards != null && wf.Cards.Problems.TryGetValue(step.Agent ?? "", out var why) ? why
                             : UiText.Say($"la scheda di '{step.Agent}' non è stata letta: correggi prima gli errori qui sotto.", $"the card of '{step.Agent}' was not read: fix the errors below first.");
-                    else if (card.SingleJob && card.Prompt == null)
+                    else if (card.Prompt == null || skill == null)
                         problem = UiText.Say($"'{step.Agent}' non ha ancora il suo prompt: senza, non ha parametri da collegare.", $"'{step.Agent}' has no prompt yet: without it, it has no parameters to link.");
-                    else if (skill == null)
-                        problem = UiText.Say($"la scheda di '{step.Agent}' ha più lavori: un agente fa un lavoro solo.", $"the card of '{step.Agent}' has several jobs: an agent does one job.");
                     else
                         foreach (var input in skill.Inputs ?? new List<Features.Yaml.Models.AgentCardInput>())
                             parameters.Add(Parameter(wf, input.Id, input.Description, rawInputs?[input.Id]));
@@ -155,7 +153,7 @@ namespace MdExplorer.Services.AgentRun
         {
             string kind, value = null, label = null;
             if (raw == null)
-                kind = wf.Version >= 4 && wf.Variables.ContainsKey(id) ? KindName : KindNone;
+                kind = wf.Variables.ContainsKey(id) ? KindName : KindNone;
             else if (raw is JsonValue v && v.TryGetValue<string>(out var text))
             {
                 var single = WorkflowParser.Placeholder.Match(text);

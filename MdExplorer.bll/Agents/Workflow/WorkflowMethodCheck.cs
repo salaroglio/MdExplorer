@@ -23,7 +23,7 @@ namespace MdExplorer.Features.Agents.Workflow
         public static IList<WorkflowIssue> Check(WorkflowDescriptor wf)
         {
             var issues = new List<WorkflowIssue>();
-            if (wf == null || wf.Version < 4) return issues;
+            if (wf == null) return issues;
 
             foreach (var (name, origin) in wf.Origins)
             {
@@ -73,30 +73,6 @@ namespace MdExplorer.Features.Agents.Workflow
             return issues;
         }
 
-        /// <summary>
-        /// Un workflow v3: le variabili non dicono da dove vengono. Un avviso solo, con il blocco <c>variables</c> della v4 già
-        /// compilato dalle origini che MDE deduce: MarkAgent lo applica, il cliente vede che cosa cambia.
-        /// </summary>
-        public static WorkflowIssue Conversion(WorkflowDescriptor wf)
-        {
-            if (wf == null || wf.Version != 3 || wf.Variables.Count == 0) return null;
-            var deduced = WorkflowVariableSources.DeducedOrigins(wf);
-            var block = string.Join(", ", deduced.Select(v =>
-                $"{JsonSerializer.Serialize(v.Name, Readable)}: {{ \"description\": {JsonSerializer.Serialize(v.Description, Readable)}, \"from\": {JsonSerializer.Serialize(v.From ?? "?", Readable)} }}"));
-            var notes = new List<string>();
-            foreach (var v in deduced.Where(v => v.From == null))
-                notes.Add(UiText.Say($"{{{v.Name}}} non arriva da nessuna parte: scegli da dove (\"launch\", \"<passo>\" se lo calcola un agente, \"<passo>.<pulsante>\")",
-                                     $"{{{v.Name}}} comes from nowhere: choose where from (\"launch\", \"<step>\" if an agent computes it, \"<step>.<button>\")"));
-            foreach (var v in deduced.Where(v => v.Ambiguous))
-                notes.Add(UiText.Say($"{{{v.Name}}} la portano più pulsanti: in v4 una variabile ha una sola origine, dividila in due",
-                                     $"{{{v.Name}}} is carried by more than one button: in v4 a variable has one origin, split it in two"));
-            return Warning("mde_workflow",
-                UiText.Say("versione 3: le variabili non dicono da dove vengono, e ogni ingresso va collegato a mano. Con la 4 lo dicono, e MDE collega per nome.",
-                           "version 3: variables do not say where they come from, and every input is linked by hand. With version 4 they do, and MDE links by name."),
-                UiText.Say("\"mde_workflow\": 4 e \"variables\": { ", "\"mde_workflow\": 4 and \"variables\": { ") + block + " }"
-                + (notes.Count > 0 ? " — " + string.Join("; ", notes) : ""));
-        }
-
         /// <summary>Il passo di un agente è unito alla sua scheda (il lavoro c'è): altrimenti l'errore l'ha già dato l'unione.</summary>
         private static bool Bound(WorkflowDescriptor wf, WorkflowStep step)
             => step.Agent != null && wf.Cards != null && wf.Cards.Agents.TryGetValue(step.Agent, out var card) && card.Skill(step.Skill) != null;
@@ -121,8 +97,8 @@ namespace MdExplorer.Features.Agents.Workflow
                 : free.Count > 0
                     ? UiText.Say($"collega un valore del lavoro nel passo '{step.Id}': \"values\": {{ \"{WorkflowBinder.Closest(name, free).First()}\": \"{name}\" }} (valori liberi: {string.Join(", ", free)})",
                                  $"link a value of the job in step '{step.Id}': \"values\": {{ \"{WorkflowBinder.Closest(name, free).First()}\": \"{name}\" }} (free values: {string.Join(", ", free)})")
-                    : UiText.Say($"dichiaralo nella scheda di '{step.Agent}': a2a.skills[{skill.Id}].values: - {{ id: {name}, description: … }}",
-                                 $"declare it in the card of '{step.Agent}': a2a.skills[{skill.Id}].values: - {{ id: {name}, description: … }}")));
+                    : UiText.Say($"dichiaralo nella scheda di '{step.Agent}': a2a.values: - {{ id: {name}, description: … }}",
+                                 $"declare it in the card of '{step.Agent}': a2a.values: - {{ id: {name}, description: … }}")));
         }
 
         /// <summary>«from»: il pulsante di un agente. La sua scheda lo dichiara e lo fa portare, e almeno un passo parte da lì.</summary>

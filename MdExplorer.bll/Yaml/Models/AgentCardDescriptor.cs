@@ -114,20 +114,20 @@ namespace MdExplorer.Features.Yaml.Models
     {
         public string Id { get; set; }
         public string Description { get; set; }
-        /// <summary>Ciò che il lavoro riceve nell'incarico (<c>skills[].inputs</c>).</summary>
+        /// <summary>Ciò che il lavoro riceve nell'incarico (parametri del prompt).</summary>
         [YamlMember(DefaultValuesHandling = DefaultValuesHandling.OmitNull)]
         public IList<AgentCardInput> Inputs { get; set; }
-        /// <summary>I documenti fissi del progetto che il lavoro legge (<c>skills[].reads</c>).</summary>
+        /// <summary>I documenti fissi del progetto che il lavoro legge (<c>a2a.reads</c>).</summary>
         [YamlMember(DefaultValuesHandling = DefaultValuesHandling.OmitNull)]
         public IList<AgentCardRead> Reads { get; set; }
-        /// <summary>I documenti che il lavoro consegna (<c>skills[].outputs</c>).</summary>
+        /// <summary>I documenti che il lavoro consegna (<c>a2a.outputs</c>).</summary>
         [YamlMember(DefaultValuesHandling = DefaultValuesHandling.OmitNull)]
         public IList<AgentCardOutput> Outputs { get; set; }
         /// <summary>Gli id dei pulsanti (<c>a2a.replies</c>) che questo lavoro può proporre alla persona.</summary>
         [YamlMember(DefaultValuesHandling = DefaultValuesHandling.OmitNull)]
         public IList<string> Replies { get; set; }
         /// <summary>
-        /// I valori che il lavoro calcola e consegna a MDE (<c>skills[].values</c>, metodo del 30/11/2026): con un workflow
+        /// I valori che il lavoro calcola e consegna a MDE (<c>a2a.values</c>, metodo del 30/11/2026): con un workflow
         /// diventano variabili del giro, per i passi dopo. A quale variabile va ciascuno lo dice il workflow.
         /// </summary>
         [YamlMember(DefaultValuesHandling = DefaultValuesHandling.OmitNull)]

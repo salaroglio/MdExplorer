@@ -43,7 +43,7 @@ namespace MdExplorer.Services.AgentRun
         // dalla inbox su richiesta, il push porta solo un assaggio.
         private const int BodyPreviewMax = 280;
         private const string MailboxReceivedEvent = "agentMessageReceived";
-        /// <summary>Un incarico aspetta che il responsabile dell'agente lo avvii (workflow, <c>start: ask-owner</c>).</summary>
+        /// <summary>Un incarico aspetta che il responsabile dell'agente lo avvii (workflow).</summary>
         private const string StartRequestedEvent = "agentStartRequested";
 
         // Retention: i messaggi conclusi (processed/failed) vengono purgati dopo questa finestra,
@@ -1378,7 +1378,7 @@ namespace MdExplorer.Services.AgentRun
                 : body + MdExplorer.Features.Services.UiText.Say("\n\n---\nIndicazioni del tuo responsabile, che ha avviato questo incarico: ", "\n\n---\nNotes from your owner, who started this assignment: ") + m.OwnerNote.Trim();
 
         /// <summary>
-        /// Il workflow dice che questo incarico lo avvia il responsabile (<c>start: ask-owner</c>)? Allora il messaggio
+        /// Il workflow dice che questo incarico lo avvia il responsabile? Allora il messaggio
         /// si parcheggia «in attesa del responsabile» e non si riprende da solo: lo rimette in coda «Avvia». Un workflow
         /// configurato che non si legge parcheggia il messaggio e lo dice, una volta: senza la regola non si sa chi avvia.
         /// </summary>
@@ -1430,7 +1430,7 @@ namespace MdExplorer.Services.AgentRun
                 MarkFailed(messageId, why);
                 return true;
             }
-            if (step?.Start != MdExplorer.Features.Agents.Workflow.WorkflowStart.AskOwner) return false;
+            if (step == null) return false;
 
             ParkForOwnerStart(messageId, snapshot, step);
             return true;

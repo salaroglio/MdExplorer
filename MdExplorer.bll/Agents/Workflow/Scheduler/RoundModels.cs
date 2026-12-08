@@ -11,7 +11,7 @@ namespace MdExplorer.Features.Agents.Workflow.Scheduler
     /// </summary>
     public static class RoundEventType
     {
-        /// <summary>Il passo aspetta che il responsabile del suo agente lo avvii (<c>ask-owner</c>).</summary>
+        /// <summary>Il passo aspetta che il responsabile del suo agente lo avvii.</summary>
         public const string Held = "held";
         /// <summary>Il passo è partito (dal responsabile, da solo, o da «Fai ripartire»).</summary>
         public const string Started = "started";

@@ -64,22 +64,13 @@ namespace MdExplorer.Features.Agents.Workflow
         public string Id { get; set; }
         /// <summary>Passo di un agente: il suo nome. Null per il passo di una persona.</summary>
         public string Agent { get; set; }
-        /// <summary>Passo di un agente: il lavoro della scheda che fa (<c>a2a.skills[].id</c>).</summary>
+        /// <summary>Passo di un agente: il suo lavoro, l'unico della scheda (lo scrive l'unione con la scheda, non il workflow).</summary>
         public string Skill { get; set; }
         /// <summary>Passo di una persona: il ruolo che lo fa. Null per il passo di un agente.</summary>
         public string Person { get; set; }
         /// <summary>L'etichetta nel diagramma; senza, l'id.</summary>
         public string Title { get; set; }
         public WorkflowTrigger Trigger { get; set; }
-        /// <summary>Passo di un agente: chi lo avvia. Il passo di una persona aspetta lei, non si avvia.</summary>
-        public WorkflowStart Start { get; set; }
-        /// <summary>
-        /// Il workflow non scrive <c>start</c> (sprint 2026-12-01-Il-Workflow-Al-Centro, D7): il passo lo autorizza il
-        /// responsabile del suo agente, che può anche sceglierne l'avvio automatico. <see cref="Start"/> vale allora
-        /// <see cref="WorkflowStart.AskOwner"/>. Un passo di lancio così parte quando si avvia il workflow, non col lancio a
-        /// mano dell'agente.
-        /// </summary>
-        public bool OwnerDecides { get; set; }
         /// <summary>
         /// Passo di un agente, facoltativo: ciò che l'incarico aggiunge alla descrizione del lavoro e ai suoi ingressi, con
         /// le variabili del giro (<c>{codice}</c>).
@@ -90,7 +81,7 @@ namespace MdExplorer.Features.Agents.Workflow
         /// <summary>Per ogni ingresso: un testo con le variabili, o le uscite di passi da cui questo dipende.</summary>
         public Dictionary<string, WorkflowInput> Inputs { get; } = new(StringComparer.Ordinal);
         /// <summary>
-        /// Passo di un agente (v4): i collegamenti SCRITTI tra i valori che il lavoro calcola (<c>skills[].values</c> della
+        /// Passo di un agente (v4): i collegamenti SCRITTI tra i valori che il lavoro calcola (<c>a2a.values</c> della
         /// scheda) e le variabili del giro, valore → variabile. Solo dove i nomi non combaciano.
         /// </summary>
         public Dictionary<string, string> Values { get; } = new(StringComparer.Ordinal);
@@ -202,13 +193,12 @@ namespace MdExplorer.Features.Agents.Workflow
         public string Note { get; set; }
     }
 
+    /// <summary>Come riparte un passo rifiutato dentro un ciclo (<c>loops[].restart</c>).</summary>
     public enum WorkflowStart
     {
-        /// <summary>La persona lancia l'agente a mano.</summary>
+        /// <summary>Quando la persona preme «Fai ripartire».</summary>
         Manual,
-        /// <summary>Arriva al responsabile dell'agente, che lo avvia da una schermata di lancio.</summary>
-        AskOwner,
-        /// <summary>Parte da solo.</summary>
+        /// <summary>Da solo.</summary>
         Auto,
     }
 

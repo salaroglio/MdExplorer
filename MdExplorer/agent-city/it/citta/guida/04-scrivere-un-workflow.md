@@ -11,7 +11,7 @@ passo (un agente) e chi lo approva o decide (una persona di un ruolo). Prima lo 
 il MarkAgent, infine lo si controlla con lo strumento `check_workflow`.
 
 - Due file: il documento per le persone (`mde_type: workflow`) e il `.workflow.json` che MdExplorer esegue.
-- Ogni passo ha un innesco (un lancio, un pulsante, la fine di altri passi) e un modo di partire (a mano, dal responsabile, da solo).
+- Ogni passo ha un innesco (l'avvio del workflow, un pulsante, la fine di altri passi); lo avvia chi risponde dell'agente, o parte da solo se lui lo ha scelto.
 - Le uscite sono file: un passo riceve i file approvati dei passi prima di lui.
 
 ## I due file
@@ -27,24 +27,23 @@ MdExplorer lo esegue quando il documento è nell'elenco dei workflow del progett
 
 ## I passi
 
-- **Il passo di un agente** fa uno dei lavori che la sua scheda dichiara. MdExplorer gli manda l'incarico: che cosa deve
+- **Il passo di un agente** fa il lavoro della sua scheda (un agente, un lavoro, con il suo prompt). MdExplorer gli manda l'incarico: che cosa deve
   fare, che cosa riceve, che cosa consegna.
 - **Il passo di una persona** arriva nella posta di chi ha quel ruolo: un compito, i documenti da leggere e gli **esiti**
   come pulsanti («Partecipiamo», «Rinunciamo»). Si chiude scegliendo un esito.
 
 ## Che cosa fa partire un passo
 
-| Innesco | Quando | Come parte |
-|---|---|---|
-| lancio | una persona lancia l'agente a mano | a mano |
-| un pulsante | qualcuno preme una risposta dell'agente, o l'esito di una persona | dal responsabile, o da solo |
-| dopo altri passi | quei passi sono finiti (tutti, o uno qualsiasi) | dal responsabile, o da solo |
+| Innesco | Quando |
+|---|---|
+| avvio | una persona avvia il workflow |
+| un pulsante | qualcuno preme una risposta dell'agente, o l'esito di una persona |
+| dopo altri passi | quei passi sono finiti (tutti, o uno qualsiasi) |
 
-«Dal responsabile» vuol dire che il passo aspetta nella posta di chi risponde dell'agente, come «Da avviare»: è la scelta
-giusta quando l'agente lavora per una persona diversa da quella che ha fatto scattare il passo. «Da solo» vuol dire che
-parte appena può.
+Quando un passo può partire, aspetta nella posta di chi risponde dell'agente, come «Da avviare». Chi vuole che i passi
+dei suoi agenti partano da soli lo sceglie nella posta: non lo decide il workflow.
 
-Ogni giro comincia da un lancio: ogni passo deve essere raggiungibile, di innesco in innesco, da un passo lanciato a mano.
+Ogni giro comincia dall'avvio del workflow: ogni passo deve essere raggiungibile, di innesco in innesco, dal primo.
 
 ## Chi approva
 

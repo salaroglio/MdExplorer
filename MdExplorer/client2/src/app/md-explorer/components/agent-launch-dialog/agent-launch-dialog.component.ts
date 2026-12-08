@@ -12,7 +12,7 @@ import { MatLegacySnackBar as MatSnackBar } from '@angular/material/legacy-snack
 import { TranslateService } from '@ngx-translate/core';
 import { firstValueFrom } from 'rxjs';
 
-import { AgentEngineInfo, AgentLaunchService, AgentParam, AgentLaunchRoundPlan } from '../../services/agent-launch.service';
+import { AgentEngineInfo, AgentLaunchService, AgentParam } from '../../services/agent-launch.service';
 import { MailboxService } from '../../services/mailbox.service';
 import { ProjectSettingsService } from '../../../projects/services/project-settings.service';
 import { AgentScheduleService } from '../../services/agent-schedule.service';
@@ -62,10 +62,6 @@ export class AgentLaunchDialogComponent implements OnInit {
   private headerPart = '';
 
   parameters: AgentParam[] = [];
-  /** Il giro che il lancio apre (workflow, passo, variabili da chiedere); null = il lancio non apre giri. */
-  roundPlan: AgentLaunchRoundPlan | null = null;
-  /** I valori del giro scritti qui, per nome di variabile del workflow. */
-  roundValues: { [name: string]: string } = {};
   paramValues: { [name: string]: string } = {};
 
   isNormalizing = false;
@@ -265,14 +261,6 @@ export class AgentLaunchDialogComponent implements OnInit {
       this.autoStart = !!data.incoming.autoStart;
       return;
     }
-    // Se il lancio apre il giro di un workflow, i valori del giro si chiedono qui: senza, i passi dopo restano fermi.
-    this.agentLaunchService.roundValues(data.projectPath, data.agentFilePath).subscribe({
-      next: plan => {
-        // Un parametro del prompt con lo stesso nome di una variabile si scrive una volta sola, nei parametri (isShared).
-        this.roundPlan = plan?.workflow && plan.variables?.length ? plan : null;
-      },
-      error: err => this.aiError = err?.error?.error || err?.message || String(err),
-    });
     // Il prompt è dell'agente (sprint 2026-12-01-Il-Workflow-Al-Centro, D4): sta nella scheda, in git, uguale per tutti.
     // Della bozza locale restano solo i VALORI dei parametri (percorsi di questa macchina). Una scheda che non ha ancora
     // il suo prompt parte dalla bozza di prima, e al lancio il prompt si salva nella scheda.
@@ -507,8 +495,7 @@ export class AgentLaunchDialogComponent implements OnInit {
     ready.pipe(
       switchMap(decision => decision
         ? this.agentLaunchService.launch(this.data.projectPath, this.data.agentFilePath, this.composeFull(), this.paramValues,
-            this.useWorktree, this.engineChoice || undefined, this.modelText.trim() || undefined, decision.baseBranch,
-            this.roundPlan ? this.workflowValues() : undefined)
+            this.useWorktree, this.engineChoice || undefined, this.modelText.trim() || undefined, decision.baseBranch)
         : EMPTY),
       // Annullato: nessuna risposta arriva, e il pulsante deve tornare premibile.
       finalize(() => { this.isLaunching = false; }),
@@ -574,43 +561,12 @@ export class AgentLaunchDialogComponent implements OnInit {
     return !!this.prompt && !!this.prompt.trim() && !this.isNormalizing && !this.isLaunching;
   }
 
-  /**
-   * Un parametro del prompt con lo stesso nome di una variabile del workflow (30/11/2026): si scrive una volta sola, nei
-   * parametri, ed entra sia nell'agente sia, come valore costante, nel workflow. La riga lo dice con un'etichetta.
-   */
-  isShared(name: string): boolean {
-    return this.parameters.some(p => p.name === name) && (this.roundPlan?.variables || []).some(v => v.name === name);
-  }
-
-  /** Le variabili del workflow che nessun parametro copre: le uniche da scrivere nella sezione «Valori del workflow». */
-  workflowOnly(): { name: string; description?: string }[] {
-    return (this.roundPlan?.variables || []).filter(v => !this.parameters.some(p => p.name === v.name));
-  }
-
-  /** I nomi delle variabili del workflow che arrivano dai parametri, per la riga che lo dice. */
-  sharedNames(): string {
-    return (this.roundPlan?.variables || []).filter(v => this.isShared(v.name)).map(v => v.name).join(', ');
-  }
-
-  trackByName(_: number, v: { name: string }): string {
-    return v.name;
-  }
-
-  /** I valori del workflow da mandare al lancio: quelli scritti nella sezione e quelli dei parametri omonimi. */
-  private workflowValues(): { [name: string]: string } {
-    const values: { [name: string]: string } = {};
-    for (const v of this.roundPlan?.variables || [])
-      values[v.name] = (this.isShared(v.name) ? this.paramValues[v.name] : this.roundValues[v.name]) || '';
-    return values;
-  }
-
   canLaunch(): boolean {
     if (this.data.incoming) return !this.isLaunching && !this.missingEntry();
     if (!this.prompt || !this.prompt.trim() || this.isNormalizing || this.isLaunching) {
       return false;
     }
-    return this.parameters.every((p) => (this.paramValues[p.name] || '').trim().length > 0)
-      && Object.values(this.workflowValues()).every(v => v.trim().length > 0);
+    return this.parameters.every((p) => (this.paramValues[p.name] || '').trim().length > 0);
   }
 
   onCancel(): void {

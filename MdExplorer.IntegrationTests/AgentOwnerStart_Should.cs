@@ -21,10 +21,10 @@ namespace MdExplorer.IntegrationTests
     public class AgentOwnerStart_Should
     {
         private const string Workflow = @"{
-  ""mde_workflow"": 3, ""title"": ""Prova"",
+  ""mde_workflow"": 4, ""title"": ""Prova"",
   ""steps"": [
-    { ""id"": ""incarica"", ""agent"": ""capo"", ""skill"": ""incarica"", ""trigger"": { ""launch"": true }, ""start"": ""manual"" },
-    { ""id"": ""scheda"", ""agent"": ""tecnico"", ""skill"": ""scheda"", ""title"": ""Scheda tecnica"", ""trigger"": { ""after"": [""incarica""] }, ""start"": ""ask-owner"",
+    { ""id"": ""incarica"", ""agent"": ""capo"", ""trigger"": { ""launch"": true } },
+    { ""id"": ""scheda"", ""agent"": ""tecnico"", ""title"": ""Scheda tecnica"", ""trigger"": { ""after"": [""incarica""] },
       ""brief"": ""Scrivi la scheda tecnica."" }
   ]
 }";
@@ -56,14 +56,7 @@ namespace MdExplorer.IntegrationTests
         /// <summary>Il capo lanciato a mano: apre il giro; quando finisce, la scheda del tecnico deve essere «da avviare».</summary>
         private static async Task<AgentMessage> LaunchAndWaitForHold(AgentCityContext ctx, string path)
         {
-            await ctx.Factory.Services.GetRequiredService<IAgentRunJobService>().RunAsync(new AgentRunRequestModel
-            {
-                ProjectPath = path,
-                AgentFilePath = Path.Combine(path, "capo.agent.md"),
-                PreparedPrompt = "comincia il giro",
-                TriggerSource = "manual",
-                UseWorktree = false,
-            });
+            await ctx.StartRound(path);
 
             var messages = await ctx.WaitForMessages(m => m.Any(x => x.ToAgent == "tecnico" && x.WorkflowRound != null));
             var held = messages.SingleOrDefault(x => x.ToAgent == "tecnico");
@@ -92,7 +85,8 @@ namespace MdExplorer.IntegrationTests
             var held = await LaunchAndWaitForHold(ctx, path);
             Assert.AreEqual(1, ctx.Runner.Calls, "solo il capo ha lavorato: il tecnico aspetta");
             var round = Round(path, held);
-            CollectionAssert.AreEqual(new[] { RoundEventType.Started, RoundEventType.Done }, Events(round, "incarica"));
+            CollectionAssert.AreEqual(new[] { RoundEventType.Held, RoundEventType.Started, RoundEventType.Done }, Events(round, "incarica"),
+                "anche il primo passo lo avvia il suo responsabile");
             CollectionAssert.AreEqual(new[] { RoundEventType.Held }, Events(round, "scheda"));
 
             var (_, inbox) = await ctx.GetJson("/api/A2A/mailbox/inbox?projectPath=" + System.Uri.EscapeDataString(path));
@@ -147,12 +141,12 @@ namespace MdExplorer.IntegrationTests
         }
 
         private const string WorkflowWithSynthesis = @"{
-  ""mde_workflow"": 3, ""title"": ""Prova"",
+  ""mde_workflow"": 4, ""title"": ""Prova"",
   ""steps"": [
-    { ""id"": ""incarica"", ""agent"": ""capo"", ""skill"": ""incarica"", ""trigger"": { ""launch"": true }, ""start"": ""manual"" },
-    { ""id"": ""scheda"", ""agent"": ""tecnico"", ""skill"": ""scheda"", ""title"": ""Scheda tecnica"", ""trigger"": { ""after"": [""incarica""] }, ""start"": ""ask-owner"",
+    { ""id"": ""incarica"", ""agent"": ""capo"", ""trigger"": { ""launch"": true } },
+    { ""id"": ""scheda"", ""agent"": ""tecnico"", ""title"": ""Scheda tecnica"", ""trigger"": { ""after"": [""incarica""] },
       ""brief"": ""Scrivi la scheda tecnica."" },
-    { ""id"": ""sintesi"", ""agent"": ""capo"", ""skill"": ""sintesi"", ""title"": ""Sintesi"", ""trigger"": { ""after"": [""scheda""] }, ""start"": ""auto"",
+    { ""id"": ""sintesi"", ""agent"": ""capo"", ""title"": ""Sintesi"", ""trigger"": { ""after"": [""scheda""] },
       ""brief"": ""Scrivi la sintesi."" }
   ]
 }";
@@ -310,10 +304,10 @@ namespace MdExplorer.IntegrationTests
             Directory.CreateDirectory(Path.Combine(path, "revisione"));
             File.WriteAllText(Path.Combine(path, "revisione", "workflow.md"), "---\nmde_type: workflow\nworkflow: revisione.workflow.json\n---\n# Revisione\n");
             File.WriteAllText(Path.Combine(path, "revisione", "revisione.workflow.json"), @"{
-  ""mde_workflow"": 3, ""title"": ""Revisione"",
+  ""mde_workflow"": 4, ""title"": ""Revisione"",
   ""steps"": [
-    { ""id"": ""rivedi"", ""agent"": ""tecnico"", ""skill"": ""scheda"", ""trigger"": { ""launch"": true }, ""start"": ""manual"" },
-    { ""id"": ""nota"", ""agent"": ""capo"", ""skill"": ""revisione"", ""title"": ""Nota di revisione"", ""trigger"": { ""after"": [""rivedi""] }, ""start"": ""ask-owner"",
+    { ""id"": ""rivedi"", ""agent"": ""tecnico"", ""trigger"": { ""launch"": true } },
+    { ""id"": ""nota"", ""agent"": ""capo"", ""title"": ""Nota di revisione"", ""trigger"": { ""after"": [""rivedi""] },
       ""brief"": ""Scrivi la nota di revisione."" }
   ]
 }");
@@ -323,13 +317,9 @@ namespace MdExplorer.IntegrationTests
             meta.SetAgentCity(path, city);
 
             var gara = await LaunchAndWaitForHold(ctx, path);
-            await ctx.Factory.Services.GetRequiredService<IAgentRunJobService>().RunAsync(new AgentRunRequestModel
-            {
-                ProjectPath = path, AgentFilePath = Path.Combine(path, "tecnico.agent.md"), PreparedPrompt = "rivedi",
-                TriggerSource = "manual", UseWorktree = false,
-            });
-            var messages = await ctx.WaitForMessages(m => m.Any(x => x.ToAgent == "capo" && x.WorkflowRound != null));
-            var nota = messages.Single(x => x.ToAgent == "capo" && x.WorkflowRound != null);
+            await ctx.StartRound(path, "tecnico", "revisione/workflow.md");
+            var messages = await ctx.WaitForMessages(m => m.Any(x => x.ToAgent == "capo" && x.WorkflowStep == "nota"));
+            var nota = messages.Single(x => x.ToAgent == "capo" && x.WorkflowStep == "nota");
 
             Assert.AreEqual("nota", nota.WorkflowStep);
             Assert.AreNotEqual(gara.WorkflowRound, nota.WorkflowRound, "due giri, uno per workflow");
@@ -364,10 +354,13 @@ namespace MdExplorer.IntegrationTests
 
             // Il workflow cambia: la sintesi ora vuole {bando}, che questo giro non ha.
             File.WriteAllText(Path.Combine(path, "prova.workflow.json"), WorkflowWithSynthesis
-                .Replace("\"title\": \"Prova\",", "\"title\": \"Prova\", \"variables\": { \"bando\": \"il bando\" },")
+                .Replace("\"title\": \"Prova\",", "\"title\": \"Prova\", \"variables\": { \"bando\": { \"description\": \"il bando\", \"from\": \"launch\" } },")
                 .Replace("Scrivi la sintesi.", "Scrivi la sintesi sul bando {bando}."));
 
             var (status, body) = await ctx.PostJson($"/api/A2A/mailbox/to-start/{held.Id}/start", "{}");
+            Assert.AreEqual(System.Net.HttpStatusCode.OK, status, body);
+            var sintesi = (await ctx.WaitForMessages(m => m.Any(x => x.WorkflowStep == "sintesi"))).Single(x => x.WorkflowStep == "sintesi");
+            (status, body) = await ctx.PostJson($"/api/A2A/mailbox/to-start/{sintesi.Id}/start", "{}");
             Assert.AreEqual(System.Net.HttpStatusCode.OK, status, body);
             await WaitFor(() => Events(Round(path, held), "sintesi").LastOrDefault() == RoundEventType.Done, 30000);
             StringAssert.Contains(ctx.Runner.LastRequest.ComposedPrompt, "Scrivi la sintesi.", "il brief di quando il giro è nato");
@@ -399,7 +392,7 @@ namespace MdExplorer.IntegrationTests
         {
             using var ctx = new AgentCityContext();
             _ctx = ctx;
-            var path = Setup(ctx, "sched-rotto", Workflow.Replace("\"start\": \"ask-owner\"", "\"strat\": \"ask-owner\""));
+            var path = Setup(ctx, "sched-rotto", Workflow.Replace("\"brief\": \"Scrivi la scheda tecnica.\"", "\"strat\": \"ask-owner\", \"brief\": \"Scrivi la scheda tecnica.\""));
 
             var token = ctx.MintRunToken("capo", path, null);
             var (status, body) = await ctx.SendAuthenticated(token, "tecnico", "[INCARICO] scrivi la scheda tecnica");
@@ -411,12 +404,11 @@ namespace MdExplorer.IntegrationTests
         }
 
         private const string WithReply = @"{
-  ""mde_workflow"": 3, ""title"": ""Gara"",
-  ""variables"": { ""codice"": ""il bando"" },
+  ""mde_workflow"": 4, ""title"": ""Gara"",
+  ""variables"": { ""codice"": { ""description"": ""il bando"", ""from"": ""ricerca.avvia-giro"" } },
   ""steps"": [
-    { ""id"": ""ricerca"", ""agent"": ""capo"", ""skill"": ""ricerca"", ""trigger"": { ""launch"": true }, ""start"": ""manual"" },
-    { ""id"": ""scheda"", ""agent"": ""tecnico"", ""skill"": ""scheda"", ""title"": ""Scheda tecnica"", ""trigger"": { ""reply"": ""avvia-giro"", ""to"": ""ricerca"" },
-      ""start"": ""ask-owner"", ""brief"": ""Scrivi la scheda tecnica sul bando {codice}."" }
+    { ""id"": ""ricerca"", ""agent"": ""capo"", ""trigger"": { ""launch"": true } },
+    { ""id"": ""scheda"", ""agent"": ""tecnico"", ""title"": ""Scheda tecnica"", ""trigger"": { ""reply"": ""avvia-giro"", ""to"": ""ricerca"" }, ""brief"": ""Scrivi la scheda tecnica sul bando {codice}."" }
   ]
 }";
 
@@ -427,16 +419,13 @@ namespace MdExplorer.IntegrationTests
             using var ctx = new AgentCityContext();
             _ctx = ctx;
             var path = Setup(ctx, "sched-pulsanti", WithReply);
-            var runId = System.Guid.NewGuid();
-            await ctx.Factory.Services.GetRequiredService<IAgentRunJobService>().RunAsync(new AgentRunRequestModel
-            {
-                RunId = runId, ProjectPath = path, AgentFilePath = Path.Combine(path, "capo.agent.md"),
-                PreparedPrompt = "cerca i bandi", TriggerSource = "manual", UseWorktree = false,
-            });
+            // Si avvia il workflow e la ricerca lavora nel primo giro.
+            var (_, search0) = await ctx.StartRound(path);
+            var runId = await ctx.RunOf(search0);
             Assert.AreEqual(0, ctx.Messages().Count(m => m.ToAgent == "tecnico"), "senza la scelta della persona non parte niente");
 
             // Il messaggio della ricerca, con i due pulsanti che l'agente ha proposto.
-            var conversation = SeedSearchMessage(ctx, path, runId.ToString("N"));
+            var conversation = SeedSearchMessage(ctx, path, runId);
             var (_, before) = await ctx.GetJson("/api/A2A/mailbox/inbox/count?projectPath=" + System.Uri.EscapeDataString(path));
             Assert.AreEqual(1, before.RootElement.GetProperty("todo").GetInt32(), "un messaggio con pulsanti non ancora premuti aspetta una decisione");
             foreach (var codice in new[] { "NC-1", "NC-2", "NC-1" })
@@ -451,7 +440,8 @@ namespace MdExplorer.IntegrationTests
             Assert.AreEqual(2, held.Select(h => h.WorkflowRound).Distinct().Count(), "ogni pulsante il suo giro");
             CollectionAssert.AreEquivalent(new[] { "NC-1", "NC-2" },
                 held.Select(h => h.Body.Contains("NC-1") ? "NC-1" : h.Body.Contains("NC-2") ? "NC-2" : "?").ToList(), "ogni giro con il suo {codice}");
-            Assert.AreEqual(0, ctx.Messages().Count(m => m.ToAgent == "capo" && m.FromAgent == "user"),
+            // L'incarico della ricerca è del giro; il pulsante non manda al capo nessun altro messaggio.
+            Assert.AreEqual(0, ctx.Messages().Count(m => m.ToAgent == "capo" && m.FromAgent == "user" && m.WorkflowRound == null),
                 "il pulsante lo esegue lo schedulatore: il capo non riceve il messaggio");
             Assert.AreEqual(2, RoundLedger.RoundIds(Ledger(path)).Count);
 
@@ -471,7 +461,7 @@ namespace MdExplorer.IntegrationTests
             CollectionAssert.AreEquivalent(new[] { "NC-1", "NC-2" }, rounds.Select(r => r.GetProperty("values")[0].GetString()).ToList());
             Assert.IsTrue(rounds.All(r => r.GetProperty("title").GetString() == "Gara" && r.GetProperty("stepsTotal").GetInt32() == 2
                                           && !r.GetProperty("finished").GetBoolean()));
-            Assert.IsTrue(rounds.All(r => r.GetProperty("runs").EnumerateArray().Any(x => x.GetString() == runId.ToString("N"))),
+            Assert.IsTrue(rounds.All(r => r.GetProperty("runs").EnumerateArray().Any(x => x.GetString() == runId)),
                 "il messaggio della ricerca è di tutti e due i giri: li ha aperti lui");
         }
 

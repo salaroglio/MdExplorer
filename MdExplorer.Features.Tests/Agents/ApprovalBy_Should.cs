@@ -46,15 +46,15 @@ namespace MdExplorer.Features.Tests.Agents
         }
 
         private const string Workflow = @"{
-  ""mde_workflow"": 3, ""title"": ""Gara"",
+  ""mde_workflow"": 4, ""title"": ""Gara"",
   ""steps"": [
-    { ""id"": ""ricerca"", ""agent"": ""capo"", ""skill"": ""cerca"", ""trigger"": { ""launch"": true }, ""start"": ""manual"" },
-    { ""id"": ""scheda"", ""agent"": ""tecnico"", ""skill"": ""scheda"", ""trigger"": { ""after"": [""ricerca""] }, ""start"": ""auto"",
+    { ""id"": ""ricerca"", ""agent"": ""capo"", ""trigger"": { ""launch"": true } },
+    { ""id"": ""scheda"", ""agent"": ""tecnico"", ""trigger"": { ""after"": [""ricerca""] },
       ""approval"": { ""by"": ""Direzione"" } }
   ]
 }";
 
-        private static WorkflowDescriptor Wf() => GaraV3.Bound(Workflow, new WorkflowCardSet().Job("capo", "cerca").Job("tecnico", "scheda", "schede/tecnica.md"));
+        private static WorkflowDescriptor Wf() => GaraDiProva.Bound(Workflow, new WorkflowCardSet().Job("capo", "cerca").Job("tecnico", "scheda", "schede/tecnica.md"));
 
         private static RoundState Round(params (string Step, RoundEvent Event)[] events)
         {

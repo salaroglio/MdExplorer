@@ -589,7 +589,7 @@ namespace MdExplorer.Controllers.A2A
         /// Ogni voce porta lo stato, il budget hop consumato (x/limit) e i partecipanti,
         /// per l'osservabilità umana e le azioni di governo (kill/reopen).
         /// </summary>
-        // ---- Incarichi da avviare (workflow degli agenti, start: ask-owner) ----
+        // ---- Incarichi da avviare (workflow degli agenti) ----
 
         /// <summary>
         /// Avvia un incarico che aspettava il responsabile dell'agente, dalla schermata di lancio: con le sue indicazioni,

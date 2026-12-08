@@ -22,8 +22,7 @@ namespace MdExplorer.Features.Agents.Workflow
     ///
     /// <para>
     /// Workflow v4 (metodo del 30/11/2026): l'origine non si deduce più, la dice il workflow (<c>variables.&lt;nome&gt;.from</c>):
-    /// lancio, pulsante o valore CALCOLATO da un passo, che arriva ai passi che vengono dopo di lui. Per la v3 si deduce come
-    /// prima, e <see cref="DeducedOrigins"/> la scrive per la conversione.
+    /// lancio, pulsante o valore CALCOLATO da un passo, che arriva ai passi che vengono dopo di lui.
     /// </para>
     /// </summary>
     public static class WorkflowVariableSources
@@ -78,12 +77,7 @@ namespace MdExplorer.Features.Agents.Workflow
         public static IReadOnlyList<LaunchVariable> AskedAtLaunch(WorkflowDescriptor wf)
         {
             if (wf == null || !wf.Steps.Any(s => s.Trigger?.Kind == WorkflowTriggerKind.Launch)) return Array.Empty<LaunchVariable>();
-            if (wf.Version >= 4)
-                return wf.Variables.Where(kv => wf.Origins.TryGetValue(kv.Key, out var o) && o.Kind == WorkflowVariableOriginKind.Launch)
-                    .Select(kv => new LaunchVariable { Name = kv.Key, Description = kv.Value, Type = TypeOf(wf, kv.Key), Default = wf.VariableDefaults.TryGetValue(kv.Key, out var proposed) ? proposed : null })
-                    .ToList();
-            var byButton = CarriedByButtons(wf);
-            return wf.Variables.Where(kv => !byButton.ContainsKey(kv.Key))
+            return wf.Variables.Where(kv => wf.Origins.TryGetValue(kv.Key, out var o) && o.Kind == WorkflowVariableOriginKind.Launch)
                 .Select(kv => new LaunchVariable { Name = kv.Key, Description = kv.Value, Type = TypeOf(wf, kv.Key), Default = wf.VariableDefaults.TryGetValue(kv.Key, out var proposed) ? proposed : null })
                 .ToList();
         }
@@ -97,7 +91,7 @@ namespace MdExplorer.Features.Agents.Workflow
             var gaps = new List<Gap>();
             if (wf == null) return gaps;
             var atLaunch = AskedAtLaunch(wf).Select(v => v.Name).ToHashSet(StringComparer.Ordinal);
-            var byButton = wf.Version >= 4 ? DeclaredSources(wf) : CarriedByButtons(wf);
+            var byButton = DeclaredSources(wf);
             foreach (var step in wf.Steps)
                 foreach (var name in Used(step).Distinct(StringComparer.Ordinal))
                 {
@@ -160,58 +154,6 @@ namespace MdExplorer.Features.Agents.Workflow
         public static IEnumerable<WorkflowStep> StartedBy(WorkflowDescriptor wf, string stepId, string replyId)
             => wf.Steps.Where(s => s.Trigger?.Kind == WorkflowTriggerKind.Reply && s.Trigger.FromStep == stepId
                                    && string.Equals(s.Trigger.ReplyId, replyId, StringComparison.OrdinalIgnoreCase));
-
-        /// <summary>
-        /// v3: l'origine che MDE deduce per ogni variabile, scritta come in v4 (<c>from</c>), per proporre la conversione.
-        /// Null per una variabile senza origine possibile (nessun lancio, nessun pulsante); più origini: la prima, e il
-        /// secondo elemento lo dice.
-        /// </summary>
-        public static IReadOnlyList<(string Name, string Description, string From, bool Ambiguous)> DeducedOrigins(WorkflowDescriptor wf)
-        {
-            var atLaunch = AskedAtLaunch(wf).Select(v => v.Name).ToHashSet(StringComparer.Ordinal);
-            var byButton = CarriedByButtons(wf);
-            return wf.Variables.Select(kv =>
-            {
-                if (atLaunch.Contains(kv.Key)) return (kv.Key, kv.Value, "launch", false);
-                if (!byButton.TryGetValue(kv.Key, out var sources) || sources.Count == 0) return (kv.Key, kv.Value, (string)null, false);
-                var distinct = sources.Select(b => b.ButtonStep + "." + b.Button).Distinct(StringComparer.Ordinal).ToList();
-                return (kv.Key, kv.Value, distinct[0], distinct.Count > 1);
-            }).ToList();
-        }
-
-        private static Dictionary<string, List<ButtonSource>> CarriedByButtons(WorkflowDescriptor wf)
-        {
-            var result = new Dictionary<string, List<ButtonSource>>(StringComparer.Ordinal);
-            void Add(string name, ButtonSource source)
-            {
-                if (!result.TryGetValue(name, out var list)) result[name] = list = new List<ButtonSource>();
-                list.Add(source);
-            }
-
-            foreach (var step in wf.Steps)
-            {
-                // L'esito di una persona: i suoi valori vanno ai passi che vengono dopo di lei.
-                foreach (var outcome in step.Outcomes)
-                    foreach (var name in outcome.Values)
-                        Add(name, new ButtonSource { ButtonStep = step.Id, FirstStep = null, Button = outcome.Id });
-
-                // La risposta di un agente (dalla sua scheda): arriva al passo che parte da quel pulsante, e a quelli dopo.
-                var t = step.Trigger;
-                if (t?.Kind != WorkflowTriggerKind.Reply || t.ReplyId == null || t.FromStep == null || wf.Cards == null) continue;
-                var source = wf.Step(t.FromStep);
-                if (source?.Agent == null || !wf.Cards.Agents.TryGetValue(source.Agent, out var card)) continue;
-                var reply = card.Reply(t.ReplyId);
-                if (reply == null) continue;
-                var carried = (reply.Values ?? new List<string>())
-                    .Concat(new[] { reply.Label, reply.Description, reply.Message }
-                        .Where(x => !string.IsNullOrEmpty(x))
-                        .SelectMany(x => Placeholder.Matches(x).Select(m => m.Groups[1].Value)))
-                    .Distinct(StringComparer.Ordinal);
-                foreach (var name in carried)
-                    Add(name, new ButtonSource { ButtonStep = source.Id, FirstStep = step.Id, Button = reply.Id });
-            }
-            return result;
-        }
 
         /// <summary>Il valore del pulsante arriva a <paramref name="stepId"/>: è il passo che parte dal pulsante, o viene dopo.</summary>
         private static bool Reaches(WorkflowDescriptor wf, ButtonSource b, string stepId)

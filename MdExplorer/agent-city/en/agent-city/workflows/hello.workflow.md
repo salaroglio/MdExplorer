@@ -8,11 +8,11 @@ workflow: hello.workflow.json
 
 ## TL;DR
 
-The smallest round of the agent city, to see it work from start to finish: whoever answers for the city launches the
-example agent, the agent writes «hello world» in `agent-city/workflows/hello/hello-world.md`, and the person approves the delivery.
+The smallest round of the agent city, to see it work from start to finish: whoever answers for the city starts the
+workflow, the agent writes «hello world» in `agent-city/workflows/hello/hello-world.md`, and the person approves the delivery.
 
 - First: take the role «City owner» in the responsibilities document and declare the agent yours («It is mine»).
-- Then launch the agent from the agent city: the delivery arrives as a request to approve.
+- Then start the workflow (the icon next to this document) and, in the mail, start the step: the delivery arrives as a request to approve.
 - Once it works, feel free to remove this workflow from the project settings and write your own.
 
 ## The round

@@ -56,7 +56,6 @@ namespace MdExplorer.Features.Tests.Agents
             Assert.IsFalse(string.IsNullOrWhiteSpace(parsed.Card.Summary), "l'esempio deve mostrare il riassunto");
             Assert.IsTrue(parsed.Card.Summary.Length <= AgentCardDescriptor.SummaryMaxLength);
             // «Un agente, un lavoro» (01/12/2026): niente skills[]; l'interfaccia è a livello di a2a, letta dal parser severo.
-            Assert.IsTrue(parsed.SingleJob);
             var job = parsed.Card.Skills.Single();
             Assert.IsNull(job.Inputs, "gli ingressi non stanno nell'intestazione: sono i parametri del prompt");
             // Con il prompt dell'esempio in fondo alla scheda, i suoi parametri sono gli ingressi.

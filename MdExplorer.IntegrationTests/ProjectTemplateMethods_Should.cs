@@ -22,11 +22,11 @@ namespace MdExplorer.IntegrationTests
         [TestInitialize]
         public void ResetCwd() => Directory.SetCurrentDirectory(System.AppContext.BaseDirectory);
 
-        internal const string Card = "---\na2a:\n  name: ddd-analista\n  role: Analista DDD\n  accepts_messages_from: [\"user\"]\n  skills:\n    - id: modella\n---\n# ddd-analista\n\nSei l'analista DDD.\n";
+        internal const string Card = "---\na2a:\n  name: ddd-analista\n  role: Analista DDD\n  accepts_messages_from: [\"user\"]\n---\n# ddd-analista\n\nSei l'analista DDD.\n\n<!-- mde:prompt-template:start -->\n## Prompt template\n\n# Modella il dominio\n\n## Task\n\nModella il dominio.\n<!-- mde:prompt-template:end -->\n";
 
         internal const string DddWorkflow = @"{
-  ""mde_workflow"": 3, ""title"": ""Modello del dominio"",
-  ""steps"": [ { ""id"": ""modella"", ""agent"": ""ddd-analista"", ""skill"": ""modella"", ""trigger"": { ""launch"": true }, ""start"": ""manual"" } ]
+  ""mde_workflow"": 4, ""title"": ""Modello del dominio"",
+  ""steps"": [ { ""id"": ""modella"", ""agent"": ""ddd-analista"", ""trigger"": { ""launch"": true } } ]
 }";
 
         internal static string Ddd(string requires = null) => $@"mde_template: 1
@@ -268,7 +268,7 @@ instructions: .mde-template/ddd/istruzioni.md
 
             StringAssert.Contains(await Refused(Template(ctx, "fuori", DddBranches(extraFile: "README.md"))), "has files outside its folder (README.md)");
             StringAssert.Contains(await Refused(Template(ctx, "dipende", DddBranches(requires: "iso-base"))), "needs iso-base, which the project does not have");
-            StringAssert.Contains(await Refused(Template(ctx, "rotto", DddBranches(workflow: DddWorkflow.Replace("\"modella\" }", "\"inesistente\" }").Replace("\"skill\": \"modella\"", "\"skill\": \"inesistente\"")))),
+            StringAssert.Contains(await Refused(Template(ctx, "rotto", DddBranches(workflow: DddWorkflow.Replace("\"agent\": \"ddd-analista\"", "\"agent\": \"ddd-inesistente\"")))),
                 "the project's workflows cannot be read");
             StringAssert.Contains(await Refused(Template(ctx, "demo-bis", DemoBranches())), "already has the template 'demo'");
             Assert.IsFalse(File.Exists(Path.Combine(path, "responsabilita.md")), "il documento nato per il metodo rifiutato non resta");

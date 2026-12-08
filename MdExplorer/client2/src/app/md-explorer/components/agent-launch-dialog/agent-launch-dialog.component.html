@@ -107,39 +107,6 @@
     <span class="normalize-hint" *ngIf="!isNormalizing">{{ 'AGENT_LAUNCH.PROMPT_HINT' | translate }}</span>
   </div>
 
-  <!-- Valori del workflow: il lancio apre un giro, e i passi dopo li ricevono da qui (senza, restano fermi). Un valore che ha
-       un parametro omonimo si scrive nei parametri, una volta sola. -->
-  <section *ngIf="roundPlan" class="params-card round-card">
-    <header class="params-card__header">
-      <mat-icon>account_tree</mat-icon>
-      <span class="params-card__title">{{ 'AGENT_LAUNCH.ROUND_HEADER' | translate: { workflow: roundPlan.workflow } }}</span>
-      <span class="params-card__count">{{ roundPlan.variables.length }}</span>
-    </header>
-    <p class="round-card__hint">{{ 'AGENT_LAUNCH.ROUND_HINT' | translate: { step: roundPlan.step } }}</p>
-    <p class="round-card__hint round-card__shared" *ngIf="sharedNames() as names">
-      <mat-icon aria-hidden="true">link</mat-icon>
-      {{ 'AGENT_LAUNCH.ROUND_FROM_PARAMS' | translate: { names: names } }}
-    </p>
-    <div class="param-item" *ngFor="let v of workflowOnly(); trackBy: trackByName" data-kind="text">
-      <mat-icon class="param-item__kind" aria-hidden="true">text_fields</mat-icon>
-      <div class="param-item__body">
-        <label class="param-item__head" [for]="'agent-round-' + v.name">
-          <code class="param-item__name">{{ v.name }}</code>
-          <span class="param-item__description" *ngIf="v.description">{{ v.description }}</span>
-        </label>
-        <div class="param-item__input-row">
-          <textarea
-            class="param-item__input"
-            rows="2"
-            [id]="'agent-round-' + v.name"
-            [(ngModel)]="roundValues[v.name]"
-            [disabled]="isLaunching"
-            spellcheck="false"></textarea>
-        </div>
-      </div>
-    </div>
-  </section>
-
   <!-- Parameters: una scheda; ogni parametro una riga compatta, col colore di ciò che è -->
   <section *ngIf="parameters.length > 0" class="params-card">
     <header class="params-card__header">
@@ -152,8 +119,6 @@
       <div class="param-item__body">
         <label class="param-item__head" [for]="'agent-param-' + param.name">
           <code class="param-item__name">{{ param.name }}</code>
-          <span class="param-item__shared" *ngIf="isShared(param.name)"
-                [matTooltip]="'AGENT_LAUNCH.SHARED_TIP' | translate: { name: param.name }">{{ 'AGENT_LAUNCH.SHARED_BADGE' | translate }}</span>
           <span class="param-item__description" *ngIf="param.description" [title]="param.description">{{ param.description }}</span>
         </label>
         <div class="param-item__input-row">

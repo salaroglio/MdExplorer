@@ -695,7 +695,7 @@ namespace MdExplorer.IntegrationTests
             var noPrompt = Assert.ThrowsExactly<InvalidOperationException>(() => executor.RedoInCopy(started, head, null));
             StringAssert.Contains(noPrompt.Message, "Prompt template");
             var twoJobs = Assert.ThrowsExactly<InvalidOperationException>(() => executor.RedoInCopy(started,
-                head.Replace("---\n# capo", AgentCityContext.TecnicoJobs(false) + "---\n# capo"), null));
+                head.Replace("---\n# capo", "  skills:\n    - id: scheda\n---\n# capo"), null));
             StringAssert.Contains(twoJobs.Message, "skills");
 
             // Un incarico che non viene da un giro resta il suo testo.

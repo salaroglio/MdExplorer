@@ -35,11 +35,11 @@ document, so your colleagues know the role is yours too.
 Still in the panel, press «Trust» on the agent. Read what it does and what it can do on your computer: this agent reads
 and writes files of the project, nothing else. Press «I trust it». The panel now shows it as «Trusted».
 
-## Step 3: launch it
+## Step 3: start the workflow
 
-Launch the agent (the «Launch agent» window, button «Launch now»). The workflow says this is the first step of the round
-and that it starts by hand: MdExplorer opens a new round and sends the agent its assignment. The agent works in its own
-copy of the project, so it does not touch the files you are working on.
+Press the icon next to `agent-city/workflows/hello.workflow.md` (or «Start a workflow» in the mail), then «Start».
+MdExplorer opens a new round. The agent's step reaches your mail as «To start»: press «Start» and MdExplorer sends the
+agent its assignment. The agent works in its own copy of the project, so it does not touch the files you are working on.
 
 ## Step 4: approve the delivery
 

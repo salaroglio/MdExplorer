@@ -16,13 +16,13 @@ namespace MdExplorer.Features.Tests.Agents
     [TestClass]
     public class WorkflowScheduler_Should
     {
-        private const string Gara = GaraV3.Plain;
+        private const string Gara = GaraDiProva.Plain;
 
         private static readonly DateTime T0 = new(2026, 10, 6, 9, 0, 0, DateTimeKind.Utc);
         private int _tick;
 
         /// <summary>Il workflow unito alle schede della gara, più quelle che il test aggiunge.</summary>
-        private static WorkflowDescriptor Parse(string json, WorkflowCardSet cards = null) => GaraV3.Bound(json, cards);
+        private static WorkflowDescriptor Parse(string json, WorkflowCardSet cards = null) => GaraDiProva.Bound(json, cards);
 
         private static Func<string, bool> Pc(string agent) => a => a == agent;
         private static readonly Func<string, bool> Everyone = _ => true;
@@ -48,7 +48,7 @@ namespace MdExplorer.Features.Tests.Agents
             Add(round, "ricerca", "account-manager", RoundEventType.Started);
             Add(round, "ricerca", "account-manager", RoundEventType.Delivered, files: new() { "gara/ricerche/ricerca-2027-03-08.md" });
             Add(round, "ricerca", "account-manager", RoundEventType.Approved);
-            Add(round, "ricerca", "account-manager", RoundEventType.Replied, reply: "avvia-giro", values: new() { ["codice"] = "NC-1" });
+            Add(round, "ricerca", "account-manager", RoundEventType.Replied, reply: "avvia-giro", values: new() { ["codice"] = "NC-1", ["capitolato"] = "gara/documenti/NC-1-capitolato.md", ["ricerca"] = "gara/ricerche/ricerca-2027-03-08.md" });
             return round;
         }
 
@@ -112,16 +112,16 @@ namespace MdExplorer.Features.Tests.Agents
             Approve(round, "tecnica", "responsabile-tecnico", "gara/schede/tecnica.md");
             Approve(round, "contratto", "responsabile-legale", "gara/schede/contrattuale.md");
 
-            Assert.AreEqual(0, WorkflowScheduler.Decide(wf, round, Pc("account-manager")).Count, "due su tre: la sintesi aspetta");
+            Assert.AreEqual(0, WorkflowScheduler.Decide(wf, round, Pc("responsabile-offerta")).Count, "due su tre: la sintesi aspetta");
 
             Add(round, "delivery", "responsabile-delivery", RoundEventType.Held);
             Add(round, "delivery", "responsabile-delivery", RoundEventType.Started);
             Add(round, "delivery", "responsabile-delivery", RoundEventType.Delivered, files: new() { "gara/schede/delivery.md" });
-            Assert.AreEqual(0, WorkflowScheduler.Decide(wf, round, Pc("account-manager")).Count, "consegnata non è approvata");
+            Assert.AreEqual(0, WorkflowScheduler.Decide(wf, round, Pc("responsabile-offerta")).Count, "consegnata non è approvata");
 
             Add(round, "delivery", "responsabile-delivery", RoundEventType.Approved);
-            var summary = WorkflowScheduler.Decide(wf, round, Pc("account-manager")).Single();
-            Assert.AreEqual(SchedulerActionKind.Start, summary.Kind, "auto: parte da sola");
+            var summary = WorkflowScheduler.Decide(wf, round, Pc("responsabile-offerta")).Single();
+            Assert.AreEqual(SchedulerActionKind.Hold, summary.Kind, "la avvia il responsabile del suo agente");
             Assert.AreEqual("Scrivi la sintesi sul bando NC-1.", summary.Brief);
             CollectionAssert.AreEqual(new[] { "gara/schede/tecnica.md", "gara/schede/contrattuale.md", "gara/schede/delivery.md" },
                 Files(summary, "schede"), "riceve i file approvati delle uscite che il workflow gli collega");
@@ -168,14 +168,14 @@ namespace MdExplorer.Features.Tests.Agents
         [TestMethod]
         public void Run_the_rounds_of_a_for_loop_and_go_on_after_the_last()
         {
-            var wf = Parse(@"{ ""mde_workflow"": 3, ""title"": ""Revisione"",
+            var wf = Parse(@"{ ""mde_workflow"": 4, ""title"": ""Revisione"",
               ""steps"": [
-                { ""id"": ""bozza"", ""agent"": ""scrittore"", ""skill"": ""bozza"", ""trigger"": { ""launch"": true }, ""start"": ""manual"" },
-                { ""id"": ""revisione"", ""agent"": ""revisore"", ""skill"": ""rivedi"", ""trigger"": { ""after"": [""bozza""] }, ""start"": ""auto"",
+                { ""id"": ""bozza"", ""agent"": ""scrittore"", ""trigger"": { ""launch"": true } },
+                { ""id"": ""revisione"", ""agent"": ""revisore"", ""trigger"": { ""after"": [""bozza""] },
                   ""brief"": ""Rivedi la bozza."" },
-                { ""id"": ""pubblica"", ""agent"": ""scrittore"", ""skill"": ""pubblica"", ""trigger"": { ""after"": [""revisione""] }, ""start"": ""auto"", ""brief"": ""Pubblica."" } ],
+                { ""id"": ""pubblica"", ""agent"": ""editore"", ""trigger"": { ""after"": [""revisione""] }, ""brief"": ""Pubblica."" } ],
               ""loops"": [ { ""id"": ""giri"", ""steps"": [""revisione""], ""times"": 3 } ] }",
-                new WorkflowCardSet().Job("scrittore", "bozza", "doc/b.md").Job("revisore", "rivedi", "doc/r.md").Job("scrittore", "pubblica"));
+                new WorkflowCardSet().Job("scrittore", "bozza", "doc/b.md").Job("revisore", "rivedi", "doc/r.md").Job("editore", "pubblica"));
             var round = NewRound();
             Approve(round, "bozza", "scrittore", "doc/b.md");
 
@@ -206,7 +206,7 @@ namespace MdExplorer.Features.Tests.Agents
             var round = RoundStarted();
             Approve(round, "contratto", "responsabile-legale", "gara/schede/contrattuale.md");
 
-            var summary = WorkflowScheduler.Decide(wf, round, Pc("account-manager")).Single();
+            var summary = WorkflowScheduler.Decide(wf, round, Pc("responsabile-offerta")).Single();
             Assert.AreEqual("sintesi", summary.Step.Id);
             CollectionAssert.AreEqual(new[] { "gara/schede/contrattuale.md" }, Files(summary, "schede"), "«al primo»: gli altri non ci sono, ed è voluto");
         }
@@ -234,8 +234,8 @@ namespace MdExplorer.Features.Tests.Agents
         // ---- passi facoltativi (R7 della valutazione del 07/11) ----
 
         private static string OptionalContract(string json) => json.Replace(
-            @"""skill"": ""scheda-contrattuale"", ""trigger"": { ""reply"": ""avvia-giro"", ""to"": ""ricerca"" }, ""start"": ""ask-owner"",",
-            @"""skill"": ""scheda-contrattuale"", ""trigger"": { ""reply"": ""avvia-giro"", ""to"": ""ricerca"" }, ""start"": ""ask-owner"", ""optional"": true,");
+            @"""trigger"": { ""reply"": ""avvia-giro"", ""to"": ""ricerca"" },",
+            @"""trigger"": { ""reply"": ""avvia-giro"", ""to"": ""ricerca"" }, ""optional"": true,");
 
         [TestMethod]
         public void Go_on_without_an_optional_step_that_its_owner_skipped()
@@ -248,8 +248,8 @@ namespace MdExplorer.Features.Tests.Agents
             Add(round, "contratto", "responsabile-legale", RoundEventType.Held);
             Add(round, "contratto", "responsabile-legale", RoundEventType.Declined, note: "lo fa lo studio esterno");
 
-            var summary = WorkflowScheduler.Decide(wf, round, Pc("account-manager")).Single();
-            Assert.AreEqual(SchedulerActionKind.Start, summary.Kind, "facoltativo e scartato: la sintesi parte");
+            var summary = WorkflowScheduler.Decide(wf, round, Pc("responsabile-offerta")).Single();
+            Assert.AreEqual(SchedulerActionKind.Hold, summary.Kind, "facoltativo e scartato: la sintesi può partire");
             CollectionAssert.AreEqual(new[] { "gara/schede/tecnica.md", "gara/schede/delivery.md" }, Files(summary, "schede"), "senza la scheda scartata");
             Assert.IsFalse(WorkflowScheduler.IsStopped(wf, round, WorkflowScheduler.Views(wf, round)));
         }
@@ -279,7 +279,7 @@ namespace MdExplorer.Features.Tests.Agents
             Add(round, "contratto", "responsabile-legale", RoundEventType.Held);
             Add(round, "contratto", "responsabile-legale", RoundEventType.Declined, note: "no");
 
-            var blocked = WorkflowScheduler.Decide(wf, round, Pc("account-manager")).Single();
+            var blocked = WorkflowScheduler.Decide(wf, round, Pc("responsabile-offerta")).Single();
             Assert.AreEqual(SchedulerActionKind.Blocked, blocked.Kind);
             StringAssert.Contains(blocked.Reason, "was skipped");
         }
@@ -301,7 +301,7 @@ namespace MdExplorer.Features.Tests.Agents
                 RoundLedger.Append(root, id, "ricerca", "account-manager", new RoundEvent { Type = RoundEventType.Started, At = T0 });
                 RoundLedger.Append(root, id, "ricerca", "account-manager", new RoundEvent
                 {
-                    Type = RoundEventType.Replied, At = T0.AddMinutes(1), Reply = "avvia-giro", Values = new() { ["codice"] = "NC-1" },
+                    Type = RoundEventType.Replied, At = T0.AddMinutes(1), Reply = "avvia-giro", Values = new() { ["codice"] = "NC-1", ["capitolato"] = "gara/documenti/NC-1-capitolato.md", ["ricerca"] = "gara/ricerche/ricerca-2027-03-08.md" },
                 });
                 RoundLedger.Append(root, id, "tecnica", "responsabile-tecnico", new RoundEvent { Type = RoundEventType.Held, At = T0.AddMinutes(2) });
 
@@ -372,7 +372,7 @@ namespace MdExplorer.Features.Tests.Agents
                 Write("anna", anna, id, "ricerca", "account-manager", new RoundEvent { Type = RoundEventType.Started, At = T0 });
                 Write("anna", anna, id, "ricerca", "account-manager", new RoundEvent { Type = RoundEventType.Delivered, At = T0.AddMinutes(1), Files = new() { "gara/ricerche/r.md" } });
                 Write("anna", anna, id, "ricerca", "account-manager", new RoundEvent { Type = RoundEventType.Approved, At = T0.AddMinutes(2) });
-                Write("anna", anna, id, "ricerca", "account-manager", new RoundEvent { Type = RoundEventType.Replied, At = T0.AddMinutes(3), Reply = "avvia-giro", Values = new() { ["codice"] = "NC-1" } });
+                Write("anna", anna, id, "ricerca", "account-manager", new RoundEvent { Type = RoundEventType.Replied, At = T0.AddMinutes(3), Reply = "avvia-giro", Values = new() { ["codice"] = "NC-1", ["capitolato"] = "gara/documenti/NC-1-capitolato.md", ["ricerca"] = "gara/ricerche/ricerca-2027-03-08.md" } });
 
                 Pull(anna, marco);
                 var onMarco = WorkflowScheduler.Decide(wf, RoundLedger.Load(marco, id), Pc("responsabile-tecnico")).Single();
@@ -448,9 +448,9 @@ namespace MdExplorer.Features.Tests.Agents
                          ("contratto", "responsabile-legale", "gara/schede/contrattuale.md"),
                          ("delivery", "responsabile-delivery", "gara/schede/delivery.md") })
                 Approve(round, step, agent, file);
-            Add(round, "sintesi", "account-manager", RoundEventType.Started);
-            Add(round, "sintesi", "account-manager", RoundEventType.Delivered, files: new() { "gara/schede/sintesi.md" });
-            Add(round, "sintesi", "account-manager", RoundEventType.Approved);
+            Add(round, "sintesi", "responsabile-offerta", RoundEventType.Started);
+            Add(round, "sintesi", "responsabile-offerta", RoundEventType.Delivered, files: new() { "gara/schede/sintesi.md" });
+            Add(round, "sintesi", "responsabile-offerta", RoundEventType.Approved);
 
             Assert.IsTrue(WorkflowScheduler.IsStopped(wf, round, WorkflowScheduler.Views(wf, round)));
         }
@@ -493,22 +493,25 @@ namespace MdExplorer.Features.Tests.Agents
                 Add(round, step, agent, RoundEventType.Approved, commit: "c-" + step);
             }
 
-            var summary = WorkflowScheduler.Decide(wf, round, Pc("account-manager")).Single();
-            Assert.AreEqual("sintesi-gara", summary.Skill);
-            Assert.AreEqual("NC-1", summary.Inputs.Single(i => i.Id == "codice").Text, "la variabile del giro");
-            Assert.AreEqual("la ricerca", summary.Inputs.Single(i => i.Id == "ricerca").Text, "il testo fisso");
+            var summary = WorkflowScheduler.Decide(wf, round, Pc("responsabile-offerta")).Single();
+            Assert.AreEqual("responsabile-offerta", summary.Skill, "un agente, un lavoro: il lavoro ha il nome dell'agente");
+            Assert.AreEqual("NC-1", summary.Inputs.Single(i => i.Id == "codice").Text, "la variabile del giro, per nome");
+            Assert.AreEqual("gara/ricerche/ricerca-2027-03-08.md", summary.Inputs.Single(i => i.Id == "ricerca").Text, "anche la ricerca arriva dal pulsante");
             Assert.AreEqual("c-contratto", summary.Inputs.Single(i => i.Id == "schede").Files[1].Commit, "ogni file con il suo commit approvato");
             CollectionAssert.AreEqual(new[] { "sintesi", "registro" }, summary.Outputs.Select(o => o.Id).ToList());
 
-            Assert.AreEqual(@"[INCARICO] Lavoro «sintesi-gara» della tua scheda: Scrive la sintesi per decidere se partecipare.
+            Assert.AreEqual(@"[INCARICO]
 
-Ingressi:
-- codice (il codice del bando): NC-1
-- ricerca (la tua ricerca): la ricerca
-- schede (le schede approvate dei responsabili):
-  - gara/schede/tecnica.md — uscita «scheda» di «tecnica», approvata nel commit c-tecnica
-  - gara/schede/contrattuale.md — uscita «scheda» di «contratto», approvata nel commit c-contratto
-  - gara/schede/delivery.md — uscita «scheda» di «delivery», approvata nel commit c-delivery
+# Sintesi della gara
+
+## Task
+
+Scrivi la sintesi del bando NC-1 dalla ricerca gara/ricerche/ricerca-2027-03-08.md e dalle schede gara/schede/tecnica.md, gara/schede/contrattuale.md, gara/schede/delivery.md.
+
+I file che ricevi:
+- gara/schede/tecnica.md — uscita «scheda» di «tecnica», approvata nel commit c-tecnica
+- gara/schede/contrattuale.md — uscita «scheda» di «contratto», approvata nel commit c-contratto
+- gara/schede/delivery.md — uscita «scheda» di «delivery», approvata nel commit c-delivery
 
 Consegni:
 - sintesi: gara/schede/sintesi.md (scrivi)
@@ -524,15 +527,15 @@ Giro g1, passo «sintesi».".Replace("\r\n", "\n"), MdExplorer.Features.Agents.A
         {
             // Decisione 3 dello sprint: chi riceve un'uscita con «*» prende il file consegnato in quel giro, non il modello.
             const string json = @"{
-  ""mde_workflow"": 3, ""title"": ""Stella"",
+  ""mde_workflow"": 4, ""title"": ""Stella"",
   ""steps"": [
-    { ""id"": ""cerca"", ""agent"": ""account-manager"", ""skill"": ""cerca-bandi"", ""trigger"": { ""launch"": true }, ""start"": ""manual"" },
-    { ""id"": ""leggi"", ""agent"": ""lettore"", ""skill"": ""leggi"", ""trigger"": { ""after"": [""cerca""] }, ""start"": ""auto"",
+    { ""id"": ""cerca"", ""agent"": ""account-manager"", ""trigger"": { ""launch"": true } },
+    { ""id"": ""leggi"", ""agent"": ""lettore"", ""trigger"": { ""after"": [""cerca""] },
       ""inputs"": { ""ricerca"": { ""from"": ""cerca.ricerca"" } } }
   ]
 }";
-            var cards = GaraV3.CardSet();
-            cards.Agents["lettore"] = new WorkflowCard { Path = ".github/agents/lettore.agent.md" };
+            var cards = GaraDiProva.CardSet();
+            cards.Agents["lettore"] = new WorkflowCard { Path = ".github/agents/lettore.agent.md", Prompt = "Leggi <ricerca>." };
             cards.Agents["lettore"].Skills.Add(new MdExplorer.Features.Yaml.Models.AgentCardSkill
             {
                 Id = "leggi", Inputs = new List<MdExplorer.Features.Yaml.Models.AgentCardInput> { new() { Id = "ricerca", Description = "la ricerca" } },
@@ -649,12 +652,12 @@ Giro g1, passo «sintesi».".Replace("\r\n", "\n"), MdExplorer.Features.Agents.A
         /// <summary>Scrittore → revisore → pubblica, e un indice che dipende solo dalla bozza: un giro finito.</summary>
         private (WorkflowDescriptor Wf, RoundState Round) ChainDone()
         {
-            var wf = Parse(@"{ ""mde_workflow"": 3, ""title"": ""Catena"",
+            var wf = Parse(@"{ ""mde_workflow"": 4, ""title"": ""Catena"",
               ""steps"": [
-                { ""id"": ""bozza"", ""agent"": ""scrittore"", ""skill"": ""bozza"", ""trigger"": { ""launch"": true }, ""start"": ""manual"" },
-                { ""id"": ""revisione"", ""agent"": ""revisore"", ""skill"": ""rivedi"", ""trigger"": { ""after"": [""bozza""] }, ""start"": ""auto"", ""brief"": ""Rivedi."" },
-                { ""id"": ""pubblica"", ""agent"": ""editore"", ""skill"": ""pubblica"", ""trigger"": { ""after"": [""revisione""] }, ""start"": ""auto"", ""brief"": ""Pubblica."" },
-                { ""id"": ""indice"", ""agent"": ""indicizzatore"", ""skill"": ""indicizza"", ""trigger"": { ""after"": [""bozza""] }, ""start"": ""auto"", ""brief"": ""Indicizza."" } ] }",
+                { ""id"": ""bozza"", ""agent"": ""scrittore"", ""trigger"": { ""launch"": true } },
+                { ""id"": ""revisione"", ""agent"": ""revisore"", ""trigger"": { ""after"": [""bozza""] }, ""brief"": ""Rivedi."" },
+                { ""id"": ""pubblica"", ""agent"": ""editore"", ""trigger"": { ""after"": [""revisione""] }, ""brief"": ""Pubblica."" },
+                { ""id"": ""indice"", ""agent"": ""indicizzatore"", ""trigger"": { ""after"": [""bozza""] }, ""brief"": ""Indicizza."" } ] }",
                 new WorkflowCardSet().Job("scrittore", "bozza", "doc/b.md").Job("revisore", "rivedi", "doc/r.md")
                                      .Job("editore", "pubblica", "doc/p.md").Job("indicizzatore", "indicizza", "doc/i.md"));
             var round = NewRound();

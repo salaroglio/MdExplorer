@@ -26,12 +26,11 @@ namespace MdExplorer.IntegrationTests
         private const string Marco = "marco@test.local";
 
         private const string Workflow = @"{
-  ""mde_workflow"": 3, ""title"": ""Gara"",
-  ""variables"": { ""codice"": ""il bando"" },
+  ""mde_workflow"": 4, ""title"": ""Gara"",
+  ""variables"": { ""codice"": { ""description"": ""il bando"", ""from"": ""ricerca.avvia-giro"" } },
   ""steps"": [
-    { ""id"": ""ricerca"", ""agent"": ""capo"", ""skill"": ""ricerca"", ""trigger"": { ""launch"": true }, ""start"": ""manual"" },
-    { ""id"": ""scheda"", ""agent"": ""tecnico"", ""skill"": ""scheda"", ""title"": ""Scheda tecnica"", ""trigger"": { ""reply"": ""avvia-giro"", ""to"": ""ricerca"" },
-      ""start"": ""ask-owner"", ""brief"": ""Scrivi la scheda tecnica sul bando {codice}."" }
+    { ""id"": ""ricerca"", ""agent"": ""capo"", ""trigger"": { ""launch"": true } },
+    { ""id"": ""scheda"", ""agent"": ""tecnico"", ""title"": ""Scheda tecnica"", ""trigger"": { ""reply"": ""avvia-giro"", ""to"": ""ricerca"" }, ""brief"": ""Scrivi la scheda tecnica sul bando {codice}."" }
   ]
 }";
 
@@ -76,15 +75,11 @@ namespace MdExplorer.IntegrationTests
 
         private static string Ledger(AgentCityContext ctx, string path) => ctx.Factory.Services.GetRequiredService<IRoundStore>().Root(path);
 
-        /// <summary>Il capo lanciato a mano, e il suo messaggio con il pulsante del bando NC-1.</summary>
+        /// <summary>Si avvia il workflow, il capo cerca nel giro, e il suo messaggio ha il pulsante del bando NC-1.</summary>
         private static async Task<(Guid Conversation, Guid Message)> Search(AgentCityContext ctx, string path)
         {
-            var runId = Guid.NewGuid();
-            await ctx.Factory.Services.GetRequiredService<IAgentRunJobService>().RunAsync(new AgentRunRequestModel
-            {
-                RunId = runId, ProjectPath = path, AgentFilePath = Path.Combine(path, "capo.agent.md"),
-                PreparedPrompt = "cerca i bandi", TriggerSource = "manual", UseWorktree = false,
-            });
+            var (_, first) = await ctx.StartRound(path);
+            var runId = await ctx.RunOf(first);
             var replies = System.Text.Json.JsonSerializer.Serialize(new[]
             {
                 new ResolvedReply
@@ -96,7 +91,7 @@ namespace MdExplorer.IntegrationTests
             var r = ctx.Factory.Services.GetRequiredService<IAgentMailbox>().Enqueue(new EnqueueRequest
             {
                 ProjectPath = path, FromAgent = "capo", ToAgent = "user", Body = "[ESITO] un bando compatibile",
-                RunId = runId.ToString("N"), Replies = replies,
+                RunId = runId, Replies = replies,
             });
             Assert.IsTrue(r.Accepted, r.RejectionReason);
             var message = ctx.Messages().Single(m => m.ToAgent == "user" && m.FromAgent == "capo" && m.Replies != null);

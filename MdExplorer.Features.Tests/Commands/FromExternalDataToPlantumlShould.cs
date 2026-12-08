@@ -246,15 +246,13 @@ namespace MdExplorer.Features.Tests.Commands
             Assert.IsTrue(classAt > fenceEnd, "the class suffix must stay right after the closing fence");
         }
         private const string SmallWorkflow = @"{
-  ""mde_workflow"": 3, ""title"": ""Prova"",
-  ""variables"": { ""codice"": ""il bando"" },
+  ""mde_workflow"": 4, ""title"": ""Prova"",
+  ""variables"": { ""codice"": { ""description"": ""il bando"", ""from"": ""launch"" } },
   ""steps"": [
-    { ""id"": ""ricerca"", ""agent"": ""cercatore"", ""skill"": ""cerca"", ""title"": ""Cerca i bandi"", ""trigger"": { ""launch"": true }, ""start"": ""manual"" },
-    { ""id"": ""tecnica"", ""agent"": ""tecnico"", ""skill"": ""scheda"", ""trigger"": { ""after"": [""ricerca""] }, ""start"": ""ask-owner"",
-      ""inputs"": { ""codice"": ""{codice}"" } },
-    { ""id"": ""legale"", ""agent"": ""legale"", ""skill"": ""clausole"", ""trigger"": { ""after"": [""ricerca""] }, ""start"": ""ask-owner"",
-      ""inputs"": { ""codice"": ""{codice}"" } },
-    { ""id"": ""sintesi"", ""agent"": ""cercatore"", ""skill"": ""sintesi"", ""trigger"": { ""after"": [""tecnica"", ""legale""] }, ""start"": ""auto"",
+    { ""id"": ""ricerca"", ""agent"": ""cercatore"", ""title"": ""Cerca i bandi"", ""trigger"": { ""launch"": true } },
+    { ""id"": ""tecnica"", ""agent"": ""tecnico"", ""trigger"": { ""after"": [""ricerca""] } },
+    { ""id"": ""legale"", ""agent"": ""legale"", ""trigger"": { ""after"": [""ricerca""] } },
+    { ""id"": ""sintesi"", ""agent"": ""cercatore"", ""trigger"": { ""after"": [""tecnica"", ""legale""] },
       ""brief"": ""Scrivi la sintesi."" }
   ],
   ""loops"": [ { ""id"": ""rifacimento"", ""steps"": [""tecnica""], ""until"": ""approved"", ""max"": 2, ""restart"": ""manual"" } ]
@@ -263,18 +261,17 @@ namespace MdExplorer.Features.Tests.Commands
         /// <summary>Le schede dei tre agenti del workflow piccolo: due nel posto solito, una altrove nel progetto.</summary>
         private void WriteSmallCards()
         {
-            void Card(string relative, string name, string skills)
+            // Un agente, un lavoro: l'interfaccia a livello di a2a, gli ingressi come parametri del prompt.
+            void Card(string relative, string name, string header, params string[] parameters)
             {
                 var full = Path.Combine(_projectRoot, relative.Replace('/', Path.DirectorySeparatorChar));
                 Directory.CreateDirectory(Path.GetDirectoryName(full));
-                File.WriteAllText(full, $"---\na2a:\n  name: {name}\n  skills:\n{skills}---\n");
+                File.WriteAllText(full, $"---\na2a:\n  name: {name}\n{header}---\n"
+                    + MdExplorer.Features.Tests.Agents.GaraDiProva.Prompt(name, "Lavora.", parameters));
             }
-            Card(".github/agents/cercatore.agent.md", "cercatore",
-                "    - id: cerca\n      outputs:\n        - { id: ricerca, path: docs/ricerche/ricerca-*.md }\n    - id: sintesi\n");
-            Card(".github/agents/tecnico.agent.md", "tecnico",
-                "    - id: scheda\n      inputs:\n        - { id: codice, description: il bando }\n      outputs:\n        - { id: scheda, path: docs/schede/tecnica.md }\n");
-            Card("altrove/legale.agent.md", "legale",
-                "    - id: clausole\n      inputs:\n        - { id: codice, description: il bando }\n");
+            Card(".github/agents/cercatore.agent.md", "cercatore", "  outputs:\n    - { id: ricerca, path: docs/ricerche/ricerca-*.md }\n");
+            Card(".github/agents/tecnico.agent.md", "tecnico", "  outputs:\n    - { id: scheda, path: docs/schede/tecnica.md }\n", "CODICE — il bando");
+            Card("altrove/legale.agent.md", "legale", "", "CODICE — il bando");
         }
 
         [TestMethod]
@@ -340,7 +337,7 @@ namespace MdExplorer.Features.Tests.Commands
         {
             WriteSmallCards();
             File.WriteAllText(Path.Combine(_projectRoot, "docs", "rotto.workflow.json"),
-                SmallWorkflow.Replace("\"start\": \"auto\"", "\"strat\": \"auto\""));
+                SmallWorkflow.Replace("\"brief\": \"Scrivi la sintesi.\"", "\"strat\": \"auto\", \"brief\": \"Scrivi la sintesi.\""));
 
             var transformed = Transform("```plantuml(@workflow, ./rotto.workflow.json)\n```");
 
@@ -373,8 +370,8 @@ namespace MdExplorer.Features.Tests.Commands
 
             public System.Collections.Generic.IReadOnlyList<MdExplorer.Features.Agents.OwnershipEntry> GetRoleRows(string projectPath) => new[]
             {
-                new MdExplorer.Features.Agents.OwnershipEntry { Role = "Account manager", GitEmail = "anna@x.it", Agents = new[] { "account-manager" } },
-                new MdExplorer.Features.Agents.OwnershipEntry { Role = "Responsabile tecnico", GitEmail = "marco@x.it", Agents = new[] { "responsabile-tecnico" } },
+                new MdExplorer.Features.Agents.OwnershipEntry { Role = "Account manager", GitEmail = "anna@x.it", Agents = new[] { "account-manager", "responsabile-offerta" } },
+                new MdExplorer.Features.Agents.OwnershipEntry { Role = "Responsabile tecnico", GitEmail = "marco@x.it", Agents = new[] { "responsabile-tecnico", "redattore-offerta" } },
                 // Un ruolo che nessuno ha ancora preso: l'omino ha comunque il suo nome.
                 new MdExplorer.Features.Agents.OwnershipEntry { Role = "Responsabile legale", Agents = new[] { "responsabile-legale" } },
                 new MdExplorer.Features.Agents.OwnershipEntry { Role = "Direzione", GitEmail = "dir@x.it" },
@@ -382,29 +379,32 @@ namespace MdExplorer.Features.Tests.Commands
         }
 
         /// <summary>
-        /// La gara convertita alla v3 (sprint workflow v3, F0), ridotta a due schede di responsabili: ciò che il diagramma a
+        /// La gara nella forma «un agente, un lavoro», ridotta a due schede di responsabili: ciò che il diagramma a
         /// mano mostrava (persone, documenti letti e scritti, pulsante, attesa, decisione) ora viene dal workflow e dalle schede.
         /// </summary>
         private const string GaraWorkflow = @"{
-  ""mde_workflow"": 3, ""title"": ""Gara"",
-  ""variables"": { ""codice"": ""il bando"", ""capitolato"": ""il documento di gara"", ""ricerca"": ""la ricerca"" },
+  ""mde_workflow"": 4, ""title"": ""Gara"",
+  ""variables"": {
+    ""codice"": { ""description"": ""il bando"", ""from"": ""ricerca.avvia-giro"" },
+    ""capitolato"": { ""description"": ""il documento di gara"", ""from"": ""ricerca.avvia-giro"" },
+    ""ricerca"": { ""description"": ""la ricerca"", ""from"": ""ricerca.avvia-giro"" } },
   ""steps"": [
-    { ""id"": ""ricerca"", ""agent"": ""account-manager"", ""skill"": ""cerca-bandi"", ""title"": ""Cerca i bandi"", ""trigger"": { ""launch"": true }, ""start"": ""manual"" },
-    { ""id"": ""tecnica"", ""agent"": ""responsabile-tecnico"", ""skill"": ""scheda-tecnica"", ""title"": ""Scheda tecnica"",
-      ""trigger"": { ""reply"": ""avvia-giro"", ""to"": ""ricerca"" }, ""start"": ""ask-owner"",
-      ""inputs"": { ""codice"": ""{codice}"", ""capitolato"": ""{capitolato}"", ""criterio"": ""2 — competenza"" } },
-    { ""id"": ""contratto"", ""agent"": ""responsabile-legale"", ""skill"": ""scheda-contrattuale"", ""title"": ""Scheda contrattuale"",
-      ""trigger"": { ""reply"": ""avvia-giro"", ""to"": ""ricerca"" }, ""start"": ""ask-owner"", ""approval"": { ""by"": ""Direzione"" },
-      ""inputs"": { ""codice"": ""{codice}"", ""capitolato"": ""{capitolato}"", ""criterio"": ""4 — rischio contrattuale"" } },
-    { ""id"": ""sintesi"", ""agent"": ""account-manager"", ""skill"": ""sintesi-gara"", ""title"": ""Sintesi per decidere"",
-      ""trigger"": { ""after"": [""tecnica"", ""contratto""], ""wait"": ""all"" }, ""start"": ""auto"",
-      ""inputs"": { ""codice"": ""{codice}"", ""schede"": { ""from"": [""tecnica.scheda"", ""contratto.scheda""] } } },
+    { ""id"": ""ricerca"", ""agent"": ""account-manager"", ""title"": ""Cerca i bandi"", ""trigger"": { ""launch"": true } },
+    { ""id"": ""tecnica"", ""agent"": ""responsabile-tecnico"", ""title"": ""Scheda tecnica"",
+      ""trigger"": { ""reply"": ""avvia-giro"", ""to"": ""ricerca"" },
+      ""inputs"": { ""criterio"": ""2 — competenza"" } },
+    { ""id"": ""contratto"", ""agent"": ""responsabile-legale"", ""title"": ""Scheda contrattuale"",
+      ""trigger"": { ""reply"": ""avvia-giro"", ""to"": ""ricerca"" }, ""approval"": { ""by"": ""Direzione"" },
+      ""inputs"": { ""criterio"": ""4 — rischio contrattuale"" } },
+    { ""id"": ""sintesi"", ""agent"": ""responsabile-offerta"", ""title"": ""Sintesi per decidere"",
+      ""trigger"": { ""after"": [""tecnica"", ""contratto""], ""wait"": ""all"" },
+      ""inputs"": { ""schede"": { ""from"": [""tecnica.scheda"", ""contratto.scheda""] } } },
     { ""id"": ""decisione"", ""person"": ""Account manager"", ""title"": ""Decidi se partecipare"", ""trigger"": { ""after"": [""sintesi""] },
       ""task"": ""Leggi la sintesi sul bando {codice} e decidi."", ""inputs"": { ""sintesi"": { ""from"": ""sintesi.sintesi"" } },
       ""outcomes"": [ { ""id"": ""partecipa"", ""label"": ""Partecipiamo"" }, { ""id"": ""rinuncia"", ""label"": ""Non partecipiamo"" } ] },
-    { ""id"": ""offerta"", ""agent"": ""responsabile-tecnico"", ""skill"": ""offerta"", ""title"": ""Offerta tecnica"",
-      ""trigger"": { ""reply"": ""partecipa"", ""to"": ""decisione"" }, ""start"": ""auto"",
-      ""inputs"": { ""codice"": ""{codice}"", ""ricerca"": { ""from"": ""ricerca.ricerca"" } } }
+    { ""id"": ""offerta"", ""agent"": ""redattore-offerta"", ""title"": ""Offerta tecnica"",
+      ""trigger"": { ""reply"": ""partecipa"", ""to"": ""decisione"" },
+      ""inputs"": { ""documento"": { ""from"": ""ricerca.ricerca"" } } }
   ],
   ""loops"": [ { ""id"": ""rifacimento"", ""steps"": [""tecnica"", ""contratto""], ""until"": ""approved"", ""restart"": ""manual"" } ]
 }";
@@ -419,26 +419,17 @@ namespace MdExplorer.Features.Tests.Commands
             }
             Write("docs/gara.workflow.json", GaraWorkflow);
             Write("docs/registro-bandi.md", "# Registro\n");
+            string Prompt(params string[] parameters) => MdExplorer.Features.Tests.Agents.GaraDiProva.Prompt("Lavoro", "Lavora.", parameters);
             Write(".github/agents/account-manager.agent.md", @"---
 a2a:
   name: account-manager
-  skills:
-    - id: cerca-bandi
-      reads:
-        - { path: docs/portale/bandi.md, note: i bandi del committente }
-        - { path: docs/registro-bandi.md, note: i bandi già visti }
-        - { path: docs/profilo.md, section: Criteri, note: i cinque criteri }
-      outputs:
-        - { id: ricerca, path: docs/ricerche/ricerca-*.md, note: con una domanda per ciascuno }
-        - { id: capitolato, path: docs/documenti/*-capitolato.md, action: downloads, note: scaricato col programma }
-      replies: [avvia-giro]
-    - id: sintesi-gara
-      inputs:
-        - { id: codice, description: il bando }
-        - { id: schede, description: le schede approvate }
-      outputs:
-        - { id: sintesi, path: docs/schede/sintesi.md, note: ""i cinque criteri, con la fonte"" }
-        - { id: registro, path: docs/registro-bandi.md, action: updates, note: la riga del bando }
+  reads:
+    - { path: docs/portale/bandi.md, note: i bandi del committente }
+    - { path: docs/registro-bandi.md, note: i bandi già visti }
+    - { path: docs/profilo.md, section: Criteri, note: i cinque criteri }
+  outputs:
+    - { id: ricerca, path: docs/ricerche/ricerca-*.md, note: con una domanda per ciascuno }
+    - { id: capitolato, path: docs/documenti/*-capitolato.md, action: downloads, note: scaricato col programma }
   replies:
     - id: avvia-giro
       label: Avvia il giro su {codice}
@@ -446,25 +437,33 @@ a2a:
       message: avvia {codice}
       values: [codice, capitolato, ricerca]
 ---
-");
-            string Responsible(string name, string skill, string section, string file, string extra = "") => $@"---
+" + Prompt());
+            Write(".github/agents/responsabile-offerta.agent.md", @"---
+a2a:
+  name: responsabile-offerta
+  outputs:
+    - { id: sintesi, path: docs/schede/sintesi.md, note: ""i cinque criteri, con la fonte"" }
+    - { id: registro, path: docs/registro-bandi.md, action: updates, note: la riga del bando }
+---
+" + Prompt("CODICE — il bando", "SCHEDE — le schede approvate"));
+            string Responsible(string name, string section, string file) => $@"---
 a2a:
   name: {name}
-  skills:
-    - id: {skill}
-      inputs:
-        - {{ id: codice, description: il bando }}
-        - {{ id: capitolato, description: il documento di gara }}
-        - {{ id: criterio, description: il tuo criterio }}
-      reads:
-        - {{ path: docs/profilo.md, section: {section} }}
-      outputs:
-        - {{ id: scheda, path: docs/schede/{file}.md }}
-{extra}---
-";
-            Write(".github/agents/responsabile-tecnico.agent.md", Responsible("responsabile-tecnico", "scheda-tecnica", "Tecnica", "tecnica",
-                "    - id: offerta\n      inputs:\n        - { id: codice, description: il bando }\n        - { id: ricerca, description: la ricerca }\n      outputs:\n        - { id: offerta, path: docs/schede/offerta.md }\n"));
-            Write(".github/agents/responsabile-legale.agent.md", Responsible("responsabile-legale", "scheda-contrattuale", "Contratti", "contrattuale"));
+  reads:
+    - {{ path: docs/profilo.md, section: {section} }}
+  outputs:
+    - {{ id: scheda, path: docs/schede/{file}.md }}
+---
+" + Prompt("CODICE — il bando", "CAPITOLATO — il documento di gara", "CRITERIO — il tuo criterio");
+            Write(".github/agents/responsabile-tecnico.agent.md", Responsible("responsabile-tecnico", "Tecnica", "tecnica"));
+            Write(".github/agents/responsabile-legale.agent.md", Responsible("responsabile-legale", "Contratti", "contrattuale"));
+            Write(".github/agents/redattore-offerta.agent.md", @"---
+a2a:
+  name: redattore-offerta
+  outputs:
+    - { id: offerta, path: docs/schede/offerta.md }
+---
+" + Prompt("CODICE — il bando", "DOCUMENTO — la ricerca"));
         }
 
         [TestMethod]
@@ -475,11 +474,11 @@ a2a:
             Italian();
             WriteGara();
             var card = Path.Combine(_projectRoot, ".github", "agents", "account-manager.agent.md");
-            var registry = "        - { path: docs/registro-bandi.md, note: i bandi già visti }";
+            var registry = "    - { path: docs/registro-bandi.md, note: i bandi già visti }";
             var text = File.ReadAllText(card);
             Assert.IsTrue(text.Contains(registry), "la scheda del test è cambiata");
             File.WriteAllText(card, text.Replace(registry, registry +
-                "\n        - { path: .github/skills/mde-doc/SKILL.md, note: il formato }\n        - { path: .github/skills/acme-bandi/SKILL.md }"));
+                "\n    - { path: .github/skills/mde-doc/SKILL.md, note: il formato }\n    - { path: .github/skills/acme-bandi/SKILL.md }"));
             var command = new FromExternalDataToPlantuml(NullLogger<FromExternalDataToPlantuml>.Instance, new GaraOwnership());
 
             var drawn = command.TransformInNewMDFromMD("```plantuml(@workflow, ./gara.workflow.json)\n```", RequestForDocsFolder());
@@ -512,11 +511,11 @@ a2a:
 
             // Le persone di un passo in UN riquadro (i ruoli di responsabilita.md, con che cosa fanno), e i documenti che legge in
             // UN riquadro, uno per riga: affiancati allargavano ogni livello e il diagramma usciva orizzontale (27/11/2026).
-            AssertContains(transformed, "rectangle \"<&person> Account manager · <i>lancia e approva</i>\" <<people>> as p_ricerca");
+            AssertContains(transformed, "rectangle \"<&person> Account manager · <i>avvia e approva</i>\" <<people>> as p_ricerca");
             AssertContains(transformed, "rectangle \"<&person> Responsabile tecnico · <i>avvia e approva</i>\" <<people>> as p_tecnica");
             AssertContains(transformed, "rectangle \"<&person> Responsabile legale · <i>avvia</i>\\n<&check> Direzione · <i>approva</i>\" <<people>> as p_contratto");
             AssertContains(transformed, "p_contratto --> s_contratto\n");
-            AssertContains(transformed, "rectangle \"<&person> Account manager · <i>approva</i>\" <<people>> as p_sintesi");
+            AssertContains(transformed, "rectangle \"<&person> Account manager · <i>avvia e approva</i>\" <<people>> as p_sintesi");
             Assert.IsFalse(transformed.Contains("actor "), "niente omini affiancati");
             Assert.IsFalse(transformed.Contains("pa_"), "chi approva sta nel riquadro delle persone del passo");
 
@@ -533,7 +532,7 @@ a2a:
             // Il pulsante con la sua etichetta e chi lo preme; l'incarico sulla freccia.
             AssertContains(transformed, "hexagon \"pulsante «Avvia il giro su {codice}»\\n<size:10>lo preme Account manager</size>\" as b_ricerca_avvia_giro");
             AssertContains(transformed, "s_ricerca --> b_ricerca_avvia_giro");
-            AssertContains(transformed, "b_ricerca_avvia_giro --> s_tecnica : incarico: codice, capitolato,\\ncriterio «2 — competenza»");
+            AssertContains(transformed, "b_ricerca_avvia_giro --> s_tecnica : incarico: criterio «2 — competenza»,\\ncodice, capitolato");
 
             // Le schede ricevute con «from» portano la freccia dal file approvato.
             AssertContains(transformed, "f_tecnica_0 --> j_sintesi : approvato");
@@ -558,11 +557,11 @@ a2a:
             Assert.IsFalse(transformed.Contains("mde-plantuml-include-error"), transformed);
 
             // Le parole di MDE in inglese; i nomi (passi, pulsanti, esiti, note) restano quelli dei file.
-            AssertContains(transformed, "<&person> Account manager · <i>launches and approves</i>");
+            AssertContains(transformed, "<&person> Account manager · <i>starts and approves</i>");
             AssertContains(transformed, "r_ricerca ..> s_ricerca : reads");
             AssertContains(transformed, "s_ricerca ..> f_ricerca_1 : downloads");
             AssertContains(transformed, "hexagon \"button «Avvia il giro su {codice}»\\n<size:10>pressed by Account manager</size>\"");
-            AssertContains(transformed, "b_ricerca_avvia_giro --> s_tecnica : assignment: codice, capitolato,\\ncriterio «2 — competenza»");
+            AssertContains(transformed, "b_ricerca_avvia_giro --> s_tecnica : assignment: criterio «2 — competenza»,\\ncodice, capitolato");
             AssertContains(transformed, "f_tecnica_0 --> j_sintesi : approved");
             AssertContains(transformed, "hexagon \"outcome «Non partecipiamo»\"");
             AssertContains(transformed, "a person's turn: they close it with an outcome");

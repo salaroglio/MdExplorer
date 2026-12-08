@@ -42,18 +42,6 @@ namespace MdExplorer.Services.AgentRun
         /// </summary>
         int CheckStalledSteps(string projectPath, DateTime now);
 
-        /// <summary>
-        /// Che cosa comporta lanciare a mano <paramref name="agentName"/>: il workflow in cui apre un giro, le variabili da
-        /// chiedere a chi lancia, gli ingressi del suo passo. Null se nessun workflow si apre col suo lancio.
-        /// </summary>
-        MdExplorer.Features.Agents.Workflow.WorkflowLaunchPlan LaunchPlan(string projectPath, string agentName);
-
-        /// <summary>
-        /// La persona lancia un agente a mano: se il workflow ha un passo di lancio per lui, si apre un giro.
-        /// <paramref name="values"/>: i valori del giro scritti nella finestra di lancio; restano nell'evento di avvio.
-        /// </summary>
-        string OnLaunched(string projectPath, string agentName, string runId, IReadOnlyDictionary<string, string> values = null);
-
         /// <summary>Un turno è finito: consegna, conclusione senza artefatto, o fallimento.</summary>
         void OnRunEnded(string projectPath, string agentName, string runId, Guid? triggerMessageId, AgentMergeRequest delivered, bool succeeded, string error);
 
@@ -479,61 +467,6 @@ namespace MdExplorer.Services.AgentRun
             => string.IsNullOrWhiteSpace(stepId) ? null : WorkflowFor(projectPath, roundId)?.Step(stepId)?.Label;
 
         // ---- gli eventi ----
-
-        public MdExplorer.Features.Agents.Workflow.WorkflowLaunchPlan LaunchPlan(string projectPath, string agentName)
-        {
-            // Solo per i workflow di prima: in quelli nuovi il lancio a mano non apre giri (D2), quindi non ha niente da chiedere.
-            var opener = Workflows(projectPath)?.FirstOrDefault(w => w.Descriptor.Steps.Any(s => OpensByLaunch(s, agentName)));
-            return opener == null ? null : MdExplorer.Features.Agents.Workflow.WorkflowLaunchPlan.For(opener.Descriptor, agentName);
-        }
-
-        public string OnLaunched(string projectPath, string agentName, string runId, IReadOnlyDictionary<string, string> values = null)
-        {
-            // Un agente apre i giri di un workflow solo (lo controlla la lettura dell'elenco): quello che ha il suo lancio.
-            // Solo i workflow di prima (passo di lancio con «start: manual»): in quelli nuovi il giro si apre avviando il
-            // workflow, e il lancio a mano di un agente non fa partire niente (sprint 2026-12-01-Il-Workflow-Al-Centro, D2).
-            var opener = Workflows(projectPath)?.FirstOrDefault(w => w.Descriptor.Steps.Any(s => OpensByLaunch(s, agentName)));
-            if (opener == null) return null;
-            var wf = opener.Descriptor;
-            var jsonPath = opener.JsonPath;
-            var launch = wf.Steps.First(s => OpensByLaunch(s, agentName));
-            if (!_store.IsAvailable(projectPath))
-            {
-                // Il registro dei giri vive in git: senza, il giro non si apre, e lo si dice invece di farlo sparire.
-                _logger.LogError("[Workflow] {Project} non è un repository git: il giro di «{Step}» non si apre.", projectPath, launch.Label);
-                TellUser(projectPath, agentName, MdExplorer.Features.Agents.AgentTexts.Pick(_language.Current,
-                    $"Il workflow non può aprire il giro di «{launch.Label}»: il progetto non è un repository git, e il registro dei giri vive in git.",
-                    $"The workflow cannot open the round of «{launch.Label}»: the project is not a git repository, and the round log lives in git."));
-                return null;
-            }
-
-            var branch = CurrentBranch(projectPath, out var noBranch);
-            if (branch == null)
-            {
-                _logger.LogError("[Workflow] {Project}: il giro di «{Step}» non si apre: {Why}", projectPath, launch.Label, noBranch);
-                TellUser(projectPath, agentName, MdExplorer.Features.Agents.AgentTexts.Pick(_language.Current,
-                    $"Il workflow non apre il giro di «{launch.Label}»: {noBranch}", $"The workflow does not open the round of «{launch.Label}»: {noBranch}"));
-                return null;
-            }
-
-            return Locked(projectPath, () =>
-            {
-                var now = DateTime.UtcNow;
-                var id = RoundLedger.NewRoundId(jsonPath, now);
-                RoundLedger.Open(_store.Root(projectPath), new RoundHeader { Id = id, Workflow = jsonPath, StartedAt = now, StartedBy = Me(projectPath), Branch = branch });
-                SnapshotWorkflow(projectPath, id, jsonPath, wf);
-                // I valori del giro dati al lancio: le variabili che nessun pulsante porta (30/11/2026: prima si perdevano).
-                var kept = MdExplorer.Features.Agents.Workflow.WorkflowLaunchPlan.For(wf, agentName)?.Kept(values);
-                Write(projectPath, id, launch, new RoundEvent
-                    {
-                        Type = RoundEventType.Started, At = now, By = Me(projectPath), Run = runId,
-                        Values = kept is { Count: > 0 } ? kept : null,
-                    },
-                    $"giro {id}: «{launch.Label}» lanciato");
-                _logger.LogInformation("[Workflow] giro {Round} aperto: {Agent} lanciato a mano (passo '{Step}')", id, agentName, launch.Id);
-                return id;
-            });
-        }
 
         public string SetRoundValue(MdExplorer.Features.Agents.RunTokenClaims claims, string name, string value)
         {
@@ -999,10 +932,6 @@ namespace MdExplorer.Services.AgentRun
             return round.Cancelled != null || WorkflowScheduler.View(wf, round, step).Status != StepStatus.Asked;
         }
 
-        /// <summary>Un passo di lancio di prima: lanciare a mano il suo agente apre un giro.</summary>
-        private static bool OpensByLaunch(WorkflowStep s, string agentName)
-            => Same(s.Agent, agentName) && s.Trigger?.Kind == WorkflowTriggerKind.Launch && !s.OwnerDecides;
-
         public IReadOnlyList<StartableWorkflow> Startable(string projectPath)
         {
             var set = Workflows(projectPath);
@@ -1286,10 +1215,10 @@ namespace MdExplorer.Services.AgentRun
             if (assignment?.WorkflowRound == null) return null;
             var agent = assignment.ToAgent;
             var parsed = new MdExplorer.Features.Yaml.YamlAgentCardParser().GetDescriptor(copyCardContent ?? "");
-            if (!parsed.SingleJob)
+            if (!parsed.IsValid)
                 throw new InvalidOperationException(MdExplorer.Features.Services.UiText.Say(
-                    $"Nella copia la scheda di «{agent}» non ha più un lavoro solo: un agente fa un lavoro, con un prompt. Togli 'skills' dalla scheda e rilancia.",
-                    $"In the copy the card of «{agent}» no longer has a single job: an agent does one job, with one prompt. Remove 'skills' from the card and relaunch."));
+                    $"Nella copia la scheda di «{agent}» non si legge: {parsed.RegistrationError}. Correggila e rilancia.",
+                    $"In the copy the card of «{agent}» cannot be read: {parsed.RegistrationError}. Fix it and relaunch."));
             if (string.IsNullOrWhiteSpace(parsed.Prompt))
                 throw new InvalidOperationException(MdExplorer.Features.Services.UiText.Say(
                     $"Nella copia la scheda di «{agent}» non ha più il prompt (la sezione «Prompt template» in fondo): rimettilo e rilancia.",
@@ -2400,7 +2329,7 @@ namespace MdExplorer.Services.AgentRun
 
         /// <summary>
         /// Il ramo del giro, solo se il giro ne ha uno suo (nato con «Crea un ramo per il workflow»: ricorda il ramo di
-        /// partenza). Un giro che lavora nel ramo corrente, o aperto dal lancio a mano di un workflow di prima, legge ancora
+        /// partenza). Un giro che lavora nel ramo corrente legge ancora
         /// dalla cartella: è lì che la persona lavora (D16 vale per il giro con il suo ramo).
         /// </summary>
         public string RoundBranchOf(string projectPath, string roundId)

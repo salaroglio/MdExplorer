@@ -11,7 +11,7 @@ agent) and who approves it or decides (a person with a role). First you describe
 MarkAgent, and finally you check it with the `check_workflow` tool.
 
 - Two files: the document for people (`mde_type: workflow`) and the `.workflow.json` that MdExplorer runs.
-- Every step has a trigger (a launch, a button, the end of other steps) and a way to start (by hand, by its owner, by itself).
+- Every step has a trigger (the start of the workflow, a button, the end of other steps); whoever answers for the agent starts it, or it starts by itself if they chose so.
 - Outputs are files: a step receives the approved files of the steps before it.
 
 ## The two files
@@ -26,24 +26,23 @@ runs it when the document is in the project's list of workflows (Project setting
 
 ## The steps
 
-- **An agent's step** does one of the jobs its card declares. MdExplorer sends it the assignment: what to do, what it
+- **An agent's step** does the job of its card (one agent, one job, with its prompt). MdExplorer sends it the assignment: what to do, what it
   receives, what it delivers.
 - **A person's step** reaches the mail of whoever has that role: a task, the documents to read and the **outcomes** as
   buttons («We bid», «We do not bid»). It closes by choosing an outcome.
 
 ## What starts a step
 
-| Trigger | When | How it starts |
-|---|---|---|
-| launch | a person launches the agent by hand | by hand |
-| a button | someone presses a reply of the agent, or a person's outcome | by its owner, or by itself |
-| after other steps | those steps are finished (all of them, or any one) | by its owner, or by itself |
+| Trigger | When |
+|---|---|
+| start | a person starts the workflow |
+| a button | someone presses a reply of the agent, or a person's outcome |
+| after other steps | those steps are finished (all of them, or any one) |
 
-«By its owner» means the step waits in the mail of whoever answers for the agent, as «To start»: it is the right choice
-when the agent works for a different person than the one who triggered the step. «By itself» means it starts as soon as
-it can.
+When a step can start, it waits in the mail of whoever answers for the agent, as «To start». Whoever wants the steps of
+their agents to start by themselves chooses so in the mail: the workflow does not decide it.
 
-Every round begins with a launch: every step must be reachable, trigger after trigger, from a step launched by hand.
+Every round begins with the start of the workflow: every step must be reachable, trigger after trigger, from the first.
 
 ## Who approves
 
