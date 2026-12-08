@@ -106,21 +106,13 @@ namespace MdExplorer.Features.Yaml
         /// solo, il suo. Gli ingressi sono i parametri del suo prompt (dichiarati una volta, nel blocco <c>## Parameters</c>);
         /// documenti letti, uscite e valori calcolati stanno a livello di <c>a2a:</c>; propone tutti i suoi pulsanti. Il lavoro
         /// si ricompone qui come unico elemento di <c>Skills</c>, con il nome dell'agente: chi legge la scheda (workflow,
-        /// registro, carta A2A) trova sempre una lista. La forma di prima, con <c>skills[]</c>, si legge ancora.
+        /// registro, carta A2A) trova sempre una lista. La forma di prima, con <c>skills[]</c>, non si legge più (08/12/2026).
         /// </summary>
         private static string OneJob(AgentCardParseResult result, string markdown)
         {
             static string Say(string it, string en) => MdExplorer.Features.Services.UiText.Say(it, en);
             var card = result.Card;
             result.Prompt = MdExplorer.Features.Execution.AgentPromptComposer.ExtractPromptTemplate(markdown);
-            var atCardLevel = card.Reads != null || card.Outputs != null || card.Values != null;
-            if (card.Skills.Count > 0)
-                return atCardLevel
-                    ? Say("La scheda ha sia 'skills' sia 'reads'/'outputs'/'values' a livello di a2a: un agente fa un lavoro solo, togli 'skills'.",
-                          "The card has both 'skills' and 'reads'/'outputs'/'values' at the a2a level: an agent does one job, remove 'skills'.")
-                    : null;
-
-            result.SingleJob = true;
             var inputs = result.Prompt == null ? new List<AgentCardInput>()
                 : MdExplorer.Features.Execution.ParameterExtractor.Extract(result.Prompt, "markdown")
                     .Select(p => new AgentCardInput { Id = InputId(p.Name), Description = p.Description, Type = p.Picker }).ToList();
@@ -175,7 +167,15 @@ namespace MdExplorer.Features.Yaml
                     return Invalid($"'summary' è lungo {card.Summary.Length} caratteri: il massimo è {AgentCardDescriptor.SummaryMaxLength}. " +
                                    "Chi autorizza l'agente lo legge per intero, deve restare breve.");
             }
-            card.Skills ??= new List<AgentCardSkill>();
+            if (card.Skills != null && card.Skills.Count > 0)
+                return Invalid(MdExplorer.Features.Services.UiText.Say(
+                    "La scheda usa 'skills', la forma di prima: un agente fa un lavoro solo. Sposta 'reads', 'outputs' e 'values' a livello di 'a2a:', " +
+                    "scrivi gli ingressi come parametri del prompt in fondo alla scheda (tra <!-- mde:prompt-template:start --> e <!-- mde:prompt-template:end -->) e togli 'skills'. " +
+                    "Un agente che faceva più lavori diventa più agenti, uno per lavoro.",
+                    "The card uses 'skills', the old form: an agent does one job. Move 'reads', 'outputs' and 'values' to the 'a2a:' level, " +
+                    "write the inputs as parameters of the prompt at the bottom of the card (between <!-- mde:prompt-template:start --> and <!-- mde:prompt-template:end -->) and remove 'skills'. " +
+                    "An agent that did several jobs becomes several agents, one per job."));
+            card.Skills = new List<AgentCardSkill>();
             card.AcceptsMessagesFrom ??= new List<string>();
             error = ValidateInterfaces(card);
             if (error != null)
@@ -294,74 +294,55 @@ namespace MdExplorer.Features.Yaml
         }
 
         /// <summary>
-        /// Le interfacce dei lavori: ogni nome una volta sola, i percorsi delle uscite e dei documenti letti presenti, il
-        /// verbo di un'uscita tra quelli ammessi, i pulsanti di un lavoro dichiarati nella scheda.
+        /// L'interfaccia del lavoro dell'agente: ogni nome una volta sola (parametri del prompt, valori calcolati, uscite), i
+        /// percorsi delle uscite e dei documenti letti presenti, il verbo di un'uscita tra quelli ammessi.
         /// </summary>
         private static string ValidateInterfaces(AgentCardDescriptor card)
         {
             static string Say(string it, string en) => MdExplorer.Features.Services.UiText.Say(it, en);
-            var replies = new HashSet<string>((card.Replies ?? new List<AgentCardReply>()).Select(r => r?.Id).Where(id => id != null), StringComparer.Ordinal);
-
-            var skillIds = new HashSet<string>(StringComparer.Ordinal);
-            for (var s = 0; s < card.Skills.Count; s++)
+            var job = card.Skills.Count == 1 ? card.Skills[0] : null;
+            if (job != null)
             {
-                var skill = card.Skills[s];
-                var at = $"a2a.skills[{s}]";
-                if (string.IsNullOrWhiteSpace(skill?.Id))
-                    return Say($"'{at}' non ha 'id'.", $"'{at}' has no 'id'.");
-                if (!skillIds.Add(skill.Id))
-                    return Say($"La skill '{skill.Id}' è dichiarata due volte.", $"The skill '{skill.Id}' is declared twice.");
-
                 var inputIds = new HashSet<string>(StringComparer.Ordinal);
-                for (var i = 0; i < (skill.Inputs?.Count ?? 0); i++)
-                {
-                    var id = skill.Inputs[i]?.Id;
-                    if (string.IsNullOrWhiteSpace(id))
-                        return Say($"'{at}.inputs[{i}]' non ha 'id'.", $"'{at}.inputs[{i}]' has no 'id'.");
-                    if (!inputIds.Add(id))
-                        return Say($"L'ingresso '{id}' di '{skill.Id}' è dichiarato due volte.", $"The input '{id}' of '{skill.Id}' is declared twice.");
-                }
+                foreach (var input in job.Inputs ?? new List<AgentCardInput>())
+                    if (!inputIds.Add(input.Id))
+                        return Say($"Il parametro '{input.Id}' è dichiarato due volte nel prompt.", $"The parameter '{input.Id}' is declared twice in the prompt.");
 
                 var valueIds = new HashSet<string>(StringComparer.Ordinal);
-                for (var i = 0; i < (skill.Values?.Count ?? 0); i++)
+                for (var i = 0; i < (job.Values?.Count ?? 0); i++)
                 {
-                    var id = skill.Values[i]?.Id;
+                    var id = job.Values[i]?.Id;
                     if (string.IsNullOrWhiteSpace(id))
-                        return Say($"'{at}.values[{i}]' non ha 'id'.", $"'{at}.values[{i}]' has no 'id'.");
+                        return Say($"'a2a.values[{i}]' non ha 'id'.", $"'a2a.values[{i}]' has no 'id'.");
                     if (!valueIds.Add(id))
-                        return Say($"Il valore '{id}' di '{skill.Id}' è dichiarato due volte.", $"The value '{id}' of '{skill.Id}' is declared twice.");
+                        return Say($"Il valore '{id}' è dichiarato due volte.", $"The value '{id}' is declared twice.");
                     if (inputIds.Contains(id))
-                        return Say($"'{id}' di '{skill.Id}' è sia un ingresso sia un valore calcolato: un nome, una cosa sola.",
-                                   $"'{id}' of '{skill.Id}' is both an input and a computed value: one name, one thing.");
-                    if (string.IsNullOrWhiteSpace(skill.Values[i].Description))
-                        return Say($"Il valore '{id}' di '{skill.Id}' non ha 'description': l'agente deve sapere che cosa calcolare.",
-                                   $"The value '{id}' of '{skill.Id}' has no 'description': the agent must know what to compute.");
+                        return Say($"'{id}' è sia un parametro del prompt sia un valore calcolato: un nome, una cosa sola.",
+                                   $"'{id}' is both a parameter of the prompt and a computed value: one name, one thing.");
+                    if (string.IsNullOrWhiteSpace(job.Values[i].Description))
+                        return Say($"Il valore '{id}' non ha 'description': l'agente deve sapere che cosa calcolare.",
+                                   $"The value '{id}' has no 'description': the agent must know what to compute.");
                 }
 
-                for (var i = 0; i < (skill.Reads?.Count ?? 0); i++)
-                    if (string.IsNullOrWhiteSpace(skill.Reads[i]?.Path))
-                        return Say($"'{at}.reads[{i}]' non ha 'path'.", $"'{at}.reads[{i}]' has no 'path'.");
+                for (var i = 0; i < (job.Reads?.Count ?? 0); i++)
+                    if (string.IsNullOrWhiteSpace(job.Reads[i]?.Path))
+                        return Say($"'a2a.reads[{i}]' non ha 'path'.", $"'a2a.reads[{i}]' has no 'path'.");
 
                 var outputIds = new HashSet<string>(StringComparer.Ordinal);
-                for (var i = 0; i < (skill.Outputs?.Count ?? 0); i++)
+                for (var i = 0; i < (job.Outputs?.Count ?? 0); i++)
                 {
-                    var o = skill.Outputs[i];
+                    var o = job.Outputs[i];
                     if (string.IsNullOrWhiteSpace(o?.Id))
-                        return Say($"'{at}.outputs[{i}]' non ha 'id'.", $"'{at}.outputs[{i}]' has no 'id'.");
+                        return Say($"'a2a.outputs[{i}]' non ha 'id'.", $"'a2a.outputs[{i}]' has no 'id'.");
                     if (!outputIds.Add(o.Id))
-                        return Say($"L'uscita '{o.Id}' di '{skill.Id}' è dichiarata due volte.", $"The output '{o.Id}' of '{skill.Id}' is declared twice.");
+                        return Say($"L'uscita '{o.Id}' è dichiarata due volte.", $"The output '{o.Id}' is declared twice.");
                     if (string.IsNullOrWhiteSpace(o.Path))
-                        return Say($"L'uscita '{o.Id}' di '{skill.Id}' non ha 'path': dove scrive l'agente va detto.",
-                                   $"The output '{o.Id}' of '{skill.Id}' has no 'path': where the agent writes must be stated.");
+                        return Say($"L'uscita '{o.Id}' non ha 'path': dove scrive l'agente va detto.",
+                                   $"The output '{o.Id}' has no 'path': where the agent writes must be stated.");
                     if (o.Action != null && !AgentCardOutput.Actions.Contains(o.Action))
-                        return Say($"L'uscita '{o.Id}' di '{skill.Id}' ha 'action: {o.Action}': i valori ammessi sono {string.Join(", ", AgentCardOutput.Actions)}.",
-                                   $"The output '{o.Id}' of '{skill.Id}' has 'action: {o.Action}': the allowed values are {string.Join(", ", AgentCardOutput.Actions)}.");
+                        return Say($"L'uscita '{o.Id}' ha 'action: {o.Action}': i valori ammessi sono {string.Join(", ", AgentCardOutput.Actions)}.",
+                                   $"The output '{o.Id}' has 'action: {o.Action}': the allowed values are {string.Join(", ", AgentCardOutput.Actions)}.");
                 }
-
-                foreach (var reply in skill.Replies ?? new List<string>())
-                    if (!replies.Contains(reply))
-                        return Say($"La skill '{skill.Id}' propone il pulsante '{reply}', che non è tra le 'replies' della scheda.",
-                                   $"The skill '{skill.Id}' proposes the button '{reply}', which is not among the card's 'replies'.");
             }
 
             foreach (var reply in card.Replies ?? new List<AgentCardReply>())

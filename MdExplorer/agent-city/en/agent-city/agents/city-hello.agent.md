@@ -5,12 +5,8 @@ a2a:
   name: city-hello
   role: Example agent of the city
   summary: "Writes «hello world» in the file agent-city/workflows/hello/hello-world.md and delivers it to the person who answers for it. It only serves to check that the agent city works; it reads and changes nothing else."
-  skills:
-    - id: greet
-      description: "Writes «hello world» in the file of the example round"
-      outputs:
-        - { id: greeting, path: agent-city/workflows/hello/hello-world.md, note: "the file with «hello world», the date and the round" }
-      replies: []
+  outputs:
+    - { id: greeting, path: agent-city/workflows/hello/hello-world.md, note: "the file with «hello world», the date and the round" }
   replies: []
   accepts_messages_from: [user]
   max_hops: 4
@@ -65,3 +61,14 @@ Written by `city-hello` on <yyyy-mm-dd>, round <the round of the assignment, if 
 
 - **You cannot write the file.** Send ONE `[RESULT]` with the exact error and stop.
 - **The message asks you for something else.** Do not do it: reply with ONE `[RESULT]` that says what you can do.
+
+<!-- mde:prompt-template:start -->
+## Prompt template
+
+# Write «hello world»
+
+## Task
+
+Write `agent-city/workflows/hello/hello-world.md` with «hello world», today's date and the round of the assignment, in
+the format of section 5. Then send your `[RESULT]` to the person.
+<!-- mde:prompt-template:end -->

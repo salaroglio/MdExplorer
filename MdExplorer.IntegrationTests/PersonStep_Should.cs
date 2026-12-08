@@ -22,13 +22,13 @@ namespace MdExplorer.IntegrationTests
     public class PersonStep_Should
     {
         private const string Workflow = @"{
-  ""mde_workflow"": 3, ""title"": ""Prova"",
+  ""mde_workflow"": 4, ""title"": ""Prova"",
   ""steps"": [
-    { ""id"": ""incarica"", ""agent"": ""capo"", ""skill"": ""incarica"", ""trigger"": { ""launch"": true }, ""start"": ""manual"" },
+    { ""id"": ""incarica"", ""agent"": ""capo"", ""trigger"": { ""launch"": true } },
     { ""id"": ""decide"", ""person"": ""Direzione"", ""title"": ""Decidi"", ""trigger"": { ""after"": [""incarica""] },
       ""task"": ""Decidi se andare avanti."", PRODUCES
       ""outcomes"": [ { ""id"": ""avanti"", ""label"": ""Andiamo avanti"" }, { ""id"": ""stop"", ""label"": ""Fermiamoci"" } ] },
-    { ""id"": ""scheda"", ""agent"": ""tecnico"", ""skill"": ""scheda"", ""title"": ""Scheda tecnica"", ""trigger"": { ""reply"": ""avanti"", ""to"": ""decide"" }, ""start"": ""auto"",
+    { ""id"": ""scheda"", ""agent"": ""tecnico"", ""title"": ""Scheda tecnica"", ""trigger"": { ""reply"": ""avanti"", ""to"": ""decide"" },
       ""brief"": ""Scrivi la scheda tecnica."" }
   ]
 }";
@@ -83,14 +83,11 @@ namespace MdExplorer.IntegrationTests
             return output;
         }
 
-        /// <summary>Lancia il capo e aspetta il «tocca a te» della persona.</summary>
+        /// <summary>Avvia il workflow e aspetta il «tocca a te» della persona; i passi del tecnico partono da soli.</summary>
         private static async Task<AgentMessage> LaunchAndWaitForTurn(AgentCityContext ctx, string path)
         {
-            await ctx.Factory.Services.GetRequiredService<IAgentRunJobService>().RunAsync(new AgentRunRequestModel
-            {
-                ProjectPath = path, AgentFilePath = Path.Combine(path, "capo.agent.md"), PreparedPrompt = "comincia il giro",
-                TriggerSource = "manual", UseWorktree = false,
-            });
+            await ctx.AutoStart(path, "tecnico");
+            await ctx.StartRound(path);
             var messages = await ctx.WaitForMessages(m => m.Any(x => x.TriggerSource == AgentTexts.PersonStepSource));
             return messages.Single(x => x.TriggerSource == AgentTexts.PersonStepSource);
         }

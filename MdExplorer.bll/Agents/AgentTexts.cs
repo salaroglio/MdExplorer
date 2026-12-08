@@ -120,54 +120,13 @@ namespace MdExplorer.Features.Agents
 
         public static string Assignment(string lang, SchedulerAction action, string roundId)
         {
-            var it = IsItalian(lang);
-            string Say(string i, string e) => it ? i : e;
-            var description = (action.SkillDescription ?? "").Trim().TrimEnd('.');
-            if (action.Prompt != null) return PromptAssignment(lang, action, roundId);
-            var text = new StringBuilder((it ? AssignmentIt : AssignmentEn) + " "
-                + Say($"Lavoro «{action.Skill}» della tua scheda", $"Job «{action.Skill}» of your card")
-                + (description.Length > 0 ? ": " + description : "") + ".");
-
-            if (action.Inputs.Count > 0)
-            {
-                text.Append(Say("\n\nIngressi:", "\n\nInputs:"));
-                foreach (var input in action.Inputs)
-                {
-                    var head = "\n- " + input.Id + (string.IsNullOrWhiteSpace(input.Description) ? "" : $" ({input.Description.Trim()})");
-                    if (input.Text != null) { text.Append(head + ": " + input.Text); continue; }
-                    text.Append(head + ":");
-                    foreach (var f in input.Files)
-                        text.Append($"\n  - {f.Path} — " + Say($"uscita «{f.Output}» di «{f.StepLabel}», approvata", $"output «{f.Output}» of «{f.StepLabel}», approved")
-                                    + (f.Commit == null ? "" : Say($" nel commit {f.Commit}", $" in commit {f.Commit}")));
-                }
-            }
-
-            if (action.Outputs.Count > 0)
-            {
-                text.Append(Say("\n\nConsegni:", "\n\nYou deliver:"));
-                foreach (var o in action.Outputs)
-                {
-                    var verb = o.Action switch
-                    {
-                        "updates" => Say("aggiorni", "you update"),
-                        "downloads" => Say("scarichi", "you download"),
-                        _ => Say("scrivi", "you write"),
-                    };
-                    text.Append($"\n- {o.Id}: {o.Path} ({verb})"
-                        + (o.Path.Contains('*') ? Say("; il «*» del nome lo completi tu", "; you fill in the «*» of the name") : "")
-                        + (string.IsNullOrWhiteSpace(o.Note) ? "" : " — " + o.Note.Trim()));
-                }
-            }
-
-            text.Append(ValuesToDeliver(lang, action.Values));
-
-            if (!string.IsNullOrWhiteSpace(action.Brief))
-                text.Append(Say("\n\nIndicazioni del workflow: ", "\n\nWorkflow notes: ") + action.Brief.Trim());
-
-            text.Append(Say($"\n\nGiro {roundId}, passo «{action.Step.Label}»", $"\n\nRound {roundId}, step «{action.Step.Label}»"));
-            if (action.Round > 1) text.Append(Say($", giro {action.Round}", $", round {action.Round}"));
-            if (action.Attempt > 1) text.Append(Say($", tentativo {action.Attempt}", $", attempt {action.Attempt}"));
-            return text.Append('.').ToString();
+            // Un agente fa un lavoro solo, con il suo prompt: senza prompt il workflow non si unisce alla scheda, e il passo
+            // non parte. Arrivare qui senza vuol dire un giro di prima (forma vecchia): si dice, invece di inventare il testo.
+            if (action.Prompt == null)
+                throw new System.InvalidOperationException(MdExplorer.Features.Services.UiText.Say(
+                    $"Il passo «{action.Step?.Label}» non ha il prompt della scheda: il giro {roundId} è di prima della forma «un agente, un lavoro». Annullalo e avvia di nuovo il workflow.",
+                    $"Step «{action.Step?.Label}» has no prompt from the card: round {roundId} predates the «one agent, one job» form. Cancel it and start the workflow again."));
+            return PromptAssignment(lang, action, roundId);
         }
 
         /// <summary>

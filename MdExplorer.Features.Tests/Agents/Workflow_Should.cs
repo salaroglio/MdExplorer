@@ -6,10 +6,10 @@ using Microsoft.VisualStudio.TestTools.UnitTesting;
 namespace MdExplorer.Features.Tests.Agents
 {
     /// <summary>
-    /// Il compendio delle dinamiche tra persone e agenti (standard v3): la lettura è a tolleranza zero e raccoglie tutti i
+    /// Il compendio delle dinamiche tra persone e agenti (mde_workflow 4): la lettura è a tolleranza zero e raccoglie tutti i
     /// problemi con il loro percorso; l'unione con le schede dice quali puntini non combaciano; la verifica di progetto dice
     /// ciò che non esiste; la regola dei passi trova chi avvia cosa; i rifacimenti hanno un limite solo se l'autore lo
-    /// scrive. Il caso di riferimento è la gara del demo (<see cref="GaraV3"/>).
+    /// scrive. Il caso di riferimento è la gara del demo (<see cref="GaraDiProva"/>).
     /// </summary>
     [TestClass]
     public class Workflow_Should
@@ -18,8 +18,8 @@ namespace MdExplorer.Features.Tests.Agents
 
         private static string Gara(string from, string to)
         {
-            Assert.IsTrue(GaraV3.Workflow.Contains(from), "la sostituzione del test non trova: " + from);
-            return GaraV3.Workflow.Replace(from, to);
+            Assert.IsTrue(GaraDiProva.Workflow.Contains(from), "la sostituzione del test non trova: " + from);
+            return GaraDiProva.Workflow.Replace(from, to);
         }
 
         private static WorkflowCheckResult ParseGaraWith(string from, string to) => WorkflowParser.Parse(Gara(from, to));
@@ -36,14 +36,14 @@ namespace MdExplorer.Features.Tests.Agents
         {
             var r = WorkflowParser.Parse(json);
             Assert.IsTrue(r.IsValid, Issues(r));
-            var set = GaraV3.CardSet();
+            var set = GaraDiProva.CardSet();
             if (cards != null)
             {
                 var parser = new MdExplorer.Features.Yaml.YamlAgentCardParser();
-                var text = cards(GaraV3.AccountManager);
+                var text = cards(GaraDiProva.AccountManager);
                 var card = parser.GetDescriptor(text);
                 Assert.IsTrue(card.IsValid, card.RegistrationError);
-                set.Agents["account-manager"] = new WorkflowCard { Path = "x", Skills = card.Card.Skills.ToList(), Replies = card.Card.Replies.ToList() };
+                set.Agents["account-manager"] = new WorkflowCard { Path = "x", Skills = card.Card.Skills.ToList(), Replies = card.Card.Replies?.ToList() ?? new(), Prompt = card.Prompt };
             }
             r.Issues.AddRange(WorkflowBinder.Bind(r.Descriptor, set));
             return r;
@@ -54,13 +54,12 @@ namespace MdExplorer.Features.Tests.Agents
         [TestMethod]
         public void Read_the_gara_workflow_without_issues()
         {
-            var r = WorkflowParser.Parse(GaraV3.Workflow);
+            var r = WorkflowParser.Parse(GaraDiProva.Workflow);
 
             Assert.AreEqual(0, r.Issues.Count, Issues(r));
             var wf = r.Descriptor;
-            Assert.AreEqual(3, wf.Version);
+            Assert.AreEqual(4, wf.Version);
             Assert.AreEqual(6, wf.Steps.Count);
-            Assert.AreEqual("scheda-tecnica", wf.Step("tecnica").Skill);
             Assert.AreEqual("2 — competenza", wf.Step("tecnica").Inputs["criterio"].Text, "un testo con un punto resta un testo");
             CollectionAssert.AreEqual(new[] { "tecnica.scheda", "contratto.scheda", "delivery.scheda" }, wf.Step("sintesi").Inputs["schede"].From);
             var decision = wf.Step("decisione");
@@ -76,38 +75,41 @@ namespace MdExplorer.Features.Tests.Agents
         [TestMethod]
         public void Read_an_optional_agent_step_and_refuse_it_on_a_person_or_with_a_wrong_value()
         {
-            var ok = ParseGaraWith(@"""start"": ""manual""", @"""start"": ""manual"", ""optional"": true");
+            var ok = ParseGaraWith(@"""title"": ""Cerca i bandi"",", @"""title"": ""Cerca i bandi"", ""optional"": true,");
             Assert.IsTrue(ok.IsValid, Issues(ok));
             Assert.IsTrue(ok.Descriptor.Steps[0].Optional);
-            Assert.IsFalse(WorkflowParser.Parse(GaraV3.Workflow).Descriptor.Steps[0].Optional, "senza la voce: non facoltativo");
+            Assert.IsFalse(WorkflowParser.Parse(GaraDiProva.Workflow).Descriptor.Steps[0].Optional, "senza la voce: non facoltativo");
 
-            AssertError(ParseGaraWith(@"""start"": ""manual""", @"""start"": ""manual"", ""optional"": ""si"""), "steps[0].optional", "true or false");
+            AssertError(ParseGaraWith(@"""title"": ""Cerca i bandi"",", @"""title"": ""Cerca i bandi"", ""optional"": ""si"","), "steps[0].optional", "true or false");
             AssertError(ParseGaraWith(@"""person"": ""Account manager"",", @"""person"": ""Account manager"", ""optional"": true,"), "steps[5].optional", "agent's step");
         }
 
         [TestMethod]
         public void Refuse_an_unknown_key_with_its_path()
         {
-            var r = ParseGaraWith(@"""start"": ""manual""", @"""strat"": ""manual""");
+            var r = ParseGaraWith(@"""title"": ""Cerca i bandi"",", @"""title"": ""Cerca i bandi"", ""strat"": ""manual"",");
             AssertError(r, "steps[0].strat", "unknown key 'strat'");
-            // «start» non è più obbligatorio (01/12/2026: chi avvia lo sceglie il responsabile): resta solo il refuso.
             Assert.AreEqual(1, r.Issues.Count(i => i.Severity == WorkflowSeverity.Error), string.Join("\n", r.Issues));
         }
 
         [TestMethod]
         [DataRow(1, "version 1 is no longer supported", "\"after\"")]
         [DataRow(2, "version 2 is no longer supported", "\"skill\"")]
+        [DataRow(3, "version 3 is no longer supported", "\"start\"")]
         public void Explain_how_to_convert_an_older_version(int version, string message, string fix)
         {
-            var r = ParseGaraWith(@"""mde_workflow"": 3", $@"""mde_workflow"": {version}");
+            var r = ParseGaraWith(@"""mde_workflow"": 4", $@"""mde_workflow"": {version}");
             AssertError(r, "mde_workflow", message);
             StringAssert.Contains(r.Issues.Single().Fix, fix);
         }
 
         [TestMethod]
-        public void Refuse_a_start_that_does_not_fit_the_trigger()
+        public void Refuse_the_keys_of_the_old_form_and_say_what_to_do()
         {
-            AssertError(ParseGaraWith(@"""start"": ""manual""", @"""start"": ""auto"""), "steps[0].start", "does not go with trigger launch");
+            var r = ParseGaraWith(@"""title"": ""Cerca i bandi"",", @"""title"": ""Cerca i bandi"", ""skill"": ""cerca-bandi"", ""start"": ""manual"",");
+            AssertError(r, "steps[0].skill", "«skill» is gone");
+            AssertError(r, "steps[0].start", "«start» is gone");
+            Assert.AreEqual(2, r.Issues.Count(i => i.Severity == WorkflowSeverity.Error), "non anche «chiave sconosciuta»: " + Issues(r));
         }
 
         [TestMethod]
@@ -116,19 +118,12 @@ namespace MdExplorer.Features.Tests.Agents
             AssertError(ParseGaraWith(@"""person"": ""Account manager"",", ""), "steps[5]", "does not say who does it");
             AssertError(ParseGaraWith(@"""person"": ""Account manager"",", @"""person"": ""Account manager"", ""agent"": ""account-manager"","),
                 "steps[5]", "not both");
-            // Senza «skill» il passo nomina solo l'agente (un agente, un lavoro, 01/12/2026): la lettura lo accetta, e
-            // l'unione con le schede rifiuta una scheda di prima che ha più lavori.
-            var noSkill = ParseGaraWith(@"""skill"": ""cerca-bandi"",", "");
-            Assert.IsTrue(noSkill.IsValid, string.Join("\n", noSkill.Issues));
-            var issue = WorkflowBinder.Bind(noSkill.Descriptor, GaraV3.CardSet()).Single(i => i.Severity == WorkflowSeverity.Error);
-            Assert.AreEqual("steps[0].agent", issue.Path);
-            StringAssert.Contains(issue.Message, "2");
         }
 
         [TestMethod]
         public void Send_the_outputs_of_an_agent_to_its_card()
         {
-            var r = ParseGaraWith(@"""skill"": ""cerca-bandi"",", @"""skill"": ""cerca-bandi"", ""produces"": [""gara/x.md""],");
+            var r = ParseGaraWith(@"""title"": ""Cerca i bandi"",", @"""title"": ""Cerca i bandi"", ""produces"": [""gara/x.md""],");
             AssertError(r, "steps[0].produces", "declared by its card");
         }
 
@@ -137,7 +132,7 @@ namespace MdExplorer.Features.Tests.Agents
         {
             AssertError(ParseGaraWith(@"""trigger"": { ""after"": [""sintesi""] },", @"""trigger"": { ""launch"": true },"),
                 "steps[5].trigger.launch", "is not launched");
-            AssertError(ParseGaraWith(@"""task"": ""Leggi", @"""start"": ""auto"", ""task"": ""Leggi"), "steps[5].start", "belongs to an agent's step");
+            AssertError(ParseGaraWith(@"""task"": ""Leggi", @"""start"": ""auto"", ""task"": ""Leggi"), "steps[5].start", "«start» is gone");
             AssertError(ParseGaraWith(@"""outcomes"": [ { ""id"": ""partecipa"", ""label"": ""Partecipiamo"" }, { ""id"": ""rinuncia"", ""label"": ""Non partecipiamo"" } ]", @"""outcomes"": []"),
                 "steps[5].outcomes", "at least one outcome");
             AssertError(ParseGaraWith(@"""until"": ""approved""", @"""until"": ""approved"" }, { ""id"": ""decidi"", ""steps"": [""decisione""], ""times"": 2"),
@@ -150,7 +145,7 @@ namespace MdExplorer.Features.Tests.Agents
             var r = WorkflowParser.Parse(Gara(@"    }
   ],
   ""loops""", @"    },
-    { ""id"": ""offerta"", ""agent"": ""account-manager"", ""skill"": ""sintesi-gara"", ""trigger"": { ""reply"": ""forse"", ""to"": ""decisione"" }, ""start"": ""auto"",
+    { ""id"": ""offerta"", ""agent"": ""account-manager"", ""trigger"": { ""reply"": ""forse"", ""to"": ""decisione"" },
       ""inputs"": { ""codice"": ""{codice}"", ""ricerca"": ""{ricerca}"", ""schede"": ""-"" } }
   ],
   ""loops"""));
@@ -160,7 +155,7 @@ namespace MdExplorer.Features.Tests.Agents
         [TestMethod]
         public void Refuse_an_input_from_a_step_that_does_not_come_before()
         {
-            var r = ParseGaraWith(@"""ricerca"": ""{ricerca}"", ""criterio"": ""2 — competenza""", @"""ricerca"": { ""from"": ""contratto.scheda"" }, ""criterio"": ""2 — competenza""");
+            var r = ParseGaraWith(@"""inputs"": { ""criterio"": ""2 — competenza"" }", @"""inputs"": { ""ricerca"": { ""from"": ""contratto.scheda"" }, ""criterio"": ""2 — competenza"" }");
             AssertError(r, "steps[1].inputs.ricerca.from", "'contratto' does not come before 'tecnica'");
         }
 
@@ -177,12 +172,8 @@ namespace MdExplorer.Features.Tests.Agents
             AssertError(ParseGaraWith(@"""after"": [""tecnica"", ""contratto"", ""delivery""]", @"""after"": [""tecnica"", ""contratti"", ""delivery""]"),
                 "steps[4].trigger.after", "'contratti' is not the id of any step");
 
-            var cycle = ParseGaraWith(@"""trigger"": { ""reply"": ""avvia-giro"", ""to"": ""ricerca"" },
-      ""start"": ""ask-owner"",
-      ""inputs"": { ""codice"": ""{codice}"", ""capitolato"": ""{capitolato}"", ""ricerca"": ""{ricerca}"", ""criterio"": ""2 — competenza"" }",
-                @"""trigger"": { ""after"": [""sintesi""] },
-      ""start"": ""ask-owner"",
-      ""inputs"": { ""codice"": ""{codice}"", ""capitolato"": ""{capitolato}"", ""ricerca"": ""{ricerca}"", ""criterio"": ""2 — competenza"" }");
+            var cycle = ParseGaraWith(@"""trigger"": { ""reply"": ""avvia-giro"", ""to"": ""ricerca"" }, ""inputs"": { ""criterio"": ""2 — competenza"" }",
+                @"""trigger"": { ""after"": [""sintesi""] }, ""inputs"": { ""criterio"": ""2 — competenza"" }");
             Assert.IsTrue(cycle.Issues.Any(i => i.Message.Contains("start each other")), Issues(cycle));
         }
 
@@ -219,8 +210,8 @@ namespace MdExplorer.Features.Tests.Agents
         [TestMethod]
         public void Collect_every_problem_in_one_pass()
         {
-            var r = WorkflowParser.Parse(@"{ ""mde_workflow"": 3, ""steps"": [
-                { ""id"": ""Ricerca"", ""agent"": ""x"", ""skill"": ""y"", ""trigger"": { ""launch"": true }, ""start"": ""manual"", ""colore"": ""blu"" } ] }");
+            var r = WorkflowParser.Parse(@"{ ""mde_workflow"": 4, ""steps"": [
+                { ""id"": ""Ricerca"", ""agent"": ""x"", ""trigger"": { ""launch"": true }, ""colore"": ""blu"" } ] }");
             AssertError(r, "title", "'title' is missing");
             AssertError(r, "steps[0].id", "is not kebab-case");
             AssertError(r, "steps[0].colore", "unknown key");
@@ -231,7 +222,7 @@ namespace MdExplorer.Features.Tests.Agents
         [TestMethod]
         public void Take_outputs_and_reads_from_the_skill_of_each_step()
         {
-            var r = Bind(GaraV3.Workflow);
+            var r = Bind(GaraDiProva.Workflow);
 
             Assert.IsTrue(r.IsValid, Issues(r));
             var wf = r.Descriptor;
@@ -246,14 +237,8 @@ namespace MdExplorer.Features.Tests.Agents
         [TestMethod]
         public void Want_one_value_for_every_input_of_the_skill_and_no_more()
         {
-            AssertError(Bind(Gara(@", ""criterio"": ""2 — competenza""", "")), "steps[1].inputs", "the input 'criterio' of job 'scheda-tecnica' receives nothing");
+            AssertError(Bind(Gara(@", ""inputs"": { ""criterio"": ""2 — competenza"" }", "")), "steps[1].inputs", "the input 'criterio' of job 'responsabile-tecnico' receives nothing");
             AssertError(Bind(Gara(@"""criterio"": ""2 — competenza""", @"""criterio"": ""2 — competenza"", ""lotto"": ""1""")), "steps[1].inputs.lotto", "has no input 'lotto'");
-        }
-
-        [TestMethod]
-        public void Refuse_a_skill_the_card_does_not_have()
-        {
-            AssertError(Bind(Gara(@"""skill"": ""scheda-tecnica""", @"""skill"": ""scheda-tecnicha""")), "steps[1].skill", "has no job 'scheda-tecnicha'");
         }
 
         [TestMethod]
@@ -265,25 +250,24 @@ namespace MdExplorer.Features.Tests.Agents
         [TestMethod]
         public void Want_the_reply_declared_proposed_by_the_skill_and_its_values_in_the_round()
         {
-            AssertError(Bind(GaraV3.Workflow, card => card.Replace("      replies: [avvia-giro]\n", "")), "steps[1].trigger.reply", "does not propose the reply 'avvia-giro'");
-            AssertError(Bind(GaraV3.Workflow, card => card.Replace("values: [codice, capitolato, ricerca]", "values: [codice, capitolato, ricerca, lotto]")),
+            AssertError(Bind(GaraDiProva.Workflow, card => card.Substring(0, card.IndexOf("  replies:", System.StringComparison.Ordinal)) + card.Substring(card.IndexOf("---\ncorpo", System.StringComparison.Ordinal))),
+                "steps[1].trigger.reply", "does not declare the reply 'avvia-giro'");
+            AssertError(Bind(GaraDiProva.Workflow, card => card.Replace("values: [codice, capitolato, ricerca]", "values: [codice, capitolato, ricerca, lotto]")),
                 "steps[1].trigger.reply", "'{lotto}', which is not a workflow variable");
         }
 
         [TestMethod]
         public void Want_something_to_approve_in_a_loop_or_an_approval()
         {
-            var noOutputs = GaraV3.Responsible("responsabile-tecnico", "scheda-tecnica", "Tecnica", "tecnica.md")
-                .Replace("      outputs:\n        - { id: scheda, path: gara/schede/tecnica.md }\n", "");
+            var noOutputs = GaraDiProva.Responsible("responsabile-tecnico", "Tecnica", "tecnica.md")
+                .Replace("  outputs:\n    - { id: scheda, path: gara/schede/tecnica.md }\n", "");
             var parser = new MdExplorer.Features.Yaml.YamlAgentCardParser();
             var card = parser.GetDescriptor(noOutputs);
             Assert.IsTrue(card.IsValid, card.RegistrationError);
-            var set = GaraV3.CardSet();
-            set.Agents["responsabile-tecnico"] = new WorkflowCard { Path = "x", Skills = card.Card.Skills.ToList(), Replies = new() };
-            var r = WorkflowParser.Parse(Gara(@"""start"": ""ask-owner"",
-      ""inputs"": { ""codice"": ""{codice}"", ""capitolato"": ""{capitolato}"", ""ricerca"": ""{ricerca}"", ""criterio"": ""2 — competenza"" }",
-                @"""start"": ""ask-owner"", ""approval"": { ""by"": ""Account manager"" },
-      ""inputs"": { ""codice"": ""{codice}"", ""capitolato"": ""{capitolato}"", ""ricerca"": ""{ricerca}"", ""criterio"": ""2 — competenza"" }")
+            var set = GaraDiProva.CardSet();
+            set.Agents["responsabile-tecnico"] = new WorkflowCard { Path = "x", Skills = card.Card.Skills.ToList(), Replies = new(), Prompt = card.Prompt };
+            var r = WorkflowParser.Parse(Gara(@"""inputs"": { ""criterio"": ""2 — competenza"" }",
+                @"""approval"": { ""by"": ""Account manager"" }, ""inputs"": { ""criterio"": ""2 — competenza"" }")
                 .Replace(@"""tecnica.scheda"", ", ""));
             Assert.IsTrue(r.IsValid, Issues(r));
             r.Issues.AddRange(WorkflowBinder.Bind(r.Descriptor, set));
@@ -296,24 +280,23 @@ namespace MdExplorer.Features.Tests.Agents
         [TestMethod]
         public void Check_the_gara_in_its_project_without_issues()
         {
-            using var project = GaraV3.Project();
+            using var project = GaraDiProva.Project();
             var r = project.Check();
             Assert.IsTrue(r.IsValid, Issues(r));
-            // La gara è v3: l'unico avviso è la proposta di conversione alla 4 (metodo del 30/11/2026).
-            Assert.AreEqual("mde_workflow", r.Issues.Single().Path, Issues(r));
+            Assert.AreEqual(0, r.Issues.Count(i => i.Severity != WorkflowSeverity.Info), Issues(r));
             Assert.AreEqual(".github/agents/responsabile-tecnico.agent.md", r.Descriptor.Cards.Agents["responsabile-tecnico"].Path);
         }
 
         [TestMethod]
         public void Report_in_the_project_what_does_not_exist()
         {
-            using var project = GaraV3.Project(root =>
+            using var project = GaraDiProva.Project(root =>
             {
                 File.Delete(Path.Combine(root, ".github", "agents", "responsabile-legale.agent.md"));
                 Directory.Delete(Path.Combine(root, "gara", "ricerche"), true);
                 File.Delete(Path.Combine(root, "gara", "bandi.md"));
                 File.WriteAllText(Path.Combine(root, "gara", "profilo.md"), "# Profilo\n\n## Tecnica\n\n## Delivery\n");
-                File.WriteAllText(Path.Combine(root, "responsabilita.md"), GaraV3.Ownership.Replace("| Account manager |", "| Commerciale |"));
+                File.WriteAllText(Path.Combine(root, "responsabilita.md"), GaraDiProva.Ownership.Replace("| Account manager |", "| Commerciale |"));
             });
             var r = project.Check();
 
@@ -327,28 +310,28 @@ namespace MdExplorer.Features.Tests.Agents
         [TestMethod]
         public void Ask_for_the_responsibilities_when_a_step_names_a_role()
         {
-            using var project = GaraV3.Project();
+            using var project = GaraDiProva.Project();
             var r = WorkflowFile.Check(project.Root, "gara/gara.workflow.json", ownershipDoc: null);
             AssertError(r, "steps[5].person", "which the project does not have");
 
-            File.WriteAllText(Path.Combine(project.Root, "responsabilita.md"), GaraV3.Ownership.Replace("| Ruolo |", "| Ambito |"));
+            File.WriteAllText(Path.Combine(project.Root, "responsabilita.md"), GaraDiProva.Ownership.Replace("| Ruolo |", "| Ambito |"));
             AssertError(project.Check(), "", "«Ruolo»");
         }
 
         [TestMethod]
         public void Go_on_with_the_cards_a_round_was_born_with()
         {
-            using var project = GaraV3.Project();
+            using var project = GaraDiProva.Project();
             var cards = project.Check().Descriptor.Cards.ToJson();
             File.WriteAllText(Path.Combine(project.Root, ".github", "agents", "responsabile-tecnico.agent.md"),
-                GaraV3.Responsible("responsabile-tecnico", "scheda-tecnica", "Tecnica", "tecnica.md").Replace("gara/schede/tecnica.md", "gara/schede/tecnica-v2.md"));
+                GaraDiProva.Responsible("responsabile-tecnico", "Tecnica", "tecnica.md").Replace("gara/schede/tecnica.md", "gara/schede/tecnica-v2.md"));
 
             Assert.AreEqual("gara/schede/tecnica-v2.md", project.Check().Descriptor.Step("tecnica").Produces.Single(), "il workflow di adesso vede la scheda di adesso");
-            var round = WorkflowFile.ReadSnapshot(GaraV3.Workflow, cards);
+            var round = WorkflowFile.ReadSnapshot(GaraDiProva.Workflow, cards);
             Assert.IsTrue(round.IsValid, Issues(round));
             Assert.AreEqual("gara/schede/tecnica.md", round.Descriptor.Step("tecnica").Produces.Single(), "il giro va avanti con la scheda con cui è nato");
 
-            AssertError(WorkflowFile.ReadSnapshot(GaraV3.Workflow, null), "", "did not save the cards");
+            AssertError(WorkflowFile.ReadSnapshot(GaraDiProva.Workflow, null), "", "did not save the cards");
         }
 
         // ---- regola dei passi ----
@@ -356,35 +339,34 @@ namespace MdExplorer.Features.Tests.Agents
         [TestMethod]
         public void Find_the_step_a_message_starts_and_who_starts_it()
         {
-            var wf = GaraV3.Bound();
+            var wf = GaraDiProva.Bound();
 
-            var sintesi = WorkflowStartPolicy.StepFor(wf, "responsabile-tecnico", "account-manager", isApproval: false);
+            var sintesi = WorkflowStartPolicy.StepFor(wf, "responsabile-tecnico", "responsabile-offerta", isApproval: false);
             Assert.AreEqual("sintesi", sintesi?.Id);
-            Assert.AreEqual(WorkflowStart.Auto, sintesi.Start);
-            Assert.AreEqual("sintesi", WorkflowStartPolicy.StepFor(wf, "user", "account-manager", isApproval: true)?.Id);
-            Assert.IsNull(WorkflowStartPolicy.StepFor(wf, "user", "account-manager", isApproval: false), "la persona ha già deciso");
+            Assert.AreEqual("sintesi", WorkflowStartPolicy.StepFor(wf, "user", "responsabile-offerta", isApproval: true)?.Id);
+            Assert.IsNull(WorkflowStartPolicy.StepFor(wf, "user", "responsabile-offerta", isApproval: false), "la persona ha già deciso");
             Assert.IsNull(WorkflowStartPolicy.StepFor(wf, "responsabile-legale", "responsabile-tecnico", isApproval: false), "non previsto");
         }
 
         [TestMethod]
         public void Know_the_foreseen_approval_notices_and_assignees()
         {
-            var wf = GaraV3.Bound();
+            var wf = GaraDiProva.Bound();
 
-            Assert.AreEqual("sintesi", WorkflowStartPolicy.ApprovalStepFor(wf, "responsabile-legale", "account-manager")?.Id);
-            Assert.IsNull(WorkflowStartPolicy.ApprovalStepFor(wf, "account-manager", "responsabile-legale"));
-            CollectionAssert.AreEqual(new string[0], WorkflowStartPolicy.AssigneesOf(wf, "account-manager").ToList(), "dopo la sintesi c'è una persona, non un agente");
-            StringAssert.Contains(WorkflowStartPolicy.NotForeseen(wf, "responsabile-tecnico", "responsabile-legale"), "come: account-manager");
+            Assert.AreEqual("sintesi", WorkflowStartPolicy.ApprovalStepFor(wf, "responsabile-legale", "responsabile-offerta")?.Id);
+            Assert.IsNull(WorkflowStartPolicy.ApprovalStepFor(wf, "responsabile-offerta", "responsabile-legale"));
+            CollectionAssert.AreEqual(new string[0], WorkflowStartPolicy.AssigneesOf(wf, "responsabile-offerta").ToList(), "dopo la sintesi c'è una persona, non un agente");
+            StringAssert.Contains(WorkflowStartPolicy.NotForeseen(wf, "responsabile-tecnico", "responsabile-legale"), "responsabile-offerta");
         }
 
         [TestMethod]
         public void Limit_reworks_only_when_the_author_writes_a_max()
         {
-            var wf = GaraV3.Bound();
+            var wf = GaraDiProva.Bound();
             Assert.IsNull(WorkflowStartPolicy.ReworksLeft(wf, wf.Step("tecnica"), 5, out _), "ciclo senza max: nessun limite");
             Assert.IsNull(WorkflowStartPolicy.ReworksLeft(wf, wf.Step("sintesi"), 5, out _), "nessun ciclo: nessun limite (W9)");
 
-            var capped = GaraV3.Bound(Gara(@"""restart"": ""manual""", @"""max"": 2, ""restart"": ""manual"""));
+            var capped = GaraDiProva.Bound(Gara(@"""restart"": ""manual""", @"""max"": 2, ""restart"": ""manual"""));
             Assert.AreEqual(2, WorkflowStartPolicy.ReworksLeft(capped, capped.Step("tecnica"), 1, out _));
             Assert.AreEqual(1, WorkflowStartPolicy.ReworksLeft(capped, capped.Step("tecnica"), 2, out _));
             Assert.AreEqual(0, WorkflowStartPolicy.ReworksLeft(capped, capped.Step("tecnica"), 3, out var why));
@@ -413,9 +395,9 @@ namespace MdExplorer.Features.Tests.Agents
         // ---- più workflow per progetto (PW) ----
 
         private const string Review = @"{
-  ""mde_workflow"": 3, ""title"": ""Revisione"",
-  ""steps"": [ { ""id"": ""rivedi"", ""agent"": ""responsabile-tecnico"", ""skill"": ""scheda-tecnica"", ""title"": ""Rivedi la scheda"",
-                 ""trigger"": { ""launch"": true }, ""start"": ""manual"",
+  ""mde_workflow"": 4, ""title"": ""Revisione"",
+  ""steps"": [ { ""id"": ""rivedi"", ""agent"": ""responsabile-tecnico"", ""title"": ""Rivedi la scheda"",
+                 ""trigger"": { ""launch"": true },
                  ""inputs"": { ""codice"": ""il bando"", ""capitolato"": ""il capitolato"", ""ricerca"": ""la ricerca"", ""criterio"": ""2"" } } ]
 }";
 
@@ -429,7 +411,7 @@ namespace MdExplorer.Features.Tests.Agents
         [TestMethod]
         public void Read_several_workflows_of_a_project()
         {
-            using var project = GaraV3.Project(root =>
+            using var project = GaraDiProva.Project(root =>
             {
                 WorkflowDoc(root, "gara/workflow.md", "gara.workflow.json");
                 WorkflowDoc(root, "revisione/workflow.md", "revisione.workflow.json");
@@ -445,8 +427,8 @@ namespace MdExplorer.Features.Tests.Agents
             Assert.AreEqual(0, WorkflowDocument.LoadAll(project.Root, null, "responsabilita.md", out problem).Count, "nessun workflow: elenco vuoto");
             Assert.IsNull(problem);
 
-            // La regola di chi avvia vale su tutti: l'approvazione che sveglia l'account manager è nella gara.
-            var found = WorkflowStartPolicy.StepFor(set, "user", "account-manager", isApproval: true);
+            // La regola di chi avvia vale su tutti: l'approvazione che sveglia il responsabile dell'offerta è nella gara.
+            var found = WorkflowStartPolicy.StepFor(set, "user", "responsabile-offerta", isApproval: true);
             Assert.AreEqual("sintesi", found.Step?.Id);
             Assert.AreEqual("gara/gara.workflow.json", found.Workflow.JsonPath);
             StringAssert.Contains(WorkflowStartPolicy.NotForeseen(set, "responsabile-legale", "responsabile-tecnico"),
@@ -456,12 +438,12 @@ namespace MdExplorer.Features.Tests.Agents
         [TestMethod]
         public void Refuse_workflows_that_do_not_go_together()
         {
-            using var project = GaraV3.Project(root =>
+            using var project = GaraDiProva.Project(root =>
             {
                 WorkflowDoc(root, "gara/workflow.md", "gara.workflow.json");
                 WorkflowDoc(root, "gara/copia.md", "gara.workflow.json");
                 WorkflowDoc(root, "bis/workflow.md", "bis.workflow.json");
-                File.WriteAllText(Path.Combine(root, "bis", "bis.workflow.json"), GaraV3.Workflow.Replace("Gara: dal bando alla decisione", "Gara bis"));
+                File.WriteAllText(Path.Combine(root, "bis", "bis.workflow.json"), GaraDiProva.Workflow.Replace("Gara: dal bando alla decisione", "Gara bis"));
             });
             string Problem(params string[] docs)
             {

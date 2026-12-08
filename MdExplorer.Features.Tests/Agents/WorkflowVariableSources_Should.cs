@@ -25,23 +25,26 @@ namespace MdExplorer.Features.Tests.Agents
 
         /// <summary>Come il collaudo che si è fermato: le variabili date al lancio, nessun pulsante.</summary>
         private const string LaunchOnly = @"{
-  ""mde_workflow"": 3, ""title"": ""Collaudo di prova"",
-  ""variables"": { ""iniziativa"": ""L'iniziativa."", ""documenti"": ""I requisiti."", ""metodo"": ""Il metodo dei rischi."" },
+  ""mde_workflow"": 4, ""title"": ""Collaudo di prova"",
+  ""variables"": {
+    ""iniziativa"": { ""description"": ""L'iniziativa."", ""from"": ""launch"" },
+    ""documenti"": { ""description"": ""I requisiti."", ""from"": ""launch"" },
+    ""metodo"": { ""description"": ""Il metodo dei rischi."", ""from"": ""launch"" } },
   ""steps"": [
-    { ""id"": ""perimetro"", ""agent"": ""capo"", ""skill"": ""delimita"", ""title"": ""Delimitare"", ""trigger"": { ""launch"": true }, ""start"": ""manual"",
+    { ""id"": ""perimetro"", ""agent"": ""capo"", ""title"": ""Delimitare"", ""trigger"": { ""launch"": true },
       ""brief"": ""Delimita {iniziativa} da {documenti}."" },
-    { ""id"": ""rischi"", ""agent"": ""analista"", ""skill"": ""rischi"", ""trigger"": { ""after"": [""perimetro""] }, ""start"": ""auto"",
+    { ""id"": ""rischi"", ""agent"": ""analista"", ""trigger"": { ""after"": [""perimetro""] },
       ""brief"": ""Rischi di {iniziativa} con {metodo}."" }
   ]
 }";
 
         private static WorkflowCardSet Cards(AgentCardReply reply = null)
         {
-            var cards = new WorkflowCardSet().Job("capo", "delimita").Job("analista", "rischi").Job("analista", "dopo");
+            var cards = new WorkflowCardSet().Job("capo", "delimita").Job("analista", "rischi");
             if (reply != null)
             {
                 cards.Agents["capo"].Replies.Add(reply);
-                cards.Agents["capo"].Skill("delimita").Replies = new List<string> { reply.Id };
+                cards.Agents["capo"].Skills[0].Replies = new List<string> { reply.Id };
             }
             return cards;
         }
@@ -49,7 +52,7 @@ namespace MdExplorer.Features.Tests.Agents
         [TestMethod]
         public void Ask_at_launch_every_variable_no_button_carries_in_the_order_declared()
         {
-            var wf = GaraV3.Bound(LaunchOnly, Cards());
+            var wf = GaraDiProva.Bound(LaunchOnly, Cards());
 
             CollectionAssert.AreEqual(new[] { "iniziativa", "documenti", "metodo" }, WorkflowVariableSources.AskedAtLaunch(wf).Select(v => v.Name).ToArray());
             Assert.AreEqual("I requisiti.", WorkflowVariableSources.AskedAtLaunch(wf)[1].Description);
@@ -59,8 +62,8 @@ namespace MdExplorer.Features.Tests.Agents
         [TestMethod]
         public void Leave_to_the_button_the_value_it_carries_and_flag_a_step_it_cannot_reach()
         {
-            var json = LaunchOnly.Replace(@"""variables"": {", @"""variables"": { ""codice"": ""Il codice scelto."",")
-                .Replace(@"    { ""id"": ""rischi""", @"    { ""id"": ""dopo"", ""agent"": ""analista"", ""skill"": ""dopo"", ""trigger"": { ""reply"": ""scegli"", ""to"": ""perimetro"" }, ""start"": ""auto"", ""brief"": ""Con {codice}."" },
+            var json = LaunchOnly.Replace(@"""variables"": {", @"""variables"": { ""codice"": { ""description"": ""Il codice scelto."", ""from"": ""perimetro.scegli"" },")
+                .Replace(@"    { ""id"": ""rischi""", @"    { ""id"": ""dopo"", ""agent"": ""analista"", ""trigger"": { ""reply"": ""scegli"", ""to"": ""perimetro"" }, ""brief"": ""Con {codice}."" },
     { ""id"": ""rischi""")
                 .Replace("Rischi di {iniziativa} con {metodo}.", "Rischi di {iniziativa} con {metodo} e {codice}.");
             var r = WorkflowParser.Parse(json);
@@ -68,9 +71,9 @@ namespace MdExplorer.Features.Tests.Agents
             var wf = r.Descriptor;
             var issues = WorkflowBinder.Bind(wf, Cards(new AgentCardReply { Id = "scegli", Label = "Scegli", Message = "Scelgo {codice}" }));
 
-            // Il controllo del workflow lo dice, come avviso: il workflow si legge, ma il giro si fermerebbe lì.
-            var warning = issues.Single();
-            Assert.AreEqual(WorkflowSeverity.Warning, warning.Severity);
+            // Il controllo del workflow lo dice, come errore (v4): il giro si fermerebbe lì.
+            var warning = issues.Single(i => i.Severity != WorkflowSeverity.Info);
+            Assert.AreEqual(WorkflowSeverity.Error, warning.Severity);
             StringAssert.Contains(warning.Message, "il passo 'rischi' usa {codice}");
 
             Assert.IsFalse(WorkflowVariableSources.AskedAtLaunch(wf).Any(v => v.Name == "codice"), "lo porta il pulsante: al lancio non si chiede");
@@ -93,7 +96,7 @@ namespace MdExplorer.Features.Tests.Agents
         [TestMethod]
         public void Call_stopped_a_round_opened_without_the_launch_values_so_it_can_be_archived()
         {
-            var wf = GaraV3.Bound(LaunchOnly, Cards());
+            var wf = GaraDiProva.Bound(LaunchOnly, Cards());
             RoundState Round(Dictionary<string, string> values)
             {
                 var round = new RoundState { Header = new RoundHeader { Id = "g" } };
@@ -117,7 +120,7 @@ namespace MdExplorer.Features.Tests.Agents
         [TestMethod]
         public void Start_nothing_in_a_cancelled_round()
         {
-            var wf = GaraV3.Bound(LaunchOnly, Cards());
+            var wf = GaraDiProva.Bound(LaunchOnly, Cards());
             var round = new RoundState { Header = new RoundHeader { Id = "g" } };
             round.Steps["perimetro"] = new StepRecord { Step = "perimetro", Events =
             {
@@ -153,25 +156,10 @@ namespace MdExplorer.Features.Tests.Agents
         [TestMethod]
         public void Tell_who_finds_a_stopped_round_how_to_give_the_values()
         {
-            var wf = GaraV3.Bound(LaunchOnly, Cards());
+            var wf = GaraDiProva.Bound(LaunchOnly, Cards());
 
             StringAssert.Contains(WorkflowVariableSources.HowToProvide(wf, new[] { "documenti" }), "avvia di nuovo il workflow");
             Assert.IsNull(WorkflowVariableSources.HowToProvide(wf, Array.Empty<string>()));
-        }
-
-        [TestMethod]
-        public void Plan_a_launch_keep_only_the_workflow_values_and_fill_the_first_step()
-        {
-            var plan = WorkflowLaunchPlan.For(GaraV3.Bound(LaunchOnly, Cards()), "Capo");
-            var values = new Dictionary<string, string> { ["iniziativa"] = " Acme ", ["documenti"] = "docs/a.md", ["estraneo"] = "x" };
-
-            CollectionAssert.AreEqual(new[] { "metodo" }, plan.Missing(values).ToArray());
-            CollectionAssert.AreEquivalent(new[] { "iniziativa", "documenti" }, plan.Kept(values).Keys.ToArray());
-            Assert.AreEqual("Acme", plan.Kept(values)["iniziativa"]);
-            var text = plan.InputsText("it", values, "g-1");
-            StringAssert.Contains(text, "Delimita Acme da docs/a.md.");
-            StringAssert.Contains(text, "Giro g-1, passo «Delimitare».");
-            Assert.IsNull(WorkflowLaunchPlan.For(GaraV3.Bound(LaunchOnly, Cards()), "analista"), "l'analista non apre giri");
         }
     }
 }

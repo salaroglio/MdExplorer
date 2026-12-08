@@ -91,11 +91,6 @@ tools: [read, write, edit, search]
 a2a:
   name: stem-curator
   role: Curatore del glossario stem
-  skills:
-    - id: curate-stems
-      description: Aggiorna il glossario quando arrivano nuovi termini
-    - id: answer-stem-questions
-      description: Risponde a domande sul significato di uno stem
   accepts_messages_from: [cobol-pipeline, user]
   max_hops: 12
 mde:
@@ -114,8 +109,7 @@ mde:
             Assert.IsNotNull(result.Card);
             Assert.AreEqual("stem-curator", result.Card.Name);
             Assert.AreEqual("Curatore del glossario stem", result.Card.Role);
-            Assert.AreEqual(2, result.Card.Skills.Count);
-            Assert.AreEqual("curate-stems", result.Card.Skills[0].Id);
+            Assert.AreEqual("stem-curator", result.Card.Skills.Single().Id, "un agente, un lavoro: con il suo nome");
             CollectionAssert.AreEqual(new[] { "cobol-pipeline", "user" },
                 result.Card.AcceptsMessagesFrom.ToArray());
             Assert.AreEqual(12, result.Card.MaxHops);
@@ -135,7 +129,6 @@ corpo";
             Assert.AreEqual("reindexer", result.Card.Name);
             Assert.IsNull(result.Card.MaxHops);
             // «Un agente, un lavoro» (01/12/2026): una scheda senza skills ha il suo unico lavoro, con il suo nome.
-            Assert.IsTrue(result.SingleJob);
             Assert.AreEqual("reindexer", result.Card.Skills.Single().Id);
             Assert.IsNull(result.Prompt, "non ha ancora il suo prompt");
             Assert.AreEqual(0, result.Card.AcceptsMessagesFrom.Count);
@@ -315,53 +308,72 @@ corpo";
             Assert.IsTrue(duplicates.Contains("a"));
         }
 
-        // ---- interfacce dei lavori (workflow v3, D8) ----
+        // ---- l'interfaccia del lavoro (un agente, un lavoro) ----
 
         private const string Interfaces = @"---
 a2a:
   name: account-manager
-  skills:
-    - id: cerca-bandi
-      description: Cerca i bandi
-      reads:
-        - { path: gara/bandi.md, note: i bandi del committente }
-        - { path: gara/profilo.md, section: Criteri di valutazione }
-      outputs:
-        - { id: ricerca, path: gara/ricerche/ricerca-*.md, note: con una domanda per ciascuno }
-        - { id: capitolato, path: gara/documenti/*-capitolato.md, action: downloads }
-      replies: [avvia-giro]
-    - id: sintesi-gara
-      inputs:
-        - { id: codice, description: il codice del bando }
-        - { id: schede, description: le schede approvate }
-      outputs:
-        - { id: registro, path: gara/registro.md, action: updates }
+  reads:
+    - { path: gara/bandi.md, note: i bandi del committente }
+    - { path: gara/profilo.md, section: Criteri di valutazione }
+  outputs:
+    - { id: ricerca, path: gara/ricerche/ricerca-*.md, note: con una domanda per ciascuno }
+    - { id: capitolato, path: gara/documenti/*-capitolato.md, action: downloads }
+    - { id: registro, path: gara/registro.md, action: updates }
   replies:
     - id: avvia-giro
       label: Avvia il giro su {codice}
       values: [codice, capitolato, ricerca]
 ---
-corpo";
+corpo
+
+<!-- mde:prompt-template:start -->
+## Prompt template
+
+# Cerca i bandi
+
+## Parameters
+
+```params
+# @param CODICE — il codice del bando
+# @param SCHEDE — le schede approvate
+```
+
+## Task
+
+Cerca i bandi del codice <codice> con le schede <schede>.
+<!-- mde:prompt-template:end -->
+";
 
         [TestMethod]
-        public void Read_the_interface_of_each_skill()
+        public void Read_the_interface_of_the_job()
         {
             var result = _parser.GetDescriptor(Interfaces);
 
             Assert.IsTrue(result.IsValid, result.RegistrationError);
-            var search = result.Card.Skills[0];
-            Assert.AreEqual("Criteri di valutazione", search.Reads[1].Section);
-            Assert.AreEqual("downloads", search.Outputs[1].Action);
-            Assert.IsNull(search.Outputs[0].Action, "senza action vale writes");
-            CollectionAssert.AreEqual(new[] { "avvia-giro" }, search.Replies.ToArray());
-            var synthesis = result.Card.Skills[1];
-            CollectionAssert.AreEqual(new[] { "codice", "schede" }, synthesis.Inputs.Select(i => i.Id).ToArray());
+            var job = result.Card.Skills.Single();
+            Assert.AreEqual("account-manager", job.Id);
+            Assert.AreEqual("Criteri di valutazione", job.Reads[1].Section);
+            Assert.AreEqual("downloads", job.Outputs[1].Action);
+            Assert.IsNull(job.Outputs[0].Action, "senza action vale writes");
+            CollectionAssert.AreEqual(new[] { "avvia-giro" }, job.Replies.ToArray());
+            CollectionAssert.AreEqual(new[] { "codice", "schede" }, job.Inputs.Select(i => i.Id).ToArray(), "gli ingressi sono i parametri del prompt");
             CollectionAssert.AreEqual(new[] { "codice", "capitolato", "ricerca" }, result.Card.Replies[0].Values.ToArray());
         }
 
         [TestMethod]
-        [DataRow("    - id: cerca-bandi\n", "    - id: cerca-bandi\n      ouputs: []\n", "a2a.skills[0].ouputs")]
-        [DataRow("{ id: registro, path: gara/registro.md, action: updates }", "{ id: registro, path: gara/registro.md, verb: updates }", "a2a.skills[1].outputs[0].verb")]
+        public void Refuse_a_card_with_skills_and_say_how_to_convert_it()
+        {
+            var result = _parser.GetDescriptor("---\na2a:\n  name: worker\n  skills:\n    - id: lavora\n      description: Lavora\n---\ncorpo");
+
+            Assert.IsFalse(result.IsValid);
+            StringAssert.Contains(result.RegistrationError, "'skills'");
+            StringAssert.Contains(result.RegistrationError, "prompt");
+        }
+
+        [TestMethod]
+        [DataRow("  reads:\n", "  ouputs: []\n  reads:\n", "a2a.ouputs")]
+        [DataRow("{ id: registro, path: gara/registro.md, action: updates }", "{ id: registro, path: gara/registro.md, verb: updates }", "a2a.outputs[2].verb")]
         [DataRow("  name: account-manager\n", "  name: account-manager\n  owner: anna\n", "a2a.owner")]
         public void Refuse_an_unknown_key_in_the_a2a_block_with_its_path(string from, string to, string path)
         {
@@ -374,8 +386,7 @@ corpo";
         [TestMethod]
         [DataRow("{ id: registro, path: gara/registro.md, action: updates }", "{ id: registro, action: updates }", "registro")]
         [DataRow("action: downloads", "action: deletes", "deletes")]
-        [DataRow("replies: [avvia-giro]", "replies: [avvia-altro]", "avvia-altro")]
-        [DataRow("{ id: schede, description: le schede approvate }", "{ id: codice, description: di nuovo }", "codice")]
+        [DataRow("{ id: capitolato, path: gara/documenti/*-capitolato.md", "{ id: ricerca, path: gara/documenti/*-capitolato.md", "ricerca")]
         [DataRow("values: [codice, capitolato, ricerca]", "values: [codice, codice]", "codice")]
         public void Refuse_an_inconsistent_interface(string from, string to, string named)
         {
@@ -393,9 +404,6 @@ corpo";
             var card = _parser.GetDescriptor(@"---
 a2a:
   name: worker
-  skills:
-    - id: lavora
-      description: Lavora
   replies:
     - { id: ok, label: Va bene, description: chiude, message: ok }
 ---").Card;

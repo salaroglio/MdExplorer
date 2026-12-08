@@ -29,20 +29,18 @@ namespace MdExplorer.IntegrationTests
     ""esito"":      { ""description"": ""L'esito della scheda"", ""from"": ""scheda"" }
   },
   ""steps"": [
-    { ""id"": ""incarica"", ""agent"": ""capo"", ""skill"": ""incarica"", ""trigger"": { ""launch"": true }, ""start"": ""manual"",
+    { ""id"": ""incarica"", ""agent"": ""capo"", ""trigger"": { ""launch"": true },
       ""brief"": ""Delimita {iniziativa}."" },
-    { ""id"": ""scheda"", ""agent"": ""tecnico"", ""skill"": ""scheda"", ""trigger"": { ""after"": [""incarica""] }, ""start"": ""auto"",
+    { ""id"": ""scheda"", ""agent"": ""tecnico"", ""trigger"": { ""after"": [""incarica""] },
       ""brief"": ""Valuta {iniziativa}."" },
-    { ""id"": ""sintesi"", ""agent"": ""capo"", ""skill"": ""sintesi"", ""trigger"": { ""after"": [""scheda""] }, ""start"": ""auto"",
+    { ""id"": ""sintesi"", ""agent"": ""capo"", ""trigger"": { ""after"": [""scheda""] },
       ""brief"": ""Sintesi con esito {esito}."" }
   ]
 }";
 
         private const string TecnicoJobs =
-            "  skills:\n" +
-            "    - id: scheda\n" +
-            "      values:\n" +
-            "        - { id: esito, description: verde giallo o rosso }\n";
+            "  values:\n" +
+            "    - { id: esito, description: verde giallo o rosso }\n";
 
         private static string Setup(AgentCityContext ctx, string name)
         {
@@ -64,12 +62,13 @@ namespace MdExplorer.IntegrationTests
             return path;
         }
 
-        private static Task<(HttpStatusCode Status, string Body)> Launch(AgentCityContext ctx, string path) => ctx.PostJson("/api/AgentPrompts/launch",
-            System.Text.Json.JsonSerializer.Serialize(new
-            {
-                projectPath = path, agentFilePath = Path.Combine(path, "capo.agent.md"), prompt = "comincia", useWorktree = false,
-                roundValues = new { iniziativa = "Acme" },
-            }));
+        /// <summary>Si avvia il workflow con l'iniziativa; i passi di capo e tecnico partono da soli.</summary>
+        private static async Task<(HttpStatusCode Status, string Body)> Launch(AgentCityContext ctx, string path, bool tecnicoByItself = true)
+        {
+            await ctx.AutoStart(path, tecnicoByItself ? new[] { "capo", "tecnico" } : new[] { "capo" });
+            var (round, _) = await ctx.StartRound(path, values: new { iniziativa = "Acme" });
+            return (HttpStatusCode.OK, round);
+        }
 
         /// <summary>Quello che farebbe lo strumento MCP: il RunToken dell'ambiente del turno, nell'intestazione.</summary>
         private static async Task<(HttpStatusCode Status, string Body)> SetValue(AgentCityContext ctx, MdExplorer.Features.Agents.AgentTurnRequest turn, string name, string value)
@@ -151,14 +150,14 @@ namespace MdExplorer.IntegrationTests
             var path = Setup(ctx, "consegna-senza-valore");
             File.WriteAllText(Path.Combine(path, "tecnico.agent.md"), File.ReadAllText(Path.Combine(path, "tecnico.agent.md"))
                 .Replace("      values:\n", "      outputs:\n        - { id: scheda, path: schede/tecnica.md }\n      values:\n"));
-            File.WriteAllText(Path.Combine(path, "prova.workflow.json"), Workflow.Replace(@"""trigger"": { ""after"": [""incarica""] }, ""start"": ""auto""", @"""trigger"": { ""after"": [""incarica""] }, ""start"": ""ask-owner"""));
+            File.WriteAllText(Path.Combine(path, "prova.workflow.json"), Workflow.Replace(@"""trigger"": { ""after"": [""incarica""] }", @"""trigger"": { ""after"": [""incarica""] }"));
             Directory.CreateDirectory(Path.Combine(path, "schede"));   // la cartella di un'uscita esiste, con il suo README
             File.WriteAllText(Path.Combine(path, "schede", "README.md"), "# Schede\n");
             ctx.IndexAgentFiles(path);
             ctx.Trust(path, "tecnico");
             ctx.Runner.Behavior = (_, __) => Task.FromResult("ok");
 
-            var (status, body) = await Launch(ctx, path);
+            var (status, body) = await Launch(ctx, path, tecnicoByItself: false);
             Assert.AreEqual(HttpStatusCode.OK, status, body);
             var held = (await ctx.WaitForMessages(m => m.Any(x => x.ToAgent == "tecnico" && x.WorkflowRound != null))).Single(x => x.ToAgent == "tecnico");
 

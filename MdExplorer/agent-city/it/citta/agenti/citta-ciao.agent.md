@@ -5,12 +5,8 @@ a2a:
   name: citta-ciao
   role: Agente d'esempio della città
   summary: "Scrive «hello world» nel file citta/workflows/ciao/ciao-mondo.md e lo consegna alla persona che ne risponde. Serve solo a provare che la città degli agenti funziona; non legge né cambia altro."
-  skills:
-    - id: saluta
-      description: "Scrive «hello world» nel file del giro d'esempio"
-      outputs:
-        - { id: saluto, path: citta/workflows/ciao/ciao-mondo.md, note: "il file con «hello world», la data e il giro" }
-      replies: []
+  outputs:
+    - { id: saluto, path: citta/workflows/ciao/ciao-mondo.md, note: "il file con «hello world», la data e il giro" }
   replies: []
   accepts_messages_from: [user]
   max_hops: 4
@@ -65,3 +61,14 @@ Scritto da `citta-ciao` il <aaaa-mm-gg>, giro <il giro dell'incarico, se c'è>.
 
 - **Non riesci a scrivere il file.** Manda UN `[ESITO]` con l'errore esatto e fermati.
 - **Il messaggio ti chiede altro.** Non farlo: rispondi con UN `[ESITO]` che dice cosa sai fare.
+
+<!-- mde:prompt-template:start -->
+## Prompt template
+
+# Scrivi «hello world»
+
+## Task
+
+Scrivi `citta/workflows/ciao/ciao-mondo.md` con «hello world», la data di oggi e il giro dell'incarico, nel formato
+della sezione 5. Poi manda il tuo `[ESITO]` alla persona.
+<!-- mde:prompt-template:end -->

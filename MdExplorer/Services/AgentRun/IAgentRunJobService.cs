@@ -48,11 +48,6 @@ namespace MdExplorer.Services.AgentRun
         public string Engine { get; set; }
         public string Model { get; set; }
 
-        /// <summary>
-        /// I valori del giro scritti nella finestra di lancio, per nome di variabile del workflow: solo per un lancio a mano
-        /// di un agente che apre un giro. Restano nell'evento di avvio del giro e arrivano ai passi dopo.
-        /// </summary>
-        public Dictionary<string, string> RoundValues { get; set; }
 
         /// <summary>
         /// Il ramo da cui parte il posto isolato (sprint 2026-11-25-Nuovo-Ramo-E-Lavoro-All-Agente, B2): quello appena creato

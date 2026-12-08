@@ -16,11 +16,11 @@ namespace MdExplorer.Features.Agents.Workflow
     public static class WorkflowParser
     {
         /// <summary>
-        /// La versione che questo MdExplorer scrive e conosce per intero: la 4 (metodo del 30/11/2026) dice da dove viene
-        /// ogni variabile e collega per nome. La 3 si legge ancora, come prima.
+        /// La versione che questo MdExplorer scrive e conosce: la 4 (metodo del 30/11/2026) dice da dove viene ogni variabile
+        /// e collega per nome; un passo nomina l'agente, che fa un lavoro solo. Le versioni di prima non si leggono più
+        /// (08/12/2026): l'errore dice come convertirle.
         /// </summary>
         public const int SupportedVersion = 4;
-        public const int OldestSupportedVersion = 3;
 
         private static readonly Regex KebabId = new(@"^[a-z0-9]+(-[a-z0-9]+)*$", RegexOptions.Compiled);
         private static readonly Regex VariableName = new(@"^[a-z][a-z0-9_]*$", RegexOptions.Compiled);
@@ -33,7 +33,7 @@ namespace MdExplorer.Features.Agents.Workflow
 
         private static readonly string[] TopKeys = { "mde_workflow", "title", "description", "variables", "steps", "loops" };
         private static readonly string[] StepKeys = { "id", "agent", "skill", "person", "title", "trigger", "start", "brief", "task", "inputs", "values", "outcomes", "produces", "approval", "optional" };
-        private static readonly string[] AgentOnly = { "skill", "start", "brief", "approval", "optional", "values" };
+        private static readonly string[] AgentOnly = { "brief", "approval", "optional", "values" };
         private static readonly string[] VariableKeys = { "description", "from", "type", "default" };
         private static readonly string[] PersonOnly = { "task", "outcomes", "produces" };
         private static readonly string[] OutcomeKeys = { "id", "label", "values" };
@@ -87,12 +87,20 @@ namespace MdExplorer.Features.Agents.Workflow
                             "\"mde_workflow\": 3; every agent step has \"skill\" (the id of the job in the card); \"produces\" becomes the skill's \"outputs\" in the card; the \"brief\" becomes \"inputs\" (one value per skill input: a text with {variables} or { \"from\": \"step.output\" }) and stays only for what it adds; people's steps are written with \"person\", \"task\" and \"outcomes\""));
                     return result;
                 }
-                else if (v < OldestSupportedVersion || v > SupportedVersion)
+                else if (v == 3)
+                {
+                    // La v3 nominava il lavoro della scheda (skill) e chi avvia il passo (start); le variabili erano solo testo.
+                    Error(result, "mde_workflow", UiText.Say("versione 3 non più supportata: un agente fa un lavoro solo, con il suo prompt, e ogni variabile dice da dove viene.", "version 3 is no longer supported: an agent does one job, with its prompt, and every variable says where it comes from."),
+                        UiText.Say("\"mde_workflow\": 4; togli \"skill\" e \"start\" dai passi (il passo nomina l'agente; il suo avvio lo sceglie chi ne risponde); ogni variabile diventa { \"description\": …, \"from\": … } con \"launch\" (e \"type\", \"default\"), \"<passo>.<pulsante>\" o \"<passo>\"; un ingresso con il nome di una variabile la riceve da solo. Skill mde-workflow",
+                            "\"mde_workflow\": 4; remove \"skill\" and \"start\" from the steps (the step names the agent; its owner chooses how it starts); every variable becomes { \"description\": …, \"from\": … } with \"launch\" (and \"type\", \"default\"), \"<step>.<button>\" or \"<step>\"; an input named like a variable receives it by itself. Skill mde-workflow"));
+                    return result;
+                }
+                else if (v != SupportedVersion)
                 {
                     // Senza una versione che si conosce, il resto darebbe solo errori a cascata.
                     Error(result, "mde_workflow", v > SupportedVersion
                             ? UiText.Say($"versione {v}: è più nuova di questo MdExplorer, che conosce fino alla {SupportedVersion}.", $"version {v}: it is newer than this MdExplorer, which knows up to version {SupportedVersion}.")
-                            : UiText.Say($"versione {v} non supportata: questo MdExplorer conosce la {OldestSupportedVersion} e la {SupportedVersion}.", $"version {v} is not supported: this MdExplorer knows versions {OldestSupportedVersion} and {SupportedVersion}."),
+                            : UiText.Say($"versione {v} non supportata: questo MdExplorer conosce la {SupportedVersion}.", $"version {v} is not supported: this MdExplorer knows version {SupportedVersion}."),
                         v > SupportedVersion ? UiText.Say("aggiorna MdExplorer", "update MdExplorer") : null);
                     return result;
                 }
@@ -112,15 +120,8 @@ namespace MdExplorer.Features.Agents.Workflow
                         {
                             if (!VariableName.IsMatch(p.Name))
                                 Error(result, "variables." + p.Name, UiText.Say($"'{p.Name}' non è un nome di variabile (minuscole, cifre e '_', comincia con una lettera).", $"'{p.Name}' is not a variable name (lowercase letters, digits and '_', starting with a letter)."));
-                            else if (wf.Version >= 4)
-                                ReadVariable(result, wf, p);
-                            else if (p.Value.ValueKind == JsonValueKind.Object)
-                                Error(result, "variables." + p.Name, UiText.Say("una variabile con la sua origine («from») è della versione 4.", "a variable with its origin («from») belongs to version 4."),
-                                    UiText.Say("\"mde_workflow\": 4", "\"mde_workflow\": 4"));
-                            else if (p.Value.ValueKind != JsonValueKind.String || string.IsNullOrWhiteSpace(p.Value.GetString()))
-                                Error(result, "variables." + p.Name, UiText.Say("una variabile ha la sua descrizione, una stringa non vuota.", "a variable has its description, a non-empty string."));
                             else
-                                wf.Variables[p.Name] = p.Value.GetString().Trim();
+                                ReadVariable(result, wf, p);
                         }
                 }
 
@@ -133,7 +134,7 @@ namespace MdExplorer.Features.Agents.Workflow
                     var i = 0;
                     foreach (var s in steps.EnumerateArray())
                     {
-                        var step = ReadStep(result, s, $"steps[{i}]", wf.Version);
+                        var step = ReadStep(result, s, $"steps[{i}]");
                         if (step != null) wf.Steps.Add(step);
                         i++;
                     }
@@ -162,14 +163,21 @@ namespace MdExplorer.Features.Agents.Workflow
             return result;
         }
 
-        private static WorkflowStep ReadStep(WorkflowCheckResult r, JsonElement e, string path, int version)
+        private static WorkflowStep ReadStep(WorkflowCheckResult r, JsonElement e, string path)
         {
             if (e.ValueKind != JsonValueKind.Object)
             {
-                Error(r, path, UiText.Say("un passo è un oggetto ({ \"id\": …, \"agent\": …, \"skill\": …, \"trigger\": …, \"start\": … }).", "a step is an object ({ \"id\": …, \"agent\": …, \"skill\": …, \"trigger\": …, \"start\": … })."));
+                Error(r, path, UiText.Say("un passo è un oggetto ({ \"id\": …, \"agent\": …, \"trigger\": …, \"inputs\": … }).", "a step is an object ({ \"id\": …, \"agent\": …, \"trigger\": …, \"inputs\": … })."));
                 return null;
             }
             UnknownKeys(r, e, path, StepKeys);
+            // Le chiavi della versione 3 che la 4 non ha più: un errore che dice che cosa fare, non «chiave sconosciuta».
+            if (e.TryGetProperty("skill", out _))
+                Error(r, path + ".skill", UiText.Say("«skill» non c'è più: un agente fa un lavoro solo, e il passo nomina l'agente.", "«skill» is gone: an agent does one job, and the step names the agent."),
+                    UiText.Say("togli \"skill\"; un agente che faceva più lavori diventa più agenti", "remove \"skill\"; an agent that did several jobs becomes several agents"));
+            if (e.TryGetProperty("start", out _))
+                Error(r, path + ".start", UiText.Say("«start» non c'è più: il passo lo avvia il responsabile del suo agente, che può sceglierne l'avvio automatico.", "«start» is gone: the step is started by its agent's owner, who can choose to start it automatically."),
+                    UiText.Say("togli \"start\"", "remove \"start\""));
             var step = new WorkflowStep
             {
                 Id = RequiredId(r, e, "id", path + ".id"),
@@ -184,8 +192,8 @@ namespace MdExplorer.Features.Agents.Workflow
                 Error(r, path, hasAgent
                         ? UiText.Say("un passo è di un agente (\"agent\") o di una persona (\"person\"), non di tutti e due.", "a step belongs to an agent (\"agent\") or to a person (\"person\"), not both.")
                         : UiText.Say("il passo non dice chi lo fa.", "the step does not say who does it."),
-                    UiText.Say("\"agent\" + \"skill\" per il lavoro di un agente, \"person\" (un ruolo di responsabilita.md) + \"task\" + \"outcomes\" per il compito di una persona",
-                        "\"agent\" + \"skill\" for an agent's job, \"person\" (a role in responsabilita.md) + \"task\" + \"outcomes\" for a person's task"));
+                    UiText.Say("\"agent\" per il lavoro di un agente, \"person\" (un ruolo di responsabilita.md) + \"task\" + \"outcomes\" per il compito di una persona",
+                        "\"agent\" for an agent's job, \"person\" (a role in responsabilita.md) + \"task\" + \"outcomes\" for a person's task"));
                 return step;
             }
 
@@ -212,9 +220,7 @@ namespace MdExplorer.Features.Agents.Workflow
 
             if (step.Agent != null && e.TryGetProperty("values", out var values))
             {
-                if (version < 4)
-                    Error(r, path + ".values", UiText.Say("i valori calcolati da un passo sono della versione 4.", "values computed by a step belong to version 4."), "\"mde_workflow\": 4");
-                else if (values.ValueKind != JsonValueKind.Object)
+                if (values.ValueKind != JsonValueKind.Object)
                     Error(r, path + ".values", UiText.Say("i valori sono un oggetto: valore del lavoro → variabile del giro (solo dove i nomi non combaciano).", "values are an object: the job's value → round variable (only where the names differ)."));
                 else
                     foreach (var p in values.EnumerateObject())
@@ -243,35 +249,12 @@ namespace MdExplorer.Features.Agents.Workflow
                     key == "produces" ? UiText.Say("togli \"produces\" e dichiara le uscite nella scheda", "remove \"produces\" and declare the outputs in the card") : null);
 
             step.Agent = RequiredId(r, e, "agent", path + ".agent");
-            // «Un agente, un lavoro» (01/12/2026): il passo nomina l'agente; «skill» resta per le schede con più lavori.
-            step.Skill = e.TryGetProperty("skill", out _) ? RequiredId(r, e, "skill", path + ".skill") : null;
             step.Brief = OptionalString(r, e, "brief", path + ".brief");
             if (e.TryGetProperty("optional", out var optional))
             {
                 if (optional.ValueKind is JsonValueKind.True or JsonValueKind.False) step.Optional = optional.GetBoolean();
                 else Error(r, path + ".optional", UiText.Say("«optional» è true o false.", "«optional» is true or false."));
             }
-
-            // Senza «start» il passo lo autorizza il responsabile del suo agente, che può sceglierne l'avvio automatico (D7).
-            var start = e.TryGetProperty("start", out _) ? RequiredString(r, e, "start", path + ".start") : null;
-            if (start == null && !e.TryGetProperty("start", out _))
-            {
-                step.OwnerDecides = true;
-                step.Start = WorkflowStart.AskOwner;
-            }
-            switch (start)
-            {
-                case null: break;
-                case "manual": step.Start = WorkflowStart.Manual; break;
-                case "ask-owner": step.Start = WorkflowStart.AskOwner; break;
-                case "auto": step.Start = WorkflowStart.Auto; break;
-                default:
-                    Error(r, path + ".start", UiText.Say($"'{start}' non è un modo di avvio.", $"'{start}' is not a start mode."), UiText.Say("usa manual, ask-owner oppure auto", "use manual, ask-owner or auto"));
-                    start = null;
-                    break;
-            }
-            if (start != null && step.Trigger != null)
-                CheckStartFitsTrigger(r, step, path);
 
             if (e.TryGetProperty("approval", out var approval))
             {
@@ -522,20 +505,6 @@ namespace MdExplorer.Features.Agents.Workflow
             return t;
         }
 
-        /// <summary>Chi avvia deve avere senso per ciò che fa partire il passo.</summary>
-        private static void CheckStartFitsTrigger(WorkflowCheckResult r, WorkflowStep step, string path)
-        {
-            var (allowed, why) = step.Trigger.Kind switch
-            {
-                WorkflowTriggerKind.Launch => (new[] { WorkflowStart.Manual }, UiText.Say("un lancio lo fa la persona: start è manual", "a launch is done by the person: start is manual")),
-                // Chi preme il pulsante sceglie per il proprio agente; il passo può essere di un agente di un'altra persona.
-                WorkflowTriggerKind.Reply => (new[] { WorkflowStart.AskOwner, WorkflowStart.Auto }, UiText.Say("lo avvia il responsabile (ask-owner) o parte da solo (auto)", "the owner starts it (ask-owner) or it starts by itself (auto)")),
-                _ => (new[] { WorkflowStart.AskOwner, WorkflowStart.Auto }, UiText.Say("lo avvia il responsabile (ask-owner) o parte da solo (auto)", "the owner starts it (ask-owner) or it starts by itself (auto)")),
-            };
-            if (!allowed.Contains(step.Start))
-                Error(r, path + ".start", UiText.Say($"'{StartName(step.Start)}' non va con un trigger {KindName(step.Trigger.Kind)}: {why}.", $"'{StartName(step.Start)}' does not go with trigger {KindName(step.Trigger.Kind)}: {why}."));
-        }
-
         private static WorkflowLoop ReadLoop(WorkflowCheckResult r, JsonElement e, string path)
         {
             if (e.ValueKind != JsonValueKind.Object)
@@ -628,7 +597,7 @@ namespace MdExplorer.Features.Agents.Workflow
                 foreach (var (value, variable) in step.Values)
                     Undeclared(r, wf, variable, $"steps[{i}].values.{value}");
             }
-            if (wf.Version >= 4) CheckOrigins(r, wf);
+            CheckOrigins(r, wf);
         }
 
         /// <summary>Una variabile v4: <c>{ "description": …, "from": "launch" | "passo" | "passo.pulsante" }</c>.</summary>
@@ -729,9 +698,7 @@ namespace MdExplorer.Features.Agents.Workflow
             if (wf.Variables.ContainsKey(name)) return;
             Error(r, path, UiText.Say($"'{{{name}}}' non è una variabile dichiarata.", $"'{{{name}}}' is not a declared variable."),
                 wf.Variables.Count == 0
-                    ? wf.Version >= 4
-                        ? UiText.Say($"dichiarala in \"variables\": {{ \"{name}\": {{ \"description\": \"che cos'è\", \"from\": \"launch\" }} }}", $"declare it in \"variables\": {{ \"{name}\": {{ \"description\": \"what it is\", \"from\": \"launch\" }} }}")
-                        : UiText.Say($"dichiarala in \"variables\": {{ \"{name}\": \"che cos'è\" }}", $"declare it in \"variables\": {{ \"{name}\": \"what it is\" }}")
+                    ? UiText.Say($"dichiarala in \"variables\": {{ \"{name}\": {{ \"description\": \"che cos'è\", \"from\": \"launch\" }} }}", $"declare it in \"variables\": {{ \"{name}\": {{ \"description\": \"what it is\", \"from\": \"launch\" }} }}")
                     : UiText.Say("variabili dichiarate: ", "declared variables: ") + string.Join(", ", wf.Variables.Keys));
         }
 
@@ -946,7 +913,6 @@ namespace MdExplorer.Features.Agents.Workflow
 
         private static string Join(string path, string key) => string.IsNullOrEmpty(path) ? key : path + "." + key;
         private static string Known(IEnumerable<string> ids) => UiText.Say("passi esistenti: ", "existing steps: ") + string.Join(", ", ids);
-        private static string StartName(WorkflowStart s) => s switch { WorkflowStart.AskOwner => "ask-owner", WorkflowStart.Auto => "auto", _ => "manual" };
         private static string KindName(WorkflowTriggerKind k) => k.ToString().ToLowerInvariant();
 
         private static void Error(WorkflowCheckResult r, string path, string message, string fix = null) =>

@@ -9,7 +9,7 @@ namespace MdExplorer.Features.Agents.Workflow
 {
     /// <summary>
     /// Quale passo del workflow sta facendo partire un messaggio, e quindi chi lo avvia. È la regola che MdExplorer
-    /// applica al risveglio: un incarico che il workflow dice <c>ask-owner</c> non sveglia l'agente, aspetta il suo
+    /// applica al risveglio: un incarico del workflow non sveglia l'agente, aspetta il suo
     /// responsabile.
     /// </summary>
     public static class WorkflowStartPolicy
@@ -36,7 +36,7 @@ namespace MdExplorer.Features.Agents.Workflow
                                                ? s.Trigger.After.Any(a => (wf.Step(a)?.Produces.Count ?? 0) > 0)
                                                : s.Trigger.After.Any(a => Same(wf.Step(a)?.Agent, fromAgent))))
                                .ToList();
-            return list.FirstOrDefault(s => s.Start == WorkflowStart.AskOwner) ?? list.FirstOrDefault();
+            return list.FirstOrDefault();
         }
 
         /// <summary>
@@ -49,7 +49,7 @@ namespace MdExplorer.Features.Agents.Workflow
                 .Select(w => (Workflow: w, Step: StepFor(w.Descriptor, fromAgent, toAgent, isApproval)))
                 .Where(x => x.Step != null)
                 .ToList();
-            return found.FirstOrDefault(x => x.Step.Start == WorkflowStart.AskOwner) is { Step: not null } prudent ? prudent : found.FirstOrDefault();
+            return found.FirstOrDefault();
         }
 
         /// <summary>I titoli dei workflow, per dirli in un messaggio: «Gara», «DDD».</summary>

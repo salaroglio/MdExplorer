@@ -2530,15 +2530,10 @@
     "STOP_ERROR": "The turn could not be stopped:"
   },
   "AGENT_LAUNCH": {
-    "ROUND_HEADER": "Workflow values · {{workflow}}",
-    "ROUND_HINT": "This launch opens a round of the workflow: «{{step}}» and the steps after it receive these values. All of them are needed.",
     "ENTRIES_HEADER": "To give before starting the step",
     "ENTRY_REQUIRED": "required",
     "AUTO_START": "From now on start the steps of {{agent}} automatically",
     "AUTO_START_TIP": "It is your choice, saved in this MdExplorer: this agent's steps start without waiting for «Start». A step with a required value to give still waits for you.",
-    "ROUND_FROM_PARAMS": "They come from the agent's parameters, below: {{names}}.",
-    "SHARED_BADGE": "agent + workflow",
-    "SHARED_TIP": "This value goes into the agent's prompt and, as a constant value, into the workflow: the steps after receive it as the variable «{{name}}».",
     "TITLE": "Launch agent",
     "QUEUE_TITLE": "Work queue ({{count}})",
     "QUEUE_DEFERRED_RESOURCES": "parked: resources",

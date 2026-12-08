@@ -3,7 +3,7 @@ name: mde-workflow
 description: Plan and change an agents' workflow for MdExplorer's agent city - the `*.workflow.json` that MdExplorer executes as a scheduler (which steps there are, which agent job or which person does each one, what starts it, what it receives, which values the round carries and where each comes from, who approves it, which steps repeat), together with the interfaces of the agent cards it connects (inputs, reads, outputs, computed values, buttons) and the markdown document that draws it. It follows MdExplorer's method - the workflow first, then the agents - and guides the user through it. Use when the user asks to design, describe, review, change or fix how the people and the agents of a project work together, to create the agents of a process, to add, remove or rewire an input, an output or a value of an agent, or when CheckWorkflow reports problems.
 mde:
   origin: mdexplorer
-  version: 14
+  version: 15
   updatePolicy: replace
 ---
 
@@ -174,9 +174,9 @@ Write the technical feasibility sheet of tender <code> from <tender>, for the cr
 | `outputs[]` | `{ id, path, note?, action? }`; `action` = `writes` (default), `updates`, `downloads`; `*` allowed in the file name (`search-*.md`). |
 | `values[]` | `{ id, description }`: what the job **computes** for the round (a verdict, a code, a level). The agent delivers each one to MdExplorer during its turn (the assignment tells it how, with the `SetRoundValue` tool); the step does not finish without them. The description is required, and an id is never also a parameter's. |
 
-There is no `skills:` list: an agent does one job, and a step names the agent. (A card with `skills:` is the older form:
-it is still read, and its step names the job with `"skill"`; when you touch it, split it into one agent per job.)
-| `replies` (in the skill) | the ids of the buttons this job may offer (declared in `a2a.replies`). |
+There is no `skills:` list: an agent does one job, and a step names the agent. A card with `skills:` is refused (see
+«The older form» below).
+| `a2a.replies` | the buttons the agent may offer when it delivers. |
 | `a2a.replies[].values` | the values a button carries: they become the round's variables. |
 
 A value is computed **without a person** (`values`); a value **a person chooses** is a button (`a2a.replies[].values`) or
@@ -247,7 +247,7 @@ Keys are English, values are free. **Every key that is not listed here is an err
 | `produces` | no | `[ { "id", "path", "note"? } ]`: documents the person writes; checked before the outcome is recorded |
 
 A person's step has no `agent`, `brief`, `approval` or `optional`. No step has `start`: who starts a step is its owner's
-choice (above). (`"start"` and `"skill"` are the older form, still read.)
+choice (above). `"start"` and `"skill"` are refused.
 
 ### Inputs
 
@@ -337,16 +337,16 @@ Typical changes:
 | "two people approve, one after the other" | workflow: the agent's step (first approver) + a person's step (second) with outcomes "Approve" / "Reject" |
 | "start the offer only if we bid" | workflow: the offer step with `"trigger": { "reply": "bid", "to": "decision" }` |
 
-## From version 3
+## The older form
 
-A `mde_workflow: 3` file still works as before, and `CheckWorkflow` gives it **one warning** whose `fix` is the
-`"variables"` block of version 4, already filled with the origins MdExplorer deduces. To convert:
+MdExplorer reads only `mde_workflow: 4` and cards with the prompt. A `mde_workflow: 3` file, a step with `"skill"` or
+`"start"`, or a card with `skills:` is refused, and the error says what to change:
 
-1. Set `"mde_workflow": 4` and replace `variables` with the block of the `fix`. Where it says `"?"` (a variable nothing
-   gives) or that a variable is carried by more than one button, decide with the user: one origin per variable.
-2. Remove the inputs written as `"x": "{x}"`: the name links them now.
-3. Check again. Tell the user that open rounds keep version 3, and that every computer must have an MdExplorer that knows
-   version 4 (an older one refuses the file and says to update).
+1. Card with `skills:`: one card per job. Move `reads`, `outputs` and `values` to the `a2a:` level, write the inputs as
+   parameters of the prompt at the bottom (`<!-- mde:prompt-template:start -->` … `end`), remove `skills`.
+2. Workflow: set `"mde_workflow": 4`; each variable becomes `{ "description", "from" }` (`launch`, `<step>.<button>` or
+   `<step>`); remove `"skill"` and `"start"` from the steps and the inputs written as `"x": "{x}"` (the name links them).
+3. Check again. Rounds opened with the older form cannot go on: cancel them and start the workflow again.
 
 ## Rules that make a plan right
 

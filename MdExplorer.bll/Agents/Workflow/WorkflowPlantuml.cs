@@ -103,8 +103,6 @@ namespace MdExplorer.Features.Agents.Workflow
             sb.AppendLine("  RoundCorner 10");
             sb.AppendLine($"  BackgroundColor<<askowner>> {Attention}");
             sb.AppendLine($"  BorderColor<<askowner>> {AttentionLine}");
-            sb.AppendLine($"  BackgroundColor<<manual>> {Focus}");
-            sb.AppendLine($"  BorderColor<<manual>> {FocusLine}");
             sb.AppendLine("  BackgroundColor<<person>> #FFFFFF");
             sb.AppendLine($"  BorderColor<<person>> {NeutralLine}");
             sb.AppendLine("  BorderThickness<<person>> 2");
@@ -168,8 +166,7 @@ namespace MdExplorer.Features.Agents.Workflow
                     sb.AppendLine($"rectangle \"**{Text(s.Label)}**\\n<size:11><&person> {Text(s.Person)}</size>\\n<size:10><i>{Say("tocca a una persona", "a person's turn")}</i></size>\" <<person>> as {Node(s.Id)}");
                 else
                 {
-                    var stereotype = s.Start switch { WorkflowStart.AskOwner => " <<askowner>>", WorkflowStart.Manual => " <<manual>>", _ => "" };
-                    sb.AppendLine($"rectangle \"**{Text(s.Label)}**\\n<size:11>{InlineLink(cardPath(s.Agent), s.Agent)}</size>\\n<size:10><i>{StartText(s.Start)}{(s.Optional ? Say(", facoltativo", ", optional") : "")}</i></size>\"{stereotype} as {Node(s.Id)}");
+                    sb.AppendLine($"rectangle \"**{Text(s.Label)}**\\n<size:11>{InlineLink(cardPath(s.Agent), s.Agent)}</size>\\n<size:10><i>{Say("lo avvia il responsabile", "started by its owner")}{(s.Optional ? Say(", facoltativo", ", optional") : "")}</i></size>\" <<askowner>> as {Node(s.Id)}");
                 }
 
                 for (var i = 0; i < s.Outputs.Count; i++)
@@ -261,11 +258,7 @@ namespace MdExplorer.Features.Agents.Workflow
 
             sb.AppendLine();
             sb.AppendLine("legend right");
-            var agents = steps.Where(s => !s.IsPerson).ToList();
-            var starts = agents.Select(s => s.Start).Distinct().ToList();
-            if (starts.Contains(WorkflowStart.Manual)) sb.AppendLine($"  <back:{Focus}>   </back> {Say("la persona lo lancia a mano", "the person launches it by hand")}");
-            if (starts.Contains(WorkflowStart.AskOwner)) sb.AppendLine($"  <back:{Attention}>   </back> {Say("lo avvia il responsabile dell'agente", "the agent's owner starts it")}");
-            if (starts.Contains(WorkflowStart.Auto)) sb.AppendLine($"  <back:{Neutral}>   </back> {Say("parte da solo", "starts on its own")}");
+            if (steps.Any(s => !s.IsPerson)) sb.AppendLine($"  <back:{Attention}>   </back> {Say("lo avvia il responsabile dell'agente", "the agent's owner starts it")}");
             if (steps.Any(s => s.IsPerson)) sb.AppendLine("  <&person> " + Say("tocca a una persona: lo chiude con un esito", "a person's turn: they close it with an outcome"));
             if (steps.Any(s => s.Reads.Count > 0)) sb.AppendLine($"  <back:{Read}>   </back> {Say("documento che il lavoro legge", "document the work reads")}");
             if (steps.Any(s => s.Outputs.Count > 0)) sb.AppendLine($"  <back:{Written}>   </back> {Say("documento che il passo consegna (l'agente lo fa approvare)", "document the step delivers (the agent has it approved)")}");
@@ -297,8 +290,7 @@ namespace MdExplorer.Features.Agents.Workflow
         {
             if (s.IsPerson) return null;
             var verbs = new List<string>();
-            if (s.Start == WorkflowStart.Manual) verbs.Add(Say("lancia", "launches"));
-            if (s.Start == WorkflowStart.AskOwner) verbs.Add(Say("avvia", "starts"));
+            verbs.Add(Say("avvia", "starts"));
             if (s.Outputs.Count > 0 && s.ApprovalBy == null) verbs.Add(Say("approva", "approves"));
             return verbs.Count == 0 ? null : string.Join(Say(" e ", " and "), verbs);
         }
@@ -394,13 +386,6 @@ namespace MdExplorer.Features.Agents.Workflow
             if (step.IsPerson) return Say("fatto", "done");
             return step.Outputs.Count > 0 ? Say("approvato", "approved") : Say("finito", "finished");
         }
-
-        private static string StartText(WorkflowStart start) => start switch
-        {
-            WorkflowStart.Manual => Say("a mano", "by hand"),
-            WorkflowStart.AskOwner => Say("lo avvia il responsabile", "started by its owner"),
-            _ => Say("da solo", "on its own"),
-        };
 
         private static string ActionText(string action) => action switch
         {

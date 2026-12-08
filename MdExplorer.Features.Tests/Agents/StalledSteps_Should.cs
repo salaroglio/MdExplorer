@@ -14,7 +14,7 @@ namespace MdExplorer.Features.Tests.Agents
     [TestClass]
     public class StalledSteps_Should
     {
-        private const string Gara = GaraV3.Plain;
+        private const string Gara = GaraDiProva.Plain;
 
         private const string Anna = "anna@test.local";
         private const string Marco = "marco@test.local";
@@ -23,7 +23,7 @@ namespace MdExplorer.Features.Tests.Agents
 
         private static WorkflowDescriptor Wf()
         {
-            return GaraV3.Bound(GaraV3.Plain);
+            return GaraDiProva.Bound(GaraDiProva.Plain);
         }
 
         private static string OwnerOf(WorkflowStep s) => s.Agent == "responsabile-tecnico" ? Marco : Anna;
@@ -45,7 +45,7 @@ namespace MdExplorer.Features.Tests.Agents
             round.Steps["ricerca"].Events.Add(new RoundEvent
             {
                 Type = RoundEventType.Replied, At = T0.AddMinutes(++_tick), By = Anna, Reply = "avvia-giro",
-                Values = new Dictionary<string, string> { ["codice"] = "NC-1" },
+                Values = new Dictionary<string, string> { ["codice"] = "NC-1", ["capitolato"] = "gara/documenti/NC-1-capitolato.md", ["ricerca"] = "gara/ricerche/r.md" },
             });
             return round;
         }

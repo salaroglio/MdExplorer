@@ -21,10 +21,10 @@ namespace MdExplorer.IntegrationTests
     public class AgentWorkflowRules_Should
     {
         private const string WithLoop = @"{
-  ""mde_workflow"": 3, ""title"": ""Prova"",
+  ""mde_workflow"": 4, ""title"": ""Prova"",
   ""steps"": [
-    { ""id"": ""incarica"", ""agent"": ""capo"", ""skill"": ""incarica"", ""trigger"": { ""launch"": true }, ""start"": ""manual"" },
-    { ""id"": ""scheda"", ""agent"": ""tecnico"", ""skill"": ""scheda"", ""title"": ""Scheda tecnica"", ""trigger"": { ""after"": [""incarica""] }, ""start"": ""auto"",
+    { ""id"": ""incarica"", ""agent"": ""capo"", ""trigger"": { ""launch"": true } },
+    { ""id"": ""scheda"", ""agent"": ""tecnico"", ""title"": ""Scheda tecnica"", ""trigger"": { ""after"": [""incarica""] },
       ""brief"": ""Scrivi la scheda tecnica."" }
   ],
   ""loops"": [ { ""id"": ""rifacimento"", ""steps"": [""scheda""], ""until"": ""approved"", ""max"": 1, ""restart"": ""manual"" } ]

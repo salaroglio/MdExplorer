@@ -27,12 +27,12 @@ namespace MdExplorer.IntegrationTests
     public class RoundStepFailed_Should
     {
         private const string Workflow = @"{
-  ""mde_workflow"": 3, ""title"": ""Prova"",
+  ""mde_workflow"": 4, ""title"": ""Prova"",
   ""steps"": [
-    { ""id"": ""incarica"", ""agent"": ""capo"", ""skill"": ""incarica"", ""trigger"": { ""launch"": true }, ""start"": ""manual"" },
-    { ""id"": ""scheda"", ""agent"": ""tecnico"", ""skill"": ""scheda"", ""title"": ""Scheda tecnica"", ""trigger"": { ""after"": [""incarica""] }, ""start"": ""ask-owner"",
+    { ""id"": ""incarica"", ""agent"": ""capo"", ""trigger"": { ""launch"": true } },
+    { ""id"": ""scheda"", ""agent"": ""tecnico"", ""title"": ""Scheda tecnica"", ""trigger"": { ""after"": [""incarica""] },
       ""brief"": ""Scrivi la scheda tecnica."" },
-    { ""id"": ""chiudi"", ""agent"": ""capo"", ""skill"": ""sintesi"", ""trigger"": { ""after"": [""scheda""] }, ""start"": ""auto"" }
+    { ""id"": ""chiudi"", ""agent"": ""capo"", ""trigger"": { ""after"": [""scheda""] } }
   ]
 }";
 
@@ -98,7 +98,7 @@ namespace MdExplorer.IntegrationTests
         public async Task Go_on_when_an_optional_step_is_discarded_from_the_queue()
         {
             using var ctx = new AgentCityContext();
-            var path = Setup(ctx, "giro-scarta-facoltativo", Workflow.Replace(@"""start"": ""ask-owner"",", @"""start"": ""ask-owner"", ""optional"": true,"));
+            var path = Setup(ctx, "giro-scarta-facoltativo", Workflow.Replace(@"""brief"": ""Scrivi la scheda tecnica.""", @"""optional"": true, ""brief"": ""Scrivi la scheda tecnica."""));
             var held = await LaunchAndWaitForHold(ctx, path);
 
             var (status, body) = await ctx.PostJson($"/api/A2A/agents/queue/{held.Id}/discard", null);
@@ -137,14 +137,9 @@ namespace MdExplorer.IntegrationTests
 
         private static async Task<AgentMessage> LaunchAndWaitForHold(AgentCityContext ctx, string path)
         {
-            await ctx.Factory.Services.GetRequiredService<IAgentRunJobService>().RunAsync(new AgentRunRequestModel
-            {
-                ProjectPath = path,
-                AgentFilePath = Path.Combine(path, "capo.agent.md"),
-                PreparedPrompt = "comincia il giro",
-                TriggerSource = "manual",
-                UseWorktree = false,
-            });
+            // I passi del capo partono da soli (la sua scelta nella posta); quello del tecnico aspetta lui.
+            await ctx.AutoStart(path, "capo");
+            await ctx.StartRound(path);
             var messages = await ctx.WaitForMessages(m => m.Any(x => x.ToAgent == "tecnico" && x.WorkflowRound != null));
             var held = messages.Single(x => x.ToAgent == "tecnico");
             Assert.AreEqual(AgentMessage.DeferredReasonEnum.AwaitingOwner, held.DeferredReason);

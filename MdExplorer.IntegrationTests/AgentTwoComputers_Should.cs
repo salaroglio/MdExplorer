@@ -27,13 +27,12 @@ namespace MdExplorer.IntegrationTests
         private const string Marco = "marco@test.local";
 
         private const string Workflow = @"{
-  ""mde_workflow"": 3, ""title"": ""Gara"",
-  ""variables"": { ""codice"": ""il bando"" },
+  ""mde_workflow"": 4, ""title"": ""Gara"",
+  ""variables"": { ""codice"": { ""description"": ""il bando"", ""from"": ""ricerca.avvia-giro"" } },
   ""steps"": [
-    { ""id"": ""ricerca"", ""agent"": ""capo"", ""skill"": ""ricerca"", ""trigger"": { ""launch"": true }, ""start"": ""manual"" },
-    { ""id"": ""scheda"", ""agent"": ""tecnico"", ""skill"": ""scheda"", ""title"": ""Scheda tecnica"", ""trigger"": { ""reply"": ""avvia-giro"", ""to"": ""ricerca"" },
-      ""start"": ""ask-owner"", ""brief"": ""Scrivi la scheda tecnica sul bando {codice}."" },
-    { ""id"": ""revisione"", ""agent"": ""capo"", ""skill"": ""revisione"", ""title"": ""Revisione"", ""trigger"": { ""after"": [""scheda""] }, ""start"": ""auto"",
+    { ""id"": ""ricerca"", ""agent"": ""capo"", ""trigger"": { ""launch"": true } },
+    { ""id"": ""scheda"", ""agent"": ""tecnico"", ""title"": ""Scheda tecnica"", ""trigger"": { ""reply"": ""avvia-giro"", ""to"": ""ricerca"" }, ""brief"": ""Scrivi la scheda tecnica sul bando {codice}."" },
+    { ""id"": ""revisione"", ""agent"": ""capo"", ""title"": ""Revisione"", ""trigger"": { ""after"": [""scheda""] },
       ""brief"": ""Rivedi la scheda sul bando {codice}."" }
   ]
 }";
@@ -91,13 +90,11 @@ namespace MdExplorer.IntegrationTests
             var anna = Computer(annaPc, origin, Anna, "anna");
             var marco = Computer(marcoPc, origin, Marco, "marco");
 
-            // Anna cerca i bandi e preme «Avvia il giro», scegliendo Marco per la scheda.
-            var runId = Guid.NewGuid();
-            await annaPc.Factory.Services.GetRequiredService<IAgentRunJobService>().RunAsync(new AgentRunRequestModel
-            {
-                RunId = runId, ProjectPath = anna, AgentFilePath = Path.Combine(anna, "capo.agent.md"),
-                PreparedPrompt = "cerca i bandi", TriggerSource = "manual", UseWorktree = false,
-            });
+            // Anna avvia il workflow (i passi del capo partono da soli per lei), cerca i bandi e preme «Avvia il giro»,
+            // scegliendo Marco per la scheda.
+            await annaPc.AutoStart(anna, "capo");
+            var (_, search) = await annaPc.StartRound(anna);
+            var runId = await annaPc.RunOf(search);
             var replies = System.Text.Json.JsonSerializer.Serialize(new[]
             {
                 new ResolvedReply
@@ -108,7 +105,7 @@ namespace MdExplorer.IntegrationTests
             });
             var r = annaPc.Factory.Services.GetRequiredService<IAgentMailbox>().Enqueue(new EnqueueRequest
             {
-                ProjectPath = anna, FromAgent = "capo", ToAgent = "user", Body = "[ESITO] un bando", RunId = runId.ToString("N"), Replies = replies,
+                ProjectPath = anna, FromAgent = "capo", ToAgent = "user", Body = "[ESITO] un bando", RunId = runId, Replies = replies,
             });
             var (pressed, body) = await annaPc.PostJson("/api/A2A/mailbox/reply",
                 $"{{\"conversationId\":\"{r.ConversationId}\",\"body\":\"avvia NC-1\",\"choice\":true,\"assign\":{{\"scheda\":\"{Marco}\"}}}}");

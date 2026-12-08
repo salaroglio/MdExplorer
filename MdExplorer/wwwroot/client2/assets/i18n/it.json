@@ -2530,15 +2530,10 @@
     "STOP_ERROR": "Il turno non si è potuto fermare:"
   },
   "AGENT_LAUNCH": {
-    "ROUND_HEADER": "Valori del workflow · {{workflow}}",
-    "ROUND_HINT": "Questo lancio apre un giro del workflow: «{{step}}» e i passi dopo ricevono questi valori. Servono tutti.",
     "ENTRIES_HEADER": "Da indicare per avviare il passo",
     "ENTRY_REQUIRED": "obbligatorio",
     "AUTO_START": "D'ora in poi avvia da soli i passi di {{agent}}",
     "AUTO_START_TIP": "È una tua scelta, salvata in questo MdExplorer: i passi di questo agente partono senza aspettare «Avvia». Un passo con un valore obbligatorio da indicare aspetta comunque te.",
-    "ROUND_FROM_PARAMS": "Arrivano dai parametri dell'agente, qui sotto: {{names}}.",
-    "SHARED_BADGE": "agente + workflow",
-    "SHARED_TIP": "Questo valore entra nel prompt dell'agente e, come valore costante, nel workflow: i passi dopo lo ricevono come variabile «{{name}}».",
     "TITLE": "Lancia agente",
     "QUEUE_TITLE": "Coda di lavoro ({{count}})",
     "QUEUE_DEFERRED_RESOURCES": "parcheggiato: risorse",

@@ -252,7 +252,7 @@ namespace MdExplorer.Service.Models
         /// I documenti dei workflow degli agenti (<c>mde_type: workflow</c>), dalla radice del progetto: ognuno nomina nel
         /// front matter il suo <c>*.workflow.json</c> (<c>workflow:</c>). Un progetto può averne più d'uno (PW, 18/10/2026:
         /// la gara e il DDD, due processi dello stesso gruppo); ogni giro sa di quale workflow è. Quando ce n'è almeno uno,
-        /// MdExplorer li applica: per esempio un incarico con <c>start: ask-owner</c> aspetta che il responsabile lo avvii.
+        /// MdExplorer li applica: per esempio un incarico aspetta che il responsabile lo avvii.
         /// Assente o vuoto → nessun workflow: gli incarichi partono come sempre. Prima era <c>workflowDoc</c>, un valore solo:
         /// la riga vecchia diventa questo elenco (<see cref="MdExplorer.Features.Configuration.RetiredConfigKeys.BecameList"/>).
         /// </summary>

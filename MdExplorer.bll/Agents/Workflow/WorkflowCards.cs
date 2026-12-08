@@ -77,8 +77,7 @@ namespace MdExplorer.Features.Agents.Workflow
                     Path = found,
                     Skills = parsed.Card.Skills?.ToList() ?? new List<AgentCardSkill>(),
                     Replies = parsed.Card.Replies?.ToList() ?? new List<AgentCardReply>(),
-                    SingleJob = parsed.SingleJob,
-                    Prompt = parsed.SingleJob ? parsed.Prompt : null,
+                    Prompt = parsed.Prompt,
                 };
             }
             return set;
@@ -118,10 +117,8 @@ namespace MdExplorer.Features.Agents.Workflow
         public string Path { get; set; }
         public List<AgentCardSkill> Skills { get; set; } = new();
         public List<AgentCardReply> Replies { get; set; } = new();
-        /// <summary>«Un agente, un lavoro» (01/12/2026): la scheda non ha <c>skills[]</c>; il suo lavoro è l'unico di <see cref="Skills"/>.</summary>
-        public bool SingleJob { get; set; }
         /// <summary>
-        /// Il prompt dell'agente con i suoi <c>&lt;parametri&gt;</c> (solo per una scheda <see cref="SingleJob"/>): quando il
+        /// Il prompt dell'agente con i suoi <c>&lt;parametri&gt;</c>: quando il
         /// workflow avvia l'agente, l'incarico è questo prompt con i parametri riempiti. Sta nella copia che il giro salva:
         /// un prompt cambiato a giro aperto non cambia il giro.
         /// </summary>
@@ -156,49 +153,28 @@ namespace MdExplorer.Features.Agents.Workflow
                         : UiText.Say($"la scheda di '{step.Agent}' non è stata letta.", $"the card of '{step.Agent}' was not read.")));
                     continue;
                 }
-                // «Un agente, un lavoro»: il passo nomina l'agente, e il lavoro è il suo. Una scheda di prima, con più lavori,
-                // vuole ancora «skill».
-                if (step.Skill == null)
-                {
-                    if (card.Skills.Count != 1)
-                    {
-                        issues.Add(Error($"{path}.agent", UiText.Say($"la scheda di '{step.Agent}' ({card.Path}) ha {card.Skills.Count} lavori: un agente fa un lavoro solo.", $"the card of '{step.Agent}' ({card.Path}) has {card.Skills.Count} jobs: an agent does one job."),
-                            UiText.Say("dividi la scheda in un agente per lavoro (senza 'skills', con il suo prompt); per una scheda di prima indica \"skill\" nel passo", "split the card into one agent per job (without 'skills', with its prompt); for an older card name the \"skill\" in the step")));
-                        continue;
-                    }
-                    step.Skill = card.Skills[0].Id;
-                }
-                if (card.SingleJob && card.Prompt == null)
+                // «Un agente, un lavoro»: il passo nomina l'agente, e il lavoro è il suo, l'unico della scheda.
+                step.Skill = card.Skills[0].Id;
+                if (card.Prompt == null)
                 {
                     issues.Add(Error($"{path}.agent", UiText.Say($"la scheda di '{step.Agent}' ({card.Path}) non ha il suo prompt: è il modo in cui l'agente lavora, e il workflow riempie i suoi parametri.", $"the card of '{step.Agent}' ({card.Path}) has no prompt: it is how the agent works, and the workflow fills its parameters."),
                         UiText.Say("scrivi il prompt dell'agente (sezione «## Prompt template» in fondo alla scheda, con «## Parameters» e i <parametri>): skill mde-agent", "write the agent's prompt (section «## Prompt template» at the end of the card, with «## Parameters» and the <parameters>): skill mde-agent")));
                     continue;
                 }
-                var skill = card.Skill(step.Skill);
-                if (skill == null)
-                {
-                    issues.Add(Error($"{path}.skill", UiText.Say($"la scheda di '{step.Agent}' ({card.Path}) non ha il lavoro '{step.Skill}'.", $"the card of '{step.Agent}' ({card.Path}) has no job '{step.Skill}'."),
-                        card.Skills.Count == 0
-                            ? UiText.Say("dichiaralo in a2a.skills della scheda", "declare it in a2a.skills in the card")
-                            : UiText.Say("lavori della scheda: ", "jobs in the card: ") + string.Join(", ", card.Skills.Select(s => s.Id))));
-                    continue;
-                }
+                var skill = card.Skills[0];
 
                 var declared = skill.Inputs ?? new List<AgentCardInput>();
                 foreach (var input in declared.Where(d => !step.Inputs.ContainsKey(d.Id)))
                 {
                     // v4: un ingresso col nome di una variabile del giro la riceve senza scriverlo; il controllo lo mostra.
-                    if (wf.Version >= 4 && wf.Variables.ContainsKey(input.Id))
+                    if (wf.Variables.ContainsKey(input.Id))
                     {
                         step.Inputs[input.Id] = new WorkflowInput { Text = "{" + input.Id + "}", Implicit = true };
                         issues.Add(Info($"{path}.inputs", UiText.Say($"l'ingresso '{input.Id}' del lavoro '{skill.Id}' riceve la variabile {{{input.Id}}}: stesso nome.", $"the input '{input.Id}' of job '{skill.Id}' receives the variable {{{input.Id}}}: same name.")));
                         continue;
                     }
                     issues.Add(Error($"{path}.inputs", UiText.Say($"l'ingresso '{input.Id}' del lavoro '{skill.Id}' non riceve niente ({input.Description}).", $"the input '{input.Id}' of job '{skill.Id}' receives nothing ({input.Description})."),
-                        wf.Variables.ContainsKey(input.Id)
-                            ? UiText.Say($"aggiungi \"{input.Id}\": \"{{{input.Id}}}\" (la variabile con lo stesso nome); con \"mde_workflow\": 4 il collegamento per nome è sottinteso",
-                                         $"add \"{input.Id}\": \"{{{input.Id}}}\" (the variable with the same name); with \"mde_workflow\": 4 the link by name is implied")
-                            : UiText.Say($"aggiungi \"{input.Id}\": un testo con le {{variabili}} o {{ \"from\": \"passo.uscita\" }}", $"add \"{input.Id}\": a text with {{variables}} or {{ \"from\": \"step.output\" }}")
+                        UiText.Say($"aggiungi \"{input.Id}\": un testo con le {{variabili}} o {{ \"from\": \"passo.uscita\" }}", $"add \"{input.Id}\": a text with {{variables}} or {{ \"from\": \"step.output\" }}")
                               + (wf.Variables.Count > 0 ? UiText.Say(" — variabili del giro: ", " — round variables: ") + string.Join(", ", Closest(input.Id, wf.Variables.Keys)) : "")));
                 }
                 BindValues(wf, step, skill, path, issues);
@@ -257,31 +233,8 @@ namespace MdExplorer.Features.Agents.Workflow
                         UiText.Say("togli il passo dal ciclo, o dichiara le uscite del lavoro nella scheda", "remove the step from the loop, or declare the job's outputs in the card")));
                 }
 
-            // v4: le origini sono dichiarate, e i controlli del metodo dicono che cosa fare (errori, non avvisi).
-            if (wf.Version >= 4)
-            {
-                issues.AddRange(WorkflowMethodCheck.Check(wf));
-                return issues;
-            }
-
-            // Una variabile che a un passo non può arrivare: né la si chiede al lancio, né un pulsante prima di lui la porta.
-            // Il giro si fermerebbe lì, con «nel giro manca il valore di …» (30/11/2026).
-            foreach (var gap in WorkflowVariableSources.Unreachable(wf))
-            {
-                var i = wf.Steps.FindIndex(s => s.Id == gap.StepId);
-                issues.Add(new WorkflowIssue
-                {
-                    Severity = WorkflowSeverity.Warning,
-                    Path = $"steps[{i}]",
-                    Message = gap.CarriedAfter.Count == 0
-                        ? UiText.Say($"il passo '{gap.StepId}' usa {{{gap.Variable}}}, ma il valore non arriva da nessuna parte: il workflow non si apre con un lancio, e nessun pulsante lo porta.",
-                                     $"step '{gap.StepId}' uses {{{gap.Variable}}}, but its value comes from nowhere: the workflow does not open with a launch, and no button carries it.")
-                        : UiText.Say($"il passo '{gap.StepId}' usa {{{gap.Variable}}}, che porta solo il pulsante di {string.Join(", ", gap.CarriedAfter)}: a questo passo non arriva, il giro si fermerebbe qui.",
-                                     $"step '{gap.StepId}' uses {{{gap.Variable}}}, which only the button of {string.Join(", ", gap.CarriedAfter)} carries: it does not reach this step, and the round would stop here."),
-                    Fix = UiText.Say("fai partire il passo dopo quel pulsante, oppure togli la variabile dai valori del pulsante: così la si chiede al lancio",
-                                     "start the step after that button, or remove the variable from the button's values: then it is asked at launch"),
-                });
-            }
+            // Le origini sono dichiarate, e i controlli del metodo dicono che cosa fare (errori, non avvisi).
+            issues.AddRange(WorkflowMethodCheck.Check(wf));
             return issues;
         }
 
@@ -314,9 +267,8 @@ namespace MdExplorer.Features.Agents.Workflow
                     .Where(x => !string.IsNullOrEmpty(x))
                     .SelectMany(x => WorkflowParser.Placeholder.Matches(x).Select(m => m.Groups[1].Value)))
                 .Distinct(StringComparer.Ordinal).ToList();
-            // v4: una variabile ha una sola origine; un pulsante che ne porta una che viene da altrove la riempirebbe due volte.
-            if (wf.Version >= 4)
-                foreach (var name in carried.Where(n => wf.Origins.TryGetValue(n, out var o)
+            // Una variabile ha una sola origine; un pulsante che ne porta una che viene da altrove la riempirebbe due volte.
+            foreach (var name in carried.Where(n => wf.Origins.TryGetValue(n, out var o)
                                                         && !(o.Kind == WorkflowVariableOriginKind.Button && o.Step == source.Id && string.Equals(o.Button, reply.Id, StringComparison.OrdinalIgnoreCase))))
                     issues.Add(Error($"{path}.trigger.reply",
                         UiText.Say($"il pulsante '{t.ReplyId}' porta {{{name}}}, che viene da «{wf.Origins[name]}»: una variabile ha una sola origine.",
@@ -327,12 +279,12 @@ namespace MdExplorer.Features.Agents.Workflow
                 issues.Add(Error($"{path}.trigger.reply",
                     UiText.Say($"il pulsante '{t.ReplyId}' porta il valore '{{{name}}}', che non è una variabile del workflow: ai passi successivi non arriverebbe.",
                         $"the button '{t.ReplyId}' carries the value '{{{name}}}', which is not a workflow variable: it would not reach the next steps."),
-                    UiText.Say($"dichiaralo in \"variables\": {{ \"{name}\": \"che cos'è\" }}",
-                        $"declare it in \"variables\": {{ \"{name}\": \"what it is\" }}")));
+                    UiText.Say($"dichiaralo in \"variables\": {{ \"{name}\": {{ \"description\": \"che cos'è\", \"from\": \"{source.Id}.{reply.Id}\" }} }}",
+                        $"declare it in \"variables\": {{ \"{name}\": {{ \"description\": \"what it is\", \"from\": \"{source.Id}.{reply.Id}\" }} }}")));
         }
 
         /// <summary>
-        /// I valori che il lavoro calcola (<c>skills[].values</c>) e le variabili del giro a cui vanno: quelle scritte nel
+        /// I valori che il lavoro calcola (<c>a2a.values</c>) e le variabili del giro a cui vanno: quelle scritte nel
         /// passo (<c>values</c>), e per nome quella che ha la sua origine in questo passo. Solo v4.
         /// </summary>
         private static void BindValues(WorkflowDescriptor wf, WorkflowStep step, AgentCardSkill skill, string path, List<WorkflowIssue> issues)
@@ -344,10 +296,9 @@ namespace MdExplorer.Features.Agents.Workflow
                 if (declared.Any(d => d.Id == value)) { step.Computes[value] = variable; continue; }
                 issues.Add(Error($"{path}.values.{value}", UiText.Say($"il lavoro '{skill.Id}' di '{step.Agent}' non calcola il valore '{value}'.", $"job '{skill.Id}' of '{step.Agent}' does not compute the value '{value}'."),
                     declared.Count == 0
-                        ? UiText.Say($"dichiaralo nella scheda: a2a.skills[{skill.Id}].values: - {{ id: {value}, description: … }}", $"declare it in the card: a2a.skills[{skill.Id}].values: - {{ id: {value}, description: … }}")
+                        ? UiText.Say($"dichiaralo nella scheda: a2a.values: - {{ id: {value}, description: … }}", $"declare it in the card: a2a.values: - {{ id: {value}, description: … }}")
                         : UiText.Say("valori del lavoro: ", "values of the job: ") + string.Join(", ", declared.Select(d => d.Id))));
             }
-            if (wf.Version < 4) return;
             foreach (var d in declared.Where(d => !step.Values.ContainsKey(d.Id)))
             {
                 if (!wf.Origins.TryGetValue(d.Id, out var origin) || origin.Kind != WorkflowVariableOriginKind.Step || origin.Step != step.Id) continue;

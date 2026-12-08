@@ -674,13 +674,12 @@ namespace MdExplorer.Features.Agents.Workflow.Scheduler
 
             return new SchedulerAction
             {
-                // Parte da solo solo se il workflow lo dice (auto); altrimenti lo avvia il responsabile. Un passo di lancio di
-                // prima (start: manual), in un giro nato dall'avvio del workflow, aspetta il responsabile come gli altri.
-                Kind = step.Start == WorkflowStart.Auto ? SchedulerActionKind.Start : SchedulerActionKind.Hold,
+                // Lo avvia il responsabile del suo agente (che può averne scelto l'avvio automatico, sul suo computer).
+                Kind = SchedulerActionKind.Hold,
                 Step = step, Round = round, Attempt = attempt, Skill = skill.Id, SkillDescription = skill.Description,
                 Brief = brief, Inputs = inputs, Outputs = step.Outputs.ToList(), ReworkNote = reworkNote,
                 Values = ValuesOf(skill, step),
-                Prompt = wf.Cards.Agents.TryGetValue(step.Agent, out var card) && card.SingleJob ? card.Prompt : null,
+                Prompt = wf.Cards.Agents.TryGetValue(step.Agent, out var card) ? card.Prompt : null,
             };
         }
 

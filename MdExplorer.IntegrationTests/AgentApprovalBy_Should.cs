@@ -25,12 +25,11 @@ namespace MdExplorer.IntegrationTests
         private const string Marco = "marco@test.local";
 
         private const string Workflow = @"{
-  ""mde_workflow"": 3, ""title"": ""Gara"",
-  ""variables"": { ""codice"": ""il bando"" },
+  ""mde_workflow"": 4, ""title"": ""Gara"",
+  ""variables"": { ""codice"": { ""description"": ""il bando"", ""from"": ""ricerca.avvia-giro"" } },
   ""steps"": [
-    { ""id"": ""ricerca"", ""agent"": ""capo"", ""skill"": ""ricerca"", ""trigger"": { ""launch"": true }, ""start"": ""manual"" },
-    { ""id"": ""scheda"", ""agent"": ""tecnico"", ""skill"": ""scheda"", ""title"": ""Scheda tecnica"", ""trigger"": { ""reply"": ""avvia-giro"", ""to"": ""ricerca"" },
-      ""start"": ""ask-owner"", ""brief"": ""Scrivi la scheda tecnica sul bando {codice}."", ""approval"": { ""by"": ""Direzione"" } }
+    { ""id"": ""ricerca"", ""agent"": ""capo"", ""trigger"": { ""launch"": true } },
+    { ""id"": ""scheda"", ""agent"": ""tecnico"", ""title"": ""Scheda tecnica"", ""trigger"": { ""reply"": ""avvia-giro"", ""to"": ""ricerca"" }, ""brief"": ""Scrivi la scheda tecnica sul bando {codice}."", ""approval"": { ""by"": ""Direzione"" } }
   ]
 }";
 

@@ -123,7 +123,7 @@ seeds:
             main[".claude/skills/ddd-contesti/SKILL.md"] = "---\nname: contesti\n---\n";
             main["gare/fuori.md"] = "fuori\n";
             main.Remove(".mde-template/ddd/presentazione.md");
-            main[".mde-template/ddd/workflows/ddd.workflow.json"] = DddWorkflow.Replace("\"skill\": \"modella\"", "\"skill\": \"inesistente\"");
+            main[".mde-template/ddd/workflows/ddd.workflow.json"] = DddWorkflow.Replace("\"agent\": \"ddd-analista\"", "\"agent\": \"ddd-inesistente\"");
             var work = Repository(ctx, "guasto", main, example: false, tag: false);
             File.WriteAllText(Path.Combine(work, ".mde-template", "ddd", "manifesto-bis.md"), "non committato\n");
             File.WriteAllText(Path.Combine(work, ".mde-template", "ddd", "mde-template.yml"),

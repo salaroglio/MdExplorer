@@ -38,7 +38,7 @@ namespace MdExplorer.Services.AgentRun
         public string TriggerSource { get; set; }
 
         /// <summary>
-        /// Nasce già «da avviare»: lo schedulatore mette un passo <c>ask-owner</c> nella posta del responsabile, e il
+        /// Nasce già «da avviare»: lo schedulatore mette un passo nella posta del responsabile, e il
         /// dispatcher non deve prenderlo prima che lui lo avvii.
         /// </summary>
         public bool AwaitOwner { get; set; }

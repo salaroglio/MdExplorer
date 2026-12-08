@@ -115,16 +115,10 @@ namespace MdExplorer.IntegrationTests.Infrastructure
         }
 
         /// <summary>
-        /// I lavori di «capo» nei workflow di prova dei giri (incarica, ricerca con il pulsante «avvia-giro», sintesi,
-        /// revisione), senza uscite: i suoi passi si chiudono senza approvazione.
+        /// Il lavoro di «capo» nei workflow di prova dei giri (lo stesso agente in più passi: incarica, ricerca, sintesi,
+        /// revisione), con il pulsante «avvia-giro», senza uscite: i suoi passi si chiudono senza approvazione.
         /// </summary>
         public const string CapoJobs =
-            "  skills:\n" +
-            "    - id: incarica\n" +
-            "    - id: ricerca\n" +
-            "      replies: [avvia-giro]\n" +
-            "    - id: sintesi\n" +
-            "    - id: revisione\n" +
             "  replies:\n" +
             "    - id: avvia-giro\n" +
             "      label: Avvia il giro su {codice}\n" +
@@ -133,9 +127,7 @@ namespace MdExplorer.IntegrationTests.Infrastructure
 
         /// <summary>Il lavoro «scheda» di «tecnico»: con l'uscita <c>schede/tecnica.md</c> si approva, senza si chiude.</summary>
         public static string TecnicoJobs(bool produces) =>
-            "  skills:\n" +
-            "    - id: scheda\n" +
-            (produces ? "      outputs:\n        - { id: scheda, path: schede/tecnica.md }\n" : "");
+            produces ? "  outputs:\n    - { id: scheda, path: schede/tecnica.md }\n" : "";
 
         /// <summary>
         /// Scrive un <c>&lt;name&gt;.agent.md</c> con blocco a2a: su disco (autorità del
@@ -144,8 +136,9 @@ namespace MdExplorer.IntegrationTests.Infrastructure
         /// scopre gli agenti.
         /// </summary>
         /// <param name="jobs">
-        /// L'interfaccia della scheda (workflow v3): righe YAML <c>skills:</c> / <c>replies:</c> dentro <c>a2a:</c>, già
-        /// indentate di due spazi. Serve quando un workflow nomina l'agente: il workflow si unisce alla sua skill.
+        /// L'interfaccia del suo unico lavoro: righe YAML (<c>outputs:</c>, <c>values:</c>, <c>replies:</c>…) dentro
+        /// <c>a2a:</c>, già indentate di due spazi. Non null = l'agente sta in un workflow: la scheda riceve anche un prompt
+        /// (senza parametri), perché un agente senza prompt non si unisce al workflow.
         /// </param>
         public void WriteLlmCitizen(string projectPath, string name, string role,
             IEnumerable<string> acceptsMessagesFrom, int? maxHops = null, string jobs = null)
@@ -163,6 +156,8 @@ a2a:
 # {name}
 
 Sei l'agente {name}.";
+            if (jobs != null)
+                md += "\n\n<!-- mde:prompt-template:start -->\n## Prompt template\n\n# " + name + "\n\n## Task\n\nFai il tuo lavoro.\n<!-- mde:prompt-template:end -->\n";
             File.WriteAllText(Path.Combine(projectPath, $"{name}.agent.md"), md);
         }
 
@@ -495,6 +490,64 @@ Sei l'agente {name}.";
         {
             Client.Dispose();
             Factory.Dispose();
+        }
+
+        /// <summary>Il turno in cui ha lavorato l'agente del passo, letto dal registro del giro quando il passo è finito.</summary>
+        public async Task<string> RunOf(AgentMessage step)
+        {
+            var root = Factory.Services.GetRequiredService<MdExplorer.Services.AgentRun.IRoundStore>().Root(step.ProjectPath);
+            for (var i = 0; i < 150; i++)
+            {
+                var events = MdExplorer.Features.Agents.Workflow.Scheduler.RoundLedger.Load(root, step.WorkflowRound).EventsOf(step.WorkflowStep);
+                var run = events.LastOrDefault(e => e.Run != null)?.Run;
+                if (run != null && events.Any(e => e.Type == MdExplorer.Features.Agents.Workflow.Scheduler.RoundEventType.Done
+                                                || e.Type == MdExplorer.Features.Agents.Workflow.Scheduler.RoundEventType.Delivered))
+                    return run;
+                await Task.Delay(100);
+            }
+            throw new InvalidOperationException("il passo non ha finito il suo turno");
+        }
+
+        /// <summary>I passi di questi agenti partono da soli (la scelta del responsabile nella posta).</summary>
+        public async Task AutoStart(string projectPath, params string[] agents)
+        {
+            foreach (var agent in agents)
+            {
+                var (status, body) = await PostJson("/api/A2A/mailbox/to-start/auto",
+                    System.Text.Json.JsonSerializer.Serialize(new { projectPath, agent, enabled = true }));
+                if (status != System.Net.HttpStatusCode.OK) throw new InvalidOperationException($"avvio automatico di {agent}: {status} {body}");
+            }
+        }
+
+        /// <summary>
+        /// Apre un giro come fa la persona: salva il progetto in un commit (il giro parte da un commit), avvia il workflow e,
+        /// se il primo passo aspetta il suo responsabile, lo avvia. Restituisce il giro e il messaggio del primo passo.
+        /// </summary>
+        public async Task<(string Round, AgentMessage First)> StartRound(string projectPath, string firstAgent = "capo",
+            string workflow = "workflow.md", object values = null)
+        {
+            if (RunGit(projectPath, "status --porcelain").Trim().Length > 0)
+            {
+                RunGit(projectPath, "add -A");
+                RunGit(projectPath, "-c user.name=Io -c commit.gpgsign=false commit -q -m prova");
+                // Con un origin il giro parte da quello che è pubblicato: si pubblica anche il commit.
+                if (RunGit(projectPath, "remote").Split('\n').Any(r => r.Trim() == "origin"))
+                    RunGit(projectPath, "push -q origin HEAD");
+            }
+            var (status, body) = await PostJson("/api/A2A/workflow/start", System.Text.Json.JsonSerializer.Serialize(new { projectPath, workflow, values }));
+            if (status != System.Net.HttpStatusCode.OK)
+                throw new InvalidOperationException($"il workflow non è partito: {status} {body}");
+            var round = System.Text.Json.JsonDocument.Parse(body).RootElement.GetProperty("round").GetString();
+
+            bool Mine(AgentMessage x) => x.ToAgent == firstAgent && x.WorkflowRound == round;
+            var first = (await WaitForMessages(m => m.Any(Mine))).Single(Mine);
+            if (first.DeferredReason == AgentMessage.DeferredReasonEnum.AwaitingOwner)
+            {
+                (status, body) = await PostJson($"/api/A2A/mailbox/to-start/{first.Id}/start", "{}");
+                if (status != System.Net.HttpStatusCode.OK)
+                    throw new InvalidOperationException($"il primo passo non è partito: {status} {body}");
+            }
+            return (round, first);
         }
     }
 }

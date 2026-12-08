@@ -26,13 +26,11 @@ namespace MdExplorer.IntegrationTests
         private const string Me = "io@test.local";
 
         private const string Workflow = @"{
-  ""mde_workflow"": 3, ""title"": ""Gara"",
+  ""mde_workflow"": 4, ""title"": ""Gara"",
   ""steps"": [
-    { ""id"": ""ricerca"", ""agent"": ""capo"", ""skill"": ""ricerca"", ""title"": ""Ricerca"", ""trigger"": { ""launch"": true }, ""start"": ""manual"" },
-    { ""id"": ""scheda"", ""agent"": ""tecnico"", ""skill"": ""scheda"", ""title"": ""Scheda tecnica"", ""trigger"": { ""after"": [""ricerca""] },
-      ""start"": ""ask-owner"", ""brief"": ""Scrivi la scheda tecnica."" },
-    { ""id"": ""sintesi"", ""agent"": ""capo"", ""skill"": ""sintesi"", ""title"": ""Sintesi"", ""trigger"": { ""after"": [""ricerca""] },
-      ""start"": ""ask-owner"", ""brief"": ""Scrivi la sintesi."" }
+    { ""id"": ""ricerca"", ""agent"": ""capo"", ""title"": ""Ricerca"", ""trigger"": { ""launch"": true } },
+    { ""id"": ""scheda"", ""agent"": ""tecnico"", ""title"": ""Scheda tecnica"", ""trigger"": { ""after"": [""ricerca""] }, ""brief"": ""Scrivi la scheda tecnica."" },
+    { ""id"": ""sintesi"", ""agent"": ""capo"", ""title"": ""Sintesi"", ""trigger"": { ""after"": [""ricerca""] }, ""brief"": ""Scrivi la sintesi."" }
   ]
 }";
 

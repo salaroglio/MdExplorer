@@ -35,11 +35,12 @@ documento, così anche i colleghi sanno che il ruolo è tuo.
 Sempre nel pannello, premi «Concedi trust» sull'agente. Leggi che cosa fa e che cosa può fare sul tuo computer: questo
 agente legge e scrive file del progetto, e basta. Premi «Mi fido». Il pannello ora lo mostra come «Fidato».
 
-## Passo 3: lancialo
+## Passo 3: avvia il workflow
 
-Lancia l'agente (finestra «Lancia agente», pulsante «Lancia ora»). Il workflow dice che questo è il primo passo del giro e
-che parte a mano: MdExplorer apre un giro nuovo e manda all'agente il suo incarico. L'agente lavora in una copia sua del
-progetto, così non tocca i file su cui stai lavorando tu.
+Premi l'icona accanto a `citta/workflows/ciao.workflow.md` (oppure «Avvia un workflow» nella posta), poi «Avvia».
+MdExplorer apre un giro nuovo. Il passo dell'agente arriva nella tua posta come «Da avviare»: premi «Avvia» e MdExplorer
+manda all'agente il suo incarico. L'agente lavora in una copia sua del progetto, così non tocca i file su cui stai
+lavorando tu.
 
 ## Passo 4: approva la consegna
 

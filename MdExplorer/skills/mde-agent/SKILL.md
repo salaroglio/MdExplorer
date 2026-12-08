@@ -3,7 +3,7 @@ name: mde-agent
 description: Author a `.agent.md` agent card for MdExplorer's agent city. Use when the user asks to create, review or fix an agent - name, role, summary, tools, its one job with its prompt and parameters, what it reads, computes and delivers, the buttons it offers, and the instructions it follows. The card is what the person reads before trusting the agent, so the summary and the tools must agree. How the work passes between agents and people is the `mde-workflow` skill's.
 mde:
   origin: mdexplorer
-  version: 13
+  version: 14
   updatePolicy: replace
 ---
 
@@ -121,7 +121,7 @@ Write the economic sheet of tender <code> from the document <tender>: amounts, p
 | `name` | kebab-case, unique in the project. Not `user`, `shared`, `external`; no `@`. It is the agent's address. |
 | `role` | Who it works for, in a few words. |
 | `summary` | **What it does, in plain language, at most 500 characters.** See below. |
-| `reads`, `outputs`, `values` | The **interface** of the agent's one job (below), at this level. No `skills:` — that was the older form with several jobs, still read; an agent with two jobs becomes two cards. |
+| `reads`, `outputs`, `values` | The **interface** of the agent's one job (below), at this level. No `skills:` — the older form with several jobs is refused; an agent with two jobs becomes two cards. |
 | `accepts_messages_from` | Who may write to it: agent names, `user`, or `["*"]`. Empty = nobody (default-deny). The person (`user`) is always allowed. |
 | `max_hops` | Cap on messages in one conversation (default is fine; the hard cap is 16). |
 | `replies` | **What the person can answer** to the agent's message. Each one becomes a button under the message. See below. An agent that never asks the person anything writes `replies: []`. |
