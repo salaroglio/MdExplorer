@@ -428,6 +428,7 @@ export class AgentMailComponent implements OnInit, OnDestroy {
     this.selected = item;
     this.declining = false;
     this.cancellingRound = false;
+    this.mergingRound = false;
     this.passing = false;
     this.choosing = null;
     this.consolidating = null;
@@ -574,7 +575,8 @@ export class AgentMailComponent implements OnInit, OnDestroy {
         this.watchAwaited(this.items);
         // Un pulsante del workflow fa partire subito i passi: i loro «da avviare» sono già nella posta.
         if (res.workflow) this.reload();
-        this.snackBar.open(this.translate.instant('MAILBOX.REPLY_SENT', { agent: res.toAgent }), 'OK', { duration: 4000 });
+        // Il pulsante di un giro non arriva all'agente: fa partire i passi del workflow. Dire «risposta inviata» sarebbe falso.
+        this.snackBar.open(this.translate.instant(res.workflow ? 'MAILBOX.REPLY_WORKFLOW' : 'MAILBOX.REPLY_SENT', { agent: res.toAgent }), 'OK', { duration: 4000 });
       },
       error: (err) => { this.sending = false; this.showError(err); },
     });
@@ -615,6 +617,22 @@ export class AgentMailComponent implements OnInit, OnDestroy {
   }
 
   /** D20: prima di chiudere il ramo del giro si esce dalla sua copia, se ci si è dentro. */
+  /**
+   * Prima di chiudere la copia del giro (annullare o fondere): se dentro c'è lavoro non salvato il servizio rifiuta, e lo si
+   * dice PRIMA di uscire dalla copia; altrimenti la persona si ritrova fuori con il giro ancora aperto (08/12/2026).
+   */
+  private leaveRoundIfSaved(roundId: string): Observable<boolean> {
+    const unsaved = this.insideRound(roundId)
+      ? this.workspace.roundPending(roundId).pipe(map(p => p.uncommitted.reduce((all, r) => all.concat(r.files), [] as string[])))
+      : of([] as string[]);
+    return unsaved.pipe(switchMap(files => {
+      if (!files.length) return this.outOfRound(roundId);
+      this.deciding = false;
+      this.snackBar.open(this.translate.instant('AGENT_MAIL.ROUND_CLOSE_UNSAVED', { files: files.join(', ') }), 'OK', { duration: 12000 });
+      return EMPTY;
+    }));
+  }
+
   private outOfRound(roundId: string): Observable<boolean> {
     return this.insideRound(roundId) ? this.workspace.leaveRound() : of(true);
   }
@@ -731,6 +749,20 @@ export class AgentMailComponent implements OnInit, OnDestroy {
   }
 
   /** I passi non riusciti o rifiutati che dicono perché: il motivo va in evidenza in cima al giro. */
+  /** «Fai ripartire» un passo non riuscito: un tentativo nuovo, «da avviare» al suo responsabile. */
+  retryStep(round: MailRound, step: string): void {
+    if (this.deciding) return;
+    this.deciding = true;
+    this.mailbox.retryStep(this.data?.projectPath || '', round.id, step).subscribe({
+      next: () => {
+        this.deciding = false;
+        this.snackBar.open(this.translate.instant('AGENT_MAIL.ROUND_RETRY_DONE'), 'OK', { duration: 5000 });
+        this.reload();
+      },
+      error: err => { this.deciding = false; this.showError(err); },
+    });
+  }
+
   problemSteps(round: MailRound): MailRound['steps'] {
     return (round?.steps || []).filter(s => !!s.note && ['failed', 'rejected', 'declined'].includes(s.state));
   }
@@ -744,7 +776,10 @@ export class AgentMailComponent implements OnInit, OnDestroy {
   cancelRound(item: MailItem): void {
     if (!item?.round || this.deciding) return;
     this.deciding = true;
-    this.outOfRound(item.round.id).pipe(
+    // Dentro la copia del giro con lavoro non salvato il servizio rifiuta l'annullamento: lo si dice PRIMA di uscire dalla
+    // copia, altrimenti la persona si ritrova fuori con il giro ancora aperto (08/12/2026, prova della demo).
+    const id = item.round.id;
+    this.leaveRoundIfSaved(id).pipe(
       switchMap(out => out ? this.mailbox.cancelRound(this.data?.projectPath || '', item.round!.id, this.cancelRoundNote, this.cancelPicks) : EMPTY),
     ).subscribe({
       next: () => {
@@ -775,11 +810,15 @@ export class AgentMailComponent implements OnInit, OnDestroy {
   }
 
   /** «Fondi nel ramo di partenza»: in conflitto non cambia niente e dice i file. */
+  /** «Fondi in …» chiede conferma: porta tutto il ramo del giro nel ramo di partenza e poi lo cancella. */
+  mergingRound = false;
+
   mergeRound(item: MailItem): void {
     const r = item?.round;
     if (!r?.ownBranch || this.deciding) return;
+    this.mergingRound = false;
     this.deciding = true;
-    this.outOfRound(r.id).pipe(
+    this.leaveRoundIfSaved(r.id).pipe(
       switchMap(out => out ? this.mailbox.mergeRound(this.data?.projectPath || '', r.id) : EMPTY),
     ).subscribe({
       next: res => {

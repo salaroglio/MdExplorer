@@ -273,6 +273,47 @@ namespace MdExplorer.IntegrationTests
             Assert.IsNotNull(notice, "la fiducia automatica si dice");
         }
 
+        /// <summary>
+        /// «Fai ripartire» un passo non riuscito (08/12/2026, prova della demo): prima l'errore diceva «fai ripartire il lavoro»
+        /// ma l'unica strada era annullare il giro. Ora il passo torna «da avviare» con un tentativo nuovo e gli stessi valori.
+        /// </summary>
+        [TestMethod]
+        public async Task Restart_a_failed_step_as_a_new_attempt_to_start()
+        {
+            using var ctx = new AgentCityContext();
+            var path = Setup(ctx, "ripartire-dopo-errore");
+            Publish(ctx, path);
+            // Il motore non risponde: il turno non finisce da solo, e il dispatcher non ritenta mentre il test lavora.
+            var release = new TaskCompletionSource<string>(TaskCreationOptions.RunContinuationsAsynchronously);
+            ctx.Runner.Behavior = (r, _) => release.Task;
+
+            var (status, body) = await ctx.PostJson("/api/A2A/workflow/start", Json(new
+            {
+                projectPath = path, workflow = "workflow.md", values = new { iniziativa = "Acme", documenti = "docs/guida" },
+            }));
+            Assert.AreEqual(HttpStatusCode.OK, status, body);
+            var round = System.Text.Json.JsonDocument.Parse(body).RootElement.GetProperty("round").GetString();
+            var first = await StartWhenHeld(ctx, "capo", new { taglio = "funzionale" });
+            for (var i = 0; i < 100 && ctx.Runner.Calls == 0; i++) await Task.Delay(100);
+
+            // Dopo tre tentativi (30 s e 60 s di attesa) il dispatcher si arrende e lo dice al giro: qui lo si fa subito, come lui.
+            var executor = ctx.Factory.Services.GetRequiredService<IAgentWorkflowExecutor>();
+            executor.OnRunEnded(path, "capo", null, first.Id, null, false, "Fallito dopo 3 tentativi: motore spento");
+            Assert.AreEqual("failed", executor.Rounds(path).Single(r => r.Id == round).Steps.Single(w => w.Step == "perimetro").State);
+
+            var url = $"/api/A2A/mailbox/rounds/{round}/steps/perimetro/retry?projectPath={Uri.EscapeDataString(path)}";
+            var (retry, retryBody) = await ctx.PostJson(url, "{}");
+            Assert.AreEqual(HttpStatusCode.OK, retry, retryBody);
+            var again = (await ctx.WaitForMessages(m => m.Any(x => x.ToAgent == "capo" && x.Id != first.Id && x.WorkflowRound == round)))
+                .Single(x => x.ToAgent == "capo" && x.Id != first.Id);
+            Assert.AreEqual(AgentMessage.DeferredReasonEnum.AwaitingOwner, again.DeferredReason, "torna «da avviare» al responsabile");
+            Assert.AreEqual(2, again.WorkflowAttempt, "un tentativo nuovo");
+
+            var (twice, _) = await ctx.PostJson(url, "{}");
+            Assert.AreEqual(HttpStatusCode.Conflict, twice, "un passo che non è fallito non si fa ripartire");
+            release.TrySetResult("ok");
+        }
+
         private static async Task<(string Round, string Branch)> StartOnOwnBranch(AgentCityContext ctx, string path)
         {
             var (status, body) = await ctx.PostJson("/api/A2A/workflow/start", Json(new

@@ -266,6 +266,16 @@ namespace MdExplorer.Controllers.A2A
             return SetRoundArchived(projectPath, round, true);
         }
 
+        /// <summary>«Fai ripartire» un passo non riuscito di un giro (08/12/2026): torna «da avviare» al suo responsabile.</summary>
+        [HttpPost("rounds/{roundId}/steps/{stepId}/retry")]
+        public IActionResult RetryStep(string roundId, string stepId, [FromQuery] string? projectPath)
+        {
+            if (string.IsNullOrWhiteSpace(projectPath)) return BadRequest(new { error = UiText.Say("projectPath è obbligatorio.", "projectPath is required.") });
+            try { _workflow.RetryFailed(projectPath, roundId, stepId); }
+            catch (InvalidOperationException ex) { return Conflict(new { error = ex.Message }); }
+            return Ok(new { retried = true, step = stepId });
+        }
+
         public class CancelRoundRequest
         {
             public string? Note { get; set; }
@@ -614,7 +624,7 @@ namespace MdExplorer.Controllers.A2A
             string body = null;
             if (held != null)
             {
-                try { body = _workflow.StartBody(held, request?.Entries); }
+                try { body = _workflow.StartBody(held, request?.Entries ?? new Dictionary<string, string>()); }   // l'avvio vero: un facoltativo vuoto resta «non indicato»
                 catch (InvalidOperationException ex) { return BadRequest(new { error = ex.Message }); }
                 if (request?.AutoStart != null)
                     _workflow.SetAutoStart(held.ProjectPath, held.ToAgent, request.AutoStart.Value);
