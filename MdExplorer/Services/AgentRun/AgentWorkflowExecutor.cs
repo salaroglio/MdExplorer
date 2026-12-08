@@ -54,6 +54,9 @@ namespace MdExplorer.Services.AgentRun
         /// <summary>«Fai ripartire» un lavoro rifiutato di un giro. False = non è di un giro: si fa come sempre.</summary>
         bool TryRework(AgentMergeRequest request);
 
+        /// <summary>«Fai ripartire» un passo non riuscito di un giro: torna «da avviare» al suo responsabile.</summary>
+        void RetryFailed(string projectPath, string roundId, string stepId);
+
         /// <summary>
         /// Un lavoro rifiutato di un giro che è già ripartito: nel registro il suo passo ha un tentativo dopo il suo. Non è
         /// più fermo, quindi non è «da fare». False anche per un lavoro che non è di un giro.
@@ -650,6 +653,20 @@ namespace MdExplorer.Services.AgentRun
             var action = WorkflowScheduler.Rework(wf, round, step, request.Note);
             Locked(request.ProjectPath, () => Execute(request.ProjectPath, link.RoundId, action, startedBy: Me(request.ProjectPath), resumed: false));
             return true;
+        }
+
+        public void RetryFailed(string projectPath, string roundId, string stepId)
+        {
+            var wf = WorkflowFor(projectPath, roundId)
+                ?? throw new InvalidOperationException(MdExplorer.Features.Services.UiText.Say($"Il giro '{roundId}' non ha più il suo workflow.", $"Round '{roundId}' no longer has its workflow."));
+            var step = wf.Step(stepId)
+                ?? throw new InvalidOperationException(MdExplorer.Features.Services.UiText.Say($"Il passo '{stepId}' non è nel workflow del giro.", $"Step '{stepId}' is not in the round's workflow."));
+            Locked(projectPath, () =>
+            {
+                var round = RoundLedger.Load(_store.Root(projectPath), roundId);
+                if (round.Cancelled != null) throw new InvalidOperationException(WhyCancelled(round.Cancelled));
+                Execute(projectPath, roundId, WorkflowScheduler.Retry(wf, round, step), startedBy: Me(projectPath), resumed: false);
+            });
         }
 
         public int? ReworksLeft(AgentMergeRequest request, out bool linked, out string why)

@@ -266,6 +266,16 @@ namespace MdExplorer.Controllers.A2A
             return SetRoundArchived(projectPath, round, true);
         }
 
+        /// <summary>«Fai ripartire» un passo non riuscito di un giro (08/12/2026): torna «da avviare» al suo responsabile.</summary>
+        [HttpPost("rounds/{roundId}/steps/{stepId}/retry")]
+        public IActionResult RetryStep(string roundId, string stepId, [FromQuery] string? projectPath)
+        {
+            if (string.IsNullOrWhiteSpace(projectPath)) return BadRequest(new { error = UiText.Say("projectPath è obbligatorio.", "projectPath is required.") });
+            try { _workflow.RetryFailed(projectPath, roundId, stepId); }
+            catch (InvalidOperationException ex) { return Conflict(new { error = ex.Message }); }
+            return Ok(new { retried = true, step = stepId });
+        }
+
         public class CancelRoundRequest
         {
             public string? Note { get; set; }
@@ -515,14 +525,6 @@ namespace MdExplorer.Controllers.A2A
                     return Conflict(new { error = UiText.Say($"Hai rifiutato l'artefatto di questo lavoro di '{toAgent}': è un ramo chiuso, non c'è niente a cui rispondere. Per riprovare, rilancia l'agente.", $"You rejected the artifact of this work by '{toAgent}': it is a closed branch, there is nothing to reply to. To try again, launch the agent again.") });
             }
 
-            // Ri-validazione del destinatario dalle fonti (§6/§7): la cache non è mai l'autorità.
-            var recipient = _registry.RefreshCatalog(conversation.ProjectPath)
-                .FirstOrDefault(e => e.IsCitizen && string.Equals(e.Name, toAgent, StringComparison.OrdinalIgnoreCase));
-            if (recipient == null)
-                return NotFound(new { error = UiText.Say($"L'agente '{toAgent}' non è più un cittadino del progetto: impossibile rispondergli.", $"Agent '{toAgent}' is no longer a citizen of the project: you cannot reply to it.") });
-            if (!recipient.Trusted)
-                return StatusCode(403, new { error = UiText.Say($"L'agente '{toAgent}' non è più trusted: impossibile rispondergli.", $"Agent '{toAgent}' is no longer trusted: you cannot reply to it.") });
-
             // Un pulsante invia il messaggio che la scheda dichiara: deve essere uno di quelli proposti, così come sono.
             // Il testo libero invece arriva all'agente con il suo messaggio di prima citato: si sveglia senza ricordi.
             var proposed = string.IsNullOrWhiteSpace(lastToUser.Replies)
@@ -553,6 +555,16 @@ namespace MdExplorer.Controllers.A2A
                 body = AgentReplyResolver.QuoteFreeReply(request.Body, lastToUser.Body, proposed,
                     Microsoft.Extensions.DependencyInjection.ServiceProviderServiceExtensions.GetRequiredService<MdExplorer.Features.Services.IUiLanguage>(HttpContext.RequestServices).Current);
             }
+
+            // Da qui la risposta sveglia l'agente: ri-validazione del destinatario dalle fonti (§6/§7), la cache non è mai
+            // l'autorità. Un pulsante che il workflow esegue (sopra) non lo sveglia: lì la fiducia che conta è quella dei
+            // passi che fa partire, controllata quando partono (in un giro, anche la fiducia data per il giro).
+            var recipient = _registry.RefreshCatalog(conversation.ProjectPath)
+                .FirstOrDefault(e => e.IsCitizen && string.Equals(e.Name, toAgent, StringComparison.OrdinalIgnoreCase));
+            if (recipient == null)
+                return NotFound(new { error = UiText.Say($"L'agente '{toAgent}' non è più un cittadino del progetto: impossibile rispondergli.", $"Agent '{toAgent}' is no longer a citizen of the project: you cannot reply to it.") });
+            if (!recipient.Trusted)
+                return StatusCode(403, new { error = UiText.Say($"L'agente '{toAgent}' non è più trusted: impossibile rispondergli.", $"Agent '{toAgent}' is no longer trusted: you cannot reply to it.") });
 
             var result = _mailbox.Enqueue(new EnqueueRequest
             {
@@ -612,7 +624,7 @@ namespace MdExplorer.Controllers.A2A
             string body = null;
             if (held != null)
             {
-                try { body = _workflow.StartBody(held, request?.Entries); }
+                try { body = _workflow.StartBody(held, request?.Entries ?? new Dictionary<string, string>()); }   // l'avvio vero: un facoltativo vuoto resta «non indicato»
                 catch (InvalidOperationException ex) { return BadRequest(new { error = ex.Message }); }
                 if (request?.AutoStart != null)
                     _workflow.SetAutoStart(held.ProjectPath, held.ToAgent, request.AutoStart.Value);

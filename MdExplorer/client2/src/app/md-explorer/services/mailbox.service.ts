@@ -428,6 +428,13 @@ export class MailboxService {
   }
 
   /** «Annulla il giro»: lo annulla chi l'ha lanciato; niente del giro riparte, e va nell'archivio. */
+  /** «Fai ripartire» un passo non riuscito di un giro: torna «da avviare» al suo responsabile. */
+  retryStep(projectPath: string, roundId: string, stepId: string): Observable<{ retried: boolean }> {
+    const params = new HttpParams().set('projectPath', projectPath);
+    return this.http.post<{ retried: boolean }>(
+      `/api/A2A/mailbox/rounds/${encodeURIComponent(roundId)}/steps/${encodeURIComponent(stepId)}/retry`, {}, { params });
+  }
+
   cancelRound(projectPath: string, roundId: string, note: string, carry?: { path: string; overwrite: boolean }[]): Observable<{ archived: boolean; messages: number }> {
     const params = new HttpParams().set('projectPath', projectPath);
     return this.http.post<{ archived: boolean; messages: number }>(

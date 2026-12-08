@@ -58,8 +58,10 @@ namespace MdExplorer.Features.Agents
                 // Più documenti (una variabile «files») stanno nel giro uno per riga: nel prompt diventano un elenco in linea.
                 values[input.Id] = (input.Text == null ? null : string.Join(", ", input.Text.Split('\n').Select(x => x.Trim()).Where(x => x.Length > 0)))
                     ?? (input.Files.Count > 0 ? string.Join(", ", input.Files.Select(f => f.Path))
-                    // Un entry point obbligatorio ancora da dare: lo vede solo il responsabile, nell'anteprima prima di avviare.
+                    // Un entry point ancora da dare: lo vede solo il responsabile, nell'anteprima prima di avviare. Anche quello
+                    // facoltativo (08/12/2026: prima l'anteprima diceva «(non indicato)» quando il campo era ancora da riempire).
                     : input.Pending && input.Ask == Workflow.WorkflowInput.AskRequired ? Say($"‹{input.Id}: da indicare all'avvio›", $"‹{input.Id}: to give when starting›")
+                    : input.Pending && !input.Answered ? Say($"‹{input.Id}: facoltativo, si indica all'avvio›", $"‹{input.Id}: optional, given when starting›")
                     : Say("(non indicato)", "(not given)"));
             var text = new StringBuilder((it ? AssignmentIt : AssignmentEn) + "\n\n"
                 + MdExplorer.Features.Execution.AgentPromptComposer.Substitute(action.Prompt, values).Trim());

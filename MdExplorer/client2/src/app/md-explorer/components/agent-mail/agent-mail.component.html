@@ -146,13 +146,22 @@
                 <mat-icon>account_tree</mat-icon> {{ 'AGENT_MAIL.ROUND_STRUCTURE' | translate }}
               </button>
               <button mat-raised-button color="primary" class="btn-merge-round" *ngIf="selected.round.finished || selected.round.stopped"
-                      (click)="mergeRound(selected)" [disabled]="deciding" [matTooltip]="'AGENT_MAIL.ROUND_MERGE_TIP' | translate">
+                      (click)="mergingRound = true" [disabled]="deciding || mergingRound" [matTooltip]="'AGENT_MAIL.ROUND_MERGE_TIP' | translate">
                 <mat-icon>merge</mat-icon> {{ 'AGENT_MAIL.ROUND_MERGE' | translate: { base: selected.round.baseBranch } }}
               </button>
             </ng-container>
           </div>
           <p class="detail-hint">{{ 'AGENT_MAIL.ROUND_HINT' | translate: { who: selected.round.startedBy || '?', id: selected.round.id } }}</p>
           <p class="detail-hint" *ngIf="selected.round.cancelled && selected.round.cancelNote">{{ 'AGENT_MAIL.ROUND_CANCEL_NOTE' | translate: { note: selected.round.cancelNote } }}</p>
+          <div class="decline-form merge-form" *ngIf="mergingRound && selected.round.ownBranch">
+            <p class="reply-label">{{ 'AGENT_MAIL.ROUND_MERGE_CONFIRM_TEXT' | translate: { branch: selected.round.branch, base: selected.round.baseBranch } }}</p>
+            <div class="decide">
+              <button mat-button (click)="mergingRound = false" [disabled]="deciding">{{ 'COMMON.CANCEL' | translate }}</button>
+              <button mat-raised-button color="primary" class="btn-confirm-merge-round" [disabled]="deciding" (click)="mergeRound(selected)">
+                <mat-icon>merge</mat-icon> {{ 'AGENT_MAIL.ROUND_MERGE' | translate: { base: selected.round.baseBranch } }}
+              </button>
+            </div>
+          </div>
           <div class="decline-form" *ngIf="cancellingRound">
             <label class="reply-label" for="round-cancel-note">{{ 'AGENT_MAIL.ROUND_CANCEL_LABEL' | translate }}</label>
             <textarea id="round-cancel-note" class="reply-text" rows="2" [(ngModel)]="cancelRoundNote"
@@ -172,6 +181,10 @@
             <div>
               <div class="round-problem__title">{{ 'AGENT_MAIL.ROUND_PROBLEM' | translate: { step: w.label, state: (('AGENT_MAIL.AWAITED_' + w.state) | translate) } }}</div>
               <div class="round-problem__text">{{ w.note }}</div>
+              <button mat-stroked-button class="btn-retry-step" *ngIf="w.state === 'failed' && w.step && !selected.round.cancelled"
+                      (click)="retryStep(selected.round, w.step)" [disabled]="deciding">
+                <mat-icon>replay</mat-icon> {{ 'AGENT_MAIL.ROUND_RETRY' | translate }}
+              </button>
             </div>
           </div>
           <ng-container *ngIf="selected.round.namedValues?.length">
@@ -405,7 +418,7 @@
           </div>
 
           <div class="decline-form" *ngIf="declining">
-            <label class="reply-label" for="tostart-decline">{{ 'AGENT_MAIL.TOSTART_DECLINE_LABEL' | translate: { from: selected.assignment.fromAgent } }}</label>
+            <label class="reply-label" for="tostart-decline">{{ (selected.assignment.workflowRound ? 'AGENT_MAIL.TOSTART_DECLINE_LABEL_ROUND' : 'AGENT_MAIL.TOSTART_DECLINE_LABEL') | translate: { from: selected.assignment.fromAgent } }}</label>
             <textarea id="tostart-decline" class="reply-text" rows="3" [(ngModel)]="declineReason"
                       [placeholder]="'AGENT_MAIL.TOSTART_DECLINE_PLACEHOLDER' | translate"></textarea>
             <div class="decide">

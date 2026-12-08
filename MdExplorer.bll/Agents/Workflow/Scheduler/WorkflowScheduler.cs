@@ -73,6 +73,8 @@ namespace MdExplorer.Features.Agents.Workflow.Scheduler
         public string Label { get; set; }
         /// <summary>Entry point che non ha ancora un valore.</summary>
         public bool Pending => Ask != null && Text == null;
+        /// <summary>Il responsabile ha già dato i valori (l'avvio vero, non l'anteprima): un facoltativo vuoto resta vuoto.</summary>
+        public bool Answered { get; set; }
     }
 
     /// <summary>Un file che un ingresso riceve: l'uscita approvata di un passo, nella versione approvata.</summary>
@@ -615,6 +617,22 @@ namespace MdExplorer.Features.Agents.Workflow.Scheduler
             return action;
         }
 
+        /// <summary>
+        /// «Fai ripartire» un passo non riuscito (l'agente non ha lavorato o si è fermato con un errore, 08/12/2026): un tentativo
+        /// nuovo, con gli stessi ingressi, che torna «da avviare» al suo responsabile (o parte da solo, se lui l'ha scelto).
+        /// Prima si poteva solo annullare il giro.
+        /// </summary>
+        public static SchedulerAction Retry(WorkflowDescriptor wf, RoundState round, WorkflowStep step)
+        {
+            var views = Views(wf, round);
+            var v = views[step.Id];
+            if (v.Status != StepStatus.Failed)
+                throw new InvalidOperationException(UiText.Say($"«{step.Label}» non è un passo non riuscito ({v.Status}): non c'è niente da far ripartire.", $"«{step.Label}» is not a failed step ({v.Status}): there is nothing to restart."));
+            var action = Begin(wf, step, views, round.Variables, v.Round, v.Attempt + 1, null);
+            if (action.Kind == SchedulerActionKind.Blocked) throw new InvalidOperationException(action.Reason);
+            return action;
+        }
+
         public static SchedulerAction Rework(WorkflowDescriptor wf, RoundState round, WorkflowStep step, string note)
         {
             var views = Views(wf, round);
@@ -657,6 +675,7 @@ namespace MdExplorer.Features.Agents.Workflow.Scheduler
                     // Un entry point: il valore lo dà il responsabile avviando il passo; finché manca, resta in sospeso.
                     input.Ask = value.Ask;
                     input.Label = value.Label;
+                    input.Answered = entries != null;
                     if (entries != null && entries.TryGetValue(declared.Id, out var given) && !string.IsNullOrWhiteSpace(given)) input.Text = given.Trim();
                 }
                 else if (value.Text != null) input.Text = Fill(value.Text);

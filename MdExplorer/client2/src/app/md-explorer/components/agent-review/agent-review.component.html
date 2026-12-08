@@ -138,8 +138,8 @@
     <!-- Il rifiuto è l'eccezione: chiede il motivo e dice cosa succede dopo. -->
     <div class="reject-form" *ngIf="rejectingId === r.id">
       <p class="reject-effect">
-        <mat-icon>{{ r.someoneWaiting ? 'replay' : 'block' }}</mat-icon>
-        {{ (r.someoneWaiting ? 'AGENT_REVIEW.REJECT_EFFECT_REWORK' : 'AGENT_REVIEW.REJECT_EFFECT_DEAD') | translate: { agent: r.agentName } }}
+        <mat-icon>{{ r.inRound || r.someoneWaiting ? 'replay' : 'block' }}</mat-icon>
+        {{ (r.inRound ? 'AGENT_REVIEW.REJECT_EFFECT_ROUND' : r.someoneWaiting ? 'AGENT_REVIEW.REJECT_EFFECT_REWORK' : 'AGENT_REVIEW.REJECT_EFFECT_DEAD') | translate: { agent: r.agentName } }}
       </p>
       <label class="reject-label" [attr.for]="'reject-note-' + r.id">{{ 'AGENT_REVIEW.REJECT_NOTE_LABEL' | translate }}</label>
       <textarea class="reject-note" [id]="'reject-note-' + r.id" rows="3" [(ngModel)]="rejectNote"

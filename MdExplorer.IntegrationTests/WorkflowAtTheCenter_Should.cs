@@ -37,7 +37,7 @@ namespace MdExplorer.IntegrationTests
         private static string Prompt(string title, string parameters, string task) =>
             "\n<!-- mde:prompt-template:start -->\n## Prompt template\n\n# " + title + "\n\n## Parameters\n\n```params\n" + parameters + "```\n\n## Task\n\n" + task + "\n<!-- mde:prompt-template:end -->\n";
 
-        private static string Setup(AgentCityContext ctx, string name)
+        private static string Setup(AgentCityContext ctx, string name, bool trust = true)
         {
             var (_, path) = ctx.SeedProject(name);
             ctx.SetGitEmail(path, "io@test.local");
@@ -52,8 +52,11 @@ namespace MdExplorer.IntegrationTests
             File.AppendAllText(Path.Combine(path, "tecnico.agent.md"), Prompt("Valuta i rischi",
                 "# @param INIZIATIVA — l'iniziativa\n", "Valuta i rischi di <iniziativa>."));
             ctx.IndexAgentFiles(path);
-            ctx.Trust(path, "capo");
-            ctx.Trust(path, "tecnico");
+            if (trust)
+            {
+                ctx.Trust(path, "capo");
+                ctx.Trust(path, "tecnico");
+            }
             ctx.OwnAgents(path, "capo", "tecnico");
             File.WriteAllText(Path.Combine(path, "workflow.md"), "---\nmde_type: workflow\nworkflow: prova.workflow.json\n---\n# Prova\n");
             File.WriteAllText(Path.Combine(path, "prova.workflow.json"), Workflow);
@@ -241,6 +244,74 @@ namespace MdExplorer.IntegrationTests
             var notice = ctx.Messages().SingleOrDefault(m => m.ToAgent == "user" && m.FromAgent == "revisore" && m.Body.StartsWith("[INFO]"));
             Assert.IsNotNull(notice, "la fiducia automatica si dice");
             StringAssert.Contains(notice.Body, "has not had your trust yet");
+        }
+
+        /// <summary>
+        /// D14 anche nel giro senza il suo ramo (08/12/2026, prova della demo): un agente che le responsabilità assegnano a me
+        /// lavora con la fiducia del giro anche se su questo computer non ha mai avuto la fiducia. Prima il passo falliva con
+        /// «non è fidato su questo computer», perché la fiducia automatica valeva solo per i giri col loro ramo.
+        /// </summary>
+        [TestMethod]
+        public async Task Trust_my_agents_for_the_round_also_when_the_round_has_no_branch_of_its_own()
+        {
+            using var ctx = new AgentCityContext();
+            var path = Setup(ctx, "fiducia-senza-ramo", trust: false);
+            Publish(ctx, path);
+            var asked = new System.Collections.Concurrent.ConcurrentDictionary<string, string>();
+            ctx.Runner.Behavior = (r, _) => { asked[r.AgentName] = r.ComposedPrompt; return Task.FromResult("ok"); };
+
+            var (status, body) = await ctx.PostJson("/api/A2A/workflow/start", Json(new
+            {
+                projectPath = path, workflow = "workflow.md", values = new { iniziativa = "Acme", documenti = "docs/guida" },
+            }));
+            Assert.AreEqual(HttpStatusCode.OK, status, body);
+            await StartWhenHeld(ctx, "capo", new { taglio = "funzionale" });
+            for (var i = 0; i < 100 && !asked.ContainsKey("capo"); i++) await Task.Delay(100);
+
+            Assert.IsTrue(asked.ContainsKey("capo"), "il capo ha lavorato: " + string.Join(" | ", ctx.Messages().Where(m => m.ToAgent == "capo").Select(m => m.State + " " + m.Error)));
+            var notice = ctx.Messages().SingleOrDefault(m => m.ToAgent == "user" && m.FromAgent == "capo" && m.Body.StartsWith("[INFO]"));
+            Assert.IsNotNull(notice, "la fiducia automatica si dice");
+        }
+
+        /// <summary>
+        /// «Fai ripartire» un passo non riuscito (08/12/2026, prova della demo): prima l'errore diceva «fai ripartire il lavoro»
+        /// ma l'unica strada era annullare il giro. Ora il passo torna «da avviare» con un tentativo nuovo e gli stessi valori.
+        /// </summary>
+        [TestMethod]
+        public async Task Restart_a_failed_step_as_a_new_attempt_to_start()
+        {
+            using var ctx = new AgentCityContext();
+            var path = Setup(ctx, "ripartire-dopo-errore");
+            Publish(ctx, path);
+            // Il motore non risponde: il turno non finisce da solo, e il dispatcher non ritenta mentre il test lavora.
+            var release = new TaskCompletionSource<string>(TaskCreationOptions.RunContinuationsAsynchronously);
+            ctx.Runner.Behavior = (r, _) => release.Task;
+
+            var (status, body) = await ctx.PostJson("/api/A2A/workflow/start", Json(new
+            {
+                projectPath = path, workflow = "workflow.md", values = new { iniziativa = "Acme", documenti = "docs/guida" },
+            }));
+            Assert.AreEqual(HttpStatusCode.OK, status, body);
+            var round = System.Text.Json.JsonDocument.Parse(body).RootElement.GetProperty("round").GetString();
+            var first = await StartWhenHeld(ctx, "capo", new { taglio = "funzionale" });
+            for (var i = 0; i < 100 && ctx.Runner.Calls == 0; i++) await Task.Delay(100);
+
+            // Dopo tre tentativi (30 s e 60 s di attesa) il dispatcher si arrende e lo dice al giro: qui lo si fa subito, come lui.
+            var executor = ctx.Factory.Services.GetRequiredService<IAgentWorkflowExecutor>();
+            executor.OnRunEnded(path, "capo", null, first.Id, null, false, "Fallito dopo 3 tentativi: motore spento");
+            Assert.AreEqual("failed", executor.Rounds(path).Single(r => r.Id == round).Steps.Single(w => w.Step == "perimetro").State);
+
+            var url = $"/api/A2A/mailbox/rounds/{round}/steps/perimetro/retry?projectPath={Uri.EscapeDataString(path)}";
+            var (retry, retryBody) = await ctx.PostJson(url, "{}");
+            Assert.AreEqual(HttpStatusCode.OK, retry, retryBody);
+            var again = (await ctx.WaitForMessages(m => m.Any(x => x.ToAgent == "capo" && x.Id != first.Id && x.WorkflowRound == round)))
+                .Single(x => x.ToAgent == "capo" && x.Id != first.Id);
+            Assert.AreEqual(AgentMessage.DeferredReasonEnum.AwaitingOwner, again.DeferredReason, "torna «da avviare» al responsabile");
+            Assert.AreEqual(2, again.WorkflowAttempt, "un tentativo nuovo");
+
+            var (twice, _) = await ctx.PostJson(url, "{}");
+            Assert.AreEqual(HttpStatusCode.Conflict, twice, "un passo che non è fallito non si fa ripartire");
+            release.TrySetResult("ok");
         }
 
         private static async Task<(string Round, string Branch)> StartOnOwnBranch(AgentCityContext ctx, string path)
