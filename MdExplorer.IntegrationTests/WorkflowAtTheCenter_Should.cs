@@ -37,7 +37,7 @@ namespace MdExplorer.IntegrationTests
         private static string Prompt(string title, string parameters, string task) =>
             "\n<!-- mde:prompt-template:start -->\n## Prompt template\n\n# " + title + "\n\n## Parameters\n\n```params\n" + parameters + "```\n\n## Task\n\n" + task + "\n<!-- mde:prompt-template:end -->\n";
 
-        private static string Setup(AgentCityContext ctx, string name)
+        private static string Setup(AgentCityContext ctx, string name, bool trust = true)
         {
             var (_, path) = ctx.SeedProject(name);
             ctx.SetGitEmail(path, "io@test.local");
@@ -52,8 +52,11 @@ namespace MdExplorer.IntegrationTests
             File.AppendAllText(Path.Combine(path, "tecnico.agent.md"), Prompt("Valuta i rischi",
                 "# @param INIZIATIVA — l'iniziativa\n", "Valuta i rischi di <iniziativa>."));
             ctx.IndexAgentFiles(path);
-            ctx.Trust(path, "capo");
-            ctx.Trust(path, "tecnico");
+            if (trust)
+            {
+                ctx.Trust(path, "capo");
+                ctx.Trust(path, "tecnico");
+            }
             ctx.OwnAgents(path, "capo", "tecnico");
             File.WriteAllText(Path.Combine(path, "workflow.md"), "---\nmde_type: workflow\nworkflow: prova.workflow.json\n---\n# Prova\n");
             File.WriteAllText(Path.Combine(path, "prova.workflow.json"), Workflow);
@@ -241,6 +244,33 @@ namespace MdExplorer.IntegrationTests
             var notice = ctx.Messages().SingleOrDefault(m => m.ToAgent == "user" && m.FromAgent == "revisore" && m.Body.StartsWith("[INFO]"));
             Assert.IsNotNull(notice, "la fiducia automatica si dice");
             StringAssert.Contains(notice.Body, "has not had your trust yet");
+        }
+
+        /// <summary>
+        /// D14 anche nel giro senza il suo ramo (08/12/2026, prova della demo): un agente che le responsabilità assegnano a me
+        /// lavora con la fiducia del giro anche se su questo computer non ha mai avuto la fiducia. Prima il passo falliva con
+        /// «non è fidato su questo computer», perché la fiducia automatica valeva solo per i giri col loro ramo.
+        /// </summary>
+        [TestMethod]
+        public async Task Trust_my_agents_for_the_round_also_when_the_round_has_no_branch_of_its_own()
+        {
+            using var ctx = new AgentCityContext();
+            var path = Setup(ctx, "fiducia-senza-ramo", trust: false);
+            Publish(ctx, path);
+            var asked = new System.Collections.Concurrent.ConcurrentDictionary<string, string>();
+            ctx.Runner.Behavior = (r, _) => { asked[r.AgentName] = r.ComposedPrompt; return Task.FromResult("ok"); };
+
+            var (status, body) = await ctx.PostJson("/api/A2A/workflow/start", Json(new
+            {
+                projectPath = path, workflow = "workflow.md", values = new { iniziativa = "Acme", documenti = "docs/guida" },
+            }));
+            Assert.AreEqual(HttpStatusCode.OK, status, body);
+            await StartWhenHeld(ctx, "capo", new { taglio = "funzionale" });
+            for (var i = 0; i < 100 && !asked.ContainsKey("capo"); i++) await Task.Delay(100);
+
+            Assert.IsTrue(asked.ContainsKey("capo"), "il capo ha lavorato: " + string.Join(" | ", ctx.Messages().Where(m => m.ToAgent == "capo").Select(m => m.State + " " + m.Error)));
+            var notice = ctx.Messages().SingleOrDefault(m => m.ToAgent == "user" && m.FromAgent == "capo" && m.Body.StartsWith("[INFO]"));
+            Assert.IsNotNull(notice, "la fiducia automatica si dice");
         }
 
         private static async Task<(string Round, string Branch)> StartOnOwnBranch(AgentCityContext ctx, string path)

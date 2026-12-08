@@ -343,10 +343,11 @@ namespace MdExplorer.Services.AgentRun
                 return;
             }
 
-            // D14: nel giro, la fiducia è automatica per un agente che le responsabilità del ramo del giro assegnano a questa
-            // persona, anche se la scheda nel ramo è cambiata o esiste solo lì. Se strumenti o interfaccia non sono quelli di
-            // cui si era fidata, glielo si dice.
-            if (!entry.Trusted && roundFiles != null && owner?.Kind == AgentOwnerKind.Mine)
+            // D14: nel giro, la fiducia è automatica per un agente che le responsabilità assegnano a questa persona: quelle del
+            // ramo del giro, o della cartella per un giro senza il suo ramo (08/12/2026: prima valeva solo col ramo, e nel giro
+            // senza ramo il primo passo falliva con «non è fidato»). Se strumenti o interfaccia non sono quelli di cui si era
+            // fidata, glielo si dice.
+            if (!entry.Trusted && !string.IsNullOrWhiteSpace(snapshot.WorkflowRound) && owner?.Kind == AgentOwnerKind.Mine)
             {
                 TellTrustedForRound(snapshot, entry);
                 entry.Trusted = true;
@@ -860,9 +861,9 @@ namespace MdExplorer.Services.AgentRun
                     FromAgent = entry.Name,
                     ToAgent = ConversationHopGuard.UserRecipient,
                     Body = MdExplorer.Features.Agents.AgentTexts.Pick(_language.Current,
-                        $"[INFO] Fiducia a «{entry.Name}» per il giro {snapshot.WorkflowRound}: le responsabilità lo assegnano a te. La sua scheda nel ramo del giro "
+                        $"[INFO] Fiducia a «{entry.Name}» per il giro {snapshot.WorkflowRound}: le responsabilità lo assegnano a te. La sua scheda "
                         + (entry.A2ABlockHash == null ? "non ha ancora avuto la tua fiducia" : "ha strumenti o interfaccia diversi da quelli di cui ti eri fidato") + $". Strumenti: {tools}.",
-                        $"[INFO] Trust given to «{entry.Name}» for round {snapshot.WorkflowRound}: the responsibilities assign it to you. Its card in the round branch "
+                        $"[INFO] Trust given to «{entry.Name}» for round {snapshot.WorkflowRound}: the responsibilities assign it to you. Its card "
                         + (entry.A2ABlockHash == null ? "has not had your trust yet" : "has tools or an interface different from the ones you trusted") + $". Tools: {tools}."),
                 });
             }

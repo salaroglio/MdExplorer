@@ -104,10 +104,6 @@ namespace MdExplorer.Services.AgentRun
             if (entry == null || string.IsNullOrWhiteSpace(entry.AgentFilePath))
                 return No($"L'agente «{agentName}» non è nella città degli agenti di questo progetto.", $"The agent «{agentName}» is not in this project's agent city.");
 
-            if (!entry.Trusted && !entry.TrustDecayed)
-                return No($"L'agente «{agentName}» non è fidato su questo computer: prima concedigli la fiducia nel pannello «Città degli agenti».",
-                          $"The agent «{agentName}» is not trusted on this computer: trust it first in the «City of agents» panel.");
-
             var desk = (await _worktree.ListSlotsAsync(projectPath, ct))
                 .FirstOrDefault(x => string.Equals(x.Agent, agentName, StringComparison.OrdinalIgnoreCase));
             if (desk == null || !desk.Held)
@@ -120,6 +116,13 @@ namespace MdExplorer.Services.AgentRun
             var owner = _wakeGuard.Check(projectPath, entry.Name, copyFiles);
             if (owner != null && !owner.CanWorkHere)
                 return new CopyRerunPlan { Agent = agentName, WhyNot = owner.Explain(UiText.Current) };
+
+            // La fiducia: quella data all'agente su questo computer, o, per un passo di un giro, quella automatica per gli agenti
+            // che le responsabilità assegnano a chi rilancia (D14, come quando il passo è partito).
+            var roundTrust = !string.IsNullOrWhiteSpace(assignment.WorkflowRound) && owner?.Kind == AgentOwnerKind.Mine;
+            if (!entry.Trusted && !entry.TrustDecayed && !roundTrust)
+                return No($"L'agente «{agentName}» non è fidato su questo computer: prima concedigli la fiducia nel pannello «Città degli agenti».",
+                          $"The agent «{agentName}» is not trusted on this computer: trust it first in the «City of agents» panel.");
 
             // La scheda è quella DELLA COPIA: è lì che la persona l'ha ritoccata.
             var relative = Path.GetRelativePath(projectPath, entry.AgentFilePath);

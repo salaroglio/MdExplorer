@@ -452,7 +452,11 @@ export class AgentMailComponent implements OnInit, OnDestroy {
     if (!item || item.kind !== 'message') return;
     const paths = Array.from(new Set(((item.message.body || '').match(/[A-Za-z0-9_.\-\/]+\.md\b/g) || []).filter(p => p.includes('/'))));
     if (!paths.length) { this.artifacts = []; return; }
-    this.review.artifacts(this.data.projectPath, item.from, paths, item.message.workflowRound).subscribe({
+    // Il giro del messaggio: quello scritto sul messaggio (un incarico, un passo di una persona) o, per l'esito che un
+    // agente scrive, quello del suo turno, come nell'elenco. Senza, un documento del ramo del giro risulta «non trovato».
+    const run = (item.message.runId || '').replace(/-/g, '').toLowerCase();
+    const round = item.message.workflowRound || (run ? this.rounds.find(r => r.runs.some(x => x.toLowerCase() === run))?.id : undefined);
+    this.review.artifacts(this.data.projectPath, item.from, paths, round).subscribe({
       next: res => { if (this.selected === item) this.artifacts = res.artifacts || []; },
       error: () => { if (this.selected === item) this.artifacts = []; },
     });

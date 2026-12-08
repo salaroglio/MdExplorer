@@ -14342,7 +14342,11 @@ class AgentMailComponent {
       this.artifacts = [];
       return;
     }
-    this.review.artifacts(this.data.projectPath, item.from, paths, item.message.workflowRound).subscribe({
+    // Il giro del messaggio: quello scritto sul messaggio (un incarico, un passo di una persona) o, per l'esito che un
+    // agente scrive, quello del suo turno, come nell'elenco. Senza, un documento del ramo del giro risulta «non trovato».
+    const run = (item.message.runId || '').replace(/-/g, '').toLowerCase();
+    const round = item.message.workflowRound || (run ? this.rounds.find(r => r.runs.some(x => x.toLowerCase() === run))?.id : undefined);
+    this.review.artifacts(this.data.projectPath, item.from, paths, round).subscribe({
       next: res => {
         if (this.selected === item) this.artifacts = res.artifacts || [];
       },
@@ -70499,4 +70503,4 @@ DragDropModule.ɵinj = /* @__PURE__ */_angular_core__WEBPACK_IMPORTED_MODULE_10_
 /***/ })
 
 }]);
-//# sourceMappingURL=src_app_md-explorer_md-explorer_module_ts.687a85ab8fd71608.js.map
+//# sourceMappingURL=src_app_md-explorer_md-explorer_module_ts.bae2244cd55bdc46.js.map
