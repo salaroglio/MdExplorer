@@ -3,7 +3,7 @@ name: mde-workflow
 description: Plan and change an agents' workflow for MdExplorer's agent city - the `*.workflow.json` that MdExplorer executes as a scheduler (which steps there are, which agent job or which person does each one, what starts it, what it receives, which values the round carries and where each comes from, who approves it, which steps repeat), together with the interfaces of the agent cards it connects (inputs, reads, outputs, computed values, buttons) and the markdown document that draws it. It follows MdExplorer's method - the workflow first, then the agents - and guides the user through it. Use when the user asks to design, describe, review, change or fix how the people and the agents of a project work together, to create the agents of a process, to add, remove or rewire an input, an output or a value of an agent, or when CheckWorkflow reports problems.
 mde:
   origin: mdexplorer
-  version: 16
+  version: 17
   updatePolicy: replace
 ---
 
@@ -95,7 +95,7 @@ agentCity:
   receive, the documents to write, and the **outcomes as buttons**. There is no free text: the step closes with an outcome.
   An outcome's values are typed in before pressing. If the step `produces` documents, MdExplorer checks them before
   recording the outcome: each one changed after the step was asked, nothing uncommitted, the commit pushed.
-- **Who starts it**: `"launch": { "by": "<role>" }` (or a list): only who has the role in `responsabilita.md`; else anyone.
+- **Who starts it**: `"launch": { "by": "<role>" }` (or a list): only who has the role in `responsabilita.md`; else anyone. After changing who starts, approves or does a step, update the section of `responsabilita.md` with the tool `workflow_roles_section` (skill `mde-ownership`).
 - **Approval**: an agent's delivery is approved by the agent's owner, or — with `"approval": { "by": "<role>" }` — by whoever
   has that role, **from their own computer**. A rejection is restarted by the agent's owner, because the agent works on
   their computer.

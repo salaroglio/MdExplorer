@@ -350,6 +350,31 @@ namespace MdExplorer.Controllers.A2A
         }
 
         /// <summary>
+        /// La sezione «Chi avvia i workflow e chi approva» del documento delle responsabilità, calcolata dai workflow e dalle righe
+        /// dei ruoli (09/12/2026). MDE non la scrive: la scrive MarkAgent fra i marcatori (skill mde-ownership, strumento
+        /// workflow_roles_section).
+        /// </summary>
+        [HttpGet("roles-section")]
+        public IActionResult RolesSection([FromQuery] string? projectPath)
+        {
+            if (string.IsNullOrWhiteSpace(projectPath))
+                return BadRequest(new { error = UiText.Say("projectPath è obbligatorio.", "projectPath is required.") });
+            var roles = HttpContext.RequestServices.GetService(typeof(MdExplorer.Services.AgentRun.IWorkflowRolesSectionService))
+                as MdExplorer.Services.AgentRun.IWorkflowRolesSectionService;
+            try
+            {
+                var r = roles.Compose(projectPath);
+                return Ok(new
+                {
+                    document = r.Document, section = r.Section, upToDate = r.UpToDate, hasSection = r.HasSection,
+                    startMarker = MdExplorer.Features.Agents.Workflow.WorkflowRolesSection.Start,
+                    endMarker = MdExplorer.Features.Agents.Workflow.WorkflowRolesSection.End,
+                });
+            }
+            catch (InvalidOperationException ex) { return Conflict(new { error = ex.Message }); }
+        }
+
+        /// <summary>
         /// «Prendo io»: il passo era di chi non risponde più dell'agente (email cambiata, uscito dal team) e l'agente ha più
         /// responsabili. Lo prende chi lo chiede, se ne risponde; il registro lo scrive e il passo riparte da questo computer.
         /// </summary>

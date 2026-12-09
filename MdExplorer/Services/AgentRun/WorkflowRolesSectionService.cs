@@ -1,91 +1,75 @@
 using System;
-using System.Collections.Concurrent;
 using System.IO;
 using System.Linq;
 using System.Text;
-using System.Threading;
-using System.Threading.Tasks;
 using MdExplorer.Features.Agents;
 using MdExplorer.Features.Agents.Workflow;
-using Microsoft.Extensions.Logging;
 
 namespace MdExplorer.Services.AgentRun
 {
-    /// <summary>Tiene aggiornata nel documento delle responsabilità la sezione «Chi avvia i workflow e chi approva».</summary>
+    /// <summary>La sezione «Chi avvia i workflow e chi approva», calcolata per un progetto. MDE NON la scrive: la scrive MarkAgent.</summary>
+    public sealed class WorkflowRolesSectionResult
+    {
+        /// <summary>Il documento delle responsabilità, dalla radice del progetto.</summary>
+        public string Document { get; init; }
+        /// <summary>La sezione da mettere fra i marcatori, marcatori compresi; null se il progetto non ha workflow (la sezione va tolta).</summary>
+        public string Section { get; init; }
+        /// <summary>La sezione che c'è adesso nel documento è già questa.</summary>
+        public bool UpToDate { get; init; }
+        /// <summary>Il documento ha già i marcatori della sezione.</summary>
+        public bool HasSection { get; init; }
+    }
+
+    /// <summary>
+    /// Calcola la sezione «Chi avvia i workflow e chi approva» del documento delle responsabilità (09/12/2026). Il calcolo è
+    /// deterministico e sta qui; il documento lo scrive MarkAgent quando la persona glielo chiede (skill mde-ownership), mai MDE
+    /// da solo: MDE non modifica i documenti dell'utente.
+    /// </summary>
     public interface IWorkflowRolesSectionService
     {
-        /// <summary>Riscrive la sezione se è cambiata. true = il documento è stato scritto.</summary>
-        bool Refresh(string projectPath);
-        /// <summary>Come <see cref="Refresh"/>, dopo un attimo e una volta sola per una raffica di eventi del watcher.</summary>
-        void RefreshSoon(string projectPath);
-        /// <summary>Il file cambiato può cambiare la sezione: un workflow (documento o JSON) o il documento delle responsabilità.</summary>
-        bool Concerns(string projectPath, string fullPath);
+        /// <summary>Throws InvalidOperationException con il motivo, se non si può calcolare (città spenta, documento assente o illeggibile).</summary>
+        WorkflowRolesSectionResult Compose(string projectPath);
     }
 
     public sealed class WorkflowRolesSectionService : IWorkflowRolesSectionService
     {
-        private static readonly TimeSpan Coalesce = TimeSpan.FromMilliseconds(1500);
         private readonly IProjectMetadataService _metadata;
-        private readonly ILogger<WorkflowRolesSectionService> _logger;
-        private readonly ConcurrentDictionary<string, object> _locks = new(StringComparer.OrdinalIgnoreCase);
-        private readonly ConcurrentDictionary<string, byte> _pending = new(StringComparer.OrdinalIgnoreCase);
 
-        public WorkflowRolesSectionService(IProjectMetadataService metadata, ILogger<WorkflowRolesSectionService> logger)
-        {
-            _metadata = metadata;
-            _logger = logger;
-        }
+        public WorkflowRolesSectionService(IProjectMetadataService metadata) => _metadata = metadata;
 
-        public bool Concerns(string projectPath, string fullPath)
+        public WorkflowRolesSectionResult Compose(string projectPath)
         {
-            if (string.IsNullOrWhiteSpace(projectPath) || string.IsNullOrWhiteSpace(fullPath)) return false;
-            if (fullPath.EndsWith(".workflow.json", StringComparison.OrdinalIgnoreCase)) return true;
+            static string Say(string it, string en) => MdExplorer.Features.Services.UiText.Say(it, en);
             var city = _metadata.GetAgentCity(projectPath);
-            if (city == null || !city.Enabled) return false;
-            string Rel(string p) => Path.GetRelativePath(projectPath, p).Replace('\\', '/');
-            var rel = Rel(fullPath);
-            bool Same(string a) => !string.IsNullOrWhiteSpace(a) && string.Equals(a.Replace('\\', '/').TrimStart('/'), rel,
-                OperatingSystem.IsWindows() ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal);
-            return Same(city.OwnershipDoc) || (city.WorkflowDocs?.Any(Same) ?? false);
-        }
-
-        public void RefreshSoon(string projectPath)
-        {
-            if (string.IsNullOrWhiteSpace(projectPath) || !_pending.TryAdd(projectPath, 0)) return;
-            _ = Task.Run(async () =>
+            if (city == null || !city.Enabled)
+                throw new InvalidOperationException(Say("La città degli agenti di questo progetto è spenta: non ci sono workflow né responsabilità da leggere.",
+                                                        "This project's agent city is off: there are no workflows nor responsibilities to read."));
+            if (string.IsNullOrWhiteSpace(city.OwnershipDoc))
+                throw new InvalidOperationException(Say("Il progetto non dichiara il documento delle responsabilità (agentCity.ownershipDoc in .development.yml).",
+                                                        "The project declares no responsibilities document (agentCity.ownershipDoc in .development.yml)."));
+            var document = city.OwnershipDoc.Replace('\\', '/').TrimStart('/');
+            var docPath = Path.Combine(projectPath, document);
+            if (!File.Exists(docPath))
+                throw new InvalidOperationException(Say($"Il documento delle responsabilità '{document}' non c'è.", $"The responsibilities document '{document}' does not exist."));
+            var markdown = File.ReadAllText(docPath, Encoding.UTF8);
+            var parsed = OwnershipDocParser.Parse(markdown);
+            if (!parsed.IsOwnershipDoc)
+                throw new InvalidOperationException(Say($"'{document}' non è un documento delle responsabilità (manca 'mde_type: ownership').",
+                                                        $"'{document}' is not a responsibilities document ('mde_type: ownership' is missing)."));
+            if (parsed.HasErrors)
+                throw new InvalidOperationException(Say($"'{document}' ha errori: {string.Join(" ", parsed.Errors)}", $"'{document}' has errors: {string.Join(" ", parsed.Errors)}"));
+            var workflows = (city.WorkflowDocs?.Count ?? 0) == 0
+                ? Array.Empty<WorkflowDescriptor>()
+                : WorkflowDocument.LoadAll(projectPath, city.WorkflowDocs, city.OwnershipDoc, out _).Select(w => w.Descriptor).ToArray();
+            var section = WorkflowRolesSection.Render(workflows, parsed.Entries.Concat(parsed.OpenRoles).ToList(), WorkflowRolesSection.IsItalian(markdown));
+            var hasSection = markdown.Contains(WorkflowRolesSection.Start, StringComparison.Ordinal);
+            return new WorkflowRolesSectionResult
             {
-                await Task.Delay(Coalesce);
-                _pending.TryRemove(projectPath, out _);
-                try { Refresh(projectPath); }
-                catch (Exception ex) { _logger.LogError(ex, "[Responsabilità] sezione dei workflow non aggiornata in {Project}", projectPath); }
-            });
-        }
-
-        public bool Refresh(string projectPath)
-        {
-            var city = _metadata.GetAgentCity(projectPath);
-            if (city == null || !city.Enabled || string.IsNullOrWhiteSpace(city.OwnershipDoc)) return false;
-            var docPath = Path.Combine(projectPath, city.OwnershipDoc.Replace('\\', '/').TrimStart('/'));
-            lock (_locks.GetOrAdd(projectPath, _ => new object()))
-            {
-                if (!File.Exists(docPath)) return false;
-                var bytes = File.ReadAllBytes(docPath);
-                var bom = bytes.Length >= 3 && bytes[0] == 0xEF && bytes[1] == 0xBB && bytes[2] == 0xBF;
-                var markdown = new UTF8Encoding(false).GetString(bom ? bytes.Skip(3).ToArray() : bytes);
-                var parsed = OwnershipDocParser.Parse(markdown);
-                // Un documento che non si legge come responsabilità non si tocca: l'errore lo segnala già chi lo legge.
-                if (!parsed.IsOwnershipDoc || parsed.HasErrors) return false;
-                var workflows = (city.WorkflowDocs?.Count ?? 0) == 0
-                    ? Array.Empty<WorkflowDescriptor>()
-                    : WorkflowDocument.LoadAll(projectPath, city.WorkflowDocs, city.OwnershipDoc, out _).Select(w => w.Descriptor).ToArray();
-                var section = WorkflowRolesSection.Render(workflows, parsed.Entries.Concat(parsed.OpenRoles).ToList(), WorkflowRolesSection.IsItalian(markdown));
-                var updated = WorkflowRolesSection.Apply(markdown, section);
-                if (updated == markdown) return false;
-                var encoded = new UTF8Encoding(false).GetBytes(updated);
-                File.WriteAllBytes(docPath, bom ? new byte[] { 0xEF, 0xBB, 0xBF }.Concat(encoded).ToArray() : encoded);
-                _logger.LogInformation("[Responsabilità] sezione dei workflow aggiornata in {Doc}", docPath);
-                return true;
-            }
+                Document = document,
+                Section = section,
+                HasSection = hasSection,
+                UpToDate = WorkflowRolesSection.Apply(markdown, section) == markdown,
+            };
         }
     }
 }
