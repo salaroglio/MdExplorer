@@ -384,15 +384,46 @@ namespace MdExplorer.Controllers
         {
             var projectPath = GetProjectPath();
             if (string.IsNullOrEmpty(projectPath))
-                return Ok(new { worktrees = Array.Empty<object>() });
+                return Ok(new { worktrees = Array.Empty<object>(), rounds = Array.Empty<object>() });
             // Il nome della cartella non dice più chi ci lavora: i posti si chiamano slot-1,
             // slot-2, e l'occupante lo si chiede a git (il branch in checkout).
-            var list = (await _worktree.ListSlotsAsync(projectPath))
-                .Where(x => x.Agent != null)
-                .Select(x => new { agent = x.Agent, path = x.Path, slot = x.Index })
+            var slots = (await _worktree.ListSlotsAsync(projectPath)).Where(x => x.Agent != null).ToList();
+            // Il giro di ogni copia: l'ultima parte del ramo agent/<agente>/<attività> è l'attività, il suo messaggio sa giro e passo.
+            var executor = HttpContext.RequestServices.GetService(typeof(MdExplorer.Services.AgentRun.IAgentWorkflowExecutor))
+                as MdExplorer.Services.AgentRun.IAgentWorkflowExecutor;
+            static string ActivityOf(string branch) => string.IsNullOrEmpty(branch) ? null : branch.Substring(branch.LastIndexOf('/') + 1);
+            var steps = executor?.RoundStepsOfActivities(projectPath, slots.Select(x => ActivityOf(x.Branch)))
+                        ?? new Dictionary<string, MdExplorer.Services.AgentRun.CopyRoundStep>();
+            var summaries = executor?.Rounds(projectPath) ?? Array.Empty<MdExplorer.Services.AgentRun.RoundSummary>();
+            var list = slots.Select(x =>
+                {
+                    var activity = ActivityOf(x.Branch);
+                    steps.TryGetValue(activity ?? "", out var rs);
+                    var step = rs == null ? null : summaries.FirstOrDefault(r => r.Id == rs.RoundId)?.Steps.FirstOrDefault(p => p.Step == rs.StepId);
+                    return new
+                    {
+                        agent = x.Agent, path = x.Path, slot = x.Index, branch = x.Branch,
+                        roundId = rs?.RoundId, step = rs?.StepId, stepLabel = step?.Label ?? rs?.StepId, state = step?.State,
+                    };
+                })
                 .OrderBy(x => x.agent, StringComparer.OrdinalIgnoreCase)
                 .ToList();
-            return Ok(new { worktrees = list });
+            var withCopy = executor?.RoundsWithCopy(projectPath) ?? Array.Empty<string>();
+            var roundIds = list.Where(x => x.roundId != null).Select(x => x.roundId).Concat(withCopy).Distinct().ToList();
+            var rounds = roundIds.Select(id =>
+                {
+                    var r = summaries.FirstOrDefault(x => x.Id == id);
+                    return new
+                    {
+                        id, title = r?.Title ?? id, values = r?.Values ?? new List<string>(), branch = r?.Branch,
+                        // Si entra nella copia del giro solo se il giro ha il suo ramo ed è ancora aperto (come «Entra nel giro»).
+                        hasCopy = withCopy.Contains(id) && r != null && r.BaseBranch != null && !r.Cancelled && r.EndedHow == null,
+                        startedAt = r?.StartedAt,
+                    };
+                })
+                .OrderByDescending(r => r.startedAt)
+                .ToList();
+            return Ok(new { worktrees = list, rounds });
         }
 
         /// <summary>

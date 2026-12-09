@@ -46,12 +46,12 @@ namespace MdExplorer.IntegrationTests
         private static string Json(object o) => System.Text.Json.JsonSerializer.Serialize(o);
 
         /// <summary>Il progetto con il workflow, la persona che valuta, un origin e main pubblicato.</summary>
-        private static (string Path, string Origin) Setup(AgentCityContext ctx, string name)
+        private static (string Path, string Origin) Setup(AgentCityContext ctx, string name, bool agentCopies = false)
         {
             var (_, path) = ctx.SeedProject(name);
             ctx.SetGitEmail(path, "io@test.local");
             var meta = ctx.Factory.Services.GetRequiredService<IProjectMetadataService>();
-            meta.SetAgentCity(path, new MdExplorer.Service.Models.AgentCityConfig { Enabled = true, UseAgentWorktrees = false });
+            meta.SetAgentCity(path, new MdExplorer.Service.Models.AgentCityConfig { Enabled = true, UseAgentWorktrees = agentCopies });
             ctx.WriteLlmCitizen(path, "capo", "Chi prepara", new[] { "user" });
             File.AppendAllText(Path.Combine(path, "capo.agent.md"),
                 "\n<!-- mde:prompt-template:start -->\n## Prompt template\n\n# Prepara\n\n## Task\n\nPrepara la valutazione.\n<!-- mde:prompt-template:end -->\n");
@@ -251,6 +251,67 @@ namespace MdExplorer.IntegrationTests
             Assert.AreEqual("nota dalla barra|Mario Rossi|io@test.local", Git(copy, "log", "-1", "--format=%s|%an|%ae"),
                 "nel ramo del giro, con l'identità del repository (che nella copia sta nella cartella comune)");
             Assert.AreEqual("base", Git(path, "log", "-1", "--format=%s", "main"), "main non cambia");
+        }
+
+        /// <summary>
+        /// Il sottomenu «Worktree» della barra di git divide le copie per giro: il giro (titolo, ramo, copia del giro) con la copia
+        /// dell'agente che lavora per un suo passo, con il passo e lo stato; la copia di un agente lanciato a mano sta fuori dai giri.
+        /// </summary>
+        [TestMethod]
+        public async Task List_the_agent_copies_by_round_with_their_step_and_state()
+        {
+            using var ctx = new AgentCityContext();
+            var (path, _) = Setup(ctx, "copie-per-giro", agentCopies: true);
+            ctx.Runner.Behavior = (req, _) =>
+            {
+                File.WriteAllText(Path.Combine(req.WorkingDirectory, "valutazioni", "bozza.md"), "# Bozza\n");
+                return Task.FromResult("ok");
+            };
+            var connectionId = "conn-" + Guid.NewGuid().ToString("N").Substring(0, 8);
+            ctx.Factory.Services.GetRequiredService<MdExplorer.Services.DatabaseManager.IDatabaseManager>().RegisterConnection(connectionId, path);
+
+            var (status, body) = await ctx.PostJson("/api/A2A/workflow/start", Json(new { projectPath = path, workflow = "workflow.md", values = new { }, ownBranch = true }));
+            Assert.AreEqual(HttpStatusCode.OK, status, body);
+            var start = System.Text.Json.JsonDocument.Parse(body).RootElement;
+            var roundId = start.GetProperty("round").GetString();
+            bool Capo(AgentMessage x) => x.ToAgent == "capo" && x.WorkflowRound == roundId;
+            var held = (await ctx.WaitForMessages(m => m.Any(Capo))).Single(Capo);
+            if (held.DeferredReason == AgentMessage.DeferredReasonEnum.AwaitingOwner)
+            {
+                var (st, b) = await ctx.PostJson($"/api/A2A/mailbox/to-start/{held.Id}/start", "{}");
+                Assert.AreEqual(HttpStatusCode.OK, st, b);
+            }
+            // Il capo consegna nella sua copia: c'è la sua richiesta di approvazione.
+            var executor = ctx.Factory.Services.GetRequiredService<IAgentWorkflowExecutor>();
+            var delivered = false;
+            for (var i = 0; i < 100 && !delivered; i++)
+            {
+                await Task.Delay(200);
+                var (_, reqs) = await ctx.GetJson("/api/AgentReview/requests?projectPath=" + Uri.EscapeDataString(path));
+                delivered = reqs.RootElement.GetProperty("requests").EnumerateArray().Any(r => r.GetProperty("agentName").GetString() == "capo");
+            }
+            Assert.IsTrue(delivered, "il capo ha consegnato nella sua copia");
+            var state = executor.Rounds(path).Single(r => r.Id == roundId).Steps.Single(p => p.Step == "prepara").State;
+            executor.EnsureRoundCopy(path, roundId);
+            // Un agente lanciato a mano, fuori dai giri.
+            var prep = await ctx.Factory.Services.GetRequiredService<IAgentWorktreeManager>().PrepareForRunAsync(path, "revisore", "amano1", baseBranch: "main");
+            Assert.IsTrue(prep.Success, prep.Error);
+
+            var (ls, list) = await ctx.GetJson($"/api/MdExplorerWorktree/list?connectionId={connectionId}");
+            Assert.AreEqual(HttpStatusCode.OK, ls);
+            var copies = list.RootElement.GetProperty("worktrees").EnumerateArray().ToList();
+            var capo = copies.Single(w => w.GetProperty("agent").GetString() == "capo");
+            Assert.AreEqual(roundId, capo.GetProperty("roundId").GetString(), "la copia del capo lavora per il giro");
+            Assert.AreEqual("prepara", capo.GetProperty("step").GetString());
+            Assert.AreEqual("Prepara", capo.GetProperty("stepLabel").GetString());
+            Assert.AreEqual(state, capo.GetProperty("state").GetString(), "lo stato è quello della posta");
+            var revisore = copies.Single(w => w.GetProperty("agent").GetString() == "revisore");
+            Assert.AreEqual(System.Text.Json.JsonValueKind.Null, revisore.GetProperty("roundId").ValueKind, "il lancio a mano non è di un giro");
+            var round = list.RootElement.GetProperty("rounds").EnumerateArray().Single();
+            Assert.AreEqual(roundId, round.GetProperty("id").GetString());
+            Assert.AreEqual("Valutazione", round.GetProperty("title").GetString());
+            Assert.AreEqual(start.GetProperty("branch").GetString(), round.GetProperty("branch").GetString());
+            Assert.IsTrue(round.GetProperty("hasCopy").GetBoolean(), "c'è la copia del giro e ci si può entrare");
         }
     }
 }

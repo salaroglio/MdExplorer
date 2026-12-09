@@ -5,7 +5,7 @@ import { MatLegacyDialog as MatDialog } from '@angular/material/legacy-dialog';
 import { RemoteFileEditorDialogComponent, RemoteFileEditorData } from '../dialogs/code-roots/remote-file-editor-dialog.component';
 import { MatLegacySnackBar as MatSnackBar } from '@angular/material/legacy-snack-bar';
 import { RenameFileComponent } from '../refactoring/rename-file/rename-file.component';
-import { MdFileService } from '../../services/md-file.service';
+import { MdFileService, AgentWorktree, WorktreeRound } from '../../services/md-file.service';
 import { FederationService, CityUser, ImpersonationStatus } from '../../services/federation.service';
 import { RulesComponent } from '../../../signalR/dialogs/rules/rules.component';
 import { MdFile } from '../../models/md-file';
@@ -100,7 +100,9 @@ export class ToolbarComponent implements OnInit, OnDestroy {
   howManyFilesAreToPull: number;
   branches: IBranch[];
   // Fase 7h: worktree degli agenti del progetto, per il sottomenu "Worktree".
-  worktreeList: { agent: string; path: string }[] = [];
+  worktreeList: AgentWorktree[] = [];
+  /** Le copie divise per giro: un gruppo per giro (con la copia del giro, se c'è), poi «Fuori dai giri». */
+  worktreeGroups: { round: WorktreeRound | null; copies: AgentWorktree[] }[] = [];
   // Impersonazione utente (test città): identità effettiva + lista padroni.
   identity: ImpersonationStatus | null = null;
   cityUsers: CityUser[] = [];
@@ -1098,11 +1100,25 @@ export class ToolbarComponent implements OnInit, OnDestroy {
   // Fase 7h — carica i worktree degli agenti quando il menu branch si apre.
   loadWorktrees(): void {
     const cid = this.connectionId || this.monitorMDService.connectionId;
-    if (!cid) { this.worktreeList = []; return; }
+    if (!cid) { this.worktreeList = []; this.worktreeGroups = []; return; }
     this.mdFileService.getAgentWorktrees(cid).subscribe({
-      next: list => this.worktreeList = list,
-      error: () => this.worktreeList = []
+      next: r => {
+        this.worktreeList = r.worktrees;
+        const groups: { round: WorktreeRound | null; copies: AgentWorktree[] }[] = r.rounds
+          .map(round => ({ round, copies: r.worktrees.filter(w => w.roundId === round.id) }))
+          .filter(g => g.round.hasCopy || g.copies.length > 0);
+        const outside = r.worktrees.filter(w => !w.roundId || !r.rounds.some(x => x.id === w.roundId));
+        if (outside.length > 0) groups.push({ round: null, copies: outside });
+        this.worktreeGroups = groups;
+      },
+      error: () => { this.worktreeList = []; this.worktreeGroups = []; }
     });
+  }
+
+  /** Si entra nella copia del giro, come con «Entra nel giro» della posta. */
+  openRoundCopy(roundId: string): void {
+    this.agentWorkspace.enterRound(roundId).subscribe({ error: (err) => this.showError(err) });
+    this.matMenuTrigger?.closeMenu();
   }
 
   /**

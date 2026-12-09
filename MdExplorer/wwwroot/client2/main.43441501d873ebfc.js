@@ -16362,7 +16362,10 @@ class MdFileService {
   }
   /** Elenco dei worktree degli agenti del progetto aperto (agente → path). */
   getAgentWorktrees(connectionId) {
-    return this.http.get(`../api/MdExplorerWorktree/list?connectionId=${connectionId}`).pipe((0,rxjs_operators__WEBPACK_IMPORTED_MODULE_6__.map)(r => r?.worktrees ?? []));
+    return this.http.get(`../api/MdExplorerWorktree/list?connectionId=${connectionId}`).pipe((0,rxjs_operators__WEBPACK_IMPORTED_MODULE_6__.map)(r => ({
+      worktrees: r?.worktrees ?? [],
+      rounds: r?.rounds ?? []
+    })));
   }
   get selectedDirectoryFromNewDirectory() {
     return this._selectedDirectoryFromNewDirectory.asObservable();
@@ -24241,8 +24244,8 @@ __webpack_require__.r(__webpack_exports__);
 // Questo file è generato automaticamente dallo script update-version.js
 // Non modificarlo manualmente.
 const versionInfo = {
-  version: '2026.12.09.5',
-  buildTime: '2026.12.09 14:56:17'
+  version: '2026.12.09.6',
+  buildTime: '2026.12.09 16:16:25'
 };
 
 /***/ }),
@@ -24276,4 +24279,4 @@ _angular_platform_browser__WEBPACK_IMPORTED_MODULE_3__.platformBrowser().bootstr
 /******/ var __webpack_exports__ = __webpack_require__.O();
 /******/ }
 ]);
-//# sourceMappingURL=main.fa8fabf6e9c10862.js.map
+//# sourceMappingURL=main.43441501d873ebfc.js.map
