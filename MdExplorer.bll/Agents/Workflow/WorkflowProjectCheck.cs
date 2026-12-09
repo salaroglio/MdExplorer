@@ -26,6 +26,7 @@ namespace MdExplorer.Features.Agents.Workflow
         {
             var issues = new List<WorkflowIssue>();
             if (wf == null) return issues;
+            foreach (var role in wf.LaunchBy) CheckRole(role, "launch.by", roles, issues);
 
             for (var i = 0; i < wf.Steps.Count; i++)
             {

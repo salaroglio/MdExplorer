@@ -292,6 +292,12 @@ namespace MdExplorer.Services.AgentRun
         public IReadOnlyList<MdExplorer.Features.Agents.Workflow.WorkflowVariableSources.LaunchVariable> Variables { get; init; }
         /// <summary>I passi che partono con l'avvio, con il loro agente.</summary>
         public IReadOnlyList<string> FirstSteps { get; init; }
+        /// <summary>I ruoli che lo avviano (<c>launch.by</c>); vuoto: chiunque.</summary>
+        public IReadOnlyList<string> LaunchBy { get; init; } = Array.Empty<string>();
+        /// <summary>Chi guarda lo può avviare.</summary>
+        public bool CanLaunch { get; init; } = true;
+        /// <summary>Perché no: «lo avvia il ruolo Test Leader (Alfonso Nocella)». Null se lo può avviare.</summary>
+        public string LaunchNote { get; init; }
     }
 
     /// <summary>L'incarico ricomposto per il rilancio nella copia: il testo, e i parametri nuovi del prompt della copia.</summary>
@@ -953,14 +959,7 @@ namespace MdExplorer.Services.AgentRun
         {
             var set = Workflows(projectPath);
             if (set == null || !_store.IsAvailable(projectPath)) return Array.Empty<StartableWorkflow>();
-            return set.Where(w => w.Descriptor.Steps.Any(s => s.Trigger?.Kind == WorkflowTriggerKind.Launch))
-                .Select(w => new StartableWorkflow
-                {
-                    Document = w.Document, Title = w.Descriptor.Title, Description = w.Descriptor.Description,
-                    Variables = MdExplorer.Features.Agents.Workflow.WorkflowVariableSources.AskedAtLaunch(w.Descriptor),
-                    FirstSteps = w.Descriptor.Steps.Where(s => s.Trigger?.Kind == WorkflowTriggerKind.Launch)
-                        .Select(s => s.Label + " (" + (s.Agent ?? s.Person) + ")").ToList(),
-                }).ToList();
+            return StartableOf(set, _ownership.GetActiveOwnership(projectPath), Me(projectPath));
         }
 
         public IReadOnlyList<StartableWorkflow> Startable(string projectPath, string branch)
@@ -971,20 +970,48 @@ namespace MdExplorer.Services.AgentRun
             var name = branch.Trim();
             var tip = TipOf(projectPath, name) ?? throw new InvalidOperationException(MdExplorer.Features.Services.UiText.Say(
                 $"Il ramo «{name}» non c'è, né su origin né in questo computer.", $"The branch «{name}» does not exist, neither on origin nor on this computer."));
-            return StartableOf(WorkflowsAt(projectPath, tip, name, out _));
+            var set = WorkflowsAt(projectPath, tip, name, out var files);
+            return StartableOf(set, _ownership.GetActiveOwnership(projectPath, files), Me(projectPath));
         }
 
         public IReadOnlyList<string> PendingChanges(string projectPath) => FolderChanges.Pending(projectPath);
 
-        private static IReadOnlyList<StartableWorkflow> StartableOf(IReadOnlyList<ProjectWorkflow> set)
+        private static IReadOnlyList<StartableWorkflow> StartableOf(IReadOnlyList<ProjectWorkflow> set, IReadOnlyList<OwnershipEntry> table, string me)
             => set.Where(w => w.Descriptor.Steps.Any(s => s.Trigger?.Kind == WorkflowTriggerKind.Launch))
-                .Select(w => new StartableWorkflow
+                .Select(w =>
                 {
-                    Document = w.Document, Title = w.Descriptor.Title, Description = w.Descriptor.Description,
-                    Variables = MdExplorer.Features.Agents.Workflow.WorkflowVariableSources.AskedAtLaunch(w.Descriptor),
-                    FirstSteps = w.Descriptor.Steps.Where(s => s.Trigger?.Kind == WorkflowTriggerKind.Launch)
-                        .Select(s => s.Label + " (" + (s.Agent ?? s.Person) + ")").ToList(),
+                    var note = WhyNotLauncher(w.Descriptor, table, me);
+                    return new StartableWorkflow
+                    {
+                        Document = w.Document, Title = w.Descriptor.Title, Description = w.Descriptor.Description,
+                        Variables = MdExplorer.Features.Agents.Workflow.WorkflowVariableSources.AskedAtLaunch(w.Descriptor),
+                        FirstSteps = w.Descriptor.Steps.Where(s => s.Trigger?.Kind == WorkflowTriggerKind.Launch)
+                            .Select(s => s.Label + " (" + (s.Agent ?? s.Person) + ")").ToList(),
+                        LaunchBy = w.Descriptor.LaunchBy, CanLaunch = note == null, LaunchNote = note,
+                    };
                 }).ToList();
+
+        /// <summary>
+        /// Perché chi guarda non può avviare il workflow (09/12/2026): il workflow dice i ruoli che lo avviano
+        /// (<c>launch.by</c>), il documento delle responsabilità le persone che li hanno. Null se lo può avviare, o se il
+        /// workflow non dice chi lo avvia.
+        /// </summary>
+        private static string WhyNotLauncher(WorkflowDescriptor wf, IReadOnlyList<OwnershipEntry> table, string me)
+        {
+            if (wf.LaunchBy.Count == 0) return null;
+            var people = wf.LaunchBy.SelectMany(r => AgentOwnerRule.Members(table, r)).ToList();
+            if (me != null && people.Any(p => Same(p.Email, me))) return null;
+            var roles = string.Join(", ", wf.LaunchBy);
+            var plural = wf.LaunchBy.Count > 1;
+            if (people.Count == 0)
+                return MdExplorer.Features.Services.UiText.Say(
+                    $"«{wf.Title}» lo avvia {(plural ? "chi ha uno dei ruoli" : "il ruolo")} {roles}, che nel documento delle responsabilità non ha nessuno.",
+                    $"«{wf.Title}» is started by {(plural ? "whoever has one of the roles" : "the role")} {roles}, which no one has in the responsibilities document.");
+            var who = string.Join(", ", people.Select(p => string.IsNullOrWhiteSpace(p.Name) ? p.Email : p.Name).Distinct(StringComparer.OrdinalIgnoreCase));
+            return MdExplorer.Features.Services.UiText.Say(
+                $"«{wf.Title}» lo avvia {(plural ? "chi ha uno dei ruoli" : "il ruolo")} {roles} ({who}): {(me == null ? "git non sa chi sei (user.email)" : $"tu ({me}) non ce l'hai")}.",
+                $"«{wf.Title}» is started by {(plural ? "whoever has one of the roles" : "the role")} {roles} ({who}): {(me == null ? "git does not know who you are (user.email)" : $"you ({me}) do not have it")}.");
+        }
 
         /// <summary>Il commit di un ramo: su origin se c'è (è da lì che partono gli agenti), altrimenti quello locale. Null se non c'è.</summary>
         private static string TipOf(string projectPath, string branch)
@@ -1061,6 +1088,8 @@ namespace MdExplorer.Services.AgentRun
             var chosen = set.FirstOrDefault(w => string.Equals(w.Document, doc, StringComparison.OrdinalIgnoreCase))
                 ?? throw new InvalidOperationException(Say($"'{workflowDocument}' non è tra i workflow del ramo «{start}».", $"'{workflowDocument}' is not among the workflows of the branch «{start}»."));
             var wf = chosen.Descriptor;
+            var notLauncher = WhyNotLauncher(wf, _ownership.GetActiveOwnership(projectPath, files), Me(projectPath));
+            if (notLauncher != null) throw new InvalidOperationException(notLauncher);
             if (!wf.Steps.Any(s => s.Trigger?.Kind == WorkflowTriggerKind.Launch))
                 throw new InvalidOperationException(Say($"«{wf.Title}» non ha un passo che parte con l'avvio (\"trigger\": {{ \"launch\": true }}).",
                                                         $"«{wf.Title}» has no step that starts with the workflow (\"trigger\": {{ \"launch\": true }})."));

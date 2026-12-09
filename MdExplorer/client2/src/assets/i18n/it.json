@@ -2729,6 +2729,7 @@
     "NONE": "Nessun workflow del progetto si può avviare: controllali nelle impostazioni dei workflow.",
     "NOT_STARTABLE": "«{{document}}» non si può avviare: ha errori, o il progetto non lo ha tra i suoi workflow.",
     "OPEN_SETTINGS": "Apri le impostazioni del workflow",
+    "LAUNCH_BY": "Lo avvia il ruolo: {{roles}}. Tu ce l'hai.",
     "HINT": "Si apre un giro. Partono per primi: {{steps}}. Ogni passo lo avvia il responsabile del suo agente, a meno che abbia scelto l'avvio automatico.",
     "VALUES": "Valori iniziali (servono tutti)",
     "NO_VALUES": "Questo workflow non chiede valori iniziali.",

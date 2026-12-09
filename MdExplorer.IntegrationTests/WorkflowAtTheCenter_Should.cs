@@ -455,6 +455,42 @@ namespace MdExplorer.IntegrationTests
         }
 
         /// <summary>
+        /// 09/12/2026: il workflow dice il ruolo che lo avvia (<c>launch.by</c>), il documento delle responsabilità chi ce l'ha.
+        /// Chi non ce l'ha vede «Avvia» spento con il motivo, e l'avvio è rifiutato senza aprire un giro.
+        /// </summary>
+        [TestMethod]
+        public async Task Start_the_workflow_only_for_who_has_the_role_that_launches_it()
+        {
+            using var ctx = new AgentCityContext();
+            var path = Setup(ctx, "chi-avvia");
+            var q = "?projectPath=" + Uri.EscapeDataString(path);
+            var wf = Path.Combine(path, "prova.workflow.json");
+            File.WriteAllText(wf, File.ReadAllText(wf).Replace(@"""title"": ""Collaudo"",", @"""title"": ""Collaudo"", ""launch"": { ""by"": ""Test Leader"" },"));
+            File.AppendAllText(Path.Combine(path, "ownership.md"), "| Test Leader | Anna Bianchi | anna@test.local | tecnico |\n");
+            GitIn(path, "add", "-A"); GitIn(path, "commit", "-qm", "chi avvia");
+
+            var (_, startable) = await ctx.GetJson("/api/A2A/workflow/startable" + q);
+            var w = startable.RootElement.GetProperty("workflows")[0];
+            Assert.IsFalse(w.GetProperty("canLaunch").GetBoolean());
+            Assert.AreEqual("Test Leader", w.GetProperty("launchBy")[0].GetString());
+            StringAssert.Contains(w.GetProperty("launchNote").GetString(), "Anna Bianchi");
+
+            var start = Json(new { projectPath = path, workflow = "workflow.md", values = new { iniziativa = "Acme", documenti = "docs/guida" } });
+            var (status, body) = await ctx.PostJson("/api/A2A/workflow/start", start);
+            Assert.AreNotEqual(HttpStatusCode.OK, status, body);
+            StringAssert.Contains(body, "Test Leader");
+            Assert.AreEqual(0, RoundLedger.RoundIds(ctx.Factory.Services.GetRequiredService<IRoundStore>().Root(path)).Count, "nessun giro aperto");
+
+            // Il ruolo passa anche a me: si avvia.
+            File.AppendAllText(Path.Combine(path, "ownership.md"), "| Test Leader | Io | io@test.local | tecnico |\n");
+            GitIn(path, "add", "-A"); GitIn(path, "commit", "-qm", "anche io");
+            (_, startable) = await ctx.GetJson("/api/A2A/workflow/startable" + q);
+            Assert.IsTrue(startable.RootElement.GetProperty("workflows")[0].GetProperty("canLaunch").GetBoolean());
+            (status, body) = await ctx.PostJson("/api/A2A/workflow/start", start);
+            Assert.AreEqual(HttpStatusCode.OK, status, body);
+        }
+
+        /// <summary>
         /// 09/12/2026: un giro partito da un ramo di progetto si fonde in quel ramo, non in main; se intanto il ramo di partenza
         /// è sparito da origin, «Fondi» lo dice con il suo nome e non cambia niente.
         /// </summary>

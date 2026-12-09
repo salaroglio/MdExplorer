@@ -83,6 +83,7 @@ namespace MdExplorer.Controllers.A2A
                 workflows = startable.Select(w => new
                 {
                     document = w.Document, title = w.Title, description = w.Description, firstSteps = w.FirstSteps,
+                    launchBy = w.LaunchBy, canLaunch = w.CanLaunch, launchNote = w.LaunchNote,
                     variables = w.Variables.Select(v => new { name = v.Name, description = v.Description, type = v.Type, @default = v.Default }).ToList(),
                 }).ToList(),
             });

@@ -106,6 +106,11 @@ export interface StartableWorkflow {
   title: string;
   description?: string | null;
   firstSteps: string[];
+  /** I ruoli che lo avviano (`launch.by`); vuoto: chiunque. */
+  launchBy?: string[];
+  /** Chi guarda lo può avviare; `launchNote` dice perché no. */
+  canLaunch?: boolean;
+  launchNote?: string | null;
   /** `type`: text, file, dir, files (più documenti, in ordine). */
   variables: { name: string; description?: string | null; type?: string; default?: string | null }[];
 }
