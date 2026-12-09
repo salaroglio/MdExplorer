@@ -196,54 +196,87 @@ namespace MdExplorer.Features.Agents.Workflow
         public static IReadOnlyList<ProjectWorkflow> LoadAll(string projectRoot, IReadOnlyList<string> documents, string ownershipDoc, out string problem)
             => LoadAll(ProjectFiles.Disk(projectRoot), documents, ownershipDoc, out problem);
 
-        /// <summary>Come sopra, sui file del progetto: la cartella o un commit (F4a).</summary>
+        /// <summary>
+        /// Come sopra, sui file del progetto: la cartella o un commit (F4a). Un workflow con errori si scarta e si dice
+        /// perché, gli altri restano (09/12/2026: un esempio rimasto nella forma vecchia fermava tutti i workflow del
+        /// progetto). Il risultato non è mai null; <paramref name="problem"/> è null solo se si leggono tutti.
+        /// </summary>
         public static IReadOnlyList<ProjectWorkflow> LoadAll(ProjectFiles files, IReadOnlyList<string> documents, string ownershipDoc, out string problem)
         {
             problem = null;
             var result = new List<ProjectWorkflow>();
+            var skipped = new List<string>();
             if (documents == null || documents.Count == 0) return result;
             foreach (var document in documents)
             {
                 var relative = (document ?? "").Trim().Replace('\\', '/').TrimStart('/');
-                var twin = result.FirstOrDefault(w => string.Equals(w.Document, relative, StringComparison.OrdinalIgnoreCase));
-                if (twin != null)
+                if (relative.Length == 0)
                 {
-                    problem = UiText.Say($"il documento del workflow '{relative}' è nell'elenco due volte (agentCity.workflowDocs).", $"the workflow document '{relative}' is listed twice (agentCity.workflowDocs).");
-                    return null;
+                    skipped.Add(UiText.Say("una riga vuota nell'elenco dei workflow (agentCity.workflowDocs).", "an empty row in the list of workflows (agentCity.workflowDocs)."));
+                    continue;
                 }
-                var wf = LoadActive(files, relative, ownershipDoc, out problem);
-                if (problem != null) return null;
-                if (wf == null)
+                if (result.Any(w => string.Equals(w.Document, relative, StringComparison.OrdinalIgnoreCase)))
                 {
-                    problem = UiText.Say("una riga vuota nell'elenco dei workflow (agentCity.workflowDocs).", "an empty row in the list of workflows (agentCity.workflowDocs).");
-                    return null;
+                    skipped.Add(UiText.Say($"il documento del workflow '{relative}' è nell'elenco due volte (agentCity.workflowDocs).", $"the workflow document '{relative}' is listed twice (agentCity.workflowDocs)."));
+                    continue;
+                }
+                var wf = LoadActive(files, relative, ownershipDoc, out var one);
+                if (one != null || wf == null)
+                {
+                    skipped.Add(one ?? UiText.Say($"il workflow '{relative}' non si legge.", $"the workflow '{relative}' cannot be read."));
+                    continue;
                 }
                 var json = JsonPathOf(files, relative);
                 var same = result.FirstOrDefault(w => string.Equals(w.JsonPath, json, StringComparison.OrdinalIgnoreCase));
                 if (same != null)
                 {
-                    problem = UiText.Say($"'{same.Document}' e '{relative}' nominano lo stesso workflow '{json}': ne basta uno.", $"'{same.Document}' and '{relative}' name the same workflow '{json}': one is enough.");
-                    return null;
+                    skipped.Add(UiText.Say($"'{same.Document}' e '{relative}' nominano lo stesso workflow '{json}': ne basta uno.", $"'{same.Document}' and '{relative}' name the same workflow '{json}': one is enough."));
+                    continue;
                 }
+                string clash = null;
                 foreach (var launch in wf.Steps.Where(s => s.Trigger?.Kind == WorkflowTriggerKind.Launch))
                 {
                     var other = result.FirstOrDefault(w => w.Descriptor.Steps.Any(s => s.Trigger?.Kind == WorkflowTriggerKind.Launch && Same(s.Agent, launch.Agent)));
-                    if (other != null)
-                    {
-                        problem = UiText.Say(
-                            $"'{launch.Agent}' apre un giro sia in «{other.Descriptor.Title}» sia in «{wf.Title}»: lanciandolo non si saprebbe quale. Un agente apre i giri di un workflow solo.",
-                            $"'{launch.Agent}' opens a round both in «{other.Descriptor.Title}» and in «{wf.Title}»: launching it, nobody would know which. An agent opens the rounds of one workflow only.");
-                        return null;
-                    }
+                    if (other == null) continue;
+                    clash = UiText.Say(
+                        $"'{launch.Agent}' apre un giro sia in «{other.Descriptor.Title}» sia in «{wf.Title}»: lanciandolo non si saprebbe quale. Un agente apre i giri di un workflow solo.",
+                        $"'{launch.Agent}' opens a round both in «{other.Descriptor.Title}» and in «{wf.Title}»: launching it, nobody would know which. An agent opens the rounds of one workflow only.");
+                    break;
                 }
+                if (clash != null) { skipped.Add(clash); continue; }
                 result.Add(new ProjectWorkflow { Document = relative, JsonPath = json, Descriptor = wf });
             }
+            if (skipped.Count > 0) problem = string.Join(" ", skipped);
             return result;
         }
 
         private static bool Same(string a, string b) => string.Equals(a, b, StringComparison.OrdinalIgnoreCase);
 
         /// <summary>Il JSON del workflow, dalla radice del progetto con '/'. Solleva con il motivo se qualcosa non torna.</summary>
+        /// <summary>
+        /// I documenti dei workflow da togliere dall'elenco (<c>agentCity.workflowDocs</c>) quando si cancella
+        /// <paramref name="deleted"/> (09/12/2026): il documento stesso, o il documento che nomina il JSON cancellato. Va
+        /// chiamato PRIMA di cancellare il file: per sapere quale documento nomina un JSON bisogna leggerlo.
+        /// </summary>
+        /// <param name="deleted">Il file che si sta cancellando, dalla radice del progetto.</param>
+        public static IReadOnlyList<string> ListedFor(ProjectFiles files, IReadOnlyList<string> documents, string deleted)
+        {
+            var target = (deleted ?? "").Trim().Replace('\\', '/').TrimStart('/');
+            var found = new List<string>();
+            if (target.Length == 0 || documents == null) return found;
+            foreach (var document in documents)
+            {
+                var relative = (document ?? "").Trim().Replace('\\', '/').TrimStart('/');
+                if (relative.Length == 0) continue;
+                if (string.Equals(relative, target, StringComparison.OrdinalIgnoreCase)) { found.Add(document); continue; }
+                string json;
+                try { json = JsonPathOf(files, relative); }
+                catch (InvalidOperationException) { continue; } // un documento che già non si legge non nomina niente
+                if (string.Equals(json, target, StringComparison.OrdinalIgnoreCase)) found.Add(document);
+            }
+            return found;
+        }
+
         public static string JsonPathOf(string projectRoot, string documentPath) => JsonPathOf(ProjectFiles.Disk(projectRoot), documentPath);
 
         public static string JsonPathOf(ProjectFiles files, string documentPath)

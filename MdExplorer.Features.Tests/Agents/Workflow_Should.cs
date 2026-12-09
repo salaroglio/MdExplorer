@@ -445,9 +445,11 @@ namespace MdExplorer.Features.Tests.Agents
                 WorkflowDoc(root, "bis/workflow.md", "bis.workflow.json");
                 File.WriteAllText(Path.Combine(root, "bis", "bis.workflow.json"), GaraDiProva.Workflow.Replace("Gara: dal bando alla decisione", "Gara bis"));
             });
+            // 09/12/2026: quello che non va con gli altri resta fuori e si dice perché; il primo resta.
             string Problem(params string[] docs)
             {
-                Assert.IsNull(WorkflowDocument.LoadAll(project.Root, docs, "responsabilita.md", out var problem));
+                var set = WorkflowDocument.LoadAll(project.Root, docs, "responsabilita.md", out var problem);
+                CollectionAssert.AreEqual(new[] { "gara/workflow.md" }, set.Select(w => w.Document).ToList());
                 return problem;
             }
 
@@ -455,6 +457,32 @@ namespace MdExplorer.Features.Tests.Agents
             StringAssert.Contains(Problem("gara/workflow.md", "gara/copia.md"), "name the same workflow 'gara/gara.workflow.json'");
             StringAssert.Contains(Problem("gara/workflow.md", "bis/workflow.md"), "'account-manager' opens a round both in «Gara: dal bando alla decisione» and in «Gara bis»");
             StringAssert.Contains(Problem("gara/workflow.md", "manca/workflow.md"), "does not exist");
+        }
+
+        /// <summary>
+        /// 09/12/2026: un esempio rimasto nella forma vecchia (versione 3) fermava tutti i workflow del progetto. Ora resta
+        /// fuori lui solo, con il motivo; e cancellando un documento o il suo JSON si sa quale riga togliere dall'elenco.
+        /// </summary>
+        [TestMethod]
+        public void Keep_the_valid_workflows_when_one_has_errors_and_know_which_row_a_deleted_file_removes()
+        {
+            using var project = GaraDiProva.Project(root =>
+            {
+                WorkflowDoc(root, "citta/ciao.md", "ciao.workflow.json");
+                File.WriteAllText(Path.Combine(root, "citta", "ciao.workflow.json"), Review.Replace(@"""mde_workflow"": 4", @"""mde_workflow"": 3"));
+                WorkflowDoc(root, "gara/workflow.md", "gara.workflow.json");
+            });
+            var docs = new[] { "citta/ciao.md", "gara/workflow.md" };
+
+            var set = WorkflowDocument.LoadAll(project.Root, docs, "responsabilita.md", out var problem);
+
+            CollectionAssert.AreEqual(new[] { "gara/workflow.md" }, set.Select(w => w.Document).ToList(), "la gara si legge lo stesso");
+            StringAssert.Contains(problem, "version 3 is no longer supported");
+
+            var files = ProjectFiles.Disk(project.Root);
+            CollectionAssert.AreEqual(new[] { "citta/ciao.md" }, WorkflowDocument.ListedFor(files, docs, "citta/ciao.md").ToList(), "il documento");
+            CollectionAssert.AreEqual(new[] { "gara/workflow.md" }, WorkflowDocument.ListedFor(files, docs, "gara/gara.workflow.json").ToList(), "il suo JSON");
+            Assert.AreEqual(0, WorkflowDocument.ListedFor(files, docs, "gara/capitolato.md").Count, "un altro file");
         }
 
         [TestMethod]

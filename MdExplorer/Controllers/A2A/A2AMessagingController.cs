@@ -200,7 +200,7 @@ namespace MdExplorer.Controllers.A2A
             // parte, e l'agente sa perché e cosa può fare. Si dice adesso, a chi scrive, non dopo nella coda.
             var workflows = MdExplorer.Features.Agents.Workflow.WorkflowDocument.LoadAll(
                 claims.ProjectPath, _projectMetadata.GetAgentCity(claims.ProjectPath)?.WorkflowDocs, _projectMetadata.GetAgentCity(claims.ProjectPath)?.OwnershipDoc, out var workflowProblem);
-            if (workflowProblem != null)
+            if (workflowProblem != null && workflows.Count == 0)
                 return Conflict(new { error = UiText.Say($"Il workflow del progetto non si legge ({workflowProblem}): finché non è corretto non so se questo passaggio è previsto. Dillo alla persona.", $"The project workflow cannot be read ({workflowProblem}): until it is fixed I cannot tell whether this handoff is expected. Tell the person.") });
             if (workflows.Count > 0)
             {

@@ -1414,6 +1414,7 @@
     "SLIDES": "Slides"
   },
   "DELETE_MARKDOWN": {
+    "WORKFLOW_REMOVED": "Tolto anche dall'elenco dei workflow del progetto (.development.yml): {{docs}}.",
     "TITLE": "Elimina markdown",
     "NO_DEPS": "Non ci sono dipendenze",
     "CONFIRM_YES": "Sì"

@@ -970,7 +970,7 @@ namespace MdExplorer.Services.AgentRun
             var name = branch.Trim();
             var tip = TipOf(projectPath, name) ?? throw new InvalidOperationException(MdExplorer.Features.Services.UiText.Say(
                 $"Il ramo «{name}» non c'è, né su origin né in questo computer.", $"The branch «{name}» does not exist, neither on origin nor on this computer."));
-            var set = WorkflowsAt(projectPath, tip, name, out var files);
+            var set = WorkflowsAt(projectPath, tip, name, out var files, out _);
             return StartableOf(set, _ownership.GetActiveOwnership(projectPath, files), Me(projectPath));
         }
 
@@ -1028,7 +1028,7 @@ namespace MdExplorer.Services.AgentRun
         /// I workflow del progetto com'erano a un commit (F4a): la configurazione (<c>.development.yml</c>), i documenti dei
         /// workflow, le schede e le responsabilità, tutti da lì. Throws con il motivo se non si leggono.
         /// </summary>
-        private IReadOnlyList<ProjectWorkflow> WorkflowsAt(string projectPath, string commit, string label, out ProjectFiles files)
+        private IReadOnlyList<ProjectWorkflow> WorkflowsAt(string projectPath, string commit, string label, out ProjectFiles files, out string skipped)
         {
             string Say(string it, string en) => MdExplorer.Features.Services.UiText.Say(it, en);
             files = ProjectFiles.AtCommit(projectPath, commit, label);
@@ -1036,9 +1036,9 @@ namespace MdExplorer.Services.AgentRun
             if (city?.WorkflowDocs is not { Count: > 0 })
                 throw new InvalidOperationException(Say($"Nel ramo «{label}» non c'è nessun workflow (agentCity.workflowDocs in .development.yml).",
                                                         $"The branch «{label}» has no workflow (agentCity.workflowDocs in .development.yml)."));
-            var set = WorkflowDocument.LoadAll(files, city.WorkflowDocs, city.OwnershipDoc, out var problem);
-            if (problem != null)
-                throw new InvalidOperationException(Say($"I workflow del ramo «{label}» non si leggono: {problem}", $"The workflows of the branch «{label}» cannot be read: {problem}"));
+            // Un workflow con errori resta fuori, gli altri si avviano; quello scartato lo dice l'avvio, se è lui che si sceglie.
+            var set = WorkflowDocument.LoadAll(files, city.WorkflowDocs, city.OwnershipDoc, out skipped);
+            if (skipped != null) _logger.LogWarning("[Workflow] nel ramo {Branch} alcuni workflow restano fuori: {Problem}", label, skipped);
             return set;
         }
 
@@ -1083,10 +1083,15 @@ namespace MdExplorer.Services.AgentRun
             // Il commit da cui il giro nasce e si fotografa (F4a): mai la cartella.
             var source = carried ?? (ownBranch ? onOrigin : onOrigin ?? TipOf(projectPath, start)) ?? throw new InvalidOperationException(noCommit);
             var hasOrigin = Git(projectPath, "remote", "get-url", "origin").Code == 0;
-            var set = WorkflowsAt(projectPath, source, start, out var files);
+            var set = WorkflowsAt(projectPath, source, start, out var files, out var skipped);
             var doc = (workflowDocument ?? "").Trim().Replace('\\', '/').TrimStart('/');
-            var chosen = set.FirstOrDefault(w => string.Equals(w.Document, doc, StringComparison.OrdinalIgnoreCase))
-                ?? throw new InvalidOperationException(Say($"'{workflowDocument}' non è tra i workflow del ramo «{start}».", $"'{workflowDocument}' is not among the workflows of the branch «{start}»."));
+            var chosen = set.FirstOrDefault(w => string.Equals(w.Document, doc, StringComparison.OrdinalIgnoreCase));
+            if (chosen == null)
+            {
+                throw new InvalidOperationException(skipped != null && skipped.Contains(doc, StringComparison.OrdinalIgnoreCase)
+                    ? Say($"«{workflowDocument}» ha errori e non si avvia: {skipped}", $"«{workflowDocument}» has errors and cannot start: {skipped}")
+                    : Say($"'{workflowDocument}' non è tra i workflow del ramo «{start}».", $"'{workflowDocument}' is not among the workflows of the branch «{start}»."));
+            }
             var wf = chosen.Descriptor;
             var notLauncher = WhyNotLauncher(wf, _ownership.GetActiveOwnership(projectPath, files), Me(projectPath));
             if (notLauncher != null) throw new InvalidOperationException(notLauncher);
@@ -2455,12 +2460,9 @@ namespace MdExplorer.Services.AgentRun
         {
             var city = _metadata.GetAgentCity(projectPath);
             var set = WorkflowDocument.LoadAll(projectPath, city?.WorkflowDocs, city?.OwnershipDoc, out var problem);
-            if (problem != null)
-            {
-                if (_told.TryAdd(projectPath + "|workflow|" + problem, 0))
-                    _logger.LogError("[Workflow] i workflow di {Project} non si leggono: {Problem}. Lo schedulatore è fermo.", projectPath, problem);
-                return null;
-            }
+            // Un workflow con errori resta fuori; gli altri vanno avanti (09/12/2026).
+            if (problem != null && _told.TryAdd(projectPath + "|workflow|" + problem, 0))
+                _logger.LogError("[Workflow] in {Project} alcuni workflow restano fuori finché non sono corretti: {Problem}", projectPath, problem);
             return set;
         }
 
