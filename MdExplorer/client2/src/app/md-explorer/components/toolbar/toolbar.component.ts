@@ -1173,7 +1173,9 @@ export class ToolbarComponent implements OnInit, OnDestroy {
     const projectName = currentProject?.name || 'Current Project';
 
     const dialogRef = this.dialog.open(GitBranchDialogComponent, {
-      width: '600px',
+      width: '860px',
+      maxWidth: '95vw',
+      height: '85vh',
       data: {
         projectPath: projectPath,
         projectName: projectName,

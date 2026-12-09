@@ -30,46 +30,27 @@
     <mat-icon>block</mat-icon>
     <span>{{ switchRefusal }}</span>
   </div>
-  <!-- Current Branch Summary -->
-  <mat-card class="current-branch-card" *ngIf="currentBranch && !isLoading">
-    <mat-card-content>
-      <div class="current-branch-header">
-        <mat-icon color="primary">check_circle</mat-icon>
-        <div class="branch-details">
-          <span class="current-label">{{ 'GIT_BRANCH.CURRENT_BRANCH' | translate }}</span>
-          <span class="current-branch-name">{{ currentBranch.name }}</span>
-        </div>
-      </div>
+  <!-- Il ramo corrente in una riga: il resto dell'altezza è della lista. -->
+  <div class="bl-current" *ngIf="currentBranch && !isLoading">
+    <mat-icon>check_circle</mat-icon>
+    <span class="bl-current-label">{{ 'GIT_BRANCH.CURRENT_BRANCH' | translate }}</span>
+    <span class="bl-current-name">{{ currentBranch.name }}</span>
+    <span class="bl-tag bl-tag--warn" *ngIf="currentBranch.somethingIsChangedInTheBranch">
+      {{ currentBranch.howManyFilesAreChanged }} {{ 'GIT_BRANCH.FILES_MODIFIED' | translate }}</span>
+    <span class="bl-tag bl-tag--warn" *ngIf="currentBranch.howManyCommitAreToPush > 0">
+      {{ currentBranch.howManyCommitAreToPush }} {{ 'GIT_BRANCH.COMMITS_TO_PUSH' | translate }}</span>
+  </div>
 
-      <div class="branch-stats" *ngIf="currentBranch.somethingIsChangedInTheBranch || currentBranch.howManyCommitAreToPush > 0">
-        <mat-chip-list>
-          <mat-chip *ngIf="currentBranch.somethingIsChangedInTheBranch" color="warn" selected>
-            <mat-icon>edit</mat-icon>
-            {{ currentBranch.howManyFilesAreChanged }} {{ 'GIT_BRANCH.FILES_MODIFIED' | translate }}
-          </mat-chip>
-          <mat-chip *ngIf="currentBranch.howManyCommitAreToPush > 0" color="accent" selected>
-            <mat-icon>upload</mat-icon>
-            {{ currentBranch.howManyCommitAreToPush }} {{ 'GIT_BRANCH.COMMITS_TO_PUSH' | translate }}
-          </mat-chip>
-        </mat-chip-list>
-      </div>
-    </mat-card-content>
-  </mat-card>
-
-  <!-- Search Bar -->
-  <mat-form-field class="search-field" appearance="outline" *ngIf="!isLoading">
-    <mat-label>{{ 'GIT_BRANCH.SEARCH_BRANCH' | translate }}</mat-label>
-    <input
-      matInput
-      [(ngModel)]="searchTerm"
-      (input)="filterBranches()"
-      [placeholder]="'GIT_BRANCH.SEARCH_PLACEHOLDER' | translate"
-      autocomplete="off">
-    <mat-icon matPrefix>search</mat-icon>
-    <button mat-icon-button matSuffix *ngIf="searchTerm" (click)="searchTerm=''; filterBranches()" aria-label="Clear">
-      <mat-icon>close</mat-icon>
-    </button>
-  </mat-form-field>
+  <!-- Ricerca -->
+  <div class="bl-search" *ngIf="!isLoading">
+    <label for="bl-search">{{ 'GIT_BRANCH.SEARCH_BRANCH' | translate }}</label>
+    <div class="bl-search-box">
+      <mat-icon>search</mat-icon>
+      <input id="bl-search" type="search" [(ngModel)]="searchTerm" (ngModelChange)="filterBranches()"
+             [placeholder]="'GIT_BRANCH.SEARCH_PLACEHOLDER' | translate" autocomplete="off" spellcheck="false">
+      <span class="bl-count">{{ 'GIT_BRANCH.SHOWN' | translate: { shown: shownCount, total: rows.length } }}</span>
+    </div>
+  </div>
 
   <!-- Loading State -->
   <div *ngIf="isLoading" class="loading-container">
@@ -89,75 +70,43 @@
     </mat-card-content>
   </mat-card>
 
-  <!-- Branch List with Tabs -->
-  <div class="branch-list-container" *ngIf="!isLoading && !error">
-    <div class="branch-count">
-      {{ filteredBranches.length }} {{ 'GIT_BRANCH.BRANCHES_FOUND' | translate }}
-    </div>
+  <!-- I rami: una riga per nome, divisi per tipo; la lista prende tutta l'altezza che resta. -->
+  <div class="bl-list" *ngIf="!isLoading && !error">
+    <section *ngFor="let section of sections" class="bl-section">
+      <button type="button" class="bl-section-head" (click)="toggle(section)" [attr.aria-expanded]="section.open">
+        <mat-icon class="bl-chevron">{{ section.open ? 'expand_more' : 'chevron_right' }}</mat-icon>
+        <mat-icon class="bl-section-icon">{{ section.icon }}</mat-icon>
+        <span class="bl-section-title">{{ ('GIT_BRANCH.SECTION_' + section.key.toUpperCase()) | translate }}</span>
+        <span class="bl-section-count">{{ section.rows.length }}</span>
+      </button>
+      <p class="bl-section-hint" *ngIf="section.open && section.key === 'internal'">{{ 'GIT_BRANCH.INTERNAL_HINT' | translate }}</p>
 
-    <mat-tab-group [(selectedIndex)]="selectedTabIndex" class="branch-tabs">
-      <mat-tab *ngFor="let group of branchGroups">
-        <ng-template mat-tab-label>
-          <mat-icon class="tab-icon">{{ group.icon }}</mat-icon>
-          <span class="tab-label">{{ group.name }}</span>
-          <span class="tab-count">({{ group.branches.length }})</span>
-        </ng-template>
-
-        <mat-list class="branch-list">
-          <mat-list-item
-            *ngFor="let branch of group.branches"
-            class="branch-item"
-            [class.current]="branch.isCurrentBranch"
-            [class.remote]="branch.isRemote"
-            [class.local]="!branch.isRemote"
-            [class.disabled]="isSwitching"
-            (click)="switchToBranch(branch)">
-
-            <mat-icon matListIcon [color]="branch.isCurrentBranch ? 'primary' : ''">
-              {{ branch.isCurrentBranch ? 'check_circle' : (branch.isRemote ? 'cloud' : 'computer') }}
-            </mat-icon>
-
-            <div matLine class="branch-name-line">
-              <span class="branch-name">{{ branch.name }}</span>
-              <span class="branch-badge current-badge" *ngIf="branch.isCurrentBranch">{{ 'GIT_BRANCH.CURRENT' | translate }}</span>
+      <ng-container *ngIf="section.open">
+        <div *ngFor="let b of section.rows; trackBy: trackByName" class="bl-row"
+             [class.bl-row--current]="b.current" [class.bl-row--internal]="b.internal" [class.bl-row--busy]="isSwitching"
+             (click)="switchToBranch(b)" [attr.title]="b.name">
+          <mat-icon class="bl-icon">{{ b.current ? 'check_circle' : (b.local ? 'computer' : 'cloud') }}</mat-icon>
+          <div class="bl-main">
+            <div class="bl-name">{{ b.name }}</div>
+            <div class="bl-meta">
+              <span class="bl-tag bl-tag--current" *ngIf="b.current">{{ 'GIT_BRANCH.CURRENT' | translate }}</span>
+              <span class="bl-tag" *ngIf="b.local">{{ 'GIT_BRANCH.ON_COMPUTER' | translate }}</span>
+              <span class="bl-tag" *ngIf="b.remote">{{ 'GIT_BRANCH.ON_REMOTE' | translate: { remote: b.remote } }}</span>
+              <span class="bl-tag bl-tag--warn" *ngIf="b.ahead">↑ {{ b.ahead }} {{ 'GIT_BRANCH.AHEAD' | translate }}</span>
+              <span class="bl-tag bl-tag--warn" *ngIf="b.behind">↓ {{ b.behind }} {{ 'GIT_BRANCH.BEHIND' | translate }}</span>
+              <span class="bl-date" *ngIf="b.date">{{ b.date | date:'dd/MM/yyyy HH:mm' }}</span>
+              <span class="bl-message" *ngIf="b.message">{{ b.message }}</span>
             </div>
-
-            <div matLine class="branch-info-line" *ngIf="branch.upstreamBranch || branch.ahead || branch.behind">
-              <span class="upstream-info" *ngIf="branch.upstreamBranch">
-                <mat-icon class="small-icon">link</mat-icon>
-                {{ branch.upstreamBranch }}
-              </span>
-              <span class="sync-info" *ngIf="branch.ahead">
-                <mat-icon class="small-icon">arrow_upward</mat-icon>
-                {{ branch.ahead }} {{ 'GIT_BRANCH.AHEAD' | translate }}
-              </span>
-              <span class="sync-info" *ngIf="branch.behind">
-                <mat-icon class="small-icon">arrow_downward</mat-icon>
-                {{ branch.behind }} {{ 'GIT_BRANCH.BEHIND' | translate }}
-              </span>
-            </div>
-
-            <button
-              mat-icon-button
-              *ngIf="!branch.isCurrentBranch"
-              class="switch-button"
-              [disabled]="isSwitching"
-              (click)="switchToBranch(branch); $event.stopPropagation()">
-              <mat-icon>arrow_forward</mat-icon>
-            </button>
-          </mat-list-item>
-        </mat-list>
-
-        <!-- Empty State within Tab -->
-        <div *ngIf="group.branches.length === 0" class="empty-state">
-          <mat-icon>search_off</mat-icon>
-          <p>{{ 'GIT_BRANCH.NO_BRANCHES_IN_CATEGORY' | translate }}</p>
+          </div>
+          <button mat-stroked-button class="bl-go" *ngIf="!b.current && !b.internal" [disabled]="isSwitching"
+                  (click)="switchToBranch(b); $event.stopPropagation()">
+            {{ 'GIT_BRANCH.SWITCH' | translate }}
+          </button>
         </div>
-      </mat-tab>
-    </mat-tab-group>
+      </ng-container>
+    </section>
 
-    <!-- Global Empty State -->
-    <div *ngIf="branchGroups.length === 0" class="empty-state">
+    <div *ngIf="sections.length === 0" class="empty-state">
       <mat-icon>search_off</mat-icon>
       <p>{{ 'GIT_BRANCH.NO_BRANCHES_FOUND' | translate }}</p>
       <button mat-button (click)="searchTerm=''; filterBranches()" *ngIf="searchTerm">
