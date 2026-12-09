@@ -31,7 +31,7 @@ namespace MdExplorer.Features.Agents.Workflow
         /// <summary>Un segnaposto in un brief: <c>{codice}</c>.</summary>
         public static readonly Regex Placeholder = new(@"\{([^{}\s]+)\}", RegexOptions.Compiled);
 
-        private static readonly string[] TopKeys = { "mde_workflow", "title", "description", "variables", "steps", "loops" };
+        private static readonly string[] TopKeys = { "mde_workflow", "title", "description", "launch", "variables", "steps", "loops" };
         private static readonly string[] StepKeys = { "id", "agent", "skill", "person", "title", "trigger", "start", "brief", "task", "inputs", "values", "outcomes", "produces", "approval", "optional" };
         private static readonly string[] AgentOnly = { "brief", "approval", "optional", "values" };
         private static readonly string[] VariableKeys = { "description", "from", "type", "default" };
@@ -110,6 +110,7 @@ namespace MdExplorer.Features.Agents.Workflow
                 UnknownKeys(result, root, "", TopKeys);
                 wf.Title = RequiredString(result, root, "title", "title");
                 wf.Description = OptionalString(result, root, "description", "description");
+                ReadLaunch(result, root, wf);
 
                 if (root.TryGetProperty("variables", out var variables))
                 {
@@ -266,6 +267,25 @@ namespace MdExplorer.Features.Agents.Workflow
                     step.ApprovalBy = RequiredString(r, approval, "by", path + ".approval.by");
                 }
             }
+        }
+
+        /// <summary>Chi può avviare il workflow: <c>"launch": { "by": "Ruolo" }</c> o <c>{ "by": ["Ruolo", …] }</c>.</summary>
+        private static void ReadLaunch(WorkflowCheckResult r, JsonElement root, WorkflowDescriptor wf)
+        {
+            if (!root.TryGetProperty("launch", out var launch)) return;
+            var shape = UiText.Say("chi avvia il workflow è un oggetto: { \"by\": \"<ruolo>\" } o { \"by\": [\"<ruolo>\", …] }.",
+                                   "who starts the workflow is an object: { \"by\": \"<role>\" } or { \"by\": [\"<role>\", …] }.");
+            if (launch.ValueKind != JsonValueKind.Object) { Error(r, "launch", shape); return; }
+            UnknownKeys(r, launch, "launch", new[] { "by" });
+            if (!launch.TryGetProperty("by", out var by)) { Error(r, "launch.by", UiText.Say("manca il ruolo che avvia il workflow.", "the role that starts the workflow is missing."), shape); return; }
+            var roles = by.ValueKind switch
+            {
+                JsonValueKind.String => new[] { by.GetString() },
+                JsonValueKind.Array => by.EnumerateArray().Select(x => x.ValueKind == JsonValueKind.String ? x.GetString() : null).ToArray(),
+                _ => null,
+            };
+            if (roles == null || roles.Length == 0 || roles.Any(string.IsNullOrWhiteSpace)) { Error(r, "launch.by", shape); return; }
+            foreach (var role in roles.Select(x => x.Trim()).Distinct(StringComparer.OrdinalIgnoreCase)) wf.LaunchBy.Add(role);
         }
 
         private static void ReadPersonStep(WorkflowCheckResult r, JsonElement e, string path, WorkflowStep step)

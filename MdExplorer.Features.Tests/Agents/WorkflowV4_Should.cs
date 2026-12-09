@@ -103,6 +103,21 @@ a2a:
             Assert.AreEqual("soglia", wf.Step("rischi").Values["livello"]);
         }
 
+        /// <summary>09/12/2026: chi avvia il workflow è un ruolo (o più), mai una persona: la persona la dice responsabilita.md.</summary>
+        [TestMethod]
+        public void Read_the_roles_that_start_the_workflow_and_refuse_a_bad_shape()
+        {
+            string With(string launch) => Workflow.Replace(@"""mde_workflow"": 4,", @"""mde_workflow"": 4, ""launch"": " + launch + ",");
+            Assert.AreEqual(0, WorkflowParser.Parse(Workflow).Descriptor.LaunchBy.Count, "senza la chiave: chiunque");
+            CollectionAssert.AreEqual(new[] { "Test Leader" }, WorkflowParser.Parse(With(@"{ ""by"": ""Test Leader"" }")).Descriptor.LaunchBy);
+            CollectionAssert.AreEqual(new[] { "Test Leader", "Responsabile" }, WorkflowParser.Parse(With(@"{ ""by"": [""Test Leader"", ""Responsabile""] }")).Descriptor.LaunchBy);
+            foreach (var bad in new[] { @"""Test Leader""", @"{ }", @"{ ""by"": """" }", @"{ ""by"": [] }", @"{ ""by"": ""x"", ""who"": ""y"" }" })
+            {
+                var r = WorkflowParser.Parse(With(bad));
+                Assert.IsTrue(r.Issues.Any(i => i.Severity == WorkflowSeverity.Error && i.Path.StartsWith("launch")), bad + "\n" + string.Join("\n", r.Issues));
+            }
+        }
+
         [TestMethod]
         public void Link_by_name_what_is_not_written_and_show_it()
         {

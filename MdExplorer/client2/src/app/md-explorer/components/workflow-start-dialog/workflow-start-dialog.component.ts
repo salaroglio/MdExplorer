@@ -203,9 +203,9 @@ export class WorkflowStartDialogComponent implements OnInit {
     this.load(chosen);
   }
 
-  /** Le variabili iniziali servono tutte, e un ramo da cui partire. */
+  /** Le variabili iniziali servono tutte, un ramo da cui partire, e il ruolo che avvia il workflow (se lo dice). */
   canStart(): boolean {
-    return !!this.workflow && !this.busy && !this.loading && !!this.baseBranch && this.workflow.variables.every(v => this.valueOf(v).length > 0);
+    return !!this.workflow && this.workflow.canLaunch !== false && !this.busy && !this.loading && !!this.baseBranch && this.workflow.variables.every(v => this.valueOf(v).length > 0);
   }
 
   start(): void {

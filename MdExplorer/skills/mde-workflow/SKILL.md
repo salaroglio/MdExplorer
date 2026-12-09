@@ -3,7 +3,7 @@ name: mde-workflow
 description: Plan and change an agents' workflow for MdExplorer's agent city - the `*.workflow.json` that MdExplorer executes as a scheduler (which steps there are, which agent job or which person does each one, what starts it, what it receives, which values the round carries and where each comes from, who approves it, which steps repeat), together with the interfaces of the agent cards it connects (inputs, reads, outputs, computed values, buttons) and the markdown document that draws it. It follows MdExplorer's method - the workflow first, then the agents - and guides the user through it. Use when the user asks to design, describe, review, change or fix how the people and the agents of a project work together, to create the agents of a process, to add, remove or rewire an input, an output or a value of an agent, or when CheckWorkflow reports problems.
 mde:
   origin: mdexplorer
-  version: 15
+  version: 16
   updatePolicy: replace
 ---
 
@@ -95,6 +95,7 @@ agentCity:
   receive, the documents to write, and the **outcomes as buttons**. There is no free text: the step closes with an outcome.
   An outcome's values are typed in before pressing. If the step `produces` documents, MdExplorer checks them before
   recording the outcome: each one changed after the step was asked, nothing uncommitted, the commit pushed.
+- **Who starts it**: `"launch": { "by": "<role>" }` (or a list): only who has the role in `responsabilita.md`; else anyone.
 - **Approval**: an agent's delivery is approved by the agent's owner, or — with `"approval": { "by": "<role>" }` — by whoever
   has that role, **from their own computer**. A rejection is restarted by the agent's owner, because the agent works on
   their computer.
@@ -189,13 +190,14 @@ an outcome of a person's step.
 - Everything is inside `a2a:`: changing an interface **resets the trust** of the agent. That is wanted: the person sees
   what changed before the agent works again.
 
-## The workflow, version 3
+## The workflow, version 4
 
 ```json
 {
   "mde_workflow": 4,
   "title": "Tender: from the call to the decision",
   "description": "optional, one sentence",
+  "launch": { "by": "Account manager" },
   "variables": {
     "code":        { "description": "the code of the tender chosen with «Start the round»", "from": "search.start-round" },
     "market":      { "description": "the market the search covers", "from": "launch" },
@@ -332,7 +334,7 @@ Typical changes:
 | "the legal lead must also read the research" | card: add an input `research`; workflow: `"research": { "from": "search.research" }` in the `legal` step |
 | "the technical lead must say if it is feasible, and the decision needs it" | card: `values: - { id: feasibility, … }` in its job; workflow: `"feasibility": { …, "from": "technical" }`, and the decision step after `technical` |
 | "the summary must also update the register" | card: add an output `{ id: register, path: …, action: updates }` to the job |
-| "Management approves the contract sheet" | workflow: `"approval": { "by": "Management" }` on the step; `responsabilita.md` has the role |
+| "only the account manager starts it" / "Management approves the contract sheet" | workflow: `"launch": { "by": "Account manager" }` / `"approval": { "by": "Management" }` on the step; `responsabilita.md` has the role |
 | "the account manager decides after the summary" | workflow: a person's step `after: ["summary"]`, input `{ "from": "summary.summary" }`, outcomes |
 | "two people approve, one after the other" | workflow: the agent's step (first approver) + a person's step (second) with outcomes "Approve" / "Reject" |
 | "start the offer only if we bid" | workflow: the offer step with `"trigger": { "reply": "bid", "to": "decision" }` |
@@ -342,10 +344,8 @@ Typical changes:
 MdExplorer reads only `mde_workflow: 4` and cards with the prompt. A `mde_workflow: 3` file, a step with `"skill"` or
 `"start"`, or a card with `skills:` is refused, and the error says what to change:
 
-1. Card with `skills:`: one card per job. Move `reads`, `outputs` and `values` to the `a2a:` level, write the inputs as
-   parameters of the prompt at the bottom (`<!-- mde:prompt-template:start -->` … `end`), remove `skills`.
-2. Workflow: set `"mde_workflow": 4`; each variable becomes `{ "description", "from" }` (`launch`, `<step>.<button>` or
-   `<step>`); remove `"skill"` and `"start"` from the steps and the inputs written as `"x": "{x}"` (the name links them).
+1. Card with `skills:`: one card per job; `reads`, `outputs`, `values` at the `a2a:` level; inputs as prompt parameters.
+2. Workflow: `"mde_workflow": 4`; variables `{ "description", "from" }`; no `"skill"`, `"start"`, `"x": "{x}"` in steps.
 3. Check again. Rounds opened with the older form cannot go on: cancel them and start the workflow again.
 
 ## Rules that make a plan right
@@ -476,7 +476,7 @@ it. A person starts this workflow from «Start a workflow»: it has no initial v
       before the step that uses it.
 - [ ] Every trigger has exactly one form, and `start` fits it.
 - [ ] Every `{variable}`, and every value of a button or an outcome, is declared in `variables`, with that origin.
-- [ ] Every role (`person`, `approval.by`) is in `responsabilita.md`; every `reads` exists with its chapter; every output
+- [ ] Every role (`launch.by`, `person`, `approval.by`) is in `responsabilita.md`; every `reads` exists with its chapter; every output
       folder exists.
 - [ ] Card values with a comma or a colon are quoted.
 - [ ] No step points backwards; repetitions are loops, with the limits the user wants (or none).
@@ -492,7 +492,7 @@ it. A person starts this workflow from «Start a workflow»: it has no initial v
 - Do not write a link the name already makes (`"code": "{code}"`, `"values": { "x": "x" }`).
 - Do not start with the agents when the process is not written: their interfaces come from it.
 - Do not add keys that are not in the vocabulary ("notes", "color"): they are errors.
-- Do not name a person in `person` or `approval.by`: name the role.
+- Do not name a person in `launch.by`, `person` or `approval.by`: name the role.
 - Do not add a limit nobody asked for: a loop's `max` is the user's decision.
 - Do not write `start` or `skill` in a step: the owner chooses how its steps start, and an agent has one job.
 - Do not put two jobs in one agent: make two agents.

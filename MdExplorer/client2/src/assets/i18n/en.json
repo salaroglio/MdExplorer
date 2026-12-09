@@ -2729,6 +2729,7 @@
     "NONE": "No workflow of the project can be started: check them in the workflow settings.",
     "NOT_STARTABLE": "«{{document}}» cannot be started: it has errors, or the project does not list it among its workflows.",
     "OPEN_SETTINGS": "Open the workflow settings",
+    "LAUNCH_BY": "Started by the role: {{roles}}. You have it.",
     "HINT": "A round opens. These start first: {{steps}}. Each step is started by its agent's owner, unless they chose automatic start.",
     "VALUES": "Initial values (all required)",
     "NO_VALUES": "This workflow asks for no initial values.",

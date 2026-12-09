@@ -37,6 +37,11 @@ namespace MdExplorer.Features.Agents.Workflow
         /// per tutti. Più documenti = un percorso per riga.
         /// </summary>
         public Dictionary<string, string> VariableDefaults { get; } = new(StringComparer.Ordinal);
+        /// <summary>
+        /// Chi può avviare il workflow (<c>"launch": { "by": … }</c>, 09/12/2026): i ruoli, che il documento delle responsabilità
+        /// assegna alle persone. Vuoto: lo avvia chiunque abbia il progetto.
+        /// </summary>
+        public List<string> LaunchBy { get; } = new();
         public List<WorkflowStep> Steps { get; } = new();
         public List<WorkflowLoop> Loops { get; } = new();
         /// <summary>

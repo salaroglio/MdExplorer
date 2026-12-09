@@ -24,6 +24,8 @@
       </select>
     </div>
     <p class="wf-hint" *ngIf="w.description">{{ w.description }}</p>
+    <div *ngIf="w.canLaunch === false" class="wf-error wf-not-launcher"><mat-icon>lock</mat-icon> {{ w.launchNote }}</div>
+    <p class="wf-hint wf-launch-by" *ngIf="w.canLaunch !== false && w.launchBy?.length">{{ 'WORKFLOW_START.LAUNCH_BY' | translate: { roles: w.launchBy.join(', ') } }}</p>
     <p class="wf-hint">{{ 'WORKFLOW_START.HINT' | translate: { steps: w.firstSteps.join(', ') } }}</p>
 
     <p class="wf-section" *ngIf="w.variables.length">{{ 'WORKFLOW_START.VALUES' | translate }}</p>
