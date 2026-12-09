@@ -441,3 +441,15 @@ ul.files.mde-git-busy button.discard {
   pointer-events: none;
   opacity: .45;
 }
+
+// ------------------------------------------------------------
+// Sottomenu «Worktree» della barra di git: le copie divise per giro.
+// ------------------------------------------------------------
+.worktree-menu.mat-mdc-menu-panel { max-width: 560px; }
+.worktree-menu .worktree-group {
+  padding: 8px 16px 2px;
+  cursor: default;
+  .worktree-group__title { font-size: 12px; font-weight: 600; color: var(--mde-text-secondary); }
+  .worktree-group__branch { font-family: monospace; font-size: 11px; color: var(--mde-text-secondary); word-break: break-all; }
+}
+.worktree-menu .worktree-item .worktree-item__step { color: var(--mde-text-secondary); font-size: 12px; }

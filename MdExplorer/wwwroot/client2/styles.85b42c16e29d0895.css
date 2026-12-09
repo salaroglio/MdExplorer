@@ -14406,4 +14406,29 @@ ul.files.mde-git-busy button.discard {
   opacity: 0.45;
 }
 
-/*# sourceMappingURL=styles.c6ef77df23f66dc3.css.map*/
+.worktree-menu.mat-mdc-menu-panel {
+  max-width: 560px;
+}
+
+.worktree-menu .worktree-group {
+  padding: 8px 16px 2px;
+  cursor: default;
+}
+.worktree-menu .worktree-group .worktree-group__title {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--mde-text-secondary);
+}
+.worktree-menu .worktree-group .worktree-group__branch {
+  font-family: monospace;
+  font-size: 11px;
+  color: var(--mde-text-secondary);
+  word-break: break-all;
+}
+
+.worktree-menu .worktree-item .worktree-item__step {
+  color: var(--mde-text-secondary);
+  font-size: 12px;
+}
+
+/*# sourceMappingURL=styles.85b42c16e29d0895.css.map*/

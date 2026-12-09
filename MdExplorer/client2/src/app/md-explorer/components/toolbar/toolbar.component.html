@@ -554,14 +554,29 @@
 </mat-menu>
 
 <!-- Fase 7h: sottomenu dei worktree degli agenti (review read-only) -->
-<mat-menu #agentWorktrees="matMenu">
-  <button mat-menu-item disabled *ngIf="worktreeList.length === 0">
+<mat-menu #agentWorktrees="matMenu" class="worktree-menu">
+  <button mat-menu-item disabled *ngIf="worktreeGroups.length === 0">
     {{ 'TOOLBAR.WORKTREE_EMPTY' | translate }}
   </button>
-  <button mat-menu-item *ngFor="let wt of worktreeList" (click)="openWorktree(wt.agent)">
-    <mat-icon>folder_open</mat-icon>
-    <span>{{ wt.agent }}</span>
-  </button>
+  <ng-container *ngFor="let g of worktreeGroups; let last = last">
+    <!-- Titolo del gruppo: il giro (workflow, valori, ramo) o «Fuori dai giri». Non si clicca. -->
+    <div class="worktree-group" (click)="$event.stopPropagation()">
+      <ng-container *ngIf="g.round; else outsideTitle">
+        <div class="worktree-group__title">{{ 'TOOLBAR.WORKTREE_ROUND' | translate: { title: g.round.title } }}<span *ngIf="g.round.values.length"> · {{ g.round.values.join(' · ') }}</span></div>
+        <div class="worktree-group__branch" *ngIf="g.round.branch">{{ g.round.branch }}</div>
+      </ng-container>
+      <ng-template #outsideTitle><div class="worktree-group__title">{{ 'TOOLBAR.WORKTREE_OUTSIDE' | translate }}</div></ng-template>
+    </div>
+    <button mat-menu-item class="worktree-item" *ngIf="g.round?.hasCopy" (click)="openRoundCopy(g.round!.id)">
+      <mat-icon>folder_special</mat-icon>
+      <span>{{ 'TOOLBAR.WORKTREE_ROUND_COPY' | translate }}</span>
+    </button>
+    <button mat-menu-item class="worktree-item" *ngFor="let wt of g.copies" (click)="openWorktree(wt.agent)">
+      <mat-icon>smart_toy</mat-icon>
+      <span>{{ wt.agent }}<span class="worktree-item__step" *ngIf="wt.stepLabel"> — {{ wt.stepLabel }}<span *ngIf="wt.state"> · {{ ('AGENT_MAIL.AWAITED_' + wt.state) | translate }}</span></span><span class="worktree-item__step" *ngIf="!g.round"> — {{ 'TOOLBAR.WORKTREE_BY_HAND' | translate }}</span></span>
+    </button>
+    <mat-divider *ngIf="!last"></mat-divider>
+  </ng-container>
 </mat-menu>
 
 <!-- Git Init Menu for non-Git projects -->

@@ -23,6 +23,12 @@ export interface RenamedDocument {
   relativePath: string;
 }
 
+/** Una copia di un agente; roundId/step/state ci sono se lavora per un passo di un giro. */
+export interface AgentWorktree { agent: string; path: string; roundId?: string; step?: string; stepLabel?: string; state?: string; }
+/** Un giro che ha copie su questo computer; hasCopy = c'è la copia del giro e ci si può entrare. */
+export interface WorktreeRound { id: string; title: string; values: string[]; branch?: string; hasCopy: boolean; }
+export interface AgentWorktreeList { worktrees: AgentWorktree[]; rounds: WorktreeRound[]; }
+
 @Injectable({
   providedIn: 'root'
 })
@@ -163,10 +169,10 @@ export class MdFileService {
   }
 
   /** Elenco dei worktree degli agenti del progetto aperto (agente → path). */
-  getAgentWorktrees(connectionId: string): Observable<{ agent: string; path: string }[]> {
+  getAgentWorktrees(connectionId: string): Observable<AgentWorktreeList> {
     return this.http
-      .get<{ worktrees: { agent: string; path: string }[] }>(`../api/MdExplorerWorktree/list?connectionId=${connectionId}`)
-      .pipe(map(r => r?.worktrees ?? []));
+      .get<AgentWorktreeList>(`../api/MdExplorerWorktree/list?connectionId=${connectionId}`)
+      .pipe(map(r => ({ worktrees: r?.worktrees ?? [], rounds: r?.rounds ?? [] })));
   }
 
   get selectedDirectoryFromNewDirectory(): Observable<MdFile> {

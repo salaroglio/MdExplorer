@@ -156,6 +156,8 @@ namespace MdExplorer.Services.AgentRun
 
         /// <summary>D20: il giro in cui si può entrare (ha un ramo suo, non è finito né annullato); throws con il perché.</summary>
         RoundCopy RoundToEnter(string projectPath, string roundId);
+        IReadOnlyDictionary<string, CopyRoundStep> RoundStepsOfActivities(string projectPath, IEnumerable<string> activityIds);
+        IReadOnlyList<string> RoundsWithCopy(string projectPath);
 
         /// <summary>D20: crea la copia del giro su questo computer, se non c'è; throws con il perché.</summary>
         RoundCopy EnsureRoundCopy(string projectPath, string roundId);
