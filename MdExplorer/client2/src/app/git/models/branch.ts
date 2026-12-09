@@ -7,14 +7,17 @@ export interface IBranch {
   fullPath:string
 }
 
+/** Un ramo come lo manda il servizio (ModernGit/branches): gli stessi nomi dei campi di GitBranchInfo. */
 export interface BranchInfo {
   name: string;
   isRemote: boolean;
-  isCurrentBranch: boolean;
-  remoteName?: string;
-  upstreamBranch?: string;
-  ahead?: number;
-  behind?: number;
+  isCurrent: boolean;
+  commitHash?: string;
+  lastCommitDate?: string;
+  lastCommitMessage?: string;
+  commitsAhead?: number;
+  commitsBehind?: number;
+  remoteTrackingBranch?: string;
 }
 
 export interface CheckoutResult {

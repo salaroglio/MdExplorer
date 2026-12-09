@@ -685,6 +685,15 @@
     "BODY_PLACEHOLDER": "- un punto per ogni attività che stai registrando"
   },
   "GIT_BRANCH": {
+    "SHOWN": "{{shown}} di {{total}}",
+    "SECTION_WORK": "Rami",
+    "SECTION_ROUNDS": "Giri dei workflow",
+    "SECTION_AGENTS": "Consegne degli agenti",
+    "SECTION_INTERNAL": "Interni di MDE",
+    "INTERNAL_HINT": "Il registro dei giri e gli altri rami che usa MDE: si vedono, ma non ci si va.",
+    "ON_COMPUTER": "sul computer",
+    "ON_REMOTE": "su {{remote}}",
+    "SWITCH": "Passa a questo ramo",
     "TITLE": "Gestione Branch",
     "CURRENT_BRANCH": "Branch corrente:",
     "FILES_MODIFIED": "file modificati",

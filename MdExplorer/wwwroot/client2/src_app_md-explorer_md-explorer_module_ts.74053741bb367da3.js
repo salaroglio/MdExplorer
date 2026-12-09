@@ -56946,7 +56946,9 @@ class ToolbarComponent {
     const currentProject = this.projectService.currentProjects$.value;
     const projectName = currentProject?.name || 'Current Project';
     const dialogRef = this.dialog.open(_git_dialogs_git_branch_dialog_git_branch_dialog_component__WEBPACK_IMPORTED_MODULE_12__.GitBranchDialogComponent, {
-      width: '600px',
+      width: '860px',
+      maxWidth: '95vw',
+      height: '85vh',
       data: {
         projectPath: projectPath,
         projectName: projectName,
@@ -70679,4 +70681,4 @@ DragDropModule.ɵinj = /* @__PURE__ */_angular_core__WEBPACK_IMPORTED_MODULE_10_
 /***/ })
 
 }]);
-//# sourceMappingURL=src_app_md-explorer_md-explorer_module_ts.4fb8f6b4160ae0f3.js.map
+//# sourceMappingURL=src_app_md-explorer_md-explorer_module_ts.74053741bb367da3.js.map

@@ -17,10 +17,31 @@ export interface GitBranchDialogData {
   reloadRepos?: () => Observable<GitDialogRepo[]>;
 }
 
-export interface BranchGroup {
+/**
+ * Un ramo una volta sola, anche se è sia sul computer sia su origin (prima «main» e «origin/main» erano due righe in due
+ * schede diverse). Il nome è quello senza «origin/», che è anche il nome con cui si cambia ramo.
+ */
+export interface BranchRow {
   name: string;
+  current: boolean;
+  /** C'è sul computer. */
+  local: boolean;
+  /** C'è su origin (o su un altro remote): il nome del remote. */
+  remote?: string;
+  ahead: number;
+  behind: number;
+  date?: Date;
+  message?: string;
+  /** I rami interni di MDE (il registro dei giri): si vedono, ma non ci si va. */
+  internal: boolean;
+}
+
+/** I rami divisi per che cosa sono: i propri, quelli dei giri, le consegne degli agenti, quelli interni di MDE. */
+export interface BranchSection {
+  key: 'work' | 'rounds' | 'agents' | 'internal';
   icon: string;
-  branches: BranchInfo[];
+  rows: BranchRow[];
+  open: boolean;
 }
 
 import { NewBranchDialogComponent } from '../new-branch-dialog/new-branch-dialog.component';
@@ -31,10 +52,11 @@ import { NewBranchDialogComponent } from '../new-branch-dialog/new-branch-dialog
 })
 export class GitBranchDialogComponent implements OnInit {
   currentBranch: IBranch | null = null;
-  branches: BranchInfo[] = [];
-  filteredBranches: BranchInfo[] = [];
-  branchGroups: BranchGroup[] = [];
-  selectedTabIndex: number = 0;
+  /** Tutti i rami, uno per nome. */
+  rows: BranchRow[] = [];
+  sections: BranchSection[] = [];
+  /** Le sezioni chiuse dalla persona (le altre aperte); quella dei rami interni parte chiusa. */
+  private closed = new Set<string>(['internal']);
   searchTerm: string = '';
   isLoading = true;
   isSwitching = false;
@@ -106,9 +128,8 @@ export class GitBranchDialogComponent implements OnInit {
 
     this.gitService.getBranches(this.activePath, true).subscribe({
       next: (branches) => {
-        this.branches = branches;
-        this.filteredBranches = this.sortBranches(branches);
-        this.groupBranchesBySource(branches);
+        this.rows = GitBranchDialogComponent.merge(branches || []);
+        this.filterBranches();
         this.isLoading = false;
       },
       error: (err) => {
@@ -119,88 +140,79 @@ export class GitBranchDialogComponent implements OnInit {
     });
   }
 
-  groupBranchesBySource(branches: BranchInfo[]): void {
-    const groups: Map<string, BranchInfo[]> = new Map();
-
-    // Group local branches
-    const localBranches = branches.filter(b => !b.isRemote);
-    if (localBranches.length > 0) {
-      groups.set('local', this.sortBranches(localBranches));
-    }
-
-    // Group remote branches by remoteName
-    const remoteBranches = branches.filter(b => b.isRemote);
-    remoteBranches.forEach(branch => {
-      const remoteName = branch.remoteName || 'origin';
-      if (!groups.has(remoteName)) {
-        groups.set(remoteName, []);
+  /** Un ramo per nome: quello sul computer e quello su origin sono la stessa riga. */
+  static merge(branches: BranchInfo[]): BranchRow[] {
+    const byName = new Map<string, BranchRow>();
+    const row = (name: string) => {
+      if (!byName.has(name)) {
+        byName.set(name, { name, current: false, local: false, ahead: 0, behind: 0,
+          internal: name === 'mde' || name.startsWith('mde/') });
       }
-      groups.get(remoteName)!.push(branch);
-    });
-
-    // Sort remote branches within each group
-    groups.forEach((branchList, key) => {
-      if (key !== 'local') {
-        groups.set(key, this.sortBranches(branchList));
+      return byName.get(name)!;
+    };
+    for (const b of branches) {
+      if (b.isRemote) {
+        const slash = b.name.indexOf('/');
+        if (slash < 0) continue;
+        const short = b.name.substring(slash + 1);
+        if (short === 'HEAD') continue;
+        const r = row(short);
+        r.remote = b.name.substring(0, slash);
+        if (!r.local) GitBranchDialogComponent.lastCommit(r, b);
+      } else {
+        const r = row(b.name);
+        r.local = true;
+        r.current = !!b.isCurrent;
+        r.ahead = b.commitsAhead || 0;
+        r.behind = b.commitsBehind || 0;
+        GitBranchDialogComponent.lastCommit(r, b);
       }
-    });
-
-    // Build branchGroups array with local first, then remotes alphabetically
-    this.branchGroups = [];
-
-    if (groups.has('local')) {
-      this.branchGroups.push({
-        name: this.translate.instant('GIT_BRANCH.LOCAL'),
-        icon: 'computer',
-        branches: groups.get('local')!
-      });
     }
-
-    // Add remote groups sorted alphabetically
-    const remoteKeys = Array.from(groups.keys())
-      .filter(k => k !== 'local')
-      .sort();
-
-    remoteKeys.forEach(remoteName => {
-      this.branchGroups.push({
-        name: remoteName,
-        icon: 'cloud',
-        branches: groups.get(remoteName)!
-      });
-    });
+    return [...byName.values()];
   }
 
-  sortBranches(branches: BranchInfo[]): BranchInfo[] {
-    return branches.sort((a, b) => {
-      // Current branch first
-      if (a.isCurrentBranch) return -1;
-      if (b.isCurrentBranch) return 1;
-
-      // Then local branches
-      if (!a.isRemote && b.isRemote) return -1;
-      if (a.isRemote && !b.isRemote) return 1;
-
-      // Alphabetically
-      return a.name.localeCompare(b.name);
-    });
+  private static lastCommit(r: BranchRow, b: BranchInfo): void {
+    const d = b.lastCommitDate ? new Date(b.lastCommitDate) : undefined;
+    r.date = d && !isNaN(d.getTime()) && d.getFullYear() > 1 ? d : undefined;
+    r.message = b.lastCommitMessage || undefined;
   }
 
+  private static sectionOf(r: BranchRow): BranchSection['key'] {
+    if (r.internal) return 'internal';
+    if (r.name.startsWith('agent/')) return 'agents';
+    if (r.name.startsWith('workflow/')) return 'rounds';
+    return 'work';
+  }
+
+  /** Le sezioni con i rami che rispondono alla ricerca: in cima il ramo corrente, poi i più recenti. */
   filterBranches(): void {
-    const term = this.searchTerm.toLowerCase();
-    if (!term) {
-      this.filteredBranches = this.sortBranches(this.branches);
-      this.groupBranchesBySource(this.branches);
-    } else {
-      const filtered = this.branches.filter(b =>
-        b.name.toLowerCase().includes(term)
-      );
-      this.filteredBranches = this.sortBranches(filtered);
-      this.groupBranchesBySource(filtered);
-    }
+    const q = this.searchTerm.trim().toLowerCase();
+    const icons = { work: 'call_split', rounds: 'route', agents: 'smart_toy', internal: 'settings' };
+    const keys: BranchSection['key'][] = ['work', 'rounds', 'agents', 'internal'];
+    this.sections = keys.map(key => ({
+      key,
+      icon: icons[key],
+      open: !!q || !this.closed.has(key),
+      rows: this.rows
+        .filter(r => GitBranchDialogComponent.sectionOf(r) === key && (!q || r.name.toLowerCase().includes(q)))
+        .sort((a, b) => (+b.current - +a.current) || ((b.date?.getTime() || 0) - (a.date?.getTime() || 0)) || a.name.localeCompare(b.name)),
+    })).filter(s => s.rows.length > 0);
   }
 
-  async switchToBranch(branch: BranchInfo): Promise<void> {
-    if (branch.isCurrentBranch) {
+  get shownCount(): number {
+    return this.sections.reduce((n, s) => n + s.rows.length, 0);
+  }
+
+  toggle(section: BranchSection): void {
+    section.open = !section.open;
+    if (section.open) this.closed.delete(section.key); else this.closed.add(section.key);
+  }
+
+  trackByName(_: number, r: BranchRow): string { return r.name; }
+
+  async switchToBranch(branch: BranchRow): Promise<void> {
+    if (branch.internal) return;
+    if (branch.current) {
       this.snackBar.open(this.translate.instant('GIT_BRANCH.ALREADY_ON_BRANCH'), 'OK', { duration: 2000 });
       return;
     }
@@ -227,7 +239,7 @@ export class GitBranchDialogComponent implements OnInit {
   }
 
   /** Il cambio di ramo in attesa di conferma, con i file non registrati che vengono con te. */
-  pendingSwitch: { branch: BranchInfo; files: string[] } | null = null;
+  pendingSwitch: { branch: BranchRow; files: string[] } | null = null;
 
   confirmSwitch(): void {
     const pending = this.pendingSwitch;
@@ -252,26 +264,13 @@ export class GitBranchDialogComponent implements OnInit {
     });
   }
 
-  private performCheckout(branch: BranchInfo): void {
+  private performCheckout(branch: BranchRow): void {
     this.isSwitching = true;
     this.error = null;
     this.switchRefusal = null;
 
-    // Extract branch name (remove remote prefix if present)
-    let branchName = branch.name;
-    if (branch.isRemote) {
-      // For remote branches, remove the remote prefix (e.g., "origin/test" -> "test")
-      // Handle both cases: when remoteName is set or when we need to detect it
-      if (branch.remoteName) {
-        branchName = branch.name.replace(`${branch.remoteName}/`, '');
-      } else {
-        // Fallback: remove everything before the last slash
-        const slashIndex = branch.name.indexOf('/');
-        if (slashIndex !== -1) {
-          branchName = branch.name.substring(slashIndex + 1);
-        }
-      }
-    }
+    // Il nome senza «origin/»: se il ramo è solo su origin, il servizio crea quello sul computer che lo segue.
+    const branchName = branch.name;
 
     const path = this.activePath;
     const onRoot = this.onRoot;

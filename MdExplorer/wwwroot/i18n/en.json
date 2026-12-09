@@ -685,6 +685,15 @@
     "BODY_PLACEHOLDER": "- one bullet for each activity you are recording"
   },
   "GIT_BRANCH": {
+    "SHOWN": "{{shown}} of {{total}}",
+    "SECTION_WORK": "Branches",
+    "SECTION_ROUNDS": "Workflow rounds",
+    "SECTION_AGENTS": "Agent deliveries",
+    "SECTION_INTERNAL": "MDE internals",
+    "INTERNAL_HINT": "The round ledger and the other branches MDE uses: you can see them, but not switch to them.",
+    "ON_COMPUTER": "on this computer",
+    "ON_REMOTE": "on {{remote}}",
+    "SWITCH": "Switch to this branch",
     "TITLE": "Branch Manager",
     "CURRENT_BRANCH": "Current branch:",
     "FILES_MODIFIED": "files modified",
