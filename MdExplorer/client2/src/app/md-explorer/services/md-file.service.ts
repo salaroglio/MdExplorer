@@ -9,6 +9,8 @@ import { MdServerMessagesService } from '../../signalR/services/server-messages.
 import { SpecialFolder, Drive } from '../../commons/components/show-file-system/file-explorer.models';
 import { AppStoreService } from './app-store.service';
 import { OpenPerf } from '../../shared/open-perf';
+import { MatLegacySnackBar as MatSnackBar } from '@angular/material/legacy-snack-bar';
+import { TranslateService } from '@ngx-translate/core';
 
 /** La risposta di una rinomina: nomi e percorsi completi, prima e dopo. */
 export interface RenamedDocument {
@@ -187,7 +189,15 @@ export class MdFileService {
       sourceRelativePath: mdFile.relativePath,
       sourceFileName: mdFile.name,
       destinationPath: pathDestination
-    });
+    }).pipe(tap(res => this.noticeWorkflowsMoved(res)));
+  }
+
+  /** Un workflow spostato o rinominato: il servizio ha aggiornato anche l'elenco dei workflow, e lo si dice. */
+  private noticeWorkflowsMoved(res: any) {
+    const docs: string[] = res?.workflowDocs ?? [];
+    if (!docs.length) return;
+    const text = this.injector.get(TranslateService).instant('DELETE_MARKDOWN.WORKFLOW_MOVED', { docs: docs.join(', ') });
+    this.injector.get(MatSnackBar).open(text, 'OK', { duration: 8000 });
   }
 
   /**
@@ -199,7 +209,7 @@ export class MdFileService {
       sourcePath: mdFile.relativePath,
       newName,
       level: mdFile.level ?? 0,
-    });
+    }).pipe(tap(res => this.noticeWorkflowsMoved(res)));
   }
 
   /**
@@ -210,7 +220,7 @@ export class MdFileService {
     return this.http.post<{ message: string; moved: { from: string; to: string }[]; skipped: string[] }>('../api/mdfiles/MoveMdFiles', {
       sourceRelativePaths: mdFiles.map(f => f.relativePath),
       destinationPath: pathDestination,
-    });
+    }).pipe(tap(res => this.noticeWorkflowsMoved(res)));
   }
 
   openInheritingTemplateWord(InheringTemplate: string) {

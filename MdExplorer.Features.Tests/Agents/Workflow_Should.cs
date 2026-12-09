@@ -485,6 +485,36 @@ namespace MdExplorer.Features.Tests.Agents
             Assert.AreEqual(0, WorkflowDocument.ListedFor(files, docs, "gara/capitolato.md").Count, "un altro file");
         }
 
+        /// <summary>
+        /// 09/12/2026: spostando o rinominando un documento di workflow (o una cartella), la riga dell'elenco segue il file
+        /// e il «workflow:» del documento cambia solo se il JSON, visto dal documento, non è più allo stesso posto.
+        /// </summary>
+        [TestMethod]
+        public void Follow_a_moved_or_renamed_workflow_document()
+        {
+            using var project = GaraDiProva.Project(root => WorkflowDoc(root, "gara/workflow.md", "gara.workflow.json"));
+            var located = WorkflowDocsFollow.Locate(ProjectFiles.Disk(project.Root), new[] { "gara/workflow.md" });
+            WorkflowDocFollow One(params ProjectMove[] moves) => WorkflowDocsFollow.Plan(located, moves).Single();
+
+            var renamed = One(new ProjectMove("gara/workflow.md", "gara/gara.workflow.md", false));
+            Assert.AreEqual("gara/gara.workflow.md", renamed.NewEntry);
+            Assert.IsNull(renamed.NewWorkflowValue, "stessa cartella: il JSON si trova come prima");
+
+            var moved = One(new ProjectMove("gara/workflow.md", "workflows/gara.md", false));
+            Assert.AreEqual("workflows/gara.md", moved.NewEntry);
+            Assert.AreEqual("../gara/gara.workflow.json", moved.NewWorkflowValue);
+
+            var folder = One(new ProjectMove("gara", "processi/gara", true));
+            Assert.AreEqual("processi/gara/workflow.md", folder.NewEntry);
+            Assert.IsNull(folder.NewWorkflowValue, "cartella intera: documento e JSON insieme");
+
+            Assert.AreEqual(0, WorkflowDocsFollow.Plan(located, new[] { new ProjectMove("altro.md", "x/altro.md", false) }).Count);
+
+            var text = "---\nmde_type: workflow\nworkflow: gara.workflow.json\n---\n# workflow: resta\n";
+            Assert.AreEqual("---\nmde_type: workflow\nworkflow: ../gara/gara.workflow.json\n---\n# workflow: resta\n",
+                WorkflowDocsFollow.WithWorkflowValue(text, "../gara/gara.workflow.json"));
+        }
+
         [TestMethod]
         public void Allow_a_for_loop_and_an_until_loop_on_the_same_step_but_not_two_of_a_kind()
         {

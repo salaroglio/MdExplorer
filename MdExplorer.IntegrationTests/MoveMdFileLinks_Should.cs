@@ -32,6 +32,31 @@ namespace MdExplorer.IntegrationTests
 
         // ---- i link DENTRO il file spostato ----
 
+        /// <summary>
+        /// 09/12/2026: un documento di workflow rinominato e poi spostato in un'altra cartella: l'elenco dei workflow
+        /// (.development.yml) segue il file, e il suo «workflow:» punta ancora al JSON rimasto al suo posto.
+        /// </summary>
+        [TestMethod]
+        public async Task Follow_a_workflow_document_renamed_and_moved()
+        {
+            using var p = await Project.Open("mv-workflow",
+                ("gara/workflow.md", "---\nmde_type: workflow\nworkflow: gara.workflow.json\n---\n# Gara\n"),
+                ("gara/gara.workflow.json", "{}"), ("processi/leggimi.md", "# Processi\n"));
+            var meta = p.Services.GetRequiredService<MdExplorer.Services.IProjectMetadataService>();
+            var city = meta.GetAgentCity(p.Root) ?? new MdExplorer.Service.Models.AgentCityConfig();
+            city.WorkflowDocs = new System.Collections.Generic.List<string> { "gara/workflow.md" };
+            meta.SetAgentCity(p.Root, city);
+
+            var (status, body) = await p.Rename("gara/workflow.md", "gara.workflow.md");
+            Assert.AreEqual(System.Net.HttpStatusCode.OK, status, body);
+            CollectionAssert.AreEqual(new[] { "gara/gara.workflow.md" }, meta.GetAgentCity(p.Root).WorkflowDocs);
+            StringAssert.Contains(p.Read("gara/gara.workflow.md"), "workflow: gara.workflow.json", "stessa cartella: invariato");
+
+            await p.Move("gara/gara.workflow.md", "processi");
+            CollectionAssert.AreEqual(new[] { "processi/gara.workflow.md" }, meta.GetAgentCity(p.Root).WorkflowDocs);
+            StringAssert.Contains(p.Read("processi/gara.workflow.md"), "workflow: ../gara/gara.workflow.json");
+        }
+
         [TestMethod]
         public async Task Keep_the_links_inside_the_moved_file_pointing_to_the_same_targets()
         {
@@ -487,6 +512,8 @@ namespace MdExplorer.IntegrationTests
             public Task<(System.Net.HttpStatusCode Status, string Body)> Rename(string relativeFile, string newName)
                 => _ctx.PostJson("/api/mdfiles/RenameMdFile?ConnectionId=" + _conn,
                     JsonSerializer.Serialize(new { sourcePath = "/" + relativeFile, newName }));
+
+            public IServiceProvider Services => _ctx.Factory.Services;
 
             public bool Exists(string relative)
             {
