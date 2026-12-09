@@ -36,8 +36,12 @@ namespace MdExplorer.IntegrationTests
   ]
 }";
 
+        /// <summary>
+        /// D14 (08/12/2026): nel giro un agente che le responsabilità assegnano a me ha la fiducia automatica, anche se
+        /// sul computer non è più fidato. Il passo parte e la persona riceve l'avviso con gli strumenti dell'agente.
+        /// </summary>
         [TestMethod]
-        public async Task Fail_the_step_when_the_agent_is_no_longer_trusted_at_delivery()
+        public async Task Give_round_trust_to_my_agent_no_longer_trusted_at_delivery()
         {
             using var ctx = new AgentCityContext();
             var path = Setup(ctx, "giro-non-fidato");
@@ -46,10 +50,34 @@ namespace MdExplorer.IntegrationTests
 
             await Start(ctx, held);
 
+            await WaitFor(() => ctx.Runner.Calls >= 2);
+            var messages = await ctx.WaitForMessages(m => m.Any(x => x.FromAgent == "tecnico" && x.Body.Contains("[INFO] Trust given to «tecnico»")));
+            Assert.IsTrue(messages.Any(x => x.FromAgent == "tecnico" && x.ToAgent == "user"), "l'avviso va alla persona");
+            Assert.AreNotEqual(RoundEventType.Failed, Last(ctx, path, held));
+        }
+
+        /// <summary>
+        /// R7: quando tocca a lui l'agente non si può far partire (qui la sua scheda non c'è più): il passo risulta
+        /// «non riuscito» nel registro del giro, con il motivo, invece di restare «in lavorazione».
+        /// </summary>
+        [TestMethod]
+        public async Task Fail_the_step_when_the_agent_card_is_gone_at_delivery()
+        {
+            using var ctx = new AgentCityContext();
+            var path = Setup(ctx, "giro-senza-scheda");
+            var held = await LaunchAndWaitForHold(ctx, path);
+            var card = Path.Combine(path, "tecnico.agent.md");
+            var cardText = File.ReadAllText(card);
+            File.Delete(card);
+            ctx.Factory.Services.GetRequiredService<IAgentRegistryService>().RefreshCatalog(path);
+
+            await Start(ctx, held);
+
             await WaitFor(() => Last(ctx, path, held) == RoundEventType.Failed);
             Assert.AreEqual(1, ctx.Runner.Calls, "il tecnico non è partito");
             var failed = Round(ctx, path, held).EventsOf("scheda").Last();
             StringAssert.Contains(failed.Note, "tecnico", "il registro dice perché");
+            File.WriteAllText(card, cardText); // solo per leggere il workflow e vedere lo stato del passo
             Assert.AreEqual(StepStatus.Failed, WorkflowScheduler.View(Wf(path), Round(ctx, path, held), Wf(path).Step("scheda")).Status);
         }
 
