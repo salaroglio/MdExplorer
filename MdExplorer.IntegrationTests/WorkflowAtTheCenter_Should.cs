@@ -455,6 +455,32 @@ namespace MdExplorer.IntegrationTests
         }
 
         /// <summary>
+        /// 09/12/2026: cancellando da MDE il JSON di un workflow, il suo documento esce anche dall'elenco dei workflow di
+        /// .development.yml, e la risposta lo dice: altrimenti il progetto nominerebbe un workflow che non c'è più.
+        /// </summary>
+        [TestMethod]
+        public async Task Remove_the_workflow_from_the_project_list_when_its_file_is_deleted()
+        {
+            using var ctx = new AgentCityContext();
+            var path = Setup(ctx, "cancella-il-workflow");
+            var json = Path.Combine(path, "prova.workflow.json");
+
+            var (status, body) = await ctx.PostJson("/api/mdfiles/DeleteFile", Json(new { fullPath = json, name = "prova.workflow.json", path = json }));
+
+            Assert.AreEqual(HttpStatusCode.OK, status, body);
+            Assert.IsFalse(File.Exists(json));
+            StringAssert.Contains(body, "workflow.md");
+            var meta = ctx.Factory.Services.GetRequiredService<IProjectMetadataService>();
+            Assert.AreEqual(0, meta.GetAgentCity(path).WorkflowDocs?.Count ?? 0, ".development.yml non lo nomina più");
+
+            // Un documento qualunque non tocca l'elenco.
+            File.WriteAllText(Path.Combine(path, "appunti.md"), "# appunti\n");
+            (status, body) = await ctx.PostJson("/api/mdfiles/DeleteFile", Json(new { fullPath = Path.Combine(path, "appunti.md") }));
+            Assert.AreEqual(HttpStatusCode.OK, status, body);
+            StringAssert.Contains(body, "\"workflowDocsRemoved\":[]");
+        }
+
+        /// <summary>
         /// 09/12/2026: il workflow dice il ruolo che lo avvia (<c>launch.by</c>), il documento delle responsabilità chi ce l'ha.
         /// Chi non ce l'ha vede «Avvia» spento con il motivo, e l'avvio è rifiutato senza aprire un giro.
         /// </summary>

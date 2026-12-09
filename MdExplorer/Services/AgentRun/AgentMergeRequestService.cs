@@ -455,7 +455,9 @@ namespace MdExplorer.Services.AgentRun
             var metadata = scope.ServiceProvider.GetService<MdExplorer.Services.IProjectMetadataService>();
             var workflows = MdExplorer.Features.Agents.Workflow.WorkflowDocument.LoadAll(
                 request.ProjectPath, metadata?.GetAgentCity(request.ProjectPath)?.WorkflowDocs, metadata?.GetAgentCity(request.ProjectPath)?.OwnershipDoc, out var problem);
-            if (problem != null)
+            // Un workflow con errori resta fuori (09/12/2026): conta solo se il passo non è tra quelli che si leggono.
+            var isApprovalEarly = string.Equals(trigger.TriggerSource, "approval", StringComparison.OrdinalIgnoreCase);
+            if (problem != null && MdExplorer.Features.Agents.Workflow.WorkflowStartPolicy.StepFor(workflows, trigger.FromAgent, trigger.ToAgent, isApprovalEarly).Step == null)
             {
                 why = MdExplorer.Features.Services.UiText.Say($"Il workflow del progetto non si legge ({problem}): finché non è corretto non so quante volte si può rifare.", $"The project's workflow cannot be read ({problem}): until it is fixed I do not know how many times the work can be redone.");
                 return 0;

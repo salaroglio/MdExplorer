@@ -1388,7 +1388,12 @@ namespace MdExplorer.Services.AgentRun
         {
             var city = _projectMetadata?.GetAgentCity(snapshot.ProjectPath);
             var workflows = MdExplorer.Features.Agents.Workflow.WorkflowDocument.LoadAll(snapshot.ProjectPath, city?.WorkflowDocs, city?.OwnershipDoc, out var problem);
-            if (problem != null)
+            // Un workflow con errori resta fuori (09/12/2026): il messaggio aspetta solo se poteva essere un suo passo, cioè
+            // se lo manda un agente (o un'approvazione) e nessuno dei workflow che si leggono lo prevede.
+            var isApprovalMessage = string.Equals(snapshot.TriggerSource, "approval", StringComparison.OrdinalIgnoreCase);
+            var byAnAgent = !string.Equals(snapshot.FromAgent, ConversationHopGuard.UserRecipient, StringComparison.OrdinalIgnoreCase);
+            if (problem != null && (isApprovalMessage || byAnAgent)
+                && MdExplorer.Features.Agents.Workflow.WorkflowStartPolicy.StepFor(workflows, snapshot.FromAgent, snapshot.ToAgent, isApprovalMessage).Step == null)
             {
                 var alreadyTold = string.Equals(snapshot.DeferredReason, AgentMessage.DeferredReasonEnum.WorkflowInvalid, StringComparison.Ordinal);
                 Defer(messageId, AgentMessage.DeferredReasonEnum.WorkflowInvalid);

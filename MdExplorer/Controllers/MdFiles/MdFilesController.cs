@@ -1150,11 +1150,15 @@ namespace MdExplorer.Service.Controllers.MdFiles
                         return BadRequest(new { error = "Invalid file data or path" });
                     }
                     
+                    // Un documento di workflow (o il suo JSON) esce anche dall'elenco dei workflow del progetto (09/12/2026):
+                    // altrimenti .development.yml nomina un file che non c'è più e il workflow risulta rotto.
+                    var forgotten = ForgetWorkflowOf(fileData.FullPath);
                     SetFileSystemWatcherEnabled(false);
                     System.IO.File.Delete(fileData.FullPath);
                     SetFileSystemWatcherEnabled(true);
+                    if (forgotten.Count > 0) ForgetWorkflowDocs(fileData.FullPath, forgotten);
                     Console.WriteLine($"[MdFilesController] File deleted successfully: {fileData.FullPath}");
-                    return Ok(new { message = "done" });
+                    return Ok(new { message = "done", workflowDocsRemoved = forgotten });
                 }
             }
             catch (Exception ex)
@@ -1164,6 +1168,42 @@ namespace MdExplorer.Service.Controllers.MdFiles
                 SetFileSystemWatcherEnabled(true);
                 return StatusCode(500, new { message = $"Error deleting file: {ex.Message}" });
             }
+        }
+
+        /// <summary>La cartella del progetto che contiene il file: la più vicina con <c>.development.yml</c>.</summary>
+        private static string ProjectRootOf(string fullPath)
+        {
+            var dir = System.IO.Path.GetDirectoryName(System.IO.Path.GetFullPath(fullPath));
+            while (!string.IsNullOrEmpty(dir))
+            {
+                if (System.IO.File.Exists(System.IO.Path.Combine(dir, MdExplorer.Features.Configuration.DevelopmentConfigText.FileName))) return dir;
+                dir = System.IO.Path.GetDirectoryName(dir);
+            }
+            return null;
+        }
+
+        /// <summary>Le righe di <c>agentCity.workflowDocs</c> che il file cancellato fa sparire (prima di cancellarlo).</summary>
+        private IReadOnlyList<string> ForgetWorkflowOf(string fullPath)
+        {
+            var name = System.IO.Path.GetFileName(fullPath) ?? "";
+            if (!name.EndsWith(".md", StringComparison.OrdinalIgnoreCase) && !name.EndsWith(".json", StringComparison.OrdinalIgnoreCase)) return Array.Empty<string>();
+            var root = ProjectRootOf(fullPath);
+            var metadata = HttpContext?.RequestServices?.GetService(typeof(MdExplorer.Services.IProjectMetadataService)) as MdExplorer.Services.IProjectMetadataService;
+            if (root == null || metadata == null) return Array.Empty<string>();
+            var docs = metadata.GetAgentCity(root)?.WorkflowDocs;
+            if (docs is not { Count: > 0 }) return Array.Empty<string>();
+            var relative = System.IO.Path.GetRelativePath(root, fullPath).Replace('\\', '/');
+            return MdExplorer.Features.Agents.Workflow.WorkflowDocument.ListedFor(MdExplorer.Features.Agents.Workflow.ProjectFiles.Disk(root), docs, relative);
+        }
+
+        private void ForgetWorkflowDocs(string fullPath, IReadOnlyList<string> forgotten)
+        {
+            var root = ProjectRootOf(fullPath);
+            var metadata = HttpContext.RequestServices.GetService(typeof(MdExplorer.Services.IProjectMetadataService)) as MdExplorer.Services.IProjectMetadataService;
+            var city = metadata.GetAgentCity(root);
+            city.WorkflowDocs = city.WorkflowDocs.Where(d => !forgotten.Contains(d)).ToList();
+            metadata.SetAgentCity(root, city);
+            _logger.LogInformation("[MdFiles] {File} cancellato: tolto anche dai workflow del progetto ({Docs})", fullPath, string.Join(", ", forgotten));
         }
 
         [HttpPost]
