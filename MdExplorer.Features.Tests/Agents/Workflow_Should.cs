@@ -529,5 +529,37 @@ namespace MdExplorer.Features.Tests.Agents
     { ""id"": ""ancora"", ""steps"": [""tecnica""], ""until"": ""approved"", ""restart"": ""auto"" }");
             Assert.IsTrue(twice.Issues.Any(i => i.Path == "loops[1].steps[0]" && i.Message.Contains("of the same kind")), Issues(twice));
         }
+
+        [TestMethod]
+        public void Write_who_starts_and_approves_each_workflow_in_the_responsibilities_section()
+        {
+            var json = @"{ ""mde_workflow"": 4, ""title"": ""Gara"", ""launch"": { ""by"": [""Commerciale"", ""Direzione""] },
+  ""steps"": [
+    { ""id"": ""cerca"", ""agent"": ""cercatore"", ""title"": ""Cerca i bandi"", ""trigger"": { ""launch"": true }, ""approval"": { ""by"": ""Direzione"" } },
+    { ""id"": ""decide"", ""person"": ""Direzione"", ""title"": ""Decisione"", ""trigger"": { ""after"": [""cerca""] },
+      ""task"": ""Decidi."", ""outcomes"": [ { ""id"": ""ok"", ""label"": ""Si va"" } ] } ] }";
+            var wf = WorkflowParser.Parse(json).Descriptor;
+            var entries = new[]
+            {
+                new MdExplorer.Features.Agents.OwnershipEntry { Role = "Commerciale", Responsible = "Mario Rossi", GitEmail = "mario@example.com", Agents = new[] { "cercatore" } },
+                new MdExplorer.Features.Agents.OwnershipEntry { Role = "Direzione", Responsible = "Anna Bianchi", GitEmail = "anna@example.com" },
+            };
+            var section = WorkflowRolesSection.Render(new[] { wf }, entries, italian: true);
+            StringAssert.Contains(section, "**Lo avvia:** Commerciale (Mario Rossi) oppure Direzione (Anna Bianchi)");
+            StringAssert.Contains(section, "| Cerca i bandi | l'agente `cercatore` — Commerciale (Mario Rossi) | Direzione (Anna Bianchi) |");
+            StringAssert.Contains(section, "| Decisione | Direzione (Anna Bianchi) | — |");
+
+            // Fra i marcatori si sostituisce, il resto resta, gli a capo restano quelli del documento.
+            var doc = "---\r\nmde_type: ownership\r\n---\r\n| Ruolo | Responsabile | Git Email | Agenti |\r\n|---|---|---|---|\r\n";
+            var once = WorkflowRolesSection.Apply(doc, section);
+            Assert.IsTrue(once.StartsWith(doc));
+            Assert.IsFalse(once.Replace("\r\n", "").Contains("\n"), "a capo del documento");
+            var other = WorkflowRolesSection.Render(new[] { wf }, entries.Take(1).ToArray(), italian: true);
+            var twice = WorkflowRolesSection.Apply(once, other);
+            Assert.AreEqual(1, twice.Split(WorkflowRolesSection.Start).Length - 1);
+            StringAssert.Contains(twice, "Direzione (nessuno ha il ruolo)");
+            Assert.AreEqual(doc.TrimEnd('\r', '\n') + "\r\n", WorkflowRolesSection.Apply(twice, null), "senza workflow la sezione si toglie");
+            Assert.IsNull(WorkflowRolesSection.Render(System.Array.Empty<WorkflowDescriptor>(), entries, true));
+        }
     }
 }

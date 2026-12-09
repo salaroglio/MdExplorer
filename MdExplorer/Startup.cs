@@ -127,6 +127,7 @@ namespace MdExplorer
             services.AddSingleton<Services.AgentRun.IBranchLineage, Services.AgentRun.BranchLineageService>();
             services.AddSingleton<Services.AgentRun.IBranchFamilyService, Services.AgentRun.BranchFamilyService>();
             services.AddSingleton<Services.AgentRun.IWorkflowBell, Services.AgentRun.WorkflowBell>();
+            services.AddSingleton<Services.AgentRun.IWorkflowRolesSectionService, Services.AgentRun.WorkflowRolesSectionService>();
             services.AddSingleton<Services.AgentRun.WorkflowPoller>();
             services.AddSingleton<Services.AgentRun.IWorkflowPoller>(sp => sp.GetRequiredService<Services.AgentRun.WorkflowPoller>());
             services.AddHostedService(sp => sp.GetRequiredService<Services.AgentRun.WorkflowPoller>());
