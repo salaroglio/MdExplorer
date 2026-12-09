@@ -270,6 +270,8 @@ namespace MdExplorer.Service.Controllers.MdFiles
 
             var moved = new List<object>();
             var carried = new List<object>();
+            var done = new List<MdExplorer.Features.Agents.Workflow.ProjectMove>();
+            var workflows = LocateWorkflows(projectBasePath);
             SetFileSystemWatcherEnabled(false);
             try
             {
@@ -280,15 +282,19 @@ namespace MdExplorer.Service.Controllers.MdFiles
                     else carried.AddRange(MoveOneDocument(projectBasePath, move.From, move.To, documents)
                         .Select(c => new { from = c.From, to = c.To }));
                     moved.Add(new { from = move.From, to = move.To });
+                    done.Add(ProjectMoveOf(projectBasePath, move.From, move.To, move.IsFolder));
                 }
                 _logger.LogInformation("[MoveMdFiles] Spostati {Moved}, saltati {Skipped}, file di assets portati {Carried}",
                     moved.Count, plan.Skipped.Count, carried.Count);
-                return Ok(new { message = "done", moved, skipped = plan.Skipped, carried });
+                var workflowDocs = FollowWorkflows(projectBasePath, workflows, done);
+                return Ok(new { message = "done", moved, skipped = plan.Skipped, carried, workflowDocs });
             }
             catch (Exception ex)
             {
                 _logger.LogError(ex, "[MoveMdFiles] Errore dopo {Moved} documenti spostati", moved.Count);
                 var notMoved = plan.Moves.Skip(moved.Count).Select(m => m.From).ToList();
+                try { FollowWorkflows(projectBasePath, workflows, done); }
+                catch (Exception wfEx) { _logger.LogError(wfEx, "[MoveMdFiles] elenco dei workflow non aggiornato"); }
                 return StatusCode(500, new
                 {
                     error = MdExplorer.Features.Services.UiText.Say(
@@ -318,11 +324,14 @@ namespace MdExplorer.Service.Controllers.MdFiles
             if (plan.Refusal != null) return Conflict(new { error = plan.Refusal });
 
             var move = plan.Moves[0];
+            var workflows = LocateWorkflows(projectBasePath);
+            IReadOnlyList<string> workflowDocs;
             SetFileSystemWatcherEnabled(false);
             try
             {
                 if (move.IsFolder) MoveOneFolder(projectBasePath, move.From, move.To);
                 else MoveOneDocument(projectBasePath, move.From, move.To, plan.Moves);
+                workflowDocs = FollowWorkflows(projectBasePath, workflows, new[] { ProjectMoveOf(projectBasePath, move.From, move.To, move.IsFolder) });
             }
             catch (Exception ex)
             {
@@ -342,7 +351,44 @@ namespace MdExplorer.Service.Controllers.MdFiles
                 newLevel = request.Level,
                 relativePath = Path.DirectorySeparatorChar + relativeDir,
                 isFolder = move.IsFolder,
+                workflowDocs,
             });
+        }
+
+        private MdExplorer.Services.IProjectMetadataService Metadata =>
+            HttpContext?.RequestServices?.GetService(typeof(MdExplorer.Services.IProjectMetadataService)) as MdExplorer.Services.IProjectMetadataService;
+
+        private static MdExplorer.Features.Agents.Workflow.ProjectMove ProjectMoveOf(string root, string from, string to, bool isFolder) =>
+            new(Path.GetRelativePath(root, from).Replace('\\', '/'), Path.GetRelativePath(root, to).Replace('\\', '/'), isFolder);
+
+        /// <summary>I workflow del progetto e i loro JSON, letti prima di spostare (null se il progetto non ne ha).</summary>
+        private IReadOnlyDictionary<string, string> LocateWorkflows(string root)
+        {
+            var docs = Metadata?.GetAgentCity(root)?.WorkflowDocs;
+            if (docs is not { Count: > 0 }) return null;
+            return MdExplorer.Features.Agents.Workflow.WorkflowDocsFollow.Locate(MdExplorer.Features.Agents.Workflow.ProjectFiles.Disk(root), docs);
+        }
+
+        /// <summary>
+        /// 09/12/2026: dopo uno spostamento o una rinomina, l'elenco dei workflow (.development.yml) e il «workflow:» dei
+        /// documenti seguono i file. Restituisce le righe nuove dell'elenco, per dirlo alla persona.
+        /// </summary>
+        private IReadOnlyList<string> FollowWorkflows(string root, IReadOnlyDictionary<string, string> located, IReadOnlyList<MdExplorer.Features.Agents.Workflow.ProjectMove> done)
+        {
+            if (located == null || done.Count == 0) return Array.Empty<string>();
+            var follows = MdExplorer.Features.Agents.Workflow.WorkflowDocsFollow.Plan(located, done);
+            if (follows.Count == 0) return Array.Empty<string>();
+            foreach (var f in follows.Where(f => f.NewWorkflowValue != null))
+            {
+                var full = Path.Combine(root, f.NewEntry.Replace('/', Path.DirectorySeparatorChar));
+                var text = System.IO.File.ReadAllText(full);
+                System.IO.File.WriteAllText(full, MdExplorer.Features.Agents.Workflow.WorkflowDocsFollow.WithWorkflowValue(text, f.NewWorkflowValue));
+            }
+            var city = Metadata.GetAgentCity(root);
+            city.WorkflowDocs = city.WorkflowDocs.Select(d => follows.FirstOrDefault(f => f.OldEntry == d)?.NewEntry ?? d).ToList();
+            Metadata.SetAgentCity(root, city);
+            _logger.LogInformation("[MdFiles] workflow spostati: {Docs}", string.Join(", ", follows.Select(f => $"{f.OldEntry} → {f.NewEntry}")));
+            return follows.Select(f => f.NewEntry).ToList();
         }
 
         /// <summary>
