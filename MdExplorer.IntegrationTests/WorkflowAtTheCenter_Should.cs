@@ -314,11 +314,11 @@ namespace MdExplorer.IntegrationTests
             release.TrySetResult("ok");
         }
 
-        private static async Task<(string Round, string Branch)> StartOnOwnBranch(AgentCityContext ctx, string path)
+        private static async Task<(string Round, string Branch)> StartOnOwnBranch(AgentCityContext ctx, string path, string baseBranch = null)
         {
             var (status, body) = await ctx.PostJson("/api/A2A/workflow/start", Json(new
             {
-                projectPath = path, workflow = "workflow.md", values = new { iniziativa = "Acme", documenti = "docs/guida" }, ownBranch = true,
+                projectPath = path, workflow = "workflow.md", values = new { iniziativa = "Acme", documenti = "docs/guida" }, ownBranch = true, baseBranch,
             }));
             Assert.AreEqual(HttpStatusCode.OK, status, body);
             var root = System.Text.Json.JsonDocument.Parse(body).RootElement;
@@ -452,6 +452,40 @@ namespace MdExplorer.IntegrationTests
             Assert.AreEqual(HttpStatusCode.OK, st, body);
             Assert.AreEqual(string.Empty, GitIn(origin, "branch", "--list", thirdBranch));
             Assert.IsTrue(ctx.Messages().Any(m => m.ToAgent == "user" && m.Body.Contains(thirdBranch) && m.Body.Contains("deleted")), "l'avviso c'è");
+        }
+
+        /// <summary>
+        /// 09/12/2026: un giro partito da un ramo di progetto si fonde in quel ramo, non in main; se intanto il ramo di partenza
+        /// è sparito da origin, «Fondi» lo dice con il suo nome e non cambia niente.
+        /// </summary>
+        [TestMethod]
+        public async Task Merge_the_round_into_its_starting_branch_and_say_so_when_that_branch_is_gone()
+        {
+            using var ctx = new AgentCityContext();
+            var path = Setup(ctx, "fondi-nel-ramo-di-partenza");
+            var origin = Publish(ctx, path);
+            var q = $"?projectPath={Uri.EscapeDataString(path)}";
+            GitIn(origin, "branch", "cliente/acme", "main");
+            GitIn(path, "fetch", "--quiet", "origin");
+            var main = GitIn(origin, "rev-parse", "main");
+
+            var (first, firstBranch) = await StartOnOwnBranch(ctx, path, "cliente/acme");
+            CommitOnOrigin(ctx, origin, firstBranch, "output", ("offerta-acme.md", _ => "# Offerta\n"));
+            await FinishRound(ctx, path, first);
+            var (st, body) = await ctx.PostJson($"/api/A2A/workflow/rounds/{first}/merge{q}", "{}");
+            Assert.AreEqual(HttpStatusCode.OK, st, body);
+            StringAssert.Contains(GitIn(origin, "ls-tree", "-r", "--name-only", "cliente/acme"), "offerta-acme.md", "il lavoro del giro è nel ramo di partenza");
+            Assert.AreEqual(main, GitIn(origin, "rev-parse", "main"), "main non cambia");
+            Assert.AreEqual("cliente/acme", RoundLedger.Load(ctx.Factory.Services.GetRequiredService<IRoundStore>().Root(path), first).Ended.Branch);
+
+            var (second, secondBranch) = await StartOnOwnBranch(ctx, path, "cliente/acme");
+            await FinishRound(ctx, path, second);
+            GitIn(origin, "branch", "-D", "cliente/acme");
+            (st, body) = await ctx.PostJson($"/api/A2A/workflow/rounds/{second}/merge{q}", "{}");
+            Assert.AreEqual(HttpStatusCode.Conflict, st, body);
+            StringAssert.Contains(body, "cliente/acme");
+            StringAssert.Contains(body, "no longer on origin");
+            Assert.AreNotEqual(string.Empty, GitIn(origin, "branch", "--list", secondBranch), "il ramo del giro resta");
         }
 
         /// <summary>

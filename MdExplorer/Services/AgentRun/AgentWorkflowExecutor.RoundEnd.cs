@@ -103,6 +103,23 @@ namespace MdExplorer.Services.AgentRun
         }
 
         /// <summary>Scarica i rami da origin e ne dà le punte; throws con il perché.</summary>
+        /// <summary>Si ferma con un messaggio chiaro se uno dei rami non è (più) su origin: senza, git direbbe solo «couldn't find remote ref».</summary>
+        private static void RequireOnOrigin(string projectPath, string baseBranch, params string[] branches)
+        {
+            foreach (var b in branches.Where(b => !string.IsNullOrWhiteSpace(b)).Distinct())
+            {
+                var found = Git(projectPath, "ls-remote", "--heads", "origin", "refs/heads/" + b);
+                if (found.Code != 0)
+                    throw new InvalidOperationException(Say($"origin non risponde: {found.Err.Trim()}", $"origin does not answer: {found.Err.Trim()}"));
+                if (found.Out.Trim().Length > 0) continue;
+                if (b == baseBranch)
+                    throw new InvalidOperationException(Say($"Il ramo di partenza del giro, «{b}», non è più su origin. Ricrealo e pubblicalo, oppure tieni il giro come ramo di progetto.",
+                                                            $"The round's starting branch, «{b}», is no longer on origin. Create and publish it again, or keep the round as a project branch."));
+                throw new InvalidOperationException(Say($"Il ramo «{b}» non è su origin: pubblicalo, oppure scegli un altro ramo.",
+                                                        $"The branch «{b}» is not on origin: publish it, or choose another branch."));
+            }
+        }
+
         private static Dictionary<string, string> FetchTips(string projectPath, params string[] branches)
         {
             var args = new List<string> { "fetch", "--quiet", "origin" };
@@ -187,6 +204,7 @@ namespace MdExplorer.Services.AgentRun
             var into = string.IsNullOrWhiteSpace(target) ? round.Header.BaseBranch : target.Trim();
             if (into == branch)
                 throw new InvalidOperationException(Say("Il ramo in cui portare la struttura è il ramo del giro stesso: scegline un altro.", "The branch to bring the structure into is the round branch itself: choose another one."));
+            RequireOnOrigin(projectPath, round.Header.BaseBranch, into);
             var structure = StructureBetween(projectPath, branch, into, extra, out roundTip, out targetTip, out prefix);
             return new RoundStructure { Round = roundId, Branch = branch, BaseBranch = round.Header.BaseBranch, Target = into, Files = structure.Files };
         }
@@ -377,6 +395,7 @@ namespace MdExplorer.Services.AgentRun
             var branch = round.Header.Branch;
             var into = round.Header.BaseBranch;
             RequireRoundCopySaved(projectPath, roundId, branch);
+            RequireOnOrigin(projectPath, into, into);
             var merge = await _worktrees.MergeBranchOnOriginAsync(projectPath, branch, into, $"Merge del giro {roundId} ({branch}) in {into}", ct);
             if (merge.Outcome == DeliverableMergeOutcome.Conflict)
                 return new RoundBranchEnded { Branch = into, Conflicts = merge.Conflicts ?? Array.Empty<string>() };
