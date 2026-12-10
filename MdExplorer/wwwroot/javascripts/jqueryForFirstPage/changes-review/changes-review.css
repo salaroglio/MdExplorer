@@ -1,10 +1,18 @@
 /* The changes of a document on the rendered page: see changes-review.js. */
 
+/* The bar stays at the top while the document scrolls (10/12/2026). The page's centre column hides its horizontal overflow,
+   and that made it the bar's scrolling box: a box that never scrolls, so the bar left with the page. "clip" hides the same
+   overflow without becoming a scrolling box. */
+body.mde-chg-view .mdeItemMainPageCenter {
+    overflow-x: clip;
+    overflow-y: visible;
+}
+
 .mde-chg-head {
     position: sticky;
-    top: 0;
+    top: 6px;
     z-index: 20;
-    margin: 0 0 16px 0;
+    margin: 0 0 10px 0;
 }
 
 .mde-chg-bar {
@@ -37,7 +45,7 @@
 .mde-chg-bar-button:hover { background: #eef1f4; }
 
 .mde-chg-note {
-    margin-top: 6px;
+    margin: 0 0 10px 0;
     padding: 6px 10px;
     border-radius: 6px;
     background: #fff8c5;
@@ -50,6 +58,7 @@
 /* The box around a changed part. The stripe on the left says what happened to it. */
 .mde-chg-box {
     position: relative;
+    scroll-margin-top: 58px;   /* the bar that stays at the top */
     margin: 14px 0;
     padding: 30px 12px 6px 14px;
     border: 1px solid #d0d7de;

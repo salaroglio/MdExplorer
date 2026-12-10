@@ -192,7 +192,8 @@
             var show = function () {
                 boxes.forEach(function (b) { b.classList.remove('is-current'); });
                 boxes[current].classList.add('is-current');
-                boxes[current].scrollIntoView({ behavior: 'smooth', block: 'center' });
+                // The start of the part, just under the bar (see scroll-margin-top): a long part is read from its top.
+                boxes[current].scrollIntoView({ behavior: 'smooth', block: 'start' });
             };
             var previous = el('button', 'mde-chg-bar-button', '↑ ' + labels.previous);
             var next = el('button', 'mde-chg-bar-button', '↓ ' + labels.next);
@@ -218,12 +219,15 @@
         });
         bar.appendChild(asText);
 
+        // Only the bar stays at the top while the page scrolls; the notes scroll away with the document.
         var wrapper = el('div', 'mde-chg-head');
         wrapper.appendChild(bar);
-        if (data.hiddenChanges) wrapper.appendChild(el('div', 'mde-chg-note', labels.hidden));
-        if (failed) wrapper.appendChild(el('div', 'mde-chg-note mde-chg-note-error',
+        var top = document.createDocumentFragment();
+        top.appendChild(wrapper);
+        if (data.hiddenChanges) top.appendChild(el('div', 'mde-chg-note', labels.hidden));
+        if (failed) top.appendChild(el('div', 'mde-chg-note mde-chg-note-error',
             'MdExplorer: ' + failed + ' / ' + data.regions.length + ' — ' + labels.asText));
-        return wrapper;
+        return top;
     }
 
     function compose() {
