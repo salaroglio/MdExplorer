@@ -294,6 +294,34 @@ public sealed class AgentTools : McpToolsBase
     }
 
     [McpServerTool, Description(
+        "Get the section 'Who starts the workflows and who approves' of the project's responsibilities document " +
+        "(responsabilita.md), computed by MdExplorer from the workflows (launch.by, approval.by, the role of a person's step) " +
+        "and from the role rows (who has each role). MdExplorer never writes it: YOU write it, following the mde-ownership skill. " +
+        "Call it after you create or reorganize the responsibilities document, and after you change who starts a workflow, who " +
+        "approves a step, a person's step or the person of a role. The answer has 'document' (the file), 'section' (the exact " +
+        "text, markers included: put it at the end of the document, or replace the text between the existing markers; null = " +
+        "the project has no workflow, remove the section if present), 'upToDate' (true = nothing to write) and 'hasSection'. " +
+        "Never edit the text inside the markers by hand. If the answer is an error, nothing was computed: report it.")]
+    public async Task<string> WorkflowRolesSection(
+        [Description("The project's folder (absolute path): the folder you work in, or one returned by GetProjects.")] string projectPath)
+    {
+        if (string.IsNullOrWhiteSpace(projectPath)) return "Error: projectPath is required.";
+        var client = _httpClientFactory.CreateClient("MdExplorer");
+        try
+        {
+            var resp = await client.GetAsync("/api/A2A/workflow/roles-section?projectPath=" + Uri.EscapeDataString(projectPath.Trim()));
+            var body = await resp.Content.ReadAsStringAsync();
+            if (!resp.IsSuccessStatusCode)
+                return $"Error ({(int)resp.StatusCode}): {body} The section was NOT computed.";
+            return body;
+        }
+        catch (HttpRequestException ex)
+        {
+            return $"Error connecting to MdExplorer: {ex.Message}. The section was NOT computed.";
+        }
+    }
+
+    [McpServerTool, Description(
         "Check an agents' workflow file (*.workflow.json, MdExplorer standard v3, see the mde-workflow skill) together with " +
         "the agent cards it names, BEFORE you hand it over, and get back everything that is wrong in one pass. Call it every " +
         "time you write or edit a workflow OR the a2a interface of one of its cards (skills[].inputs/reads/outputs/replies, " +

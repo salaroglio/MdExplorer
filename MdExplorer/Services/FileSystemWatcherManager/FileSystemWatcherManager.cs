@@ -133,17 +133,6 @@ namespace MdExplorer.Services.FileSystemWatcherManager
             => string.Equals(Path.GetFullPath(fullPath), Path.GetFullPath(MdExplorer.Utilities.DevelopmentConfigFile.PathIn(context.ProjectPath)),
                              OperatingSystem.IsWindows() ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal);
 
-        private void OnWorkflowRolesMaybeChanged(WatcherContext context, string fullPath)
-        {
-            try
-            {
-                var roles = _serviceProvider.GetRequiredService<MdExplorer.Services.AgentRun.IWorkflowRolesSectionService>();
-                if (fullPath == null || IsProjectConfig(context, fullPath) || roles.Concerns(context.ProjectPath, fullPath))
-                    roles.RefreshSoon(context.ProjectPath);
-            }
-            catch (Exception ex) { _logger.LogError(ex, "[{ConnectionId}] sezione dei ruoli dei workflow non aggiornata", context.ConnectionId); }
-        }
-
         private void OnProjectConfigChanged(WatcherContext context)
         {
             try { _serviceProvider.GetRequiredService<DevelopmentConfigNotices>().Announce(context.ProjectPath, always: false, "watcher"); }
@@ -292,13 +281,6 @@ namespace MdExplorer.Services.FileSystemWatcherManager
                 watcher.Changed += configHandler;
                 watcher.Created += configHandler;
                 watcher.Renamed += (sender, e) => { if (IsProjectConfig(context, e.FullPath)) OnProjectConfigChanged(context); };
-                // Un workflow o le responsabilità cambiati: si aggiorna in fondo alle responsabilità la sezione «Chi avvia i workflow e
-                // chi approva» (09/12/2026). La si aggiorna anche all'apertura; la scrittura stessa torna qui, ma non cambia niente.
-                FileSystemEventHandler rolesHandler = (sender, e) => OnWorkflowRolesMaybeChanged(context, e.FullPath);
-                watcher.Changed += rolesHandler;
-                watcher.Created += rolesHandler;
-                watcher.Renamed += (sender, e) => OnWorkflowRolesMaybeChanged(context, e.FullPath);
-                OnWorkflowRolesMaybeChanged(context, null);
                 watcher.Start();
                 _logger.LogInformation("📁 [{ConnectionId}] watcher su {Path}: {Count} cartelle sorvegliate", connectionId, normalizedPath, watcher.WatchedDirectories);
 

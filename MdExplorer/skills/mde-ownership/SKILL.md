@@ -3,7 +3,7 @@ name: mde-ownership
 description: "Author or reorganize the project OWNERSHIP document (responsabilita.md) for the agent city. Use when a project enables the agent city and needs a machine-readable map of \"who has which role, with which agents\" — the roles that workflow steps of people (`person`) and approvals (`approval.by`) name. Produces a single markdown doc with `mde_type: ownership` and a well-formed table."
 mde:
   origin: mdexplorer
-  version: 4
+  version: 5
   updatePolicy: replace
 ---
 
@@ -45,7 +45,7 @@ mde_type: ownership
 ---
 ```
 
-2. A single markdown table. Recognized columns (Italian **or** English headers):
+2. The role table, as the **first** table of the document. Recognized columns (Italian **or** English headers):
 
 | Column        | Aliases                          | Required | Meaning |
 |---------------|----------------------------------|----------|---------|
@@ -82,8 +82,28 @@ The parser and validator reject a doc that breaks any of these — fix them, do 
   not yet a participant, add them first (MdE Team panel).
 - **Agents must exist**: every agent name cited must be a real citizen in the project
   registry (a `.agent.md` with an `a2a:` block). A typo or a not-yet-created agent is an error.
-- **One table only**, and the file must contain the `mde_type: ownership` front matter, else
-  it is ignored entirely.
+- **The role table is the first table** of the document (MdExplorer reads that one), and the file must contain the
+  `mde_type: ownership` front matter, else it is ignored entirely. The only other tables allowed are the ones of the
+  generated section below, at the end.
+
+## Section «Who starts the workflows and who approves» (you write it, MdExplorer computes it)
+
+At the end of the document goes a section that tells, for every workflow of the project, **who starts it** and, for every
+step, **who does it and who approves it**, with the people taken from the role rows. MdExplorer **never writes it**:
+you do, with the text MdExplorer computes.
+
+1. Call the tool **`workflow_roles_section`** (argument: the project's folder).
+2. If `upToDate` is true, there is nothing to do.
+3. Otherwise put `section` exactly as it comes: replace the text between the existing markers
+   `<!-- mde:workflow-roles:start -->` … `<!-- mde:workflow-roles:end -->` (markers included), or, if `hasSection` is
+   false, append it at the end of the document after an empty line. If `section` is null (no workflow), remove the
+   markers and what is between them.
+4. Tell the user in one line that you updated the section, together with the change that caused it.
+
+Do it **every time** you create or reorganize this document, and every time you change, in a workflow or here, who
+starts a workflow (`launch.by`), who approves a step (`approval.by`), the role of a person's step (`person`), the
+person of a role, or the agents of a role. **Never** edit the text between the markers by hand: if it is wrong, fix
+the workflow or the role rows and ask the tool again.
 
 ## What NOT to do
 

@@ -518,12 +518,12 @@ namespace MdExplorer.IntegrationTests
         }
 
         /// <summary>
-        /// 09/12/2026: in fondo alle responsabilità MDE tiene la sezione «Chi avvia i workflow e chi approva», letta dai workflow:
-        /// il ruolo dal workflow, la persona dalle righe dei ruoli. Si aggiorna quando cambia il ruolo o la persona, non tocca il
-        /// resto del documento, e la tabella dei ruoli si legge come prima.
+        /// 09/12/2026: la sezione «Chi avvia i workflow e chi approva» delle responsabilità la calcola MDE (strumento
+        /// workflow_roles_section) e la scrive MarkAgent: il ruolo dal workflow, la persona dalle righe dei ruoli. MDE non tocca il
+        /// documento; la risposta dice se quello che c'è è già aggiornato.
         /// </summary>
         [TestMethod]
-        public async Task Keep_who_starts_the_workflow_in_the_responsibilities_document()
+        public async Task Compute_who_starts_the_workflow_for_the_responsibilities_without_writing_the_document()
         {
             using var ctx = new AgentCityContext();
             var path = Setup(ctx, "ruoli-nelle-responsabilita");
@@ -532,33 +532,34 @@ namespace MdExplorer.IntegrationTests
             File.WriteAllText(wf, File.ReadAllText(wf).Replace(@"""title"": ""Collaudo"",", @"""title"": ""Collaudo"", ""launch"": { ""by"": ""Test Leader"" },"));
             File.AppendAllText(doc, "| Test Leader | Anna Bianchi | anna@test.local | tecnico |\n");
             var before = File.ReadAllText(doc);
-            var roles = ctx.Factory.Services.GetRequiredService<IWorkflowRolesSectionService>();
+            var url = "/api/A2A/workflow/roles-section?projectPath=" + Uri.EscapeDataString(path);
 
-            roles.Refresh(path);
-            var text = File.ReadAllText(doc);
-            Assert.IsTrue(text.StartsWith(before.TrimEnd('\n')), "il resto del documento non cambia");
-            StringAssert.Contains(text, WorkflowRolesSection.Start);
-            StringAssert.Contains(text, "### Collaudo");
-            StringAssert.Contains(text, "Test Leader (Anna Bianchi)", "il ruolo dal workflow, la persona dalle responsabilità");
-            Assert.IsFalse(roles.Refresh(path), "niente di cambiato: il documento non si riscrive");
+            var (status, json) = await ctx.GetJson(url);
+            Assert.AreEqual(HttpStatusCode.OK, status);
+            var r = json.RootElement;
+            var section = r.GetProperty("section").GetString();
+            StringAssert.Contains(section, WorkflowRolesSection.Start);
+            StringAssert.Contains(section, "### Collaudo");
+            StringAssert.Contains(section, "Test Leader (Anna Bianchi)", "il ruolo dal workflow, la persona dalle responsabilità");
+            Assert.IsFalse(r.GetProperty("upToDate").GetBoolean());
+            Assert.IsFalse(r.GetProperty("hasSection").GetBoolean());
+            Assert.AreEqual(before, File.ReadAllText(doc), "MDE non scrive il documento");
 
-            // Il ruolo passa anche a me: la sezione lo dice, una volta sola.
-            File.WriteAllText(doc, text.Replace("| Test Leader | Anna Bianchi | anna@test.local | tecnico |\n",
+            // MarkAgent la scrive: ora è aggiornata, e la tabella dei ruoli si legge come prima.
+            File.WriteAllText(doc, WorkflowRolesSection.Apply(before, section));
+            (_, json) = await ctx.GetJson(url);
+            Assert.IsTrue(json.RootElement.GetProperty("upToDate").GetBoolean());
+            Assert.IsTrue(json.RootElement.GetProperty("hasSection").GetBoolean());
+
+            // Il ruolo passa anche a me: la sezione da scrivere lo dice.
+            File.WriteAllText(doc, File.ReadAllText(doc).Replace("| Test Leader | Anna Bianchi | anna@test.local | tecnico |\n",
                 "| Test Leader | Anna Bianchi | anna@test.local | tecnico |\n| Test Leader | Io | io@test.local | tecnico |\n"));
-            Assert.IsTrue(roles.Refresh(path));
-            text = File.ReadAllText(doc);
-            StringAssert.Contains(text, "Test Leader (Anna Bianchi, Io)");
-            Assert.AreEqual(1, text.Split(WorkflowRolesSection.Start).Length - 1, "una sola sezione");
-
-            // Il workflow torna senza chi lo avvia: lo avvia chiunque.
-            File.WriteAllText(wf, File.ReadAllText(wf).Replace(@" ""launch"": { ""by"": ""Test Leader"" },", ""));
-            Assert.IsTrue(roles.Refresh(path));
-            StringAssert.Contains(File.ReadAllText(doc), "chiunque abbia il progetto");
-
-            // La tabella dei ruoli si legge come prima: io avvio.
+            (_, json) = await ctx.GetJson(url);
+            Assert.IsFalse(json.RootElement.GetProperty("upToDate").GetBoolean());
+            StringAssert.Contains(json.RootElement.GetProperty("section").GetString(), "Test Leader (Anna Bianchi, Io)");
             GitIn(path, "add", "-A"); GitIn(path, "commit", "-qm", "ruoli");
             var (_, startable) = await ctx.GetJson("/api/A2A/workflow/startable?projectPath=" + Uri.EscapeDataString(path));
-            Assert.IsTrue(startable.RootElement.GetProperty("workflows")[0].GetProperty("canLaunch").GetBoolean());
+            Assert.IsTrue(startable.RootElement.GetProperty("workflows")[0].GetProperty("canLaunch").GetBoolean(), "la tabella dei ruoli si legge come prima");
         }
 
         /// <summary>
