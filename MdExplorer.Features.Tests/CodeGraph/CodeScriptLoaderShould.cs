@@ -479,6 +479,52 @@ namespace MdExplorer.Features.Tests.CodeGraph
             Assert.AreEqual(0, (await _store.LoadProjectAsync(_project, default, compact: false)).Removed);
         }
 
+        /// <summary>
+        /// L'allineamento guidato da git (10/12/2026): lo store guarda solo gli script che gli si indicano, carica i cambiati,
+        /// toglie quelli che non ci sono più, e ricorda il punto di git. Uno script cambiato che NON è fra i candidati non si
+        /// tocca: è chi chiama (git) a garantire che i candidati bastino.
+        /// </summary>
+        [TestMethod]
+        public async Task Align_only_the_candidate_scripts_and_remember_the_git_point()
+        {
+            string Rel(int i) => $".mde-code/src/Demo/Foo{i}.cs.ast.ttl";
+            var paths = Enumerable.Range(0, 4).Select(WriteAst).ToList();
+            Assert.IsNull(await _store.GetAlignmentPointAsync(_project), "mai allineato: nessun punto");
+            var first = new CodeAlignmentPoint { Tree = "albero-uno", Schema = CodeScriptParser.CurrentSchema };
+            Assert.AreEqual(4, (await _store.LoadProjectAsync(_project, default, compact: false, alignedTo: first)).Loaded);
+            Assert.AreEqual("albero-uno", (await _store.GetAlignmentPointAsync(_project)).Tree);
+
+            // 0 cambia, 1 sparisce, 2 cambia ma nessuno lo indica, 3 resta com'è; in più uno script che non si legge
+            File.AppendAllText(paths[0], "\n# cambiato\n");
+            File.Delete(paths[1]);
+            File.AppendAllText(paths[2], "\n# cambiato\n");
+            var broken = Path.Combine(_project, ".mde-code", "src", "Demo", "Rotto.cs.ast.ttl");
+            File.WriteAllText(broken, "questo non è uno script");
+            var (store, seen) = RecordingStore();
+            var second = new CodeAlignmentPoint { Tree = "albero-due", Schema = CodeScriptParser.CurrentSchema, Dirty = { Rel(0) } };
+
+            var outcome = await store.AlignScriptsAsync(_project,
+                new[] { Rel(0), Rel(1), Rel(3), ".mde-code/src/Demo/Rotto.cs.ast.ttl", ".mde-code/src/Demo/MaiEsistito.cs.ast.ttl", ".mde-code/_findings/nota.md" },
+                second, default, compact: false);
+
+            Assert.AreEqual(1, outcome.Loaded, outcome.FirstError);
+            Assert.AreEqual(1, outcome.Removed);
+            Assert.AreEqual(1, outcome.Skipped, "il candidato rimasto uguale si salta");
+            Assert.AreEqual(1, outcome.Failed, "lo script che non si legge si dice");
+            Assert.AreEqual(3, (await _store.GetStatusAsync(_project)).Files);
+            lock (seen.Sparql) Assert.IsFalse(seen.Sparql.Any(q => q.Contains("Foo2.cs")), "dello script non indicato non si chiede e non si scrive niente");
+            var point = await _store.GetAlignmentPointAsync(_project);
+            Assert.AreEqual("albero-due", point.Tree);
+            Assert.AreEqual(CodeScriptParser.CurrentSchema, point.Schema);
+            CollectionAssert.AreEquivalent(new[] { Rel(0), ".mde-code/src/Demo/Rotto.cs.ast.ttl" }, point.Dirty,
+                "lo script non caricato resta fra quelli da riguardare: l'allineamento dopo lo riprova");
+
+            // l'allineamento completo trova quello che i candidati non dicevano; senza punto nuovo, quello vecchio non vale più
+            File.Delete(broken);
+            Assert.AreEqual(1, (await _store.LoadProjectAsync(_project, default, compact: false)).Loaded);
+            Assert.IsNull(await _store.GetAlignmentPointAsync(_project));
+        }
+
         [TestMethod]
         public async Task Remove_everything_a_script_brought_when_the_script_disappears()
         {

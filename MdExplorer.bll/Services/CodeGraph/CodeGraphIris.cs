@@ -68,6 +68,8 @@ namespace MdExplorer.Features.Services.CodeGraph
         public static string Script(string projectHash, string scriptRelativePath) => $"urn:mde:script:{projectHash}:{Enc(scriptRelativePath)}";
         /// <summary>Nel grafo dello stato: a che punto è il ricollegamento dell'SQL del progetto.</summary>
         public static string SqlRelinkState(string projectHash) => $"urn:mde:sqlrelink:{projectHash}";
+        /// <summary>Il nodo che ricorda a quale punto di git il grafo del progetto è allineato.</summary>
+        public static string AlignmentPoint(string projectHash) => $"urn:mde:aligned:{projectHash}";
         public static string Scan(string projectHash, string programFolder) => $"urn:mde:scan:{projectHash}:{Enc(programFolder)}";
         public static string DescriptionRun(string projectHash, string programFolder) => $"urn:mde:descrun:{projectHash}:{Enc(programFolder)}";
 

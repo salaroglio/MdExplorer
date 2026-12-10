@@ -18,6 +18,19 @@ namespace MdExplorer.Features.Services.CodeGraph
         internal bool TouchesSql { get; set; }
     }
 
+    /// <summary>
+    /// Il punto di git a cui il grafo del codice è allineato (10/12/2026): l'albero che git dà a <c>.mde-code/</c> nel commit
+    /// corrente, lo schema degli script, e gli script che in quel momento non erano come nel commit (non salvati, nuovi,
+    /// cancellati). Con questo l'allineamento dopo chiede a git le differenze invece di rileggere tutti gli script.
+    /// </summary>
+    public sealed class CodeAlignmentPoint
+    {
+        public string Tree { get; set; }
+        public int Schema { get; set; }
+        /// <summary>Percorsi relativi al progetto, con <c>/</c>.</summary>
+        public List<string> Dirty { get; set; } = new();
+    }
+
     /// <summary>L'esito della «generazione della conoscenza» su un progetto.</summary>
     public sealed class CodeScriptLoadOutcome
     {
