@@ -38,6 +38,12 @@ namespace MdExplorer.Features.Services.CodeGraph
         /// <summary>Compatta il dataset del grafo del codice (TDB2 copy-on-write): alla fine di un giro che ha caricato a lotti senza compattare.</summary>
         /// <param name="progress">Passo (<see cref="CodeGraphStore.StepCompact"/> con i MB scritti e quelli di partenza, poi <see cref="CodeGraphStore.StepCompactCleanup"/>).</param>
         Task CompactAsync(CancellationToken ct = default, Action<string, int, int> progress = null);
+        /// <summary>
+        /// Carica SOLO gli script dati, a lotti, saltando quelli con l'impronta già caricata (10/12/2026). Non guarda il resto del
+        /// progetto: niente rimozioni, niente ricollegamento dell'SQL, niente compattazione. È il caricamento di chi sa che cosa
+        /// ha scritto («Descrivi il codice»): l'allineamento di tutto il progetto resta a <see cref="LoadProjectAsync"/>.
+        /// </summary>
+        Task<CodeScriptLoadOutcome> LoadWrittenScriptsAsync(string projectPath, IReadOnlyCollection<string> scriptAbsolutePaths, CancellationToken ct = default);
         /// <summary>Carica (o ricarica, se l'hash è diverso) un singolo script.</summary>
         Task<CodeScriptResult> LoadScriptAsync(string projectPath, string scriptAbsolutePath, CancellationToken ct = default);
         /// <summary>Toglie dal grafo tutto ciò che uno script aveva portato.</summary>
@@ -382,6 +388,7 @@ namespace MdExplorer.Features.Services.CodeGraph
             var g = GraphsOf(projectPath);
             var gate = GateFor(projectPath);
             await gate.WaitAsync(ct);
+            var alignStarted = System.Diagnostics.Stopwatch.StartNew();
             try
             {
                 // Gli script di uno schema ritirato spariscono dal disco: qui sotto le loro triple escono dal grafo.
@@ -434,12 +441,17 @@ namespace MdExplorer.Features.Services.CodeGraph
                 // Script spariti dal disco: via dal grafo PRIMA di caricare i nuovi. I nodi hanno IRI stabili (l'id del
                 // simbolo): uno script rinominato, o un JSON Lines convertito in Turtle, porta gli STESSI nodi; togliere il
                 // vecchio dopo aver caricato il nuovo cancellava anche le triple appena caricate (12/10/2026).
+                // A lotti come i caricamenti: uno alla volta, 918 script spariti hanno fatto 918 transazioni da 0,8 s l'una e
+                // tenuto fermo il progetto per sette minuti (diagnostica di un cliente, 10/12/2026).
+                _logger?.LogInformation("[CodeGraph] '{Project}': allineamento — {ToLoad} script da caricare, {Gone} da togliere, {Unchanged} invariati",
+                    projectPath, toLoad.Count, goneScripts.Count, unchanged.Count);
                 var goneDone = 0;
-                foreach (var gone in goneScripts)
+                foreach (var chunk in goneScripts.Chunk(BatchScripts))
                 {
                     ct.ThrowIfCancellationRequested();
-                    progress?.Invoke(StepRemove, ++goneDone, goneScripts.Count);
-                    outcome.Results.Add(await RemoveOneAsync(g, gone, ct));
+                    goneDone += chunk.Length;
+                    progress?.Invoke(StepRemove, goneDone, goneScripts.Count);
+                    outcome.Results.AddRange(await RemoveBatchAsync(g, chunk, ct));
                 }
                 outcome.Results.AddRange(unchanged);
                 var batch = new List<(CodeScriptResult Result, string Update)>();
@@ -472,8 +484,8 @@ namespace MdExplorer.Features.Services.CodeGraph
                     await OneSpellingPerExternalCoreAsync(g, ct);
                 }
 
-                _logger?.LogInformation("[CodeGraph] '{Project}': {Loaded} caricati, {Skipped} invariati, {Removed} tolti, {Failed} falliti",
-                    projectPath, outcome.Loaded, outcome.Skipped, outcome.Removed, outcome.Failed);
+                _logger?.LogInformation("[CodeGraph] '{Project}': {Loaded} caricati, {Skipped} invariati, {Removed} tolti, {Failed} falliti in {Seconds:0.0} s",
+                    projectPath, outcome.Loaded, outcome.Skipped, outcome.Removed, outcome.Failed, alignStarted.Elapsed.TotalSeconds);
                 // TDB2 è copy-on-write: dopo un carico grosso i blocchi vecchi restano su disco finché non si compatta.
                 if (compact && outcome.Loaded + outcome.Removed >= CompactAfterScripts)
                 {
@@ -842,6 +854,35 @@ namespace MdExplorer.Features.Services.CodeGraph
             return await LoadProjectAsync(projectPath, ct, compact, progress);
         }
 
+        public async Task<CodeScriptLoadOutcome> LoadWrittenScriptsAsync(string projectPath, IReadOnlyCollection<string> scriptAbsolutePaths, CancellationToken ct = default)
+        {
+            var outcome = new CodeScriptLoadOutcome();
+            var files = scriptAbsolutePaths.Where(f => !CodeGraphPaths.IsLegacyScript(f)).Select(Path.GetFullPath).Distinct(StringComparer.Ordinal)
+                .Select(f => (File: f, Rel: CodeGraphPaths.ToProjectRelative(projectPath, f))).OrderBy(f => f.Rel, StringComparer.Ordinal).ToList();
+            if (files.Count == 0) return outcome;
+            var g = GraphsOf(projectPath);
+            var gate = GateFor(projectPath);
+            await gate.WaitAsync(ct);
+            try
+            {
+                var known = await ReadScriptStatesAsync(g, files.Select(f => f.Rel).ToList(), ct);
+                var batch = new List<(CodeScriptResult Result, string Update)>();
+                foreach (var (file, rel) in files)
+                {
+                    ct.ThrowIfCancellationRequested();
+                    known.TryGetValue(rel, out var previousHash);
+                    var (result, update) = PrepareOne(g, file, rel, previousHash);
+                    if (update == null) { outcome.Results.Add(result); continue; }
+                    batch.Add((result, update));
+                    if (batch.Count >= BatchScripts || batch.Sum(b => b.Update.Length) >= BatchChars)
+                        await FlushBatchAsync(g, batch, outcome, ct);
+                }
+                await FlushBatchAsync(g, batch, outcome, ct);
+                return outcome;
+            }
+            finally { gate.Release(); }
+        }
+
         public async Task<CodeScriptResult> LoadScriptAsync(string projectPath, string scriptAbsolutePath, CancellationToken ct = default)
         {
             // Un JSON Lines (prima del 12/10/2026) non si carica: lo converte LoadProjectAsync all'apertura, e la sua
@@ -972,6 +1013,29 @@ namespace MdExplorer.Features.Services.CodeGraph
             }
         }
 
+        /// <summary>Via dal grafo, in una richiesta sola, tutto ciò che gli script dati avevano portato, e il loro stato.</summary>
+        private async Task<List<CodeScriptResult>> RemoveBatchAsync(ProjectGraphs g, IReadOnlyList<string> rels, CancellationToken ct)
+        {
+            var results = rels.Select(rel => new CodeScriptResult { ScriptPath = rel, Kind = CodeGraphPaths.KindName(CodeGraphPaths.KindOf(rel)) }).ToList();
+            try
+            {
+                var sb = new StringBuilder(CodeTripleWriter.RemoveScriptsUpdate(rels, g.Data));
+                // ScriptStateRemove non chiude con «;»: in fila serve fra una e l'altra
+                foreach (var rel in rels) sb.Append(CodeTripleWriter.ScriptStateRemove(g.State, CodeGraphIris.Script(g.Hash, rel)).TrimEnd()).Append(" ;\n");
+                await UpdateAsync(sb.ToString(), ct);
+                foreach (var r in results) r.Removed = true;
+            }
+            catch (FusekiUnavailableException) { throw; }
+            catch (OperationCanceledException) { throw; }
+            catch (CodeGraphWriteTimeoutException) { throw; }   // Fuseki sta ancora scrivendo: gli altri si metterebbero in coda dietro
+            catch (Exception ex)
+            {
+                _logger?.LogError(ex, "[CodeGraph] rimozione di un lotto di {Count} script rifiutata da Fuseki", rels.Count);
+                foreach (var r in results) r.Error = UiText.Say($"'{r.ScriptPath}': rimozione rifiutata da Fuseki — {ex.Message}", $"'{r.ScriptPath}': removal rejected by Fuseki — {ex.Message}");
+            }
+            return results;
+        }
+
         private async Task<CodeScriptResult> RemoveOneAsync(ProjectGraphs g, string rel, CancellationToken ct)
         {
             var result = new CodeScriptResult { ScriptPath = rel, Kind = CodeGraphPaths.KindName(CodeGraphPaths.KindOf(rel)) };
@@ -1003,6 +1067,23 @@ namespace MdExplorer.Features.Services.CodeGraph
             foreach (var r in rows) map[r["p"]] = r["h"];
             return map;
         }
+
+        /// <summary>Le impronte caricate dei soli script chiesti: a pezzi con VALUES esatti, senza leggere lo stato di tutto il progetto.</summary>
+        private async Task<Dictionary<string, string>> ReadScriptStatesAsync(ProjectGraphs g, IReadOnlyList<string> rels, CancellationToken ct)
+        {
+            var map = new Dictionary<string, string>(StringComparer.Ordinal);
+            foreach (var chunk in rels.Chunk(StateChunk))
+            {
+                ct.ThrowIfCancellationRequested();
+                var values = string.Join(" ", chunk.Select(CodeGraphIris.Lit));
+                foreach (var r in await RowsAsync($"SELECT ?p ?h WHERE {{ GRAPH {g.StateIri} {{ VALUES ?p {{ {values} }} ?s a code:Script ; code:scriptPath ?p ; code:contentHash ?h }} }}", ct))
+                    map[r["p"]] = r["h"];
+            }
+            return map;
+        }
+
+        /// <summary>Quanti script in una lettura delle impronte con VALUES.</summary>
+        public const int StateChunk = 500;
 
         public async Task<CodeDatabaseHealth> DatabaseHealthAsync(string projectPath, CancellationToken ct = default)
         {

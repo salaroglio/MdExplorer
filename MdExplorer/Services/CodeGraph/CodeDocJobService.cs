@@ -358,6 +358,12 @@ namespace MdExplorer.Services.CodeGraph
                 string LabelOf(CodeDocGroup g) => g.IsCrossFileCycle ? string.Join(" + ", g.Sources) : g.Sources[0];
 
                 // Fuseki a lotti: ogni FlushEvery domande o FlushEveryMinutes, senza compattare; alla fine si compatta una volta.
+                // Si caricano SOLO gli script delle descrizioni di questo giro (10/12/2026). Prima qui girava l'allineamento di
+                // tutto il progetto: da un cliente ha trovato 918 script spariti dal disco e li ha tolti tenendo il progetto
+                // occupato per sette minuti, con le domande ferme. Quello che il giro non ha scritto non si guarda e non si toglie.
+                // In partenza gli script che la cartella ha già: quelli banali appena scritti dal piano e quelli di un giro
+                // interrotto prima del suo caricamento; l'impronta uguale a quella caricata si salta.
+                var toLoad = new HashSet<string>(docFiles.Values.Select(d => d.DocPath).Where(File.Exists), StringComparer.Ordinal);
                 var sinceFlush = 0;
                 var lastFlush = DateTime.UtcNow;
                 var flushing = 0;
@@ -367,12 +373,20 @@ namespace MdExplorer.Services.CodeGraph
                     await writeGate.WaitAsync(ct);
                     try
                     {
-                        var sw = System.Diagnostics.Stopwatch.StartNew();
-                        var load = await _store.LoadProjectAsync(projectPath, ct, compact: false);
-                        loadedInRun += load.Loaded;
-                        _logger.LogInformation("[CodeDoc] '{Folder}': in Fuseki {Loaded} script a lotti ({Failed} falliti) in {Seconds:0.0} s",
-                            folderRelative, load.Loaded, load.Failed, sw.Elapsed.TotalSeconds);
-                        if (load.Failed > 0) _logger.LogWarning("[CodeDoc] caricamento: {Error}", load.FirstError);
+                        List<string> batch;
+                        lock (toLoad) { batch = toLoad.Where(File.Exists).ToList(); toLoad.Clear(); }
+                        if (batch.Count > 0)
+                        {
+                            var sw = System.Diagnostics.Stopwatch.StartNew();
+                            CodeScriptLoadOutcome load;
+                            // non caricati: restano in elenco per il lotto dopo
+                            try { load = await _store.LoadWrittenScriptsAsync(projectPath, batch, ct); }
+                            catch { lock (toLoad) toLoad.UnionWith(batch); throw; }
+                            loadedInRun += load.Loaded;
+                            _logger.LogInformation("[CodeDoc] '{Folder}': in Fuseki {Loaded} script delle descrizioni su {Batch} scritti ({Skipped} già caricati, {Failed} falliti) in {Seconds:0.0} s",
+                                folderRelative, load.Loaded, batch.Count, load.Skipped, load.Failed, sw.Elapsed.TotalSeconds);
+                            if (load.Failed > 0) _logger.LogWarning("[CodeDoc] caricamento: {Error}", load.FirstError);
+                        }
                         // a fine giro, una compattazione sola per tutto quello che il giro ha caricato
                         if (compact && loadedInRun >= CodeGraphStore.CompactAfterScripts)
                         {
@@ -382,7 +396,7 @@ namespace MdExplorer.Services.CodeGraph
                     }
                     finally { writeGate.Release(); }
                 }
-                if (plan.Trivial > 0) await FlushAsync(compact: false, token);
+                await FlushAsync(compact: false, token);
 
                 async Task OneGroupAsync(CodeDocGroup group)
                 {
@@ -417,6 +431,8 @@ namespace MdExplorer.Services.CodeGraph
                             cascade = cascadeHere.Count, cascadeFrom = cascadeHere.Select(c => c.CascadeFrom).Distinct(StringComparer.Ordinal).Take(3).ToList() });
                         askFileIn.TryGetValue(group.Index, out var askFileOf);
                         var result = await DescribeGroupAsync(projectPath, resolver, group, docFiles, graph, summaries, writeGate, askFileOf != null, engine, model, skillBody, writtenBy, promptVersion, plan.Prompts, t);
+                        // anche di una domanda fallita: può aver scritto la parte riuscita
+                        lock (toLoad) foreach (var source in group.Sources) toLoad.Add(docFiles[source].DocPath);
                         lock (sync) rejectedTotal += result.Rejected;
                         if (result.Error != null)
                         {
@@ -532,7 +548,7 @@ namespace MdExplorer.Services.CodeGraph
                 // l'ultimo lotto, anche se il giro è stato fermato o è fallito: quello che è su disco entra nel grafo; la
                 // compattazione solo a giro finito bene
                 try { await FlushAsync(compact: firstFailure == null && !token.IsCancellationRequested, CancellationToken.None); }
-                catch (Exception ex) { _logger.LogWarning(ex, "[CodeDoc] ultimo caricamento in Fuseki non riuscito: gli script sono su disco, entrano alla prossima apertura del progetto"); }
+                catch (Exception ex) { _logger.LogWarning(ex, "[CodeDoc] ultimo caricamento in Fuseki non riuscito: gli script delle descrizioni sono su disco, entrano al prossimo giro di descrizione della cartella o al prossimo allineamento del grafo"); }
                 if (firstFailure != null) throw firstFailure;
                 token.ThrowIfCancellationRequested();
                 // i collegamenti delle regole (D43): dopo i simboli, così le sintesi dei capi ci sono già
