@@ -228,6 +228,8 @@ export interface FolderReloadOutcome {
 
 /** L'esito di una ricarica del grafo dagli script. */
 export interface ScriptsLoadOutcome {
+  /** «Annulla» premuto: gli altri numeri non ci sono. */
+  cancelled?: boolean;
   scriptsFolderMissing: boolean;
   loaded: number;
   skipped: number;
@@ -496,6 +498,11 @@ export class CodeGraphService {
   /** «Ricarica il grafo dai file»: carica in Fuseki gli script già scritti, senza leggere i sorgenti. */
   generate(projectPath: string): Observable<ScriptsLoadOutcome> {
     return this.http.post<ScriptsLoadOutcome>('../api/codegraph/generate', { projectPath });
+  }
+
+  /** «Annulla» sulla ricarica del database del grafo dai file. */
+  cancelGenerate(projectPath: string): Observable<{ cancelling: boolean }> {
+    return this.http.post<{ cancelling: boolean }>('../api/codegraph/generate/cancel', { projectPath });
   }
 
   describe(projectPath: string, folderPath: string, connectionId: string, force = false, review = false): Observable<any> {

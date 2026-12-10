@@ -36,6 +36,7 @@ namespace MdExplorer.IntegrationTests
             public string DescriptionModeOf(string p, string f) => throw new NotImplementedException();
             public Task<CodeFolderAnalysisOutcome> AnalyzeFolderAsync(string p, string f, bool i, CancellationToken ct = default) => throw new NotImplementedException();
             public Task<MdExplorer.Features.Services.CodeGraph.CodeScriptLoadOutcome> LoadScriptsAsync(string projectPath, CancellationToken ct = default) => throw new NotImplementedException();
+            public bool CancelLoadScripts(string projectPath) => throw new NotImplementedException();
             public Task<CodeFolderReloadOutcome> ReloadFolderFromFilesAsync(string p, string f, CancellationToken ct = default) => throw new NotImplementedException();
             public Task<CodeDatabaseCompactOutcome> CompactDatabaseAsync(string p, CancellationToken ct = default) => throw new NotImplementedException();
             public Task<List<CodeFolderAnalysisOutcome>> AnalyzeProjectAsync(string p, bool i, CancellationToken ct = default) => throw new NotImplementedException();

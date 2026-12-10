@@ -1613,14 +1613,27 @@ namespace MdExplorer.Controllers.CodeGraph
             return Ok(await _analysis.CompactDatabaseAsync(request.ProjectPath, ct));
         });
 
+        /// <summary>POST /api/codegraph/generate/cancel {projectPath} — «Annulla» sulla ricarica del database del grafo dai file.</summary>
+        [HttpPost("generate/cancel")]
+        public IActionResult CancelGenerate([FromBody] GenerateRequest request)
+        {
+            var bad = ValidateProject(request?.ProjectPath);
+            if (bad != null) return bad;
+            return Ok(new { cancelling = _analysis.CancelLoadScripts(request.ProjectPath) });
+        }
+
         [HttpPost("generate")]
         public Task<IActionResult> Generate([FromBody] GenerateRequest request, CancellationToken ct) => Guarded(async () =>
         {
             var bad = ValidateProject(request?.ProjectPath);
             if (bad != null) return bad;
-            var outcome = await _analysis.LoadScriptsAsync(request.ProjectPath, ct);
+            MdExplorer.Features.Services.CodeGraph.CodeScriptLoadOutcome outcome;
+            try { outcome = await _analysis.LoadScriptsAsync(request.ProjectPath, ct); }
+            // «Annulla» dalla finestra (non la richiesta chiusa): si risponde, così la finestra lo dice
+            catch (OperationCanceledException) when (!ct.IsCancellationRequested) { return Ok(new { cancelled = true }); }
             return Ok(new
             {
+                cancelled = false,
                 scriptsFolderMissing = outcome.ScriptsFolderMissing,
                 loaded = outcome.Loaded,
                 skipped = outcome.Skipped,

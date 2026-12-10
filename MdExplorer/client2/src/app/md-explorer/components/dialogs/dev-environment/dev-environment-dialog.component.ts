@@ -386,18 +386,41 @@ export class DevEnvironmentDialogComponent implements OnInit, OnDestroy {
   reloadFromFiles(): void {
     if (this.reloading) { return; }
     this.reloading = true;
+    this.reloadCancelled = false;
+    this.reloadCancelling = false;
     this.reloadDone = null;
     this.reloadProgress = null;
     this.errorMessage = '';
     this.codeGraph.generate(this.data.projectRoot).subscribe({
       next: (o) => {
         this.reloading = false;
+        this.reloadCancelling = false;
+        if (o.cancelled) { this.reloadCancelled = true; this.loadPreview(false, true); return; }
         this.reloadDone = o;
         if (o.failed > 0 && o.firstError) { this.errorMessage = o.firstError; }
         this.loadPreview(false, true); this.loadSourceControl();
       },
       error: (err) => {
         this.reloading = false;
+        this.reloadCancelling = false;
+        this.errorMessage = err?.error?.error || err?.message || this.translate.instant('COMMON.ERROR');
+      }
+    });
+  }
+
+  /** «Annulla» premuto, in attesa che la ricarica si fermi. */
+  public reloadCancelling = false;
+  /** L'ultima ricarica è stata annullata. */
+  public reloadCancelled = false;
+
+  /** «Annulla» sulla ricarica dai file: quello che è già nel database resta. */
+  cancelReload(): void {
+    if (!this.reloading || this.reloadCancelling) { return; }
+    this.reloadCancelling = true;
+    this.codeGraph.cancelGenerate(this.data.projectRoot).subscribe({
+      next: (r) => { if (!r.cancelling) { this.reloadCancelling = false; } },
+      error: (err) => {
+        this.reloadCancelling = false;
         this.errorMessage = err?.error?.error || err?.message || this.translate.instant('COMMON.ERROR');
       }
     });

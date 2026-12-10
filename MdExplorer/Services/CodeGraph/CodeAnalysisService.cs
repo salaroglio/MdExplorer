@@ -113,6 +113,8 @@ namespace MdExplorer.Services.CodeGraph
         /// c'erano tutti). L'avanzamento va al pannello dei lavori in sfondo come quello di un'analisi.
         /// </summary>
         Task<CodeScriptLoadOutcome> LoadScriptsAsync(string projectPath, CancellationToken ct = default);
+        /// <summary>«Annulla» sulla ricarica del database del grafo dai file: falso se per quel progetto non ce n'è una in corso.</summary>
+        bool CancelLoadScripts(string projectPath);
         /// <summary>
         /// «Ricarica questa cartella da capo»: toglie dal grafo una cartella <c>program</c> e la ricarica dagli script già
         /// scritti, senza leggere i sorgenti; poi compatta sempre, e dice quanto occupa il database prima, dopo la ricarica e
@@ -263,6 +265,8 @@ namespace MdExplorer.Services.CodeGraph
         private readonly IHubContext<MonitorMDHub> _hub;
         private readonly IServiceProvider _services;
         private readonly System.Collections.Concurrent.ConcurrentDictionary<string, CodeScanInProgress> _scanning = new();
+        /// <summary>Le ricariche dai file in corso, per progetto: le ferma «Annulla».</summary>
+        private readonly System.Collections.Concurrent.ConcurrentDictionary<string, CancellationTokenSource> _loadingScripts = new(StringComparer.Ordinal);
 
         public CodeAnalysisService(ICodeChangeScanner scanner, ICodeExtractorRegistry extractors, ICodeGraphStore store,
             CodeGraphReportWriter report, ICodeRootService roots, RemoteCodeScanner remote, IHubContext<MonitorMDHub> hub, IServiceProvider services, ILogger<CodeAnalysisService> logger, ISourceControlProbe sourceControl, ICodeGraphGitAligner aligner)
@@ -493,6 +497,10 @@ namespace MdExplorer.Services.CodeGraph
             CodeScriptLoadOutcome load = null;
             string error = null;
             var entered = false;
+            // «Annulla»: quello che è già entrato nel database resta, la ricarica dopo riprende da lì
+            using var cancel = CancellationTokenSource.CreateLinkedTokenSource(ct);
+            _loadingScripts[projectPath] = cancel;
+            ct = cancel.Token;
             try
             {
                 // una alla volta con le analisi: scrivono gli stessi script e lo stesso grafo
@@ -514,9 +522,18 @@ namespace MdExplorer.Services.CodeGraph
             finally
             {
                 if (entered) _gate.Release();
+                _loadingScripts.TryRemove(new System.Collections.Generic.KeyValuePair<string, CancellationTokenSource>(projectPath, cancel));
                 _scanning.TryRemove(key, out _);
                 await AnnounceReloadAsync(projectPath, error == null ? "done" : "failed", load, error);
             }
+        }
+
+        public bool CancelLoadScripts(string projectPath)
+        {
+            if (!_loadingScripts.TryGetValue(projectPath ?? string.Empty, out var cancel)) return false;
+            try { cancel.Cancel(); } catch (ObjectDisposedException) { return false; }
+            _logger.LogInformation("[CodeGraph] ricarica dagli script di '{Project}': annullata a richiesta", projectPath);
+            return true;
         }
 
         /// <summary>

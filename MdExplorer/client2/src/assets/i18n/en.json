@@ -1227,6 +1227,8 @@
     "RELOAD_FROM_FILES_HINT": "Loads into the graph database (Fuseki) the graph files already present in .mde-code, for the whole project. It does not read the sources again and uses no LLM.",
     "RELOAD_GRAPH_MISSING": " The graph database does not contain this folder, but its {{files}} files are already analysed.",
     "RELOAD_DONE": " Graph database reloaded: {{loaded}} graph files loaded, {{failed}} failed.",
+    "RELOAD_CANCEL": "Cancel the reload",
+    "RELOAD_CANCELLED": " Reload cancelled: the graph database may not contain all the graph files yet. The next reload resumes from the files not loaded yet.",
     "DESCRIBE_HINT": "Mark describes what each function is for, starting from the graph produced by the analysis.",
     "DESCRIBE_NEEDS_STRUCTURE": "The code analysis must be run first (step 1).",
     "OUTDATED_ONE": "{{n}} file analyzed with an earlier version of the extractor",

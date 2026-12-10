@@ -152,14 +152,19 @@
       <!-- Gli script ci sono già: il grafo si ricarica da loro, senza rileggere i sorgenti (02/12/2026) -->
       <div class="step">
         <div class="step-row">
-          <button mat-stroked-button [color]="graphMissing ? 'warn' : 'primary'" class="step-button" (click)="reloadFromFiles()"
-                  [disabled]="saving || analyzing || upgrading || describing || reloading">
+          <button mat-stroked-button [color]="graphMissing ? 'warn' : 'primary'" class="step-button" *ngIf="!reloading" (click)="reloadFromFiles()"
+                  [disabled]="saving || analyzing || upgrading || describing">
             <mat-icon>restore</mat-icon>
             {{ 'DEV_ENV.RELOAD_FROM_FILES' | translate }}
+          </button>
+          <button mat-stroked-button color="warn" class="step-button" *ngIf="reloading" (click)="cancelReload()" [disabled]="reloadCancelling">
+            <mat-icon>stop</mat-icon>
+            {{ 'DEV_ENV.RELOAD_CANCEL' | translate }}
           </button>
           <span class="step-hint">
             {{ 'DEV_ENV.RELOAD_FROM_FILES_HINT' | translate }}
             <span class="warn" *ngIf="graphMissing">{{ 'DEV_ENV.RELOAD_GRAPH_MISSING' | translate: { files: preview?.analyzedFiles } }}</span>
+            <span class="warn" *ngIf="reloadCancelled">{{ 'DEV_ENV.RELOAD_CANCELLED' | translate }}</span>
             <span *ngIf="reloadDone">{{ 'DEV_ENV.RELOAD_DONE' | translate: { loaded: reloadDone.loaded, failed: reloadDone.failed } }}</span>
           </span>
         </div>
