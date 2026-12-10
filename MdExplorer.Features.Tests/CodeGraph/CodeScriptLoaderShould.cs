@@ -398,6 +398,87 @@ namespace MdExplorer.Features.Tests.CodeGraph
             Assert.AreEqual("Importa i file in Neo4j per il motore di ricerca.", file.Summary, "l'AST rigenerato non la cancella");
         }
 
+        /// <summary>Lo store vero, con un client che ricorda il testo di ogni domanda e di ogni scrittura.</summary>
+        private static (CodeGraphStore Store, CodeSqlRelinkIncrementalShould.Recorder Seen) RecordingStore()
+        {
+            var client = System.Reflection.DispatchProxy.Create<MdExplorer.Features.Services.KnowledgeGraph.IFusekiClient, CodeSqlRelinkIncrementalShould.Recorder>();
+            var seen = (CodeSqlRelinkIncrementalShould.Recorder)(object)client;
+            seen.Inner = FusekiFixture.NewClient();
+            return (new CodeGraphStore(FusekiFixture.ManagerOrInconclusive(), client, Microsoft.Extensions.Logging.Abstractions.NullLogger<CodeGraphStore>.Instance), seen);
+        }
+
+        /// <summary>Un file di analisi come quello di Foo, con nomi e identificativi propri.</summary>
+        private string WriteAst(int i)
+        {
+            var jsonl = (AstHeader + "\n" + AstBody).Replace("Foo", "Foo" + i).Replace("\"s-", "\"s" + i + "-");
+            var path = Path.Combine(_project, ".mde-code", "src", "Demo", $"Foo{i}.cs.ast.ttl");
+            File.WriteAllText(path, Ttl(jsonl));
+            return path;
+        }
+
+        /// <summary>
+        /// 10/12/2026, dalla diagnostica di un cliente: «Descrivi il codice» ogni cinque minuti allineava TUTTO il progetto e
+        /// toglieva gli script spariti dal disco, uno per richiesta, con le domande ferme. Chi sa che cosa ha scritto carica
+        /// quello: il resto del progetto non si guarda e non si toglie.
+        /// </summary>
+        [TestMethod]
+        public async Task Load_only_the_written_scripts_and_leave_the_rest_of_the_project_as_it_is()
+        {
+            File.WriteAllText(AstPath, Ttl(AstHeader + "\n" + AstBody));
+            var other = WriteAst(7);
+            Assert.AreEqual(2, (await _store.LoadProjectAsync(_project)).Loaded);
+            File.Delete(other);                                  // sparito dal disco: per l'allineamento sarebbe da togliere
+            File.WriteAllText(DocPath, Ttl(DocScript));
+            var (store, seen) = RecordingStore();
+
+            var outcome = await store.LoadWrittenScriptsAsync(_project, new[] { DocPath });
+
+            Assert.AreEqual(0, outcome.Failed, outcome.FirstError);
+            Assert.AreEqual(1, outcome.Loaded);
+            Assert.AreEqual(0, outcome.Removed);
+            Assert.AreEqual(2, (await _store.GetStatusAsync(_project)).Files, "lo script sparito dal disco resta nel grafo: toglierlo è dell'allineamento");
+            Assert.AreEqual(1, (await _store.SearchSymbolsAsync(_project, "dentro Neo4j")).Count, "la descrizione appena caricata si trova");
+            lock (seen.Sparql)
+            {
+                Assert.AreEqual(1, seen.Sparql.Count(q => q.Contains("INSERT DATA")), "una scrittura sola");
+                Assert.IsFalse(seen.Sparql.Any(q => q.Contains("Foo7")), "dell'altro script non si chiede e non si scrive niente");
+                Assert.IsTrue(seen.Sparql.Any(q => q.Contains("VALUES ?p") && q.Contains("Foo.cs.doc.ttl")), "l'impronta si chiede solo per lo script dato");
+                seen.Sparql.Clear();
+            }
+
+            // la seconda volta l'impronta è quella caricata: niente da scrivere
+            outcome = await store.LoadWrittenScriptsAsync(_project, new[] { DocPath });
+            Assert.AreEqual(1, outcome.Skipped);
+            lock (seen.Sparql) Assert.IsFalse(seen.Sparql.Any(q => q.Contains("INSERT DATA")));
+        }
+
+        /// <summary>
+        /// Gli script spariti dal disco escono a lotti (10/12/2026): uno per richiesta, 918 script hanno fatto 918 transazioni.
+        /// </summary>
+        [TestMethod]
+        public async Task Remove_the_scripts_gone_from_disk_in_batches_and_leave_the_others()
+        {
+            var total = CodeGraphStore.BatchScripts * 2 + 30;
+            var paths = Enumerable.Range(0, total).Select(WriteAst).ToList();
+            Assert.AreEqual(total, (await _store.LoadProjectAsync(_project, default, compact: false)).Loaded);
+            foreach (var gone in paths.Skip(10)) File.Delete(gone);
+            var (store, seen) = RecordingStore();
+
+            var outcome = await store.LoadProjectAsync(_project, default, compact: false);
+
+            Assert.AreEqual(0, outcome.Failed, outcome.FirstError);
+            Assert.AreEqual(total - 10, outcome.Removed);
+            var status = await _store.GetStatusAsync(_project);
+            Assert.AreEqual(10, status.Files);
+            Assert.AreEqual(30, status.Symbols, "restano i tre simboli di ognuno dei dieci script");
+            lock (seen.Sparql)
+                Assert.AreEqual(3, seen.Sparql.Count(q => q.Contains("code:fromScript") && q.Contains("DELETE") && q.Contains(".cs.ast.ttl")),
+                    $"{total - 10} script in lotti da {CodeGraphStore.BatchScripts}: tre richieste");
+
+            // lo stato è uscito con loro: un altro allineamento non ha più niente da togliere
+            Assert.AreEqual(0, (await _store.LoadProjectAsync(_project, default, compact: false)).Removed);
+        }
+
         [TestMethod]
         public async Task Remove_everything_a_script_brought_when_the_script_disappears()
         {
