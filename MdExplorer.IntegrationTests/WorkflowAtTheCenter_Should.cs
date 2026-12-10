@@ -540,7 +540,7 @@ namespace MdExplorer.IntegrationTests
             var section = r.GetProperty("section").GetString();
             StringAssert.Contains(section, WorkflowRolesSection.Start);
             StringAssert.Contains(section, "### Collaudo");
-            StringAssert.Contains(section, "Test Leader (Anna Bianchi)", "il ruolo dal workflow, la persona dalle responsabilità");
+            StringAssert.Contains(section, "| Collaudo | Test Leader | Anna Bianchi |", "il ruolo dal workflow, la persona dalle responsabilità");
             Assert.IsFalse(r.GetProperty("upToDate").GetBoolean());
             Assert.IsFalse(r.GetProperty("hasSection").GetBoolean());
             Assert.AreEqual(before, File.ReadAllText(doc), "MDE non scrive il documento");
@@ -556,7 +556,7 @@ namespace MdExplorer.IntegrationTests
                 "| Test Leader | Anna Bianchi | anna@test.local | tecnico |\n| Test Leader | Io | io@test.local | tecnico |\n"));
             (_, json) = await ctx.GetJson(url);
             Assert.IsFalse(json.RootElement.GetProperty("upToDate").GetBoolean());
-            StringAssert.Contains(json.RootElement.GetProperty("section").GetString(), "Test Leader (Anna Bianchi, Io)");
+            StringAssert.Contains(json.RootElement.GetProperty("section").GetString(), "| Collaudo | Test Leader | Anna Bianchi, Io |");
             GitIn(path, "add", "-A"); GitIn(path, "commit", "-qm", "ruoli");
             var (_, startable) = await ctx.GetJson("/api/A2A/workflow/startable?projectPath=" + Uri.EscapeDataString(path));
             Assert.IsTrue(startable.RootElement.GetProperty("workflows")[0].GetProperty("canLaunch").GetBoolean(), "la tabella dei ruoli si legge come prima");

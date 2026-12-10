@@ -545,8 +545,12 @@ namespace MdExplorer.Features.Tests.Agents
                 new MdExplorer.Features.Agents.OwnershipEntry { Role = "Direzione", Responsible = "Anna Bianchi", GitEmail = "anna@example.com" },
             };
             var section = WorkflowRolesSection.Render(new[] { wf }, entries, italian: true);
-            StringAssert.Contains(section, "**Lo avvia:** Commerciale (Mario Rossi) oppure Direzione (Anna Bianchi)");
-            StringAssert.Contains(section, "| Cerca i bandi | l'agente `cercatore` — Commerciale (Mario Rossi) | Direzione (Anna Bianchi) |");
+            // Chi avvia sta in una tabella sua, una riga per ruolo; niente testo di contorno.
+            StringAssert.Contains(section, "## Chi avvia i workflow\n\n| Workflow | Ruolo | Persone |".Replace("\n", System.Environment.NewLine));
+            StringAssert.Contains(section, "| Gara | Commerciale | Mario Rossi |");
+            StringAssert.Contains(section, "| Gara | Direzione | Anna Bianchi |");
+            Assert.IsFalse(section.Contains("> "), "nessuna nota di contorno");
+            StringAssert.Contains(section, "| Cerca i bandi | `cercatore` — Commerciale (Mario Rossi) | Direzione (Anna Bianchi) |");
             StringAssert.Contains(section, "| Decisione | Direzione (Anna Bianchi) | — |");
 
             // Fra i marcatori si sostituisce, il resto resta, gli a capo restano quelli del documento.
@@ -557,7 +561,7 @@ namespace MdExplorer.Features.Tests.Agents
             var other = WorkflowRolesSection.Render(new[] { wf }, entries.Take(1).ToArray(), italian: true);
             var twice = WorkflowRolesSection.Apply(once, other);
             Assert.AreEqual(1, twice.Split(WorkflowRolesSection.Start).Length - 1);
-            StringAssert.Contains(twice, "Direzione (nessuno ha il ruolo)");
+            StringAssert.Contains(twice, "| Gara | Direzione | nessuno ha il ruolo |");
             Assert.AreEqual(doc.TrimEnd('\r', '\n') + "\r\n", WorkflowRolesSection.Apply(twice, null), "senza workflow la sezione si toglie");
             Assert.IsNull(WorkflowRolesSection.Render(System.Array.Empty<WorkflowDescriptor>(), entries, true));
         }
