@@ -254,6 +254,7 @@ namespace MdExplorer.Services.CodeGraph
         private readonly ISourceControlProbe _sourceControl;
         private readonly ICodeExtractorRegistry _extractors;
         private readonly ICodeGraphStore _store;
+        private readonly ICodeGraphGitAligner _aligner;
         private readonly CodeGraphReportWriter _report;
         private readonly ILogger<CodeAnalysisService> _logger;
         private readonly ICodeRootService _roots;
@@ -264,9 +265,9 @@ namespace MdExplorer.Services.CodeGraph
         private readonly System.Collections.Concurrent.ConcurrentDictionary<string, CodeScanInProgress> _scanning = new();
 
         public CodeAnalysisService(ICodeChangeScanner scanner, ICodeExtractorRegistry extractors, ICodeGraphStore store,
-            CodeGraphReportWriter report, ICodeRootService roots, RemoteCodeScanner remote, IHubContext<MonitorMDHub> hub, IServiceProvider services, ILogger<CodeAnalysisService> logger, ISourceControlProbe sourceControl)
+            CodeGraphReportWriter report, ICodeRootService roots, RemoteCodeScanner remote, IHubContext<MonitorMDHub> hub, IServiceProvider services, ILogger<CodeAnalysisService> logger, ISourceControlProbe sourceControl, ICodeGraphGitAligner aligner)
         {
-            _scanner = scanner; _sourceControl = sourceControl; _extractors = extractors; _store = store; _report = report; _roots = roots; _remote = remote; _hub = hub; _services = services; _logger = logger;
+            _aligner = aligner; _scanner = scanner; _sourceControl = sourceControl; _extractors = extractors; _store = store; _report = report; _roots = roots; _remote = remote; _hub = hub; _services = services; _logger = logger;
         }
 
         /// <summary>
@@ -458,7 +459,7 @@ namespace MdExplorer.Services.CodeGraph
                 outcome.DatabaseMbBefore = CodeDatabaseMb();
                 Step(progress, CodeGraphStore.StepRemove);
                 // la compattazione la fa questo comando, sempre e dopo aver misurato: non quella a soglia del caricamento
-                load = await _store.ReloadFolderAsync(projectPath, folderRelative, ct, (step, done, total) => Step(progress, step, null, done, total), compact: false);
+                load = await _aligner.ReloadFolderAsync(projectPath, folderRelative, ct, (step, done, total) => Step(progress, step, null, done, total), compact: false);
                 outcome.Loaded = load.Loaded; outcome.Failed = load.Failed; outcome.FirstError = load.FirstError;
                 outcome.DatabaseMbAfterReload = CodeDatabaseMb();
                 await CodeSqlRelinkNotice.SendAsync(_hub, projectPath, load);
@@ -498,7 +499,8 @@ namespace MdExplorer.Services.CodeGraph
                 await _gate.WaitAsync(ct);
                 entered = true;
                 Step(progress, CodeGraphStore.StepLoad);
-                load = await _store.LoadProjectAsync(projectPath, ct, progress: (step, done, total) => Step(progress, step, null, done, total));
+                // il comando confronta TUTTI i file del grafo, e ricorda il punto di git: da lì gli allineamenti che partono da soli chiedono a git
+                load = await _aligner.AlignCompleteAsync(projectPath, ct, progress: (step, done, total) => Step(progress, step, null, done, total));
                 _logger.LogInformation("[CodeGraph] ricarica dagli script di '{Project}': {Loaded} caricati, {Skipped} invariati, {Removed} tolti, {Failed} falliti{Err}",
                     projectPath, load.Loaded, load.Skipped, load.Removed, load.Failed, load.Failed > 0 ? $" — primo errore: {load.FirstError}" : string.Empty);
                 await CodeSqlRelinkNotice.SendAsync(_hub, projectPath, load);
@@ -1140,12 +1142,15 @@ namespace MdExplorer.Services.CodeGraph
                 else if (outcome.Reparsed > 0 && outcome.Reparsed == inPerimeter.Count)
                 {
                     Step(progress, CodeGraphStore.StepRemove);
-                    outcome.Load = await _store.ReloadFolderAsync(projectPath, folderRelative, ct, (step, done, total) => Step(progress, step, null, done, total));
+                    outcome.Load = await _aligner.ReloadFolderAsync(projectPath, folderRelative, ct, (step, done, total) => Step(progress, step, null, done, total));
                 }
                 else
                 {
                     Step(progress, CodeGraphStore.StepLoad);
-                    outcome.Load = await _store.LoadProjectAsync(projectPath, ct, progress: (step, done, total) => Step(progress, step, null, done, total));
+                    // git dice quali script sono cambiati (10/12/2026): non si rileggono tutti quelli del progetto
+                    var alignment = await _aligner.AlignAutomaticAsync(projectPath, ct, progress: (step, done, total) => Step(progress, step, null, done, total));
+                    outcome.Load = alignment.Load;
+                    await CodeGraphAlignmentNotice.SendAsync(_hub, projectPath, alignment);
                 }
                 // Gli script che Fuseki non ha preso: negli avvisi dell'analisi (log, report, code_inventory), così li vede anche
                 // MarkAgent (13/11/2026, dal cliente: «gli strumenti non espongono il conteggio degli script falliti»)

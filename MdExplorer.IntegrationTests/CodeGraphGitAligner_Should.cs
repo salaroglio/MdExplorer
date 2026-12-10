@@ -25,7 +25,7 @@ namespace MdExplorer.IntegrationTests
         {
             public CodeAlignmentPoint Point;
             public List<string> Candidates;
-            public int CompleteCalls, AlignCalls;
+            public int CompleteCalls, AlignCalls, ReloadCalls;
 
             protected override object Invoke(MethodInfo method, object[] args)
             {
@@ -40,6 +40,10 @@ namespace MdExplorer.IntegrationTests
                     case nameof(ICodeGraphStore.LoadProjectAsync):
                         CompleteCalls++;
                         Point = (CodeAlignmentPoint)args[4];
+                        return Task.FromResult(new CodeScriptLoadOutcome());
+                    case nameof(ICodeGraphStore.ReloadFolderAsync):
+                        ReloadCalls++;
+                        Point = (CodeAlignmentPoint)args[5];
                         return Task.FromResult(new CodeScriptLoadOutcome());
                     default: throw new NotSupportedException(method.Name);
                 }
@@ -168,6 +172,56 @@ namespace MdExplorer.IntegrationTests
             StringAssert.Contains((await _aligner.AlignAsync(_project)).WhyNot, "1 scripts of .mde-code are ignored by git");
             Assert.AreEqual(1, _store.AlignCalls, "con uno script nascosto a git non si allinea");
 
+        }
+
+        /// <summary>
+        /// L'allineamento che parte da solo (F4, decisione del 10/12/2026): quando git non può guidare si confrontano tutti gli
+        /// script e lo si dichiara. Senza punto ricordato o con lo schema cambiato succede UNA volta, poi guida git; dove git
+        /// non può mai rispondere è ogni volta, come prima di questo lavoro.
+        /// </summary>
+        [TestMethod]
+        public async Task Compare_everything_once_and_say_so_when_git_cannot_guide_the_automatic_alignment()
+        {
+            // fuori da un repository: confronto completo ogni volta, dichiarato, senza punto
+            var outside = await _aligner.AlignAutomaticAsync(_project);
+            Assert.IsTrue(outside.Aligned && outside.Complete);
+            Assert.AreEqual(CodeGitAlignmentBlock.GitCannotAnswer, outside.Block);
+            Assert.IsNotNull(outside.Load);
+            await _aligner.AlignAutomaticAsync(_project);
+            Assert.AreEqual(2, _store.CompleteCalls);
+            Assert.IsNull(_store.Point);
+
+            await Git("init", "-q");
+            await Commit("uno");
+            // mai ricordato: una volta completo, e il punto resta
+            var first = await _aligner.AlignAutomaticAsync(_project);
+            Assert.IsTrue(first.Complete);
+            Assert.AreEqual(CodeGitAlignmentBlock.NoPoint, first.Block);
+            StringAssert.Contains(first.WhyNot, "never been aligned");
+            Assert.AreEqual(3, _store.CompleteCalls);
+            // da qui guida git
+            Write("A", "due");
+            var second = await _aligner.AlignAutomaticAsync(_project);
+            Assert.IsTrue(second.Aligned);
+            Assert.IsFalse(second.Complete);
+            Assert.AreEqual(CodeGitAlignmentBlock.None, second.Block);
+            CollectionAssert.AreEqual(new[] { Rel("A") }, _store.Candidates);
+            Assert.AreEqual(3, _store.CompleteCalls);
+
+            // lo schema degli script è cambiato (un MDE nuovo): di nuovo una volta, poi git
+            _store.Point = new CodeAlignmentPoint { Tree = _store.Point.Tree, Schema = _store.Point.Schema - 1 };
+            var schema = await _aligner.AlignAutomaticAsync(_project);
+            Assert.IsTrue(schema.Complete);
+            Assert.AreEqual(CodeGitAlignmentBlock.SchemaChanged, schema.Block);
+            Assert.AreEqual(CodeScriptParser.CurrentSchema, _store.Point.Schema);
+            Assert.IsFalse((await _aligner.AlignAutomaticAsync(_project)).Complete);
+            Assert.AreEqual(4, _store.CompleteCalls);
+
+            // la ricarica da capo di una cartella ricorda il punto fotografato prima
+            _store.Point = null;
+            await _aligner.ReloadFolderAsync(_project, "src");
+            Assert.AreEqual(1, _store.ReloadCalls);
+            CollectionAssert.AreEqual(new[] { Rel("A") }, _store.Point.Dirty);
         }
 
         [TestMethod]

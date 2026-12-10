@@ -44,7 +44,7 @@ namespace MdExplorer.Features.Services.CodeGraph
         /// le sue triple in una transazione sola, poi il caricamento a lotti e la compattazione di <see cref="LoadProjectAsync"/>.
         /// Le altre cartelle e gli altri progetti restano come sono.
         /// </summary>
-        Task<CodeScriptLoadOutcome> ReloadFolderAsync(string projectPath, string folderRelative, CancellationToken ct = default, Action<string, int, int> progress = null, bool compact = true);
+        Task<CodeScriptLoadOutcome> ReloadFolderAsync(string projectPath, string folderRelative, CancellationToken ct = default, Action<string, int, int> progress = null, bool compact = true, CodeAlignmentPoint alignedTo = null);
         /// <summary>Compatta il dataset del grafo del codice (TDB2 copy-on-write): alla fine di un giro che ha caricato a lotti senza compattare.</summary>
         /// <param name="progress">Passo (<see cref="CodeGraphStore.StepCompact"/> con i MB scritti e quelli di partenza, poi <see cref="CodeGraphStore.StepCompactCleanup"/>).</param>
         Task CompactAsync(CancellationToken ct = default, Action<string, int, int> progress = null);
@@ -843,7 +843,7 @@ namespace MdExplorer.Features.Services.CodeGraph
 
         public Task CompactAsync(CancellationToken ct = default, Action<string, int, int> progress = null) => _fuseki.CompactAsync(CodeOntology.Dataset, ct, CompactSteps(progress));
 
-        public async Task<CodeScriptLoadOutcome> ReloadFolderAsync(string projectPath, string folderRelative, CancellationToken ct = default, Action<string, int, int> progress = null, bool compact = true)
+        public async Task<CodeScriptLoadOutcome> ReloadFolderAsync(string projectPath, string folderRelative, CancellationToken ct = default, Action<string, int, int> progress = null, bool compact = true, CodeAlignmentPoint alignedTo = null)
         {
             if (string.IsNullOrWhiteSpace(folderRelative))
                 throw new ArgumentException(UiText.Say("La ricarica da capo vuole la cartella program: folderRelative è vuoto.", "A full reload needs the program folder: folderRelative is empty."), nameof(folderRelative));
@@ -855,6 +855,9 @@ namespace MdExplorer.Features.Services.CodeGraph
             var scripts = 0;
             try
             {
+                // Da qui il grafo non è più allineato a nessun punto di git: se la ricarica si ferma a metà, il prossimo
+                // allineamento confronta tutti gli script e la finisce (gli script tolti non risulterebbero cambiati a git).
+                await WriteAlignmentPointAsync(g, null, null, ct);
                 // gli script della cartella: quelli con uno stato, più quelli che hanno lasciato nodi senza stato
                 var lit = CodeGraphIris.Lit(prefix);
                 var rels = new SortedSet<string>(StringComparer.Ordinal);
@@ -875,7 +878,7 @@ namespace MdExplorer.Features.Services.CodeGraph
             _logger?.LogInformation("[CodeGraph] '{Project}': cartella '{Folder}' tolta dal grafo ({Scripts} script, lotti da {Batch}) in {Seconds:0.0} s, si ricarica da capo",
                 projectPath, folderRelative, scripts, BatchScripts, (DateTime.UtcNow - started).TotalSeconds);
             // senza stato, gli script della cartella risultano tutti da caricare: lotti e compattazione come all'apertura
-            return await LoadProjectAsync(projectPath, ct, compact, progress);
+            return await LoadProjectAsync(projectPath, ct, compact, progress, alignedTo);
         }
 
         public async Task<CodeScriptLoadOutcome> AlignScriptsAsync(string projectPath, IReadOnlyCollection<string> candidateRels, CodeAlignmentPoint now, CancellationToken ct = default,

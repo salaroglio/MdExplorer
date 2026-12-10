@@ -519,6 +519,16 @@ namespace MdExplorer.Features.Tests.CodeGraph
             CollectionAssert.AreEquivalent(new[] { Rel(0), ".mde-code/src/Demo/Rotto.cs.ast.ttl" }, point.Dirty,
                 "lo script non caricato resta fra quelli da riguardare: l'allineamento dopo lo riprova");
 
+            // la ricarica da capo di una cartella: con il punto fotografato lo ricorda, senza non ne lascia nessuno
+            var third = new CodeAlignmentPoint { Tree = "albero-tre", Schema = CodeScriptParser.CurrentSchema };
+            await _store.ReloadFolderAsync(_project, "src", default, compact: false, alignedTo: third);
+            Assert.AreEqual("albero-tre", (await _store.GetAlignmentPointAsync(_project)).Tree);
+            File.WriteAllText(broken, "questo non è uno script");
+            File.WriteAllText(paths[2], File.ReadAllText(paths[2]).Replace("\n# cambiato\n", string.Empty));
+            await _store.AlignScriptsAsync(_project, new[] { Rel(2) }, second, default, compact: false);
+            Assert.AreEqual("albero-due", (await _store.GetAlignmentPointAsync(_project)).Tree);
+            File.AppendAllText(paths[2], "\n# cambiato\n");
+
             // l'allineamento completo trova quello che i candidati non dicevano; senza punto nuovo, quello vecchio non vale più
             File.Delete(broken);
             Assert.AreEqual(1, (await _store.LoadProjectAsync(_project, default, compact: false)).Loaded);

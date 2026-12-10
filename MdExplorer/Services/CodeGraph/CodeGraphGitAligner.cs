@@ -19,12 +19,29 @@ namespace MdExplorer.Services.CodeGraph
         public bool Ok => Point != null;
     }
 
+    /// <summary>Perché git non ha potuto guidare l'allineamento.</summary>
+    public enum CodeGitAlignmentBlock
+    {
+        None,
+        /// <summary>git assente, progetto fuori da un repository, script nascosti da .gitignore: git non potrà mai rispondere.</summary>
+        GitCannotAnswer,
+        /// <summary>Il punto di git non è mai stato ricordato (primo allineamento, database del grafo nuovo, ricarica interrotta).</summary>
+        NoPoint,
+        SchemaChanged,
+        /// <summary>Il punto ricordato non è più nel repository (storia riscritta e ripulita).</summary>
+        PointGone,
+    }
+
     /// <summary>L'esito di un allineamento guidato da git.</summary>
     public sealed class CodeGitAlignment
     {
-        /// <summary>Falso: l'allineamento NON è stato fatto, e <see cref="WhyNot"/> dice perché. Nessun ripiego.</summary>
+        /// <summary>Falso: l'allineamento NON è stato fatto, e <see cref="WhyNot"/> dice perché.</summary>
         public bool Aligned { get; set; }
+        /// <summary>Perché git non ha guidato: anche quando poi si sono confrontati tutti gli script (<see cref="Complete"/>).</summary>
         public string WhyNot { get; set; }
+        public CodeGitAlignmentBlock Block { get; set; }
+        /// <summary>Si sono confrontati TUTTI gli script (git non poteva guidare): dichiarato nel log e, quando è una volta sola, alla finestra.</summary>
+        public bool Complete { get; set; }
         /// <summary>Quanti script git ha indicato come da guardare.</summary>
         public int Candidates { get; set; }
         public CodeScriptLoadOutcome Load { get; set; }
@@ -44,6 +61,14 @@ namespace MdExplorer.Services.CodeGraph
         /// <see cref="AlignAsync"/> può lavorare. Senza git allinea lo stesso e non ricorda niente.
         /// </summary>
         Task<CodeScriptLoadOutcome> AlignCompleteAsync(string projectPath, CancellationToken ct = default, bool compact = true, Action<string, int, int> progress = null);
+        /// <summary>
+        /// L'allineamento che parte da solo (apertura del progetto, script cambiati sul disco, dopo un'analisi): guidato da
+        /// git; se git non può guidare confronta tutti gli script e lo DICHIARA (<see cref="CodeGitAlignment.Complete"/>).
+        /// Senza punto ricordato, o con lo schema cambiato, succede una volta: da lì in poi guida git (decisione del 10/12/2026).
+        /// </summary>
+        Task<CodeGitAlignment> AlignAutomaticAsync(string projectPath, CancellationToken ct = default, bool compact = true, Action<string, int, int> progress = null);
+        /// <summary>La ricarica da capo di una cartella, che alla fine ricorda il punto di git.</summary>
+        Task<CodeScriptLoadOutcome> ReloadFolderAsync(string projectPath, string folderRelative, CancellationToken ct = default, Action<string, int, int> progress = null, bool compact = true);
     }
 
     /// <summary>
@@ -123,22 +148,18 @@ namespace MdExplorer.Services.CodeGraph
 
         public async Task<CodeGitAlignment> AlignAsync(string projectPath, CancellationToken ct = default, bool compact = true, Action<string, int, int> progress = null)
         {
-            CodeGitAlignment Not(string why)
-            {
-                _logger.LogWarning("[CodeGraph] '{Project}': allineamento da git non fatto — {Why}", projectPath, why);
-                return new CodeGitAlignment { WhyNot = why };
-            }
+            static CodeGitAlignment Not(CodeGitAlignmentBlock block, string why) => new CodeGitAlignment { Block = block, WhyNot = why };
             // la fotografia PRIMA di leggere gli script: quello che cambia dopo lo trova l'allineamento seguente
             var snapshot = await SnapshotAsync(projectPath, ct);
-            if (!snapshot.Ok) return Not(snapshot.WhyNot);
+            if (!snapshot.Ok) return Not(CodeGitAlignmentBlock.GitCannotAnswer, snapshot.WhyNot);
             var before = await _store.GetAlignmentPointAsync(projectPath, ct);
             if (before == null)
-                return Not(UiText.Say("il grafo non è mai stato allineato ricordando il punto di git", "the graph has never been aligned remembering the git point"));
+                return Not(CodeGitAlignmentBlock.NoPoint, UiText.Say("il grafo non è mai stato allineato ricordando il punto di git", "the graph has never been aligned remembering the git point"));
             if (before.Schema != snapshot.Point.Schema)
-                return Not(UiText.Say($"gli script sono passati dallo schema {before.Schema} allo schema {snapshot.Point.Schema}", $"the scripts moved from schema {before.Schema} to schema {snapshot.Point.Schema}"));
+                return Not(CodeGitAlignmentBlock.SchemaChanged, UiText.Say($"gli script sono passati dallo schema {before.Schema} allo schema {snapshot.Point.Schema}", $"the scripts moved from schema {before.Schema} to schema {snapshot.Point.Schema}"));
             var exists = await _git.RunAsync(projectPath, new[] { "cat-file", "-e", before.Tree + "^{tree}" }, ct);
             if (!exists.Ok)
-                return Not(UiText.Say($"il punto ricordato ({Short(before.Tree)}) non è più nel repository git", $"the remembered point ({Short(before.Tree)}) is no longer in the git repository"));
+                return Not(CodeGitAlignmentBlock.PointGone, UiText.Say($"il punto ricordato ({Short(before.Tree)}) non è più nel repository git", $"the remembered point ({Short(before.Tree)}) is no longer in the git repository"));
 
             var candidates = new SortedSet<string>(StringComparer.Ordinal);
             if (!string.Equals(before.Tree, snapshot.Point.Tree, StringComparison.Ordinal))
@@ -162,6 +183,25 @@ namespace MdExplorer.Services.CodeGraph
             if (!snapshot.Ok)
                 _logger.LogInformation("[CodeGraph] '{Project}': allineamento completo senza punto di git — {Why}", projectPath, snapshot.WhyNot);
             return await _store.LoadProjectAsync(projectPath, ct, compact, progress, snapshot.Point);
+        }
+
+        public async Task<CodeGitAlignment> AlignAutomaticAsync(string projectPath, CancellationToken ct = default, bool compact = true, Action<string, int, int> progress = null)
+        {
+            var guided = await AlignAsync(projectPath, ct, compact, progress);
+            if (guided.Aligned) return guided;
+            // git non può guidare: si confrontano tutti gli script, e si dice (mai in silenzio, D6)
+            _logger.LogWarning("[CodeGraph] '{Project}': git non guida l'allineamento ({Why}) — si confrontano TUTTI gli script{Once}",
+                projectPath, guided.WhyNot, guided.Block == CodeGitAlignmentBlock.GitCannotAnswer ? string.Empty : "; da qui in poi guida git");
+            guided.Load = await AlignCompleteAsync(projectPath, ct, compact, progress);
+            guided.Aligned = true;
+            guided.Complete = true;
+            return guided;
+        }
+
+        public async Task<CodeScriptLoadOutcome> ReloadFolderAsync(string projectPath, string folderRelative, CancellationToken ct = default, Action<string, int, int> progress = null, bool compact = true)
+        {
+            var snapshot = await SnapshotAsync(projectPath, ct);
+            return await _store.ReloadFolderAsync(projectPath, folderRelative, ct, progress, compact, snapshot.Point);
         }
 
         private static string Short(string id) => string.IsNullOrEmpty(id) ? "-" : id[..Math.Min(8, id.Length)];

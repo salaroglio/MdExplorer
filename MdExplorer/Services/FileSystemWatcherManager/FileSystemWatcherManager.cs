@@ -2324,8 +2324,11 @@ namespace MdExplorer.Services.FileSystemWatcherManager
                     _logger.LogInformation($"🧩 [{context.ConnectionId}] code scripts: {events} eventi raccolti, non caricati (caricamento automatico in Fuseki spento nelle impostazioni del progetto)");
                     return;
                 }
-                var store = scope.ServiceProvider.GetRequiredService<MdExplorer.Features.Services.CodeGraph.ICodeGraphStore>();
-                var outcome = await store.LoadProjectAsync(context.ProjectPath);
+                // git dice quali file del grafo sono cambiati (10/12/2026): non si rileggono tutti a ogni pull
+                var aligner = scope.ServiceProvider.GetRequiredService<MdExplorer.Services.CodeGraph.ICodeGraphGitAligner>();
+                var alignment = await aligner.AlignAutomaticAsync(context.ProjectPath);
+                var outcome = alignment.Load;
+                await MdExplorer.Services.CodeGraph.CodeGraphAlignmentNotice.SendAsync(_hubContext, context.ProjectPath, alignment);
                 _logger.LogInformation($"🧩 [{context.ConnectionId}] code scripts: {events} eventi raccolti → {outcome.Loaded} caricati, {outcome.Removed} tolti, {outcome.Failed} falliti in {sw.Elapsed.TotalSeconds:0.0} s");
                 if (outcome.Failed > 0) _logger.LogWarning($"🧩 [{context.ConnectionId}] code scripts NOT loaded: {outcome.FirstError}");
                 await MdExplorer.Services.CodeGraph.CodeSqlRelinkNotice.SendAsync(_hubContext, context.ProjectPath, outcome);
