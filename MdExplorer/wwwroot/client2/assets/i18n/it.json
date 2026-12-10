@@ -1227,6 +1227,8 @@
     "RELOAD_FROM_FILES_HINT": "Carica nel database del grafo (Fuseki) i file del grafo già presenti in .mde-code, per tutto il progetto. Non rilegge i sorgenti e non usa l'LLM.",
     "RELOAD_GRAPH_MISSING": " Il database del grafo non contiene questa cartella, ma i suoi {{files}} file sono già analizzati.",
     "RELOAD_DONE": " Database del grafo ricaricato: {{loaded}} file del grafo caricati, {{failed}} falliti.",
+    "RELOAD_CANCEL": "Annulla la ricarica",
+    "RELOAD_CANCELLED": " Ricarica annullata: il database del grafo può non contenere ancora tutti i file del grafo. La ricarica successiva riprende dai file non ancora caricati.",
     "DESCRIBE_HINT": "Mark descrive a che cosa serve ogni funzione, a partire dal grafo prodotto dall'analisi.",
     "DESCRIBE_NEEDS_STRUCTURE": "Prima va eseguita l'analisi del codice (passo 1).",
     "OUTDATED_ONE": "{{n}} file analizzato con una versione precedente dell'estrattore",

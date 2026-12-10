@@ -2373,10 +2373,12 @@ namespace MdExplorer.Service.Controllers.MdFiles
             // ⚠️ L'albero deve aprirsi anche se il grafo non parte: risolvere i servizi del grafo (Fuseki, estrattori)
             // qui dentro non può far fallire la richiesta. Un errore si scrive per intero nel log, non si nasconde.
             MdExplorer.Features.Services.CodeGraph.ICodeGraphStore codeScriptLoader = null;
+            MdExplorer.Services.CodeGraph.ICodeGraphGitAligner codeGraphAligner = null;
             MdExplorer.Services.CodeGraph.ICodeAnalysisService codeAnalysis = null;
             try
             {
                 codeScriptLoader = HttpContext?.RequestServices?.GetService<MdExplorer.Features.Services.CodeGraph.ICodeGraphStore>();
+                codeGraphAligner = HttpContext?.RequestServices?.GetService<MdExplorer.Services.CodeGraph.ICodeGraphGitAligner>();
                 codeAnalysis = HttpContext?.RequestServices?.GetService<MdExplorer.Services.CodeGraph.ICodeAnalysisService>();
             }
             catch (Exception ex)
@@ -2397,11 +2399,11 @@ namespace MdExplorer.Service.Controllers.MdFiles
             {
                 _logger.LogError(ex, "🧩 [CodeGraph] preferenze del grafo automatico non leggibili: all'apertura il grafo non parte");
             }
-            if (codeScriptLoader != null && !codeGraphLoad && !codeGraphScan)
+            if (codeScriptLoader != null && codeGraphAligner != null && !codeGraphLoad && !codeGraphScan)
             {
                 _logger.LogInformation("🧩 [CodeGraph] '{Project}': all'apertura niente caricamento in Fuseki e niente scansione del codice (spenti nelle impostazioni del progetto)", currentPath);
             }
-            else if (codeScriptLoader != null)
+            else if (codeScriptLoader != null && codeGraphAligner != null)
             {
                 var codeGraphProjectPath = currentPath;
                 _ = Task.Run(async () =>
@@ -2411,7 +2413,10 @@ namespace MdExplorer.Service.Controllers.MdFiles
                     {
                         if (codeGraphLoad)
                         {
-                            var outcome = await codeScriptLoader.LoadProjectAsync(codeGraphProjectPath);
+                            // git dice quali file del grafo sono cambiati dall'ultimo allineamento (10/12/2026)
+                            var alignment = await codeGraphAligner.AlignAutomaticAsync(codeGraphProjectPath);
+                            var outcome = alignment.Load;
+                            await MdExplorer.Services.CodeGraph.CodeGraphAlignmentNotice.SendAsync(_hubContext, codeGraphProjectPath, alignment);
                             await MdExplorer.Services.CodeGraph.CodeSqlRelinkNotice.SendAsync(_hubContext, codeGraphProjectPath, outcome);
                             if (!outcome.ScriptsFolderMissing)
                             {
