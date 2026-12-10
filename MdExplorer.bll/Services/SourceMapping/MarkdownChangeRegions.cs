@@ -38,6 +38,18 @@ namespace MdExplorer.Features.Services.SourceMapping
         public string Kind => !HasOld ? "added" : !HasNew ? "removed" : "changed";
     }
 
+    /// <summary>
+    /// Righe cambiate che nella pagina non hanno un blocco loro (intestazione YAML, definizioni di link, note a piè di pagina),
+    /// come testo: tutta la zona fra due blocchi, prima e dopo. Null dove da quel lato la zona non c'è.
+    /// </summary>
+    public sealed class MarkdownHiddenPart
+    {
+        public string OldText { get; set; }
+        public string NewText { get; set; }
+        /// <summary>changed | added | removed.</summary>
+        public string Kind => OldText == null ? "added" : NewText == null ? "removed" : "changed";
+    }
+
     public sealed class MarkdownChanges
     {
         public List<MarkdownChangeRegion> Regions { get; set; } = new List<MarkdownChangeRegion>();
@@ -46,6 +58,8 @@ namespace MdExplorer.Features.Services.SourceMapping
         /// note a piè di pagina. Non stanno in nessun riquadro: la vista lo dice e rimanda alla vista testuale.
         /// </summary>
         public bool HiddenChanges { get; set; }
+        /// <summary>Quelle stesse righe, zona per zona, da mostrare come testo (10/12/2026).</summary>
+        public List<MarkdownHiddenPart> HiddenParts { get; set; } = new List<MarkdownHiddenPart>();
         /// <summary>I due testi come sono stati confrontati: una riga per elemento, senza fine riga.</summary>
         public string[] OldLines { get; set; }
         public string[] NewLines { get; set; }
@@ -100,10 +114,12 @@ namespace MdExplorer.Features.Services.SourceMapping
                     foreach (var list in toCollapse) whole.Add(list);
                     continue;
                 }
+                var hidden = HiddenParts(oldUnits, newUnits, oldToNew, newToOld, oldLines, newLines);
                 return new MarkdownChanges
                 {
                     Regions = regions,
-                    HiddenChanges = HasHiddenChanges(oldUnits, oldToNew, oldLines) || HasHiddenChanges(newUnits, newToOld, newLines),
+                    HiddenChanges = hidden.Count > 0,
+                    HiddenParts = hidden,
                     OldLines = oldLines,
                     NewLines = newLines,
                 };
@@ -357,14 +373,85 @@ namespace MdExplorer.Features.Services.SourceMapping
             if (newRun.Count > 0) { region.NewStart = newRun[0].Start; region.NewEnd = newRun[newRun.Count - 1].End; }
         }
 
-        /// <summary>Una riga non vuota, senza la sua uguale nell'altro testo, fuori da ogni blocco che si vede.</summary>
-        private static bool HasHiddenChanges(List<Unit> units, int[] toOther, string[] lines)
+        /// <summary>
+        /// Le zone fuori da ogni blocco che si vede (fra due blocchi, in testa, in coda) con almeno una riga non vuota cambiata.
+        /// La zona del vecchio e quella del nuovo vanno insieme quando una riga dell'una ha la sua uguale nell'altra (anche vuota).
+        /// </summary>
+        private static List<MarkdownHiddenPart> HiddenParts(List<Unit> oldUnits, List<Unit> newUnits, int[] oldToNew, int[] newToOld,
+            string[] oldLines, string[] newLines)
         {
-            var covered = new bool[lines.Length];
-            foreach (var u in units) for (var k = u.Start; k <= u.End && k < covered.Length; k++) covered[k] = true;
-            for (var k = 0; k < lines.Length; k++)
-                if (!covered[k] && toOther[k] < 0 && lines[k].Trim().Length > 0) return true;
+            var oldZones = Zones(oldUnits, oldLines.Length);
+            var newZones = Zones(newUnits, newLines.Length);
+            var newZoneOf = ZoneIndex(newZones, newLines.Length);
+            var oldZoneOf = ZoneIndex(oldZones, oldLines.Length);
+            var parts = new List<MarkdownHiddenPart>();
+            var newDone = new HashSet<int>();
+
+            for (var z = 0; z < oldZones.Count; z++)
+            {
+                var partner = Partner(oldZones[z], oldToNew, newZoneOf);
+                var changed = Changed(oldZones[z], oldToNew, oldLines) || (partner >= 0 && Changed(newZones[partner], newToOld, newLines));
+                if (!changed) continue;
+                if (partner >= 0) newDone.Add(partner);
+                parts.Add(new MarkdownHiddenPart { OldText = Text(oldZones[z], oldLines), NewText = partner >= 0 ? Text(newZones[partner], newLines) : null });
+            }
+            for (var z = 0; z < newZones.Count; z++)
+            {
+                if (newDone.Contains(z) || !Changed(newZones[z], newToOld, newLines)) continue;
+                var partner = Partner(newZones[z], newToOld, oldZoneOf);
+                parts.Add(new MarkdownHiddenPart { OldText = partner >= 0 ? Text(oldZones[partner], oldLines) : null, NewText = Text(newZones[z], newLines) });
+            }
+            // Una zona fatta di sole righe vuote non ha testo da mostrare: da quel lato «non c'era».
+            foreach (var part in parts)
+            {
+                if (part.OldText != null && part.OldText.Length == 0) part.OldText = null;
+                if (part.NewText != null && part.NewText.Length == 0) part.NewText = null;
+            }
+            return parts.Where(p => p.OldText != null || p.NewText != null).ToList();
+        }
+
+        private static List<(int Start, int End)> Zones(List<Unit> units, int lineCount)
+        {
+            var covered = new bool[lineCount];
+            foreach (var u in units) for (var k = u.Start; k <= u.End && k < lineCount; k++) covered[k] = true;
+            var zones = new List<(int, int)>();
+            for (var k = 0; k < lineCount; k++)
+            {
+                if (covered[k]) continue;
+                var start = k;
+                while (k + 1 < lineCount && !covered[k + 1]) k++;
+                zones.Add((start, k));
+            }
+            return zones;
+        }
+
+        private static int[] ZoneIndex(List<(int Start, int End)> zones, int lineCount)
+        {
+            var index = Enumerable.Repeat(-1, lineCount).ToArray();
+            for (var z = 0; z < zones.Count; z++) for (var k = zones[z].Start; k <= zones[z].End; k++) index[k] = z;
+            return index;
+        }
+
+        private static int Partner((int Start, int End) zone, int[] toOther, int[] otherZoneOf)
+        {
+            for (var k = zone.Start; k <= zone.End; k++)
+                if (toOther[k] >= 0 && otherZoneOf[toOther[k]] >= 0) return otherZoneOf[toOther[k]];
+            return -1;
+        }
+
+        private static bool Changed((int Start, int End) zone, int[] toOther, string[] lines)
+        {
+            for (var k = zone.Start; k <= zone.End; k++)
+                if (toOther[k] < 0 && lines[k].Trim().Length > 0) return true;
             return false;
+        }
+
+        private static string Text((int Start, int End) zone, string[] lines)
+        {
+            int a = zone.Start, b = zone.End;
+            while (a <= b && lines[a].Trim().Length == 0) a++;
+            while (b >= a && lines[b].Trim().Length == 0) b--;
+            return a > b ? string.Empty : string.Join("\n", lines, a, b - a + 1);
         }
     }
 }

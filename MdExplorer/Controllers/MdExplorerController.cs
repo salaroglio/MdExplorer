@@ -669,6 +669,8 @@ namespace MdExplorer.Controllers
                 path = fromRoot,
                 baseRef = versions.BaseRef,
                 hiddenChanges = marked?.HiddenChanges ?? false,
+                // 10/12/2026: le righe che nella pagina non si vedono (intestazione YAML, definizioni di link, note), come testo.
+                hiddenParts = (marked?.HiddenParts ?? new List<MarkdownHiddenPart>()).Select(h => new { kind = h.Kind, oldText = h.OldText, newText = h.NewText }),
                 regions = (marked?.Regions ?? new List<MarkedChangeRegion>()).Select(r => new
                 {
                     id = r.Id, kind = r.Kind, listItems = r.ListItems, oldItems = r.OldItems, newItems = r.NewItems,
@@ -688,8 +690,8 @@ namespace MdExplorer.Controllers
                     previous = UiText.Say("Precedente", "Previous"),
                     next = UiText.Say("Successiva", "Next"),
                     asText = UiText.Say("Vedi come testo", "See as text"),
-                    hidden = UiText.Say("Sono cambiate anche righe che nella pagina non si vedono (intestazione, definizioni di link, note): sono nella vista testuale.",
-                        "Lines that do not show on the page changed too (front matter, link definitions, footnotes): they are in the text view."),
+                    hidden = UiText.Say("Sono cambiate anche righe che nella pagina non si vedono (intestazione, definizioni di link, note): eccole come testo.",
+                        "Lines that do not show on the page changed too (front matter, link definitions, footnotes): here they are as text."),
                     comparedWith = UiText.Say("Confronto con", "Compared with"),
                 },
             };

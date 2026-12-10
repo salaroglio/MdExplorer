@@ -1,10 +1,18 @@
 /* The changes of a document on the rendered page: see changes-review.js. */
 
+/* The bar stays at the top while the document scrolls (10/12/2026). The page's centre column hides its horizontal overflow,
+   and that made it the bar's scrolling box: a box that never scrolls, so the bar left with the page. "clip" hides the same
+   overflow without becoming a scrolling box. */
+body.mde-chg-view .mdeItemMainPageCenter {
+    overflow-x: clip;
+    overflow-y: visible;
+}
+
 .mde-chg-head {
     position: sticky;
-    top: 0;
+    top: 6px;
     z-index: 20;
-    margin: 0 0 16px 0;
+    margin: 0 0 10px 0;
 }
 
 .mde-chg-bar {
@@ -37,7 +45,7 @@
 .mde-chg-bar-button:hover { background: #eef1f4; }
 
 .mde-chg-note {
-    margin-top: 6px;
+    margin: 0 0 10px 0;
     padding: 6px 10px;
     border-radius: 6px;
     background: #fff8c5;
@@ -50,6 +58,7 @@
 /* The box around a changed part. The stripe on the left says what happened to it. */
 .mde-chg-box {
     position: relative;
+    scroll-margin-top: 58px;   /* the bar that stays at the top */
     margin: 14px 0;
     padding: 30px 12px 6px 14px;
     border: 1px solid #d0d7de;
@@ -93,6 +102,18 @@
 }
 .mde-chg-pane > :first-child { margin-top: 0; }
 .mde-chg-pane > :last-child { margin-bottom: 4px; }
+.mde-chg-text {
+    margin: 0 0 4px 0;
+    padding: 8px 10px;
+    border: 1px solid #d0d7de;
+    border-radius: 6px;
+    background: #f6f8fa;
+    color: #24292f;
+    font-family: Consolas, 'Courier New', monospace;
+    font-size: 13px;
+    white-space: pre-wrap;
+    word-break: break-word;
+}
 .mde-chg-empty { color: #57606a; font-style: italic; margin: 0 0 4px 0; }
 
 /* The box inside a list is not an item of that list. */
@@ -115,4 +136,5 @@ body.dark-theme .mde-chg-box.mde-chg-removed { background: #2d1e20; border-left-
 body.dark-theme .mde-chg-box.is-current { box-shadow: 0 0 0 2px #58a6ff88; }
 body.dark-theme .mde-chg-tab { background: #2d2d30; border-color: #4a4a4a; color: #9da5b4; }
 body.dark-theme .mde-chg-tab.is-on { background: #1f6feb; border-color: #1f6feb; color: #ffffff; }
+body.dark-theme .mde-chg-text { background: #1e1e1e; border-color: #3c3c3c; color: #d4d4d4; }
 body.dark-theme .mde-chg-empty { color: #9da5b4; }

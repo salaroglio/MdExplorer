@@ -99,6 +99,20 @@
         return box;
     }
 
+    /* Lines that have no block on the page (front matter, link definitions, footnotes): the two texts, as text. */
+    function textPart(part, index, labels) {
+        function pane(text) {
+            var fragment = document.createDocumentFragment();
+            if (text !== null && text !== undefined) {
+                var pre = el('pre', 'mde-chg-text');
+                pre.textContent = text;
+                fragment.appendChild(pre);
+            }
+            return fragment;
+        }
+        return buildBox({ id: 'h' + index, kind: part.kind }, labels, pane(part.oldText), pane(part.newText));
+    }
+
     function blockPart(region, labels, center, oldRoot) {
         var taken = takeBetweenMarkers(center, document, region.id);
         if (!taken) return null;
@@ -172,7 +186,7 @@
         return holder.firstChild;
     }
 
-    function buildBar(data, boxes, failed) {
+    function buildBar(data, boxes, failed, textBoxes) {
         var labels = data.labels;
         var bar = el('div', 'mde-chg-bar');
         var text;
@@ -192,7 +206,8 @@
             var show = function () {
                 boxes.forEach(function (b) { b.classList.remove('is-current'); });
                 boxes[current].classList.add('is-current');
-                boxes[current].scrollIntoView({ behavior: 'smooth', block: 'center' });
+                // The start of the part, just under the bar (see scroll-margin-top): a long part is read from its top.
+                boxes[current].scrollIntoView({ behavior: 'smooth', block: 'start' });
             };
             var previous = el('button', 'mde-chg-bar-button', '↑ ' + labels.previous);
             var next = el('button', 'mde-chg-bar-button', '↓ ' + labels.next);
@@ -218,12 +233,16 @@
         });
         bar.appendChild(asText);
 
+        // Only the bar stays at the top while the page scrolls; the notes scroll away with the document.
         var wrapper = el('div', 'mde-chg-head');
         wrapper.appendChild(bar);
-        if (data.hiddenChanges) wrapper.appendChild(el('div', 'mde-chg-note', labels.hidden));
-        if (failed) wrapper.appendChild(el('div', 'mde-chg-note mde-chg-note-error',
+        var top = document.createDocumentFragment();
+        top.appendChild(wrapper);
+        if (data.hiddenChanges) top.appendChild(el('div', 'mde-chg-note', labels.hidden));
+        (textBoxes || []).forEach(function (box) { top.appendChild(box); });
+        if (failed) top.appendChild(el('div', 'mde-chg-note mde-chg-note-error',
             'MdExplorer: ' + failed + ' / ' + data.regions.length + ' — ' + labels.asText));
-        return wrapper;
+        return top;
     }
 
     function compose() {
@@ -238,7 +257,9 @@
         var template = document.getElementById('mdeChangesOld');
         var oldRoot = template && template.content ? template.content : null;
 
-        var boxes = [];
+        // The text parts sit at the top, under the note, and come first in «Previous / Next».
+        var textBoxes = (data.hiddenParts || []).map(function (part, index) { return textPart(part, index + 1, data.labels); });
+        var boxes = textBoxes.slice();
         var failed = 0;
         (data.regions || []).forEach(function (region) {
             var box = region.listItems ? listPart(region, data.labels, center, oldRoot) : blockPart(region, data.labels, center, oldRoot);
@@ -252,7 +273,7 @@
         dataElement.remove();
 
         document.body.classList.add('mde-chg-view', 'mde-chg-doc-' + data.kind);
-        center.insertBefore(buildBar(data, boxes, failed), center.firstChild);
+        center.insertBefore(buildBar(data, boxes, failed, textBoxes), center.firstChild);
     }
 
     // A native listener, not jQuery's ready: jQuery 3 calls its ready handlers later than the native ones, and the

@@ -28,6 +28,7 @@ namespace MdExplorer.Features.Services.SourceMapping
         public string NewText { get; set; }
         public List<MarkedChangeRegion> Regions { get; set; } = new List<MarkedChangeRegion>();
         public bool HiddenChanges { get; set; }
+        public List<MarkdownHiddenPart> HiddenParts { get; set; } = new List<MarkdownHiddenPart>();
     }
 
     /// <summary>
@@ -63,7 +64,7 @@ namespace MdExplorer.Features.Services.SourceMapping
             var (oldText, oldMap) = Weave(changes.OldLines, oldBefore);
             var (newText, newMap) = Weave(changes.NewLines, newBefore);
 
-            var result = new MarkedChanges { OldText = oldText, NewText = newText, HiddenChanges = changes.HiddenChanges };
+            var result = new MarkedChanges { OldText = oldText, NewText = newText, HiddenChanges = changes.HiddenChanges, HiddenParts = changes.HiddenParts };
             foreach (var (region, regionId) in numbered)
             {
                 var marked = new MarkedChangeRegion { Id = regionId, Kind = region.Kind, ListItems = region.ListItems };

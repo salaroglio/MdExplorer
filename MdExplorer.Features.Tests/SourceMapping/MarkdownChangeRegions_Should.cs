@@ -180,6 +180,30 @@ namespace MdExplorer.Features.Tests.SourceMapping
         }
 
         [TestMethod]
+        public void Give_the_lines_that_do_not_show_on_the_page_as_text_zone_by_zone()
+        {
+            // 10/12/2026: intestazione YAML e definizione di link cambiate: due zone, ognuna con tutto il suo testo prima e dopo.
+            var changed = Base.Replace("title: Prova", "title: Prova nuova").Replace("[sito]: https://example.com", "[sito]: https://example.org");
+            var parts = Compute(Base, changed).HiddenParts;
+            Assert.AreEqual(2, parts.Count);
+            Assert.AreEqual("---\ntitle: Prova\n---", parts[0].OldText);
+            Assert.AreEqual("---\ntitle: Prova nuova\n---", parts[0].NewText);
+            Assert.AreEqual("changed", parts[0].Kind);
+            Assert.AreEqual("[sito]: https://example.com", parts[1].OldText);
+            Assert.AreEqual("[sito]: https://example.org", parts[1].NewText);
+
+            // Un'intestazione aggiunta a un documento che non l'aveva: prima non c'era.
+            var added = Compute("# Titolo\n\nTesto.\n", "---\ntitle: Nuovo\n---\n\n# Titolo\n\nTesto.\n").HiddenParts;
+            Assert.AreEqual(1, added.Count);
+            Assert.IsNull(added[0].OldText);
+            Assert.AreEqual("---\ntitle: Nuovo\n---", added[0].NewText);
+            Assert.AreEqual("added", added[0].Kind);
+
+            // Niente di nascosto cambiato: nessuna zona.
+            Assert.AreEqual(0, Compute(Base, Base.Replace("# Titolo", "# Altro")).HiddenParts.Count);
+        }
+
+        [TestMethod]
         public void Refuse_with_a_message_two_versions_too_different_to_compare()
         {
             var a = string.Join("\n\n", Enumerable.Range(0, 1500).Select(i => "riga a " + i));
