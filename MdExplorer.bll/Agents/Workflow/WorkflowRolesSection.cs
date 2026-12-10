@@ -6,8 +6,8 @@ using System.Text;
 namespace MdExplorer.Features.Agents.Workflow
 {
     /// <summary>
-    /// La sezione «Chi avvia i workflow e chi approva» del documento delle responsabilità (09/12/2026). La scrive MDE leggendo i
-    /// workflow: il workflow dice il ruolo (<c>launch.by</c>, <c>approval.by</c>, il ruolo di un passo di una persona), il documento
+    /// La sezione «Chi avvia i workflow» + «Chi fa e chi approva i passi» del documento delle responsabilità (09-10/12/2026). MDE la
+    /// calcola, MarkAgent la scrive: il workflow dice il ruolo (<c>launch.by</c>, <c>approval.by</c>, il ruolo di un passo di una persona), il documento
     /// delle responsabilità dice chi ha il ruolo. Chi apre le responsabilità vede così anche chi avvia e chi approva, senza
     /// scriverlo a mano in due posti. Vive fra due marcatori; il resto del documento non si tocca.
     /// </summary>
@@ -44,21 +44,37 @@ namespace MdExplorer.Features.Agents.Workflow
                 return owners.Count == 0 ? T("nessun responsabile", "no owner") : Cell(string.Join(", ", owners));
             }
 
+            string People(string role)
+            {
+                var people = entries.Where(e => string.Equals(e.Role?.Trim(), role?.Trim(), StringComparison.OrdinalIgnoreCase))
+                    .Select(e => e.Responsible?.Trim()).Where(p => !string.IsNullOrEmpty(p))
+                    .Distinct(StringComparer.OrdinalIgnoreCase).ToList();
+                return people.Count == 0 ? T("nessuno ha il ruolo", "nobody has the role") : Cell(string.Join(", ", people));
+            }
+            string Title(WorkflowDescriptor wf)
+                => string.IsNullOrWhiteSpace(wf.Title) ? T("Workflow senza titolo", "Untitled workflow") : wf.Title.Trim();
+            var ordered = workflows.OrderBy(w => w.Title, StringComparer.CurrentCultureIgnoreCase).ToList();
+
+            // Due tabelle (10/12/2026): chi avvia sta in una tabella sua, una riga per ruolo; poi i passi di ogni workflow.
             var sb = new StringBuilder();
             sb.AppendLine(Start);
-            sb.AppendLine(T("## Chi avvia i workflow e chi approva", "## Who starts the workflows and who approves"));
+            sb.AppendLine(T("## Chi avvia i workflow", "## Who starts the workflows"));
             sb.AppendLine();
-            sb.AppendLine(T("> Questa sezione la scrive MDE leggendo i workflow del progetto: non modificarla a mano. Il ruolo si cambia nel workflow, la persona nelle righe dei ruoli qui sopra.",
-                            "> MDE writes this section from the project's workflows: do not edit it by hand. Change the role in the workflow, the person in the role rows above."));
-            foreach (var wf in workflows.OrderBy(w => w.Title, StringComparer.CurrentCultureIgnoreCase))
+            sb.AppendLine(T("| Workflow | Ruolo | Persone |", "| Workflow | Role | People |"));
+            sb.AppendLine("|---|---|---|");
+            foreach (var wf in ordered)
+            {
+                if (wf.LaunchBy.Count == 0)
+                    sb.AppendLine($"| {Cell(Title(wf))} | — | {T("chiunque abbia il progetto", "anyone who has the project")} |");
+                foreach (var role in wf.LaunchBy)
+                    sb.AppendLine($"| {Cell(Title(wf))} | {Cell(role)} | {People(role)} |");
+            }
+            sb.AppendLine();
+            sb.AppendLine(T("## Chi fa e chi approva i passi", "## Who does and who approves the steps"));
+            foreach (var wf in ordered)
             {
                 sb.AppendLine();
-                sb.AppendLine("### " + (string.IsNullOrWhiteSpace(wf.Title) ? T("Workflow senza titolo", "Untitled workflow") : wf.Title.Trim()));
-                sb.AppendLine();
-                var launch = wf.LaunchBy.Count == 0
-                    ? T("chiunque abbia il progetto", "anyone who has the project")
-                    : string.Join(T(" oppure ", " or "), wf.LaunchBy.Select(Role));
-                sb.AppendLine(T("**Lo avvia:** ", "**Started by:** ") + launch);
+                sb.AppendLine("### " + Title(wf));
                 sb.AppendLine();
                 sb.AppendLine(T("| Passo | Lo fa | Lo approva |", "| Step | Done by | Approved by |"));
                 sb.AppendLine("|---|---|---|");
@@ -67,7 +83,7 @@ namespace MdExplorer.Features.Agents.Workflow
                     string doneBy, approvedBy;
                     if (!string.IsNullOrWhiteSpace(step.Agent))
                     {
-                        doneBy = $"{T("l'agente", "agent")} `{step.Agent}` — {AgentOwner(step.Agent)}";
+                        doneBy = $"`{step.Agent}` — {AgentOwner(step.Agent)}";
                         approvedBy = string.IsNullOrWhiteSpace(step.ApprovalBy)
                             ? T("chi risponde dell'agente", "the agent's owner")
                             : Role(step.ApprovalBy);

@@ -294,7 +294,7 @@ public sealed class AgentTools : McpToolsBase
     }
 
     [McpServerTool, Description(
-        "Get the section 'Who starts the workflows and who approves' of the project's responsibilities document " +
+        "Get the tables 'Who starts the workflows' and 'Who does and who approves the steps' of the project's responsibilities document " +
         "(responsabilita.md), computed by MdExplorer from the workflows (launch.by, approval.by, the role of a person's step) " +
         "and from the role rows (who has each role). MdExplorer never writes it: YOU write it, following the mde-ownership skill. " +
         "Call it after you create or reorganize the responsibilities document, and after you change who starts a workflow, who " +

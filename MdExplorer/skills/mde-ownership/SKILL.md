@@ -3,7 +3,7 @@ name: mde-ownership
 description: "Author or reorganize the project OWNERSHIP document (responsabilita.md) for the agent city. Use when a project enables the agent city and needs a machine-readable map of \"who has which role, with which agents\" — the roles that workflow steps of people (`person`) and approvals (`approval.by`) name. Produces a single markdown doc with `mde_type: ownership` and a well-formed table."
 mde:
   origin: mdexplorer
-  version: 5
+  version: 6
   updatePolicy: replace
 ---
 
@@ -86,10 +86,25 @@ The parser and validator reject a doc that breaks any of these — fix them, do 
   `mde_type: ownership` front matter, else it is ignored entirely. The only other tables allowed are the ones of the
   generated section below, at the end.
 
-## Section «Who starts the workflows and who approves» (you write it, MdExplorer computes it)
+## Tables only, no chit-chat
 
-At the end of the document goes a section that tells, for every workflow of the project, **who starts it** and, for every
-step, **who does it and who approves it**, with the people taken from the role rows. MdExplorer **never writes it**:
+The document is read as a table, so keep it one. It contains **only**:
+
+1. the front matter;
+2. a `## TL;DR` (at most 3 lines and 3 bullets, as `mde-doc` asks);
+3. the **role table**;
+4. the generated section below (two more tables).
+
+Do **not** add paragraphs that explain how MdExplorer works, what a role is, how the workflow runs, who decides what, or
+that the section is generated: the workflow's rules belong in the workflow's document, and the tables already say who
+does what. No «rules» or «notes» sections. If a fact truly fits nowhere else, one line under the role table, not more.
+When you reorganize an existing document, remove this kind of prose (tell the user which paragraphs you removed).
+
+## Section «Who starts the workflows» + «Who does and who approves the steps» (you write it, MdExplorer computes it)
+
+At the end of the document goes a section made of tables only: one table of **who starts each workflow** (workflow,
+role, people — one row per role), then for every workflow a table of its steps with **who does each and who approves
+it**, with the people taken from the role rows. MdExplorer **never writes it**:
 you do, with the text MdExplorer computes.
 
 1. Call the tool **`workflow_roles_section`** (argument: the project's folder).
