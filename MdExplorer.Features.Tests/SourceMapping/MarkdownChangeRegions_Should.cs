@@ -77,10 +77,21 @@ namespace MdExplorer.Features.Tests.SourceMapping
         }
 
         [TestMethod]
-        public void Take_the_whole_list_when_the_change_also_touches_the_block_before_it()
+        public void Keep_a_changed_list_item_apart_from_the_changed_block_before_it()
         {
+            // 10/12/2026: la riga vuota fra il paragrafo e l'elenco è rimasta uguale, quindi sono due parti, come nella vista testuale.
             var both = Base.Replace("Seconda riga.", "Seconda riga, riscritta.").Replace("- voce 1", "- voce uno");
-            Assert.AreEqual("changed vecchio:6-12 nuovo:6-12", Describe(Compute(Base, both)));
+            Assert.AreEqual("changed vecchio:6-7 nuovo:6-7 | changed voci vecchio:9-9 nuovo:9-9", Describe(Compute(Base, both)));
+        }
+
+        [TestMethod]
+        public void Take_the_whole_list_when_it_changes_together_with_a_block_that_touches_it_with_no_same_line_between()
+        {
+            // Senza una riga uguale in mezzo (qui la riga vuota è stata tolta) le voci restano con il blocco: l'elenco va intero.
+            var glued = Base.Replace("Seconda riga.\n\n- voce 1", "Seconda riga, riscritta.\n- voce uno");
+            var changes = Compute(Base, glued);
+            Assert.AreEqual(1, changes.Regions.Count, Describe(changes));
+            Assert.IsFalse(changes.Regions[0].ListItems);
         }
 
         [TestMethod]
@@ -129,10 +140,24 @@ namespace MdExplorer.Features.Tests.SourceMapping
         }
 
         [TestMethod]
-        public void Join_two_changes_in_blocks_that_touch()
+        public void Split_changed_blocks_that_touch_where_the_text_view_splits_them()
         {
+            // 10/12/2026: fra titolo e paragrafo c'è la riga vuota, rimasta uguale: due parti, non una.
             var changes = Compute(Base, Base.Replace("# Titolo", "# Titolo nuovo").Replace("Primo paragrafo.", "Primo paragrafo, riscritto."));
-            Assert.AreEqual("changed vecchio:4-7 nuovo:4-7", Describe(changes));
+            Assert.AreEqual("changed vecchio:4-4 nuovo:4-4 | changed vecchio:6-7 nuovo:6-7", Describe(changes));
+        }
+
+        [TestMethod]
+        public void Split_a_rewritten_document_only_where_a_line_between_two_blocks_stayed_the_same()
+        {
+            var before = "# Titolo\n\nPrimo.\n\nSecondo.\n\nTerzo.\n\n| A |\n|---|\n| 1 |\n";
+            var after = "# Titolo nuovo\n\nPrimo, riscritto.\n\nTerzo, riscritto.\n\n| A |\n|---|\n| 2 |\n\nAggiunto.\n";
+            var changes = Compute(before, after);
+            // Titolo, primo paragrafo e «Secondo → Terzo riscritto» sono divisi dalle righe vuote rimaste uguali. «Terzo.» tolto e la
+            // tabella restano insieme: la riga vuota fra loro è stata tolta, e le righe uguali della tabella sono DENTRO il blocco.
+            Assert.AreEqual(
+                "changed vecchio:0-0 nuovo:0-0 | changed vecchio:2-2 nuovo:2-2 | changed vecchio:4-4 nuovo:4-4 | changed vecchio:6-10 nuovo:6-10",
+                Describe(changes));
         }
 
         [TestMethod]

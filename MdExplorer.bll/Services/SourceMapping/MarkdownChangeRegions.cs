@@ -53,7 +53,8 @@ namespace MdExplorer.Features.Services.SourceMapping
 
     /// <summary>
     /// Trova le parti cambiate fra due versioni di un documento markdown. È un algoritmo esatto: confronto per righe
-    /// (Myers) e confini dei blocchi di Markdig. Una modifica si allarga al blocco di primo livello che la contiene;
+    /// (Myers) e confini dei blocchi di Markdig. Una modifica si allarga al blocco di primo livello che la contiene; i blocchi
+    /// cambiati che si toccano fanno una parte sola finché fra loro non c'è una riga rimasta uguale (anche vuota);
     /// in un elenco di primo livello alla voce, quando le voci cambiate hanno accanto una voce rimasta uguale.
     /// </summary>
     public static class MarkdownChangeRegions
@@ -93,7 +94,7 @@ namespace MdExplorer.Features.Services.SourceMapping
                 var oldUnits = Units(oldDoc, oldStarts, whole);
                 var newUnits = Units(newDoc, newStarts, whole);
                 Pair(oldUnits, newUnits, oldToNew, newToOld);
-                var regions = Walk(oldUnits, newUnits, newLines.Length, out var toCollapse);
+                var regions = Walk(oldUnits, newUnits, oldToNew, oldLines.Length, newLines.Length, out var toCollapse);
                 if (toCollapse.Count > 0)
                 {
                     foreach (var list in toCollapse) whole.Add(list);
@@ -201,7 +202,7 @@ namespace MdExplorer.Features.Services.SourceMapping
             }
         }
 
-        private static List<MarkdownChangeRegion> Walk(List<Unit> oldUnits, List<Unit> newUnits, int newLineCount, out HashSet<Block> toCollapse)
+        private static List<MarkdownChangeRegion> Walk(List<Unit> oldUnits, List<Unit> newUnits, int[] oldToNew, int oldLineCount, int newLineCount, out HashSet<Block> toCollapse)
         {
             toCollapse = new HashSet<Block>();
             var regions = new List<MarkdownChangeRegion>();
@@ -229,52 +230,117 @@ namespace MdExplorer.Features.Services.SourceMapping
                 var after = i < oldUnits.Count && j < newUnits.Count ? (oldUnits[i], newUnits[j]) : ((Unit, Unit)?)null;
                 var nextNewStart = j < newUnits.Count ? newUnits[j].Start : newLineCount;
 
-                var items = oldRun.Concat(newRun).Where(u => u.List != null).ToList();
-                if (items.Count == 0)
+                // 10/12/2026: i blocchi cambiati che si toccano si dividono dove li divide la vista testuale, cioè a una riga
+                // rimasta uguale fra un blocco e l'altro (anche solo la riga vuota). Un blocco non si spezza, e nemmeno un elenco.
+                var oldLo = i - oldRun.Count - 1 >= 0 ? oldUnits[i - oldRun.Count - 1].End + 1 : 0;
+                var oldHi = i < oldUnits.Count ? oldUnits[i].Start - 1 : oldLineCount - 1;
+                var cuts = Cuts(oldRun, newRun, oldToNew, oldLo, oldHi);
+                for (var c = 0; c + 1 < cuts.Count; c++)
                 {
-                    regions.Add(BlockRegion(oldRun, newRun, nextNewStart));
-                    continue;
+                    var (p0, q0) = cuts[c];
+                    var (p1, q1) = cuts[c + 1];
+                    var oldPiece = oldRun.GetRange(p0 + 1, p1 - p0);
+                    var newPiece = newRun.GetRange(q0 + 1, q1 - q0);
+                    if (oldPiece.Count == 0 && newPiece.Count == 0) continue;
+                    var first = c == 0;
+                    var last = c + 2 == cuts.Count;
+                    var pieceNext = q1 + 1 < newRun.Count ? newRun[q1 + 1].Start : nextNewStart;
+                    Piece(oldPiece, newPiece, first ? before : null, last ? after : null, pieceNext, regions, toCollapse);
                 }
-
-                var oldLists = oldRun.Select(u => u.List).Distinct().ToList();
-                var newLists = newRun.Select(u => u.List).Distinct().ToList();
-                var onlyItems = items.Count == oldRun.Count + newRun.Count && oldLists.Count <= 1 && newLists.Count <= 1;
-                (Unit, Unit)? neighbour = null;
-                if (onlyItems)
-                {
-                    foreach (var candidate in new[] { before, after })
-                    {
-                        if (candidate == null) continue;
-                        var (o, n) = candidate.Value;
-                        if (o.List == null || n.List == null) continue;
-                        if (oldLists.Count == 1 && oldLists[0] != o.List) continue;
-                        if (newLists.Count == 1 && newLists[0] != n.List) continue;
-                        neighbour = candidate; break;
-                    }
-                }
-                if (neighbour == null)
-                {
-                    // Voci mescolate ad altri blocchi, o un elenco senza una voce rimasta uguale accanto: l'elenco si tratta intero.
-                    foreach (var item in items) toCollapse.Add(item.List);
-                    continue;
-                }
-
-                var region = new MarkdownChangeRegion
-                {
-                    ListItems = true,
-                    OldItemLines = oldRun.Select(u => u.Start).ToList(),
-                    NewItemLines = newRun.Select(u => u.Start).ToList(),
-                };
-                Span(region, oldRun, newRun);
-                if (newRun.Count == 0)
-                {
-                    var newList = neighbour.Value.Item2.List;
-                    if (after != null && after.Value.Item2.List == newList) region.NewBefore = after.Value.Item2.Start;
-                    else region.NewAfterItem = before.Value.Item2.Start;
-                }
-                regions.Add(region);
             }
             return regions;
+        }
+
+        /// <summary>
+        /// I punti dove una fila di blocchi cambiati si divide: (p, q) = dopo il blocco p del vecchio e dopo il blocco q del nuovo
+        /// (-1 = prima del primo). Un punto c'è quando una riga fuori dai blocchi ha la sua uguale, anch'essa fuori dai blocchi,
+        /// nell'altro testo. Il primo è sempre (-1, -1), l'ultimo (ultimo, ultimo). Mai fra due voci dello stesso elenco.
+        /// </summary>
+        private static List<(int, int)> Cuts(List<Unit> oldRun, List<Unit> newRun, int[] oldToNew, int oldLo, int oldHi)
+        {
+            var cuts = new List<(int, int)> { (-1, -1) };
+            var end = (oldRun.Count - 1, newRun.Count - 1);
+            for (var line = oldLo; line <= oldHi && line < oldToNew.Length; line++)
+            {
+                var other = oldToNew[line];
+                if (other < 0) continue;
+                var p = GapAfter(oldRun, line);
+                if (p == int.MinValue) continue;
+                var q = GapAfter(newRun, other);
+                if (q == int.MinValue) continue;
+                if (SameList(oldRun, p) || SameList(newRun, q)) continue;
+                var (lastP, lastQ) = cuts[cuts.Count - 1];
+                if (p < lastP || q < lastQ || (p == lastP && q == lastQ)) continue;
+                if ((p, q) == end) continue;
+                cuts.Add((p, q));
+            }
+            cuts.Add(end);
+            return cuts;
+        }
+
+        /// <summary>La riga sta fuori dai blocchi della fila: dopo quale blocco (-1 = prima del primo). Dentro un blocco: int.MinValue.</summary>
+        private static int GapAfter(List<Unit> run, int line)
+        {
+            var after = -1;
+            for (var k = 0; k < run.Count; k++)
+            {
+                if (line >= run[k].Start && line <= run[k].End) return int.MinValue;
+                if (line > run[k].End) after = k;
+            }
+            return after;
+        }
+
+        private static bool SameList(List<Unit> run, int p)
+            => p >= 0 && p + 1 < run.Count && run[p].List != null && run[p].List == run[p + 1].List;
+
+        /// <summary>Un pezzo di blocchi cambiati che si toccano, senza righe uguali in mezzo: una parte sola.</summary>
+        private static void Piece(List<Unit> oldRun, List<Unit> newRun, (Unit, Unit)? before, (Unit, Unit)? after, int nextNewStart,
+            List<MarkdownChangeRegion> regions, HashSet<Block> toCollapse)
+        {
+            var items = oldRun.Concat(newRun).Where(u => u.List != null).ToList();
+            if (items.Count == 0)
+            {
+                regions.Add(BlockRegion(oldRun, newRun, nextNewStart));
+                return;
+            }
+
+            var oldLists = oldRun.Select(u => u.List).Distinct().ToList();
+            var newLists = newRun.Select(u => u.List).Distinct().ToList();
+            var onlyItems = items.Count == oldRun.Count + newRun.Count && oldLists.Count <= 1 && newLists.Count <= 1;
+            (Unit, Unit)? neighbour = null;
+            if (onlyItems)
+            {
+                foreach (var candidate in new[] { before, after })
+                {
+                    if (candidate == null) continue;
+                    var (o, n) = candidate.Value;
+                    if (o.List == null || n.List == null) continue;
+                    if (oldLists.Count == 1 && oldLists[0] != o.List) continue;
+                    if (newLists.Count == 1 && newLists[0] != n.List) continue;
+                    neighbour = candidate; break;
+                }
+            }
+            if (neighbour == null)
+            {
+                // Voci mescolate ad altri blocchi, o un elenco senza una voce rimasta uguale accanto: l'elenco si tratta intero.
+                foreach (var item in items) toCollapse.Add(item.List);
+                return;
+            }
+
+            var region = new MarkdownChangeRegion
+            {
+                ListItems = true,
+                OldItemLines = oldRun.Select(u => u.Start).ToList(),
+                NewItemLines = newRun.Select(u => u.Start).ToList(),
+            };
+            Span(region, oldRun, newRun);
+            if (newRun.Count == 0)
+            {
+                var newList = neighbour.Value.Item2.List;
+                if (after != null && after.Value.Item2.List == newList) region.NewBefore = after.Value.Item2.Start;
+                else region.NewAfterItem = before.Value.Item2.Start;
+            }
+            regions.Add(region);
         }
 
         private static MarkdownChangeRegion BlockRegion(List<Unit> oldRun, List<Unit> newRun, int nextNewStart)
