@@ -28,7 +28,17 @@ namespace MdExplorer.Features.Services.CodeGraph
         /// vecchie tolte da Fuseki: lotti o script), <see cref="CodeGraphStore.StepLoad"/> (script mandati a Fuseki su quanti sono cambiati: i saltati non si contano),
         /// <see cref="CodeGraphStore.StepRelinkSql"/> e <see cref="CodeGraphStore.StepCompact"/> (senza conteggio, totale 0).
         /// </param>
-        Task<CodeScriptLoadOutcome> LoadProjectAsync(string projectPath, CancellationToken ct = default, bool compact = true, Action<string, int, int> progress = null);
+        /// <param name="alignedTo">Il punto di git fotografato PRIMA di chiamare: si ricorda a fine allineamento. Senza, il punto ricordato si cancella.</param>
+        Task<CodeScriptLoadOutcome> LoadProjectAsync(string projectPath, CancellationToken ct = default, bool compact = true, Action<string, int, int> progress = null, CodeAlignmentPoint alignedTo = null);
+        /// <summary>Il punto di git a cui il grafo è allineato, o null se non è mai stato ricordato.</summary>
+        Task<CodeAlignmentPoint> GetAlignmentPointAsync(string projectPath, CancellationToken ct = default);
+        /// <summary>
+        /// L'allineamento guidato da git (10/12/2026): guarda SOLO gli script candidati (quelli che git dice cambiati dal punto
+        /// ricordato, più i non salvati di allora e di adesso). Di ognuno confronta l'impronta: carica i cambiati, toglie quelli
+        /// che non ci sono più, poi ricollega e pulisce come l'allineamento completo. Alla fine ricorda <paramref name="now"/>.
+        /// </summary>
+        Task<CodeScriptLoadOutcome> AlignScriptsAsync(string projectPath, IReadOnlyCollection<string> candidateRels, CodeAlignmentPoint now, CancellationToken ct = default,
+            bool compact = true, Action<string, int, int> progress = null);
         /// <summary>
         /// La ricarica DA CAPO di una cartella program (22/10/2026, quando l'analisi ne ha riscritto tutti gli script): via
         /// le sue triple in una transazione sola, poi il caricamento a lotti e la compattazione di <see cref="LoadProjectAsync"/>.
@@ -381,7 +391,7 @@ namespace MdExplorer.Features.Services.CodeGraph
 
         // ------------------------------------------------------------------ caricamento
 
-        public async Task<CodeScriptLoadOutcome> LoadProjectAsync(string projectPath, CancellationToken ct = default, bool compact = true, Action<string, int, int> progress = null)
+        public async Task<CodeScriptLoadOutcome> LoadProjectAsync(string projectPath, CancellationToken ct = default, bool compact = true, Action<string, int, int> progress = null, CodeAlignmentPoint alignedTo = null)
         {
             var outcome = new CodeScriptLoadOutcome();
             var root = CodeGraphPaths.GetScriptsRoot(projectPath);
@@ -434,67 +444,81 @@ namespace MdExplorer.Features.Services.CodeGraph
                     else toLoad.Add((file, rel));
                 }
 
-                // Il ricollegamento dell'SQL parte da che cosa cambia in questo caricamento: il «prima» si chiede al grafo adesso,
-                // finché gli script che escono o cambiano ci sono ancora (02/12/2026).
-                var relink = await BeginSqlRelinkAsync(projectPath, g, known, goneScripts, toLoad.Select(t => t.Rel).ToList(), ct);
-
-                // Script spariti dal disco: via dal grafo PRIMA di caricare i nuovi. I nodi hanno IRI stabili (l'id del
-                // simbolo): uno script rinominato, o un JSON Lines convertito in Turtle, porta gli STESSI nodi; togliere il
-                // vecchio dopo aver caricato il nuovo cancellava anche le triple appena caricate (12/10/2026).
-                // A lotti come i caricamenti: uno alla volta, 918 script spariti hanno fatto 918 transazioni da 0,8 s l'una e
-                // tenuto fermo il progetto per sette minuti (diagnostica di un cliente, 10/12/2026).
-                _logger?.LogInformation("[CodeGraph] '{Project}': allineamento — {ToLoad} script da caricare, {Gone} da togliere, {Unchanged} invariati",
-                    projectPath, toLoad.Count, goneScripts.Count, unchanged.Count);
-                var goneDone = 0;
-                foreach (var chunk in goneScripts.Chunk(BatchScripts))
-                {
-                    ct.ThrowIfCancellationRequested();
-                    goneDone += chunk.Length;
-                    progress?.Invoke(StepRemove, goneDone, goneScripts.Count);
-                    outcome.Results.AddRange(await RemoveBatchAsync(g, chunk, ct));
-                }
-                outcome.Results.AddRange(unchanged);
-                var batch = new List<(CodeScriptResult Result, string Update)>();
-                var passed = 0;
-                foreach (var (file, rel) in toLoad)
-                {
-                    ct.ThrowIfCancellationRequested();
-                    progress?.Invoke(StepLoad, ++passed, toLoad.Count);
-                    var (result, update) = PrepareOne(g, file, rel, previousHash: null);
-                    if (update == null) { outcome.Results.Add(result); continue; }
-                    batch.Add((result, update));
-                    if (batch.Count >= BatchScripts || batch.Sum(b => b.Update.Length) >= BatchChars)
-                        await FlushBatchAsync(g, batch, outcome, ct);
-                }
-                await FlushBatchAsync(g, batch, outcome, ct);
-
-                // Qualcosa è cambiato: le frecce dell'SQL del codice si riallineano ai simboli dei linguaggi database (12/11/2026).
-                // Dopo un pull che porta il PL/SQL analizzato da un collega, o dopo l'estrazione del VB quando il PL/SQL c'è già.
-                // Un ricollegamento rimasto a metà (o i linguaggi database cambiati) si rifà anche se questa volta non è entrato niente.
-                var somethingChanged = outcome.Loaded + outcome.Removed > 0;
-                if (somethingChanged || relink.Full || relink.Pending)
-                {
-                    progress?.Invoke(StepRelinkSql, 0, 0);
-                    await RelinkSqlCoreAsync(projectPath, g, known, outcome, relink, ct);
-                }
-                if (somethingChanged)
-                {
-                    progress?.Invoke(StepOrphanExternals, 0, 0);
-                    outcome.ExternalsRemoved = await RemoveOrphanExternalsCoreAsync(g, ct);
-                    await OneSpellingPerExternalCoreAsync(g, ct);
-                }
-
-                _logger?.LogInformation("[CodeGraph] '{Project}': {Loaded} caricati, {Skipped} invariati, {Removed} tolti, {Failed} falliti in {Seconds:0.0} s",
-                    projectPath, outcome.Loaded, outcome.Skipped, outcome.Removed, outcome.Failed, alignStarted.Elapsed.TotalSeconds);
-                // TDB2 è copy-on-write: dopo un carico grosso i blocchi vecchi restano su disco finché non si compatta.
-                if (compact && outcome.Loaded + outcome.Removed >= CompactAfterScripts)
-                {
-                    progress?.Invoke(StepCompact, 0, 0);
-                    await _fuseki.CompactAsync(CodeOntology.Dataset, ct, CompactSteps(progress));
-                }
+                await ApplyAlignmentCoreAsync(projectPath, g, known, toLoad, goneScripts, unchanged, outcome, compact, progress, alignStarted, ct);
+                // Il punto di git a cui il grafo ora è allineato (10/12/2026): da qui l'allineamento dopo chiede a git solo le
+                // differenze. Senza, il punto ricordato non vale più: il grafo è allineato a una cartella che nessuno ha fotografato.
+                await WriteAlignmentPointAsync(g, alignedTo, outcome, ct);
                 return outcome;
             }
             finally { gate.Release(); }
+        }
+
+        /// <summary>
+        /// Il tratto comune dei due allineamenti, quello che confronta tutti gli script e quello guidato da git: toglie gli
+        /// script spariti, carica quelli cambiati, ricollega l'SQL, pulisce i nodi esterni, compatta.
+        /// </summary>
+        private async Task ApplyAlignmentCoreAsync(string projectPath, ProjectGraphs g, IReadOnlyDictionary<string, string> known,
+            List<(string File, string Rel)> toLoad, List<string> goneScripts, List<CodeScriptResult> unchanged, CodeScriptLoadOutcome outcome,
+            bool compact, Action<string, int, int> progress, System.Diagnostics.Stopwatch alignStarted, CancellationToken ct)
+        {
+        // Il ricollegamento dell'SQL parte da che cosa cambia in questo caricamento: il «prima» si chiede al grafo adesso,
+        // finché gli script che escono o cambiano ci sono ancora (02/12/2026).
+        var relink = await BeginSqlRelinkAsync(projectPath, g, known, goneScripts, toLoad.Select(t => t.Rel).ToList(), ct);
+
+        // Script spariti dal disco: via dal grafo PRIMA di caricare i nuovi. I nodi hanno IRI stabili (l'id del
+        // simbolo): uno script rinominato, o un JSON Lines convertito in Turtle, porta gli STESSI nodi; togliere il
+        // vecchio dopo aver caricato il nuovo cancellava anche le triple appena caricate (12/10/2026).
+        // A lotti come i caricamenti: uno alla volta, 918 script spariti hanno fatto 918 transazioni da 0,8 s l'una e
+        // tenuto fermo il progetto per sette minuti (diagnostica di un cliente, 10/12/2026).
+        _logger?.LogInformation("[CodeGraph] '{Project}': allineamento — {ToLoad} script da caricare, {Gone} da togliere, {Unchanged} invariati",
+            projectPath, toLoad.Count, goneScripts.Count, unchanged.Count);
+        var goneDone = 0;
+        foreach (var chunk in goneScripts.Chunk(BatchScripts))
+        {
+            ct.ThrowIfCancellationRequested();
+            goneDone += chunk.Length;
+            progress?.Invoke(StepRemove, goneDone, goneScripts.Count);
+            outcome.Results.AddRange(await RemoveBatchAsync(g, chunk, ct));
+        }
+        outcome.Results.AddRange(unchanged);
+        var batch = new List<(CodeScriptResult Result, string Update)>();
+        var passed = 0;
+        foreach (var (file, rel) in toLoad)
+        {
+            ct.ThrowIfCancellationRequested();
+            progress?.Invoke(StepLoad, ++passed, toLoad.Count);
+            var (result, update) = PrepareOne(g, file, rel, previousHash: null);
+            if (update == null) { outcome.Results.Add(result); continue; }
+            batch.Add((result, update));
+            if (batch.Count >= BatchScripts || batch.Sum(b => b.Update.Length) >= BatchChars)
+                await FlushBatchAsync(g, batch, outcome, ct);
+        }
+        await FlushBatchAsync(g, batch, outcome, ct);
+
+        // Qualcosa è cambiato: le frecce dell'SQL del codice si riallineano ai simboli dei linguaggi database (12/11/2026).
+        // Dopo un pull che porta il PL/SQL analizzato da un collega, o dopo l'estrazione del VB quando il PL/SQL c'è già.
+        // Un ricollegamento rimasto a metà (o i linguaggi database cambiati) si rifà anche se questa volta non è entrato niente.
+        var somethingChanged = outcome.Loaded + outcome.Removed > 0;
+        if (somethingChanged || relink.Full || relink.Pending)
+        {
+            progress?.Invoke(StepRelinkSql, 0, 0);
+            await RelinkSqlCoreAsync(projectPath, g, known, outcome, relink, ct);
+        }
+        if (somethingChanged)
+        {
+            progress?.Invoke(StepOrphanExternals, 0, 0);
+            outcome.ExternalsRemoved = await RemoveOrphanExternalsCoreAsync(g, ct);
+            await OneSpellingPerExternalCoreAsync(g, ct);
+        }
+
+        _logger?.LogInformation("[CodeGraph] '{Project}': {Loaded} caricati, {Skipped} invariati, {Removed} tolti, {Failed} falliti in {Seconds:0.0} s",
+            projectPath, outcome.Loaded, outcome.Skipped, outcome.Removed, outcome.Failed, alignStarted.Elapsed.TotalSeconds);
+        // TDB2 è copy-on-write: dopo un carico grosso i blocchi vecchi restano su disco finché non si compatta.
+        if (compact && outcome.Loaded + outcome.Removed >= CompactAfterScripts)
+        {
+            progress?.Invoke(StepCompact, 0, 0);
+            await _fuseki.CompactAsync(CodeOntology.Dataset, ct, CompactSteps(progress));
+        }
         }
 
         // ------------------------------------------------------------------ ricollegamento dell'SQL
@@ -852,6 +876,81 @@ namespace MdExplorer.Features.Services.CodeGraph
                 projectPath, folderRelative, scripts, BatchScripts, (DateTime.UtcNow - started).TotalSeconds);
             // senza stato, gli script della cartella risultano tutti da caricare: lotti e compattazione come all'apertura
             return await LoadProjectAsync(projectPath, ct, compact, progress);
+        }
+
+        public async Task<CodeScriptLoadOutcome> AlignScriptsAsync(string projectPath, IReadOnlyCollection<string> candidateRels, CodeAlignmentPoint now, CancellationToken ct = default,
+            bool compact = true, Action<string, int, int> progress = null)
+        {
+            if (now == null) throw new ArgumentNullException(nameof(now));
+            var outcome = new CodeScriptLoadOutcome();
+            var g = GraphsOf(projectPath);
+            var gate = GateFor(projectPath);
+            await gate.WaitAsync(ct);
+            var alignStarted = System.Diagnostics.Stopwatch.StartNew();
+            try
+            {
+                // prima gli ast (i simboli), poi i doc e le regole (che vi si agganciano), come nell'allineamento completo
+                var candidates = candidateRels.Select(r => r.Replace('\\', '/')).Distinct(StringComparer.Ordinal)
+                    .Select(rel => (File: Path.GetFullPath(Path.Combine(projectPath, rel.Replace('/', Path.DirectorySeparatorChar))), Rel: rel))
+                    .Where(c => CodeGraphPaths.IsLoadableScript(c.File))
+                    .OrderBy(c => CodeGraphPaths.IsAstScript(c.File) ? 0 : CodeGraphPaths.IsDocScript(c.File) ? 1 : 2).ThenBy(c => c.Rel, StringComparer.Ordinal).ToList();
+                var known = await ReadScriptStatesAsync(g, candidates.Select(c => c.Rel).ToList(), ct);
+                var toLoad = new List<(string File, string Rel)>();
+                var unchanged = new List<CodeScriptResult>();
+                var goneScripts = new List<string>();
+                var compared = 0;
+                foreach (var (file, rel) in candidates)
+                {
+                    ct.ThrowIfCancellationRequested();
+                    progress?.Invoke(StepCompare, ++compared, candidates.Count);
+                    if (!File.Exists(file))
+                    {
+                        // tolto dal disco: esce dal grafo solo se c'era entrato
+                        if (known.ContainsKey(rel)) goneScripts.Add(rel);
+                        continue;
+                    }
+                    string hash = null;
+                    try { hash = Sha256(File.ReadAllText(file, Encoding.UTF8)); }
+                    catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { /* lo rilegge PrepareOne, che dice l'errore */ }
+                    if (hash != null && known.TryGetValue(rel, out var previousHash) && string.Equals(hash, previousHash, StringComparison.OrdinalIgnoreCase))
+                        unchanged.Add(new CodeScriptResult { ScriptPath = rel, Kind = CodeGraphPaths.KindName(CodeGraphPaths.KindOf(rel)), Skipped = true });
+                    else toLoad.Add((file, rel));
+                }
+                await ApplyAlignmentCoreAsync(projectPath, g, known, toLoad, goneScripts, unchanged, outcome, compact, progress, alignStarted, ct);
+                await WriteAlignmentPointAsync(g, now, outcome, ct);
+                return outcome;
+            }
+            finally { gate.Release(); }
+        }
+
+        public async Task<CodeAlignmentPoint> GetAlignmentPointAsync(string projectPath, CancellationToken ct = default)
+        {
+            var g = GraphsOf(projectPath);
+            var s = CodeGraphIris.Iri(CodeGraphIris.AlignmentPoint(g.Hash));
+            var rows = await RowsAsync($"SELECT ?t ?v WHERE {{ GRAPH {g.StateIri} {{ {s} code:alignedTree ?t ; code:alignedSchema ?v }} }}", ct);
+            if (rows.Count == 0) return null;
+            var point = new CodeAlignmentPoint { Tree = rows[0]["t"], Schema = int.Parse(SparqlResults.Str(rows[0], "v") ?? "0", System.Globalization.CultureInfo.InvariantCulture) };
+            foreach (var r in await RowsAsync($"SELECT ?d WHERE {{ GRAPH {g.StateIri} {{ {s} code:alignedDirty ?d }} }}", ct)) point.Dirty.Add(r["d"]);
+            return point;
+        }
+
+        /// <summary>
+        /// Ricorda il punto di git dell'allineamento appena fatto, o lo cancella se <paramref name="point"/> è null. Gli script
+        /// che non si sono caricati restano fra i «non salvati»: l'allineamento dopo li riprova, come fa quello completo.
+        /// </summary>
+        private async Task WriteAlignmentPointAsync(ProjectGraphs g, CodeAlignmentPoint point, CodeScriptLoadOutcome outcome, CancellationToken ct)
+        {
+            var s = CodeGraphIris.Iri(CodeGraphIris.AlignmentPoint(g.Hash));
+            var sb = new StringBuilder($"DELETE WHERE {{ GRAPH {g.StateIri} {{ {s} ?p ?o }} }}");
+            if (point != null)
+            {
+                var dirty = new SortedSet<string>(point.Dirty, StringComparer.Ordinal);
+                foreach (var failed in outcome.Results.Where(r => r.HasError)) dirty.Add(failed.ScriptPath);
+                sb.Append($" ;\nINSERT DATA {{ GRAPH {g.StateIri} {{ {s} code:alignedTree {CodeGraphIris.Lit(point.Tree)} ; code:alignedSchema {point.Schema.ToString(System.Globalization.CultureInfo.InvariantCulture)}");
+                foreach (var d in dirty) sb.Append(" ; code:alignedDirty ").Append(CodeGraphIris.Lit(d));
+                sb.Append(" } }");
+            }
+            await UpdateAsync(sb.ToString(), ct);
         }
 
         public async Task<CodeScriptLoadOutcome> LoadWrittenScriptsAsync(string projectPath, IReadOnlyCollection<string> scriptAbsolutePaths, CancellationToken ct = default)
