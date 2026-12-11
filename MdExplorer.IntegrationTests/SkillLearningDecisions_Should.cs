@@ -120,7 +120,7 @@ namespace MdExplorer.IntegrationTests
 
             var prepared = await (await env.Ctx.Client.PostAsJsonAsync("/api/skills/learn/prepare", new { projectPath = env.Project, threadId = env.Thread }))
                 .Content.ReadFromJsonAsync<JsonElement>();
-            var prompt = prepared.GetProperty("prompt").GetString();
+            var prompt = env.Ctx.Factory.Services.GetRequiredService<MdExplorer.Services.AI.PreparedPrompts>().Take(prepared.GetProperty("promptId").GetString());
             StringAssert.Contains(prompt, "- rifiutata: create `da-rifiutare`");
             StringAssert.Contains(prompt, "- in sospeso: create `in-sospeso`");
             StringAssert.Contains(prompt, "forse", "il testo di quella in sospeso, per poterla rivedere");

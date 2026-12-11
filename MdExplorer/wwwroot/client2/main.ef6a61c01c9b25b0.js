@@ -19415,22 +19415,24 @@ __webpack_require__.r(__webpack_exports__);
 /* harmony export */   "AiChatService": () => (/* binding */ AiChatService)
 /* harmony export */ });
 /* harmony import */ var _home_carlo_Documents_sviluppo_MdExplorer_MdExplorer_client2_node_modules_babel_runtime_helpers_esm_asyncToGenerator_js__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(/*! ./node_modules/@babel/runtime/helpers/esm/asyncToGenerator.js */ 1670);
-/* harmony import */ var _angular_core__WEBPACK_IMPORTED_MODULE_14__ = __webpack_require__(/*! @angular/core */ 2560);
+/* harmony import */ var _angular_core__WEBPACK_IMPORTED_MODULE_15__ = __webpack_require__(/*! @angular/core */ 2560);
 /* harmony import */ var _signalR_signalr_timeouts__WEBPACK_IMPORTED_MODULE_1__ = __webpack_require__(/*! ../signalR/signalr-timeouts */ 367);
-/* harmony import */ var _microsoft_signalr__WEBPACK_IMPORTED_MODULE_2__ = __webpack_require__(/*! @microsoft/signalr */ 3509);
-/* harmony import */ var rxjs__WEBPACK_IMPORTED_MODULE_4__ = __webpack_require__(/*! rxjs */ 6317);
-/* harmony import */ var rxjs__WEBPACK_IMPORTED_MODULE_5__ = __webpack_require__(/*! rxjs */ 228);
-/* harmony import */ var rxjs__WEBPACK_IMPORTED_MODULE_6__ = __webpack_require__(/*! rxjs */ 833);
-/* harmony import */ var rxjs__WEBPACK_IMPORTED_MODULE_9__ = __webpack_require__(/*! rxjs */ 745);
-/* harmony import */ var rxjs__WEBPACK_IMPORTED_MODULE_13__ = __webpack_require__(/*! rxjs */ 5474);
-/* harmony import */ var rxjs_operators__WEBPACK_IMPORTED_MODULE_7__ = __webpack_require__(/*! rxjs/operators */ 116);
-/* harmony import */ var rxjs_operators__WEBPACK_IMPORTED_MODULE_8__ = __webpack_require__(/*! rxjs/operators */ 635);
-/* harmony import */ var rxjs_operators__WEBPACK_IMPORTED_MODULE_10__ = __webpack_require__(/*! rxjs/operators */ 9337);
-/* harmony import */ var rxjs_operators__WEBPACK_IMPORTED_MODULE_11__ = __webpack_require__(/*! rxjs/operators */ 2313);
-/* harmony import */ var rxjs_operators__WEBPACK_IMPORTED_MODULE_12__ = __webpack_require__(/*! rxjs/operators */ 9196);
-/* harmony import */ var _signalR_services_server_messages_service__WEBPACK_IMPORTED_MODULE_3__ = __webpack_require__(/*! ../signalR/services/server-messages.service */ 8635);
-/* harmony import */ var _angular_common_http__WEBPACK_IMPORTED_MODULE_15__ = __webpack_require__(/*! @angular/common/http */ 8987);
-/* harmony import */ var _ngx_translate_core__WEBPACK_IMPORTED_MODULE_16__ = __webpack_require__(/*! @ngx-translate/core */ 8699);
+/* harmony import */ var _signalR_signalr_limits__WEBPACK_IMPORTED_MODULE_2__ = __webpack_require__(/*! ../signalR/signalr-limits */ 6812);
+/* harmony import */ var _microsoft_signalr__WEBPACK_IMPORTED_MODULE_3__ = __webpack_require__(/*! @microsoft/signalr */ 3509);
+/* harmony import */ var rxjs__WEBPACK_IMPORTED_MODULE_5__ = __webpack_require__(/*! rxjs */ 6317);
+/* harmony import */ var rxjs__WEBPACK_IMPORTED_MODULE_6__ = __webpack_require__(/*! rxjs */ 228);
+/* harmony import */ var rxjs__WEBPACK_IMPORTED_MODULE_7__ = __webpack_require__(/*! rxjs */ 833);
+/* harmony import */ var rxjs__WEBPACK_IMPORTED_MODULE_10__ = __webpack_require__(/*! rxjs */ 745);
+/* harmony import */ var rxjs__WEBPACK_IMPORTED_MODULE_14__ = __webpack_require__(/*! rxjs */ 5474);
+/* harmony import */ var rxjs_operators__WEBPACK_IMPORTED_MODULE_8__ = __webpack_require__(/*! rxjs/operators */ 116);
+/* harmony import */ var rxjs_operators__WEBPACK_IMPORTED_MODULE_9__ = __webpack_require__(/*! rxjs/operators */ 635);
+/* harmony import */ var rxjs_operators__WEBPACK_IMPORTED_MODULE_11__ = __webpack_require__(/*! rxjs/operators */ 9337);
+/* harmony import */ var rxjs_operators__WEBPACK_IMPORTED_MODULE_12__ = __webpack_require__(/*! rxjs/operators */ 2313);
+/* harmony import */ var rxjs_operators__WEBPACK_IMPORTED_MODULE_13__ = __webpack_require__(/*! rxjs/operators */ 9196);
+/* harmony import */ var _signalR_services_server_messages_service__WEBPACK_IMPORTED_MODULE_4__ = __webpack_require__(/*! ../signalR/services/server-messages.service */ 8635);
+/* harmony import */ var _angular_common_http__WEBPACK_IMPORTED_MODULE_16__ = __webpack_require__(/*! @angular/common/http */ 8987);
+/* harmony import */ var _ngx_translate_core__WEBPACK_IMPORTED_MODULE_17__ = __webpack_require__(/*! @ngx-translate/core */ 8699);
+
 
 
 
@@ -19459,13 +19461,13 @@ class AiChatService {
     // Il modello che ha RISPOSTO all'ultimo turno della chat principale, come lo riporta Copilot.
     // Puo' essere diverso da quello scelto: un modello che l'installazione non ha non da' errore,
     // il CLI lo sostituisce in silenzio. E' l'unico nome onesto da mostrare.
-    this._answeredModel$ = new rxjs__WEBPACK_IMPORTED_MODULE_4__.BehaviorSubject(null);
+    this._answeredModel$ = new rxjs__WEBPACK_IMPORTED_MODULE_5__.BehaviorSubject(null);
     this.answeredModel$ = this._answeredModel$.asObservable();
     // Ultimo connectionId noto di MonitorMDHub: e' cosi' che il backend risale al progetto.
     // Va conservato perche' i due hub si connettono in ordine imprevedibile, e chi arriva
     // secondo deve poter (ri)mandare il valore senza dipendere da un timer.
     this._projectConnId = null;
-    this._messages$ = new rxjs__WEBPACK_IMPORTED_MODULE_4__.BehaviorSubject([]);
+    this._messages$ = new rxjs__WEBPACK_IMPORTED_MODULE_5__.BehaviorSubject([]);
     this.messages$ = this._messages$.asObservable();
     // Last scroll position of the chat message list. Persisted here (in the
     // singleton service) rather than in AiChatComponent because mat-tab-group
@@ -19475,58 +19477,58 @@ class AiChatService {
     // component decide between "restore the exact position" and "snap to bottom".
     this.savedScrollTop = 0;
     this.savedAtBottom = true;
-    this._downloadProgress$ = new rxjs__WEBPACK_IMPORTED_MODULE_5__.Subject();
+    this._downloadProgress$ = new rxjs__WEBPACK_IMPORTED_MODULE_6__.Subject();
     this.downloadProgress$ = this._downloadProgress$.asObservable();
     /** Un modello ha finito di scaricarsi (il suo id): chi dipende dai modelli installati rilegge lo stato. */
-    this._downloadComplete$ = new rxjs__WEBPACK_IMPORTED_MODULE_5__.Subject();
+    this._downloadComplete$ = new rxjs__WEBPACK_IMPORTED_MODULE_6__.Subject();
     this.downloadComplete$ = this._downloadComplete$.asObservable();
-    this._currentModel$ = new rxjs__WEBPACK_IMPORTED_MODULE_4__.BehaviorSubject(null);
+    this._currentModel$ = new rxjs__WEBPACK_IMPORTED_MODULE_5__.BehaviorSubject(null);
     this.currentModel$ = this._currentModel$.asObservable();
-    this._isModelLoaded$ = new rxjs__WEBPACK_IMPORTED_MODULE_4__.BehaviorSubject(false);
+    this._isModelLoaded$ = new rxjs__WEBPACK_IMPORTED_MODULE_5__.BehaviorSubject(false);
     this.isModelLoaded$ = this._isModelLoaded$.asObservable();
-    this._isConfiguringProvider$ = new rxjs__WEBPACK_IMPORTED_MODULE_4__.BehaviorSubject(false);
+    this._isConfiguringProvider$ = new rxjs__WEBPACK_IMPORTED_MODULE_5__.BehaviorSubject(false);
     this.isConfiguringProvider$ = this._isConfiguringProvider$.asObservable();
-    this._streamingMessage$ = new rxjs__WEBPACK_IMPORTED_MODULE_5__.Subject();
+    this._streamingMessage$ = new rxjs__WEBPACK_IMPORTED_MODULE_6__.Subject();
     this.streamingMessage$ = this._streamingMessage$.asObservable();
     // True while a prompt is streaming a response on the default channel — drives the Stop button.
-    this._isStreaming$ = new rxjs__WEBPACK_IMPORTED_MODULE_4__.BehaviorSubject(false);
+    this._isStreaming$ = new rxjs__WEBPACK_IMPORTED_MODULE_5__.BehaviorSubject(false);
     this.isStreaming$ = this._isStreaming$.asObservable();
     /**
      * Consuntivo dell'ultimo turno di Claude Code (evento SignalR `ReceiveClaudeUsage`).
      * Resta null per ogni altro provider: nessun altro lo manda.
      */
-    this._claudeUsage$ = new rxjs__WEBPACK_IMPORTED_MODULE_4__.BehaviorSubject(null);
+    this._claudeUsage$ = new rxjs__WEBPACK_IMPORTED_MODULE_5__.BehaviorSubject(null);
     this.claudeUsage$ = this._claudeUsage$.asObservable();
     /**
      * Consumi di Copilot (evento SignalR `ReceiveCopilotUsage`): quota del periodo, parte presa da
      * questa conversazione, riempimento del contesto. Null finché il backend non li manda.
      */
-    this._copilotUsage$ = new rxjs__WEBPACK_IMPORTED_MODULE_4__.BehaviorSubject(null);
+    this._copilotUsage$ = new rxjs__WEBPACK_IMPORTED_MODULE_5__.BehaviorSubject(null);
     this.copilotUsage$ = this._copilotUsage$.asObservable();
     /**
      * Consuntivo dell'ultimo turno di Codex (evento SignalR `ReceiveCodexUsage`): token del turno e della
      * conversazione, finestra di contesto, quota del piano. Null per ogni altro motore.
      */
-    this._codexUsage$ = new rxjs__WEBPACK_IMPORTED_MODULE_4__.BehaviorSubject(null);
+    this._codexUsage$ = new rxjs__WEBPACK_IMPORTED_MODULE_5__.BehaviorSubject(null);
     this.codexUsage$ = this._codexUsage$.asObservable();
     /** Ultima attività sui tool osservata nel turno in corso (riga di stato, non risposta). */
-    this._toolActivity$ = new rxjs__WEBPACK_IMPORTED_MODULE_4__.BehaviorSubject(null);
+    this._toolActivity$ = new rxjs__WEBPACK_IMPORTED_MODULE_5__.BehaviorSubject(null);
     this.toolActivity$ = this._toolActivity$.asObservable();
-    this._gpuInfo$ = new rxjs__WEBPACK_IMPORTED_MODULE_4__.BehaviorSubject(null);
+    this._gpuInfo$ = new rxjs__WEBPACK_IMPORTED_MODULE_5__.BehaviorSubject(null);
     this.gpuInfo$ = this._gpuInfo$.asObservable();
-    this._gpuEnabled$ = new rxjs__WEBPACK_IMPORTED_MODULE_4__.BehaviorSubject(false);
+    this._gpuEnabled$ = new rxjs__WEBPACK_IMPORTED_MODULE_5__.BehaviorSubject(false);
     this.gpuEnabled$ = this._gpuEnabled$.asObservable();
     this.currentStreamingMessageId = null;
     this.currentStreamingProviderType = null;
     // Channel-aware event stream for PromptLab and multi-channel consumers
-    this._channelEvent$ = new rxjs__WEBPACK_IMPORTED_MODULE_5__.Subject();
+    this._channelEvent$ = new rxjs__WEBPACK_IMPORTED_MODULE_6__.Subject();
     // Gemini API state
-    this._useGemini$ = new rxjs__WEBPACK_IMPORTED_MODULE_4__.BehaviorSubject(false);
+    this._useGemini$ = new rxjs__WEBPACK_IMPORTED_MODULE_5__.BehaviorSubject(false);
     this.useGemini$ = this._useGemini$.asObservable();
-    this._geminiModel$ = new rxjs__WEBPACK_IMPORTED_MODULE_4__.BehaviorSubject('gemini-1.5-flash');
+    this._geminiModel$ = new rxjs__WEBPACK_IMPORTED_MODULE_5__.BehaviorSubject('gemini-1.5-flash');
     this.geminiModel$ = this._geminiModel$.asObservable();
     // Current document context for AI
-    this._currentDocument$ = new rxjs__WEBPACK_IMPORTED_MODULE_4__.BehaviorSubject(null);
+    this._currentDocument$ = new rxjs__WEBPACK_IMPORTED_MODULE_5__.BehaviorSubject(null);
     this.currentDocument$ = this._currentDocument$.asObservable();
     // Captures a SetChatMode attempted before the SignalR hub was connected.
     // Replayed in startConnection() BEFORE getModelStatus() so the backend
@@ -19540,7 +19542,7 @@ class AiChatService {
     // The chat of the MarkAgent tab in the history (sprint 2026-11-24-Chat-Memorizzate, F4): the hub sends its id when it
     // opens it; after a reconnection (new connectionId) the client hooks it back so the turns go on in the same chat.
     this._chatThreadId = null;
-    this._connectionLost$ = new rxjs__WEBPACK_IMPORTED_MODULE_5__.Subject();
+    this._connectionLost$ = new rxjs__WEBPACK_IMPORTED_MODULE_6__.Subject();
     /** The hub connection dropped (reconnecting or closed): runs on the old connection are lost. */
     this.connectionLost$ = this._connectionLost$.asObservable();
     /**
@@ -19549,7 +19551,7 @@ class AiChatService {
      */
     this.showTabHandler = null;
     /** Un turno della chat del tab è finito: l'id del messaggio della risposta (null se non c'era). */
-    this._turnCompleted$ = new rxjs__WEBPACK_IMPORTED_MODULE_5__.Subject();
+    this._turnCompleted$ = new rxjs__WEBPACK_IMPORTED_MODULE_6__.Subject();
     this.turnCompleted$ = this._turnCompleted$.asObservable();
     /** Cached models from DB — populated by getCachedModels() */
     this._cachedModels = null;
@@ -19562,14 +19564,14 @@ class AiChatService {
      * Perché Copilot non ha dato i suoi modelli, con le parole del servizio. Una lista vuota da sola
      * sembra «Copilot non c'è»: chi ascolta qui lo dice all'utente.
      */
-    this.copilotProblem$ = new rxjs__WEBPACK_IMPORTED_MODULE_5__.Subject();
+    this.copilotProblem$ = new rxjs__WEBPACK_IMPORTED_MODULE_6__.Subject();
     this._claudeRefreshInFlight = null;
     this._openCodeRefreshInFlight = null;
     this._codexRefreshInFlight = null;
     this.initializeSignalR();
   }
   initializeSignalR() {
-    this.hubConnection = (0,_signalR_signalr_timeouts__WEBPACK_IMPORTED_MODULE_1__.applySignalrTimeouts)(new _microsoft_signalr__WEBPACK_IMPORTED_MODULE_2__.HubConnectionBuilder().withUrl('/signalr/aichat').configureLogging(_microsoft_signalr__WEBPACK_IMPORTED_MODULE_2__.LogLevel.Information).withAutomaticReconnect().build());
+    this.hubConnection = (0,_signalR_signalr_timeouts__WEBPACK_IMPORTED_MODULE_1__.applySignalrTimeouts)(new _microsoft_signalr__WEBPACK_IMPORTED_MODULE_3__.HubConnectionBuilder().withUrl('/signalr/aichat').configureLogging(_microsoft_signalr__WEBPACK_IMPORTED_MODULE_3__.LogLevel.Information).withAutomaticReconnect().build());
     // Setup event handlers
     this.hubConnection.on('DownloadProgress', progress => {
       this._downloadProgress$.next(progress);
@@ -19831,7 +19833,7 @@ class AiChatService {
     console.log('[AiChatService] HubConnection state:', this.hubConnection.state);
     if (this.hubConnection.state === 'Connected') {
       console.log('[AiChatService] Using SignalR to load model');
-      return new rxjs__WEBPACK_IMPORTED_MODULE_6__.Observable(observer => {
+      return new rxjs__WEBPACK_IMPORTED_MODULE_7__.Observable(observer => {
         this.hubConnection.invoke('LoadModel', modelId).then(response => {
           console.log('[AiChatService] SignalR LoadModel success, response:', response);
           observer.next(response);
@@ -19875,6 +19877,12 @@ class AiChatService {
     // running sub-agent). Interrupt via cancelPrompt() (Stop) instead.
     if (this._isStreaming$.value) {
       console.warn('[AiChatService] sendMessage ignored: a prompt is already streaming. Use Stop to interrupt.');
+      return;
+    }
+    // Over what the channel accepts the service would close the connection: said in the chat, nothing is sent.
+    const tooLong = this.tooLong(message);
+    if (tooLong !== null) {
+      this.addMessage('system', tooLong);
       return;
     }
     // Add user message
@@ -19929,8 +19937,35 @@ class AiChatService {
    * Send a message on a specific channel (used by PromptLab cards).
    * Each channel maintains independent conversation history on the backend.
    */
+  /**
+   * A message the channel would refuse (the service closes the connection over SIGNALR_MAXIMUM_MESSAGE_BYTES) is not
+   * sent: said on the channel, with the size. Returns true when it was too long.
+   */
+  tooLongForTheChannel(message, channelId) {
+    const problem = this.tooLong(message);
+    if (problem === null) return false;
+    this._channelEvent$.next({
+      type: 'error',
+      data: problem,
+      channelId
+    });
+    return true;
+  }
+  /** The text for the user when the message is over what the channel accepts; null when it fits. */
+  tooLong(message) {
+    // il messaggio viaggia come JSON: le virgolette, le barre e gli a capo raddoppiano, i caratteri non ASCII no
+    const bytes = (0,_signalR_signalr_limits__WEBPACK_IMPORTED_MODULE_2__.signalrMessageBytes)(JSON.stringify(message));
+    // margine per l'involucro (nome del metodo, canale, eventuali percorsi dei file di contesto)
+    if (bytes + 16 * 1024 <= _signalR_signalr_limits__WEBPACK_IMPORTED_MODULE_2__.SIGNALR_MAXIMUM_MESSAGE_BYTES) return null;
+    const kb = n => Math.round(n / 1024);
+    return this.translate.instant('AI_CHAT.MESSAGE_TOO_LONG', {
+      kb: kb(bytes),
+      maxKb: kb(_signalR_signalr_limits__WEBPACK_IMPORTED_MODULE_2__.SIGNALR_MAXIMUM_MESSAGE_BYTES - 16 * 1024)
+    });
+  }
   sendMessageToChannel(message, channelId) {
     if (!message.trim()) return;
+    if (this.tooLongForTheChannel(message, channelId)) return;
     console.log(`[AiChatService] sendMessageToChannel hub state: ${this.hubConnection.state}, channelId: ${channelId}`);
     if (this.hubConnection.state === 'Connected') {
       this.hubConnection.invoke('SendMessage', message, channelId).then(() => console.log(`[AiChatService] SendMessage invoked successfully for channel: ${channelId}`)).catch(err => {
@@ -19963,6 +19998,7 @@ class AiChatService {
       this.sendMessageToChannel(message, channelId);
       return;
     }
+    if (this.tooLongForTheChannel(message, channelId)) return;
     if (this.hubConnection.state === 'Connected') {
       this.hubConnection.invoke('SendMessageWithContext', message, channelId, contextFiles).catch(err => {
         console.error(`[AiChatService] Error sending message+context to channel ${channelId}:`, err);
@@ -20001,6 +20037,33 @@ class AiChatService {
    * Give each request its own channel: the events of a superseded one cannot land on the next.
    */
   askOnChannel(channelId, prompt, onChunk = null) {
+    return this.answerOnChannel(channelId, onChunk, () => this.sendMessageToChannel(prompt, channelId));
+  }
+  /**
+   * Like askOnChannel, for a prompt the service prepared and kept (PreparedPrompts): only its id travels, so the
+   * size of the prompt does not matter to the channel — used by «Impara da questa attività».
+   */
+  askPreparedOnChannel(channelId, promptId, onChunk = null) {
+    return this.answerOnChannel(channelId, onChunk, () => {
+      if (this.hubConnection.state !== 'Connected') {
+        this._channelEvent$.next({
+          type: 'error',
+          data: 'La chat AI non è connessa: il messaggio non è partito. Riprova tra poco.',
+          channelId
+        });
+        return;
+      }
+      this.hubConnection.invoke('SendPreparedMessage', promptId, channelId).catch(err => {
+        console.error(`[AiChatService] Error sending prepared message to channel ${channelId}:`, err);
+        this._channelEvent$.next({
+          type: 'error',
+          data: `Failed to send message: ${err}`,
+          channelId
+        });
+      });
+    });
+  }
+  answerOnChannel(channelId, onChunk, send) {
     return new Promise((resolve, reject) => {
       let text = '';
       const sub = this.getChannelStream$(channelId).subscribe(evt => {
@@ -20019,7 +20082,7 @@ class AiChatService {
             break;
         }
       });
-      this.sendMessageToChannel(prompt, channelId);
+      send();
     });
   }
   /**
@@ -20044,7 +20107,7 @@ class AiChatService {
    * Used by PromptLab cards to subscribe to their own channel.
    */
   getChannelStream$(channelId) {
-    return this._channelEvent$.asObservable().pipe((0,rxjs_operators__WEBPACK_IMPORTED_MODULE_7__.filter)(event => event.channelId === channelId), (0,rxjs_operators__WEBPACK_IMPORTED_MODULE_8__.map)(({
+    return this._channelEvent$.asObservable().pipe((0,rxjs_operators__WEBPACK_IMPORTED_MODULE_8__.filter)(event => event.channelId === channelId), (0,rxjs_operators__WEBPACK_IMPORTED_MODULE_9__.map)(({
       type,
       data
     }) => ({
@@ -20276,7 +20339,7 @@ class AiChatService {
   }
   getOpenAiModels() {
     // Uses the multi-provider endpoint
-    return this.getModelsByProvider('OpenAI').pipe((0,rxjs_operators__WEBPACK_IMPORTED_MODULE_8__.map)(response => response.models || []));
+    return this.getModelsByProvider('OpenAI').pipe((0,rxjs_operators__WEBPACK_IMPORTED_MODULE_9__.map)(response => response.models || []));
   }
   testOpenAiApiKey(apiKey) {
     return this.http.post('/api/openai/test-api-key', {
@@ -20423,7 +20486,7 @@ class AiChatService {
     return this.http.get('/api/copilotcli/configured');
   }
   getCopilotCliModels() {
-    return this.getModelsByProvider('CopilotCli').pipe((0,rxjs_operators__WEBPACK_IMPORTED_MODULE_8__.map)(response => response.models || []));
+    return this.getModelsByProvider('CopilotCli').pipe((0,rxjs_operators__WEBPACK_IMPORTED_MODULE_9__.map)(response => response.models || []));
   }
   checkClaudeCodeConfiguration() {
     return this.http.get('/api/claudecode/configured');
@@ -20434,7 +20497,7 @@ class AiChatService {
    * — `sonnet`, `opus`, `haiku` — che puntano sempre all'ultima versione della famiglia.
    */
   getClaudeCodeModels() {
-    return this.getModelsByProvider('ClaudeCode').pipe((0,rxjs_operators__WEBPACK_IMPORTED_MODULE_8__.map)(response => response.models || []));
+    return this.getModelsByProvider('ClaudeCode').pipe((0,rxjs_operators__WEBPACK_IMPORTED_MODULE_9__.map)(response => response.models || []));
   }
   getCopilotCliSystemPrompt() {
     return this.http.get('/api/copilotcli/system-prompt');
@@ -20452,9 +20515,9 @@ class AiChatService {
    */
   getCachedModels() {
     if (this._cachedModels?.length) {
-      return (0,rxjs__WEBPACK_IMPORTED_MODULE_9__.of)(this._cachedModels);
+      return (0,rxjs__WEBPACK_IMPORTED_MODULE_10__.of)(this._cachedModels);
     }
-    return this.http.get('/api/aimodels/cached').pipe((0,rxjs_operators__WEBPACK_IMPORTED_MODULE_8__.map)(response => {
+    return this.http.get('/api/aimodels/cached').pipe((0,rxjs_operators__WEBPACK_IMPORTED_MODULE_9__.map)(response => {
       const models = (response?.models || []).map(m => ({
         value: m.id || m.modelId,
         label: m.name || m.id || m.modelId
@@ -20474,7 +20537,7 @@ class AiChatService {
       params: {
         provider: 'CopilotCli'
       }
-    }).pipe((0,rxjs_operators__WEBPACK_IMPORTED_MODULE_8__.map)(response => (response?.models || []).map(m => ({
+    }).pipe((0,rxjs_operators__WEBPACK_IMPORTED_MODULE_9__.map)(response => (response?.models || []).map(m => ({
       id: m.id,
       name: m.name || m.id
     }))));
@@ -20483,7 +20546,7 @@ class AiChatService {
     if (this._refreshInFlight) {
       return this._refreshInFlight;
     }
-    this._refreshInFlight = this.http.post('/api/copilotcli/refresh-models', {}).pipe((0,rxjs_operators__WEBPACK_IMPORTED_MODULE_10__.tap)(response => {
+    this._refreshInFlight = this.http.post('/api/copilotcli/refresh-models', {}).pipe((0,rxjs_operators__WEBPACK_IMPORTED_MODULE_11__.tap)(response => {
       // Il servizio dice perché la CLI non si è lasciata leggere (per esempio: nessun accesso fatto).
       if (response?.problem) this.copilotProblem$.next(response.problem);
       const modelList = response?.models || [];
@@ -20493,9 +20556,9 @@ class AiChatService {
           label: m.name || m.Name || m.id || m.Id || m
         }));
       }
-    }), (0,rxjs_operators__WEBPACK_IMPORTED_MODULE_11__.finalize)(() => {
+    }), (0,rxjs_operators__WEBPACK_IMPORTED_MODULE_12__.finalize)(() => {
       this._refreshInFlight = null;
-    }), (0,rxjs_operators__WEBPACK_IMPORTED_MODULE_12__.shareReplay)(1));
+    }), (0,rxjs_operators__WEBPACK_IMPORTED_MODULE_13__.shareReplay)(1));
     return this._refreshInFlight;
   }
   /**
@@ -20507,7 +20570,7 @@ class AiChatService {
       params: {
         provider: 'ClaudeCode'
       }
-    }).pipe((0,rxjs_operators__WEBPACK_IMPORTED_MODULE_8__.map)(response => (response?.models || []).map(m => ({
+    }).pipe((0,rxjs_operators__WEBPACK_IMPORTED_MODULE_9__.map)(response => (response?.models || []).map(m => ({
       id: m.id,
       name: m.name || m.id,
       description: m.description || null
@@ -20518,9 +20581,9 @@ class AiChatService {
     if (this._claudeRefreshInFlight) {
       return this._claudeRefreshInFlight;
     }
-    this._claudeRefreshInFlight = this.http.post('/api/claudecode/refresh-models', {}).pipe((0,rxjs_operators__WEBPACK_IMPORTED_MODULE_11__.finalize)(() => {
+    this._claudeRefreshInFlight = this.http.post('/api/claudecode/refresh-models', {}).pipe((0,rxjs_operators__WEBPACK_IMPORTED_MODULE_12__.finalize)(() => {
       this._claudeRefreshInFlight = null;
-    }), (0,rxjs_operators__WEBPACK_IMPORTED_MODULE_12__.shareReplay)(1));
+    }), (0,rxjs_operators__WEBPACK_IMPORTED_MODULE_13__.shareReplay)(1));
     return this._claudeRefreshInFlight;
   }
   /**
@@ -20532,7 +20595,7 @@ class AiChatService {
       params: {
         provider: 'OpenCode'
       }
-    }).pipe((0,rxjs_operators__WEBPACK_IMPORTED_MODULE_8__.map)(response => (response?.models || []).map(m => ({
+    }).pipe((0,rxjs_operators__WEBPACK_IMPORTED_MODULE_9__.map)(response => (response?.models || []).map(m => ({
       id: m.id,
       name: m.name || m.id,
       description: m.description || null
@@ -20543,9 +20606,9 @@ class AiChatService {
     if (this._openCodeRefreshInFlight) {
       return this._openCodeRefreshInFlight;
     }
-    this._openCodeRefreshInFlight = this.http.post('/api/opencode/refresh-models', {}).pipe((0,rxjs_operators__WEBPACK_IMPORTED_MODULE_11__.finalize)(() => {
+    this._openCodeRefreshInFlight = this.http.post('/api/opencode/refresh-models', {}).pipe((0,rxjs_operators__WEBPACK_IMPORTED_MODULE_12__.finalize)(() => {
       this._openCodeRefreshInFlight = null;
-    }), (0,rxjs_operators__WEBPACK_IMPORTED_MODULE_12__.shareReplay)(1));
+    }), (0,rxjs_operators__WEBPACK_IMPORTED_MODULE_13__.shareReplay)(1));
     return this._openCodeRefreshInFlight;
   }
   /** I modelli di Codex salvati (AvailableModel, provider Codex). Istantaneo: se la tabella è vuota tocca al refresh. */
@@ -20554,7 +20617,7 @@ class AiChatService {
       params: {
         provider: 'Codex'
       }
-    }).pipe((0,rxjs_operators__WEBPACK_IMPORTED_MODULE_8__.map)(response => (response?.models || []).map(m => ({
+    }).pipe((0,rxjs_operators__WEBPACK_IMPORTED_MODULE_9__.map)(response => (response?.models || []).map(m => ({
       id: m.id,
       name: m.name || m.id,
       description: m.description || null
@@ -20565,9 +20628,9 @@ class AiChatService {
     if (this._codexRefreshInFlight) {
       return this._codexRefreshInFlight;
     }
-    this._codexRefreshInFlight = this.http.post('/api/codex/refresh-models', {}).pipe((0,rxjs_operators__WEBPACK_IMPORTED_MODULE_11__.finalize)(() => {
+    this._codexRefreshInFlight = this.http.post('/api/codex/refresh-models', {}).pipe((0,rxjs_operators__WEBPACK_IMPORTED_MODULE_12__.finalize)(() => {
       this._codexRefreshInFlight = null;
-    }), (0,rxjs_operators__WEBPACK_IMPORTED_MODULE_12__.shareReplay)(1));
+    }), (0,rxjs_operators__WEBPACK_IMPORTED_MODULE_13__.shareReplay)(1));
     return this._codexRefreshInFlight;
   }
   /**
@@ -20586,7 +20649,7 @@ class AiChatService {
       case 'codex':
         return this.getCodexChatModels();
       default:
-        return (0,rxjs__WEBPACK_IMPORTED_MODULE_13__.throwError)(() => new Error(`Motore sconosciuto: ${engine}`));
+        return (0,rxjs__WEBPACK_IMPORTED_MODULE_14__.throwError)(() => new Error(`Motore sconosciuto: ${engine}`));
     }
   }
   /** Chiede al motore i suoi modelli e li salva: gemello di {@link getChatModelsFor}. */
@@ -20601,7 +20664,7 @@ class AiChatService {
       case 'codex':
         return this.refreshCodexModels();
       default:
-        return (0,rxjs__WEBPACK_IMPORTED_MODULE_13__.throwError)(() => new Error(`Motore sconosciuto: ${engine}`));
+        return (0,rxjs__WEBPACK_IMPORTED_MODULE_14__.throwError)(() => new Error(`Motore sconosciuto: ${engine}`));
     }
   }
   notifyCodexConnected(modelId) {
@@ -20730,11 +20793,11 @@ class AiChatService {
   }
   static {
     this.ɵfac = function AiChatService_Factory(t) {
-      return new (t || AiChatService)(_angular_core__WEBPACK_IMPORTED_MODULE_14__["ɵɵinject"](_angular_common_http__WEBPACK_IMPORTED_MODULE_15__.HttpClient), _angular_core__WEBPACK_IMPORTED_MODULE_14__["ɵɵinject"]((0,_angular_core__WEBPACK_IMPORTED_MODULE_14__.forwardRef)(() => _signalR_services_server_messages_service__WEBPACK_IMPORTED_MODULE_3__.MdServerMessagesService)), _angular_core__WEBPACK_IMPORTED_MODULE_14__["ɵɵinject"](_ngx_translate_core__WEBPACK_IMPORTED_MODULE_16__.TranslateService));
+      return new (t || AiChatService)(_angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵinject"](_angular_common_http__WEBPACK_IMPORTED_MODULE_16__.HttpClient), _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵinject"]((0,_angular_core__WEBPACK_IMPORTED_MODULE_15__.forwardRef)(() => _signalR_services_server_messages_service__WEBPACK_IMPORTED_MODULE_4__.MdServerMessagesService)), _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵinject"](_ngx_translate_core__WEBPACK_IMPORTED_MODULE_17__.TranslateService));
     };
   }
   static {
-    this.ɵprov = /*@__PURE__*/_angular_core__WEBPACK_IMPORTED_MODULE_14__["ɵɵdefineInjectable"]({
+    this.ɵprov = /*@__PURE__*/_angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵdefineInjectable"]({
       token: AiChatService,
       factory: AiChatService.ɵfac,
       providedIn: 'root'
@@ -24472,6 +24535,30 @@ class MdServerMessagesService {
 
 /***/ }),
 
+/***/ 6812:
+/*!*******************************************!*\
+  !*** ./src/app/signalR/signalr-limits.ts ***!
+  \*******************************************/
+/***/ ((__unused_webpack_module, __webpack_exports__, __webpack_require__) => {
+
+__webpack_require__.r(__webpack_exports__);
+/* harmony export */ __webpack_require__.d(__webpack_exports__, {
+/* harmony export */   "SIGNALR_MAXIMUM_MESSAGE_BYTES": () => (/* binding */ SIGNALR_MAXIMUM_MESSAGE_BYTES),
+/* harmony export */   "signalrMessageBytes": () => (/* binding */ signalrMessageBytes)
+/* harmony export */ });
+/**
+ * Il messaggio più grande che un canale SignalR del servizio accetta dal client: 1 MB, uguale a quello del servizio
+ * (Hubs/SignalrLimits.cs, Startup: MaximumReceiveMessageSize). Oltre, il servizio chiude la connessione: il client lo
+ * dice prima di mandare. 11/12/2026, da una diagnostica: «Connection closed with an error» su un messaggio di 38.000 caratteri.
+ */
+const SIGNALR_MAXIMUM_MESSAGE_BYTES = 1024 * 1024;
+/** Quanti byte occupa il testo sul canale (UTF-8). */
+function signalrMessageBytes(text) {
+  return new TextEncoder().encode(text).length;
+}
+
+/***/ }),
+
 /***/ 367:
 /*!*********************************************!*\
   !*** ./src/app/signalR/signalr-timeouts.ts ***!
@@ -24536,8 +24623,8 @@ __webpack_require__.r(__webpack_exports__);
 // Questo file è generato automaticamente dallo script update-version.js
 // Non modificarlo manualmente.
 const versionInfo = {
-  version: '2026.12.11.4',
-  buildTime: '2026.12.11 17:05:45'
+  version: '2026.12.11.5',
+  buildTime: '2026.12.11 17:16:48'
 };
 
 /***/ }),
@@ -24571,4 +24658,4 @@ _angular_platform_browser__WEBPACK_IMPORTED_MODULE_3__.platformBrowser().bootstr
 /******/ var __webpack_exports__ = __webpack_require__.O();
 /******/ }
 ]);
-//# sourceMappingURL=main.07c0c801bc30f4e0.js.map
+//# sourceMappingURL=main.ef6a61c01c9b25b0.js.map

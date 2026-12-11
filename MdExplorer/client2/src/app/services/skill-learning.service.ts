@@ -5,7 +5,8 @@ import { Observable } from 'rxjs';
 /** The prompt the service built for the tab's engine (sprint 2026-11-24-Skill-Che-Migliorano, F3). */
 export interface LearnRequest {
   threadId: string;
-  prompt: string;
+  /** The prompt stays in the service (PreparedPrompts): this id makes it leave, with AiChatService.askPreparedOnChannel. */
+  promptId: string;
   from: number;
   to: number;
   harness: string;

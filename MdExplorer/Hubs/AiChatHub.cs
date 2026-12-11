@@ -137,8 +137,10 @@ namespace MdExplorer.Hubs
             IServiceScopeFactory scopeFactory,
             Services.ChatHistory.ChatHistoryRecorder chatHistory,
             ICopilotChatTransportSource copilotTransport,
-            CodexSessionPool codexPool = null)
+            CodexSessionPool codexPool = null,
+            Services.AI.PreparedPrompts preparedPrompts = null)
         {
+            _preparedPrompts = preparedPrompts;
             _codexPool = codexPool;
             _chatHistory = chatHistory;
             _copilotTransport = copilotTransport;
@@ -373,6 +375,31 @@ namespace MdExplorer.Hubs
 
         /// <summary>Chat turns in flight per connection: a test launch does not start over one (it would cancel it).</summary>
         private static readonly ConcurrentDictionary<string, int> _chatTurnsInFlight = new();
+
+        private readonly Services.AI.PreparedPrompts _preparedPrompts;
+
+        /// <summary>
+        /// Un turno con un prompt che il servizio ha preparato e tenuto (<see cref="Services.AI.PreparedPrompts"/>): la
+        /// finestra manda solo l'id, il testo non passa dal canale. Poi è un <see cref="SendMessage"/> come gli altri.
+        /// </summary>
+        public async Task SendPreparedMessage(string promptId, string channelId = "default")
+        {
+            string prompt;
+            try
+            {
+                if (_preparedPrompts == null) throw new InvalidOperationException("PreparedPrompts non registrato nei servizi: SendPreparedMessage non può leggere il prompt.");
+                prompt = _preparedPrompts.Take(promptId);
+            }
+            catch (InvalidOperationException ex)
+            {
+                var channel = string.IsNullOrEmpty(channelId) ? "default" : channelId;
+                _logger.LogWarning("[SendPreparedMessage] {Id} su {Channel}: {Message}", promptId, channel, ex.Message);
+                await Caller.SendAsync("ReceiveError", ex.Message, channel);
+                await Caller.SendAsync("StreamComplete", channel);
+                return;
+            }
+            await SendMessage(prompt, channelId);
+        }
 
         public async Task SendMessage(string message, string channelId = "default")
         {

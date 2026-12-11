@@ -95,6 +95,7 @@ namespace MdExplorer
             services.AddSingleton<Services.LlmSessions.OneShotReadOnlySession>();
             services.AddSingleton<Services.MarkDiagram.MarkDiagramSessions>();
             services.AddSingleton<Services.MarkDiagram.MarkAgentBriefings>();
+            services.AddSingleton<Services.AI.PreparedPrompts>();
             services.AddSingleton<Services.MarkDiagram.IMarkDiagramExplainService, Services.MarkDiagram.MarkDiagramExplainService>();
             services.AddScoped<Services.MarkDiagram.MarkPointPromptService>();
 
@@ -502,6 +503,9 @@ namespace MdExplorer
             {
                 o.KeepAliveInterval = TimeSpan.FromSeconds(15);
                 o.ClientTimeoutInterval = TimeSpan.FromMinutes(2);
+                // 11/12/2026, da una diagnostica: un messaggio oltre i 32 KB di fabbrica chiudeva la connessione della chat
+                // («Connection closed with an error»). Stesso tetto nel client (signalr-limits.ts), che lo dice prima di mandare.
+                o.MaximumReceiveMessageSize = Hubs.SignalrLimits.MaximumMessageBytes;
             });
 
             // Try to load P2P Premium module if available

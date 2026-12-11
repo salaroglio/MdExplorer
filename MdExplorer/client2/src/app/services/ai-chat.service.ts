@@ -2,6 +2,7 @@ import { TranslateService } from '@ngx-translate/core';
 import { ChatRecordEvent, ChatThreadContent } from './chat-history.service';
 import { Injectable, Inject, forwardRef } from '@angular/core';
 import { applySignalrTimeouts } from '../signalR/signalr-timeouts';
+import { SIGNALR_MAXIMUM_MESSAGE_BYTES, signalrMessageBytes } from '../signalR/signalr-limits';
 import { HttpClient } from '@angular/common/http';
 import { HubConnection, HubConnectionBuilder, LogLevel } from '@microsoft/signalr';
 import { Observable, Subject, BehaviorSubject, of, throwError } from 'rxjs';
@@ -545,6 +546,12 @@ export class AiChatService {
       console.warn('[AiChatService] sendMessage ignored: a prompt is already streaming. Use Stop to interrupt.');
       return;
     }
+    // Over what the channel accepts the service would close the connection: said in the chat, nothing is sent.
+    const tooLong = this.tooLong(message);
+    if (tooLong !== null) {
+      this.addMessage('system', tooLong);
+      return;
+    }
 
     // Add user message
     this.addMessage('user', message);
@@ -607,8 +614,30 @@ export class AiChatService {
    * Send a message on a specific channel (used by PromptLab cards).
    * Each channel maintains independent conversation history on the backend.
    */
+  /**
+   * A message the channel would refuse (the service closes the connection over SIGNALR_MAXIMUM_MESSAGE_BYTES) is not
+   * sent: said on the channel, with the size. Returns true when it was too long.
+   */
+  private tooLongForTheChannel(message: string, channelId: string): boolean {
+    const problem = this.tooLong(message);
+    if (problem === null) return false;
+    this._channelEvent$.next({ type: 'error', data: problem, channelId });
+    return true;
+  }
+
+  /** The text for the user when the message is over what the channel accepts; null when it fits. */
+  private tooLong(message: string): string | null {
+    // il messaggio viaggia come JSON: le virgolette, le barre e gli a capo raddoppiano, i caratteri non ASCII no
+    const bytes = signalrMessageBytes(JSON.stringify(message));
+    // margine per l'involucro (nome del metodo, canale, eventuali percorsi dei file di contesto)
+    if (bytes + 16 * 1024 <= SIGNALR_MAXIMUM_MESSAGE_BYTES) return null;
+    const kb = (n: number) => Math.round(n / 1024);
+    return this.translate.instant('AI_CHAT.MESSAGE_TOO_LONG', { kb: kb(bytes), maxKb: kb(SIGNALR_MAXIMUM_MESSAGE_BYTES - 16 * 1024) });
+  }
+
   sendMessageToChannel(message: string, channelId: string): void {
     if (!message.trim()) return;
+    if (this.tooLongForTheChannel(message, channelId)) return;
 
     console.log(`[AiChatService] sendMessageToChannel hub state: ${this.hubConnection.state}, channelId: ${channelId}`);
 
@@ -639,6 +668,8 @@ export class AiChatService {
       this.sendMessageToChannel(message, channelId);
       return;
     }
+
+    if (this.tooLongForTheChannel(message, channelId)) return;
 
     if (this.hubConnection.state === 'Connected') {
       this.hubConnection.invoke('SendMessageWithContext', message, channelId, contextFiles)
@@ -673,6 +704,27 @@ export class AiChatService {
    * Give each request its own channel: the events of a superseded one cannot land on the next.
    */
   askOnChannel(channelId: string, prompt: string, onChunk: ((chunk: string) => void) | null = null): Promise<string> {
+    return this.answerOnChannel(channelId, onChunk, () => this.sendMessageToChannel(prompt, channelId));
+  }
+
+  /**
+   * Like askOnChannel, for a prompt the service prepared and kept (PreparedPrompts): only its id travels, so the
+   * size of the prompt does not matter to the channel — used by «Impara da questa attività».
+   */
+  askPreparedOnChannel(channelId: string, promptId: string, onChunk: ((chunk: string) => void) | null = null): Promise<string> {
+    return this.answerOnChannel(channelId, onChunk, () => {
+      if (this.hubConnection.state !== 'Connected') {
+        this._channelEvent$.next({ type: 'error', data: 'La chat AI non è connessa: il messaggio non è partito. Riprova tra poco.', channelId });
+        return;
+      }
+      this.hubConnection.invoke('SendPreparedMessage', promptId, channelId).catch(err => {
+        console.error(`[AiChatService] Error sending prepared message to channel ${channelId}:`, err);
+        this._channelEvent$.next({ type: 'error', data: `Failed to send message: ${err}`, channelId });
+      });
+    });
+  }
+
+  private answerOnChannel(channelId: string, onChunk: ((chunk: string) => void) | null, send: () => void): Promise<string> {
     return new Promise<string>((resolve, reject) => {
       let text = '';
       const sub = this.getChannelStream$(channelId).subscribe(evt => {
@@ -691,7 +743,7 @@ export class AiChatService {
             break;
         }
       });
-      this.sendMessageToChannel(prompt, channelId);
+      send();
     });
   }
 
