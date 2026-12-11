@@ -1525,10 +1525,7 @@ namespace MdExplorer.Controllers.CodeGraph
             // i dati stanno nella generazione in uso, tolto lo spazio che TDB2 riserva anche da vuoto
             long inUseMb = code == null || code.GenerationDetails.Count == 0 ? 0 : code.GenerationDetails[^1].Mb;
             long dataMb = Math.Max(0, inUseMb - PreallocatedMb(code));
-            var known = new Dictionary<string, MdExplorer.Abstractions.Entities.UserDB.Project>(StringComparer.Ordinal);
-            var db = HttpContext.RequestServices.GetRequiredService<MdExplorer.Abstractions.DB.IUserSettingsDB>();
-            foreach (var p in Ad.Tools.Dal.Extensions.SessionExtensions.GetDal<MdExplorer.Abstractions.Entities.UserDB.Project>(db).GetList().ToList().Where(p => !string.IsNullOrWhiteSpace(p.Path)))
-                known[CodeGraphIris.ProjectHash(p.Path)] = p;
+            var known = KnownProjectsByHash();
             var current = CodeGraphIris.ProjectHash(projectPath);
             return Ok(new
             {
@@ -1558,6 +1555,37 @@ namespace MdExplorer.Controllers.CodeGraph
                 }),
                 alignment = health.Alignment,
             });
+        });
+
+        /// <summary>I progetti dell'elenco di questo MdExplorer, per l'hash che dà il nome ai loro grafi.</summary>
+        private Dictionary<string, MdExplorer.Abstractions.Entities.UserDB.Project> KnownProjectsByHash()
+        {
+            var known = new Dictionary<string, MdExplorer.Abstractions.Entities.UserDB.Project>(StringComparer.Ordinal);
+            var db = HttpContext.RequestServices.GetRequiredService<MdExplorer.Abstractions.DB.IUserSettingsDB>();
+            foreach (var p in Ad.Tools.Dal.Extensions.SessionExtensions.GetDal<MdExplorer.Abstractions.Entities.UserDB.Project>(db).GetList().ToList().Where(p => !string.IsNullOrWhiteSpace(p.Path)))
+                known[CodeGraphIris.ProjectHash(p.Path)] = p;
+            return known;
+        }
+
+        public class RemoveProjectRequest { public string ProjectPath { get; set; } public string Hash { get; set; } }
+
+        /// <summary>
+        /// POST /api/codegraph/remove-unknown-project {projectPath, hash} — «Elimina» su un progetto non più noto di «Salute
+        /// del database»: toglie dal database i grafi di quell'hash e compatta; risponde con i MB prima e dopo. Rifiuta l'hash
+        /// del progetto aperto e quello di ogni progetto dell'elenco: quelli si ricaricano, non si eliminano da qui.
+        /// </summary>
+        [HttpPost("remove-unknown-project")]
+        public Task<IActionResult> RemoveUnknownProject([FromBody] RemoveProjectRequest request, CancellationToken ct) => Guarded(async () =>
+        {
+            var bad = ValidateProject(request?.ProjectPath);
+            if (bad != null) return bad;
+            if (string.Equals(request.Hash, CodeGraphIris.ProjectHash(request.ProjectPath), StringComparison.Ordinal))
+                return BadRequest(new { error = UiText.Say("Questo è il progetto aperto: da qui si eliminano solo i progetti non più noti a MdExplorer.", "This is the open project: only projects no longer known to MdExplorer can be deleted from here.") });
+            if (request.Hash != null && KnownProjectsByHash().TryGetValue(request.Hash, out var project))
+                return BadRequest(new { error = UiText.Say($"Il progetto «{project.Name}» ({project.Path}) è nell'elenco dei progetti: da qui si eliminano solo i progetti non più noti a MdExplorer.",
+                    $"The project «{project.Name}» ({project.Path}) is in the project list: only projects no longer known to MdExplorer can be deleted from here.") });
+            try { return Ok(await _analysis.RemoveProjectFromDatabaseAsync(request.ProjectPath, request.Hash, ct)); }
+            catch (ArgumentException ex) { return BadRequest(new { error = ex.Message }); }
         });
 
         /// <summary>TDB2 cresce a blocchi da 8 MB: il primo blocco di ogni file della generazione in uso c'è anche senza dati.</summary>

@@ -532,6 +532,30 @@ export class DevEnvironmentDialogComponent implements OnInit, OnDestroy {
     });
   }
 
+  /** L'hash del progetto non più noto di cui si sta chiedendo conferma per l'eliminazione. */
+  public removeAskingHash: string | null = null;
+  public removingProject = false;
+  public removeDone: { databaseMbBefore: number; databaseMbAfter: number } | null = null;
+
+  /** Elimina dal database un progetto non più noto e compatta: come la compattazione, tiene fermi gli altri comandi. */
+  removeUnknownProject(hash: string): void {
+    if (this.compacting) { return; }
+    this.removeAskingHash = null;
+    this.compacting = true;
+    this.removingProject = true;
+    this.removeDone = null;
+    this.compactDone = null;
+    this.errorMessage = '';
+    const finish = () => { this.compacting = false; this.removingProject = false; this.loadStorage(); this.checkHealth(); };
+    this.codeGraph.removeUnknownProject(this.data.projectRoot, hash).subscribe({
+      next: (o) => { this.removeDone = o; finish(); },
+      error: (err) => {
+        this.errorMessage = err?.error?.error || err?.message || this.translate.instant('COMMON.ERROR');
+        finish();
+      }
+    });
+  }
+
   checkHealth(): void {
     if (this.healthLoading) { return; }
     this.healthLoading = true;

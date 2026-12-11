@@ -107,5 +107,40 @@ namespace MdExplorer.Features.Tests.CodeGraph
             Assert.AreEqual(1, health.Alignment.NotOnDisk, "A3");
             Assert.AreEqual(0, health.Alignment.DataWithoutState);
         }
+
+        [TestMethod]
+        public async Task Remove_the_graphs_of_one_project_and_leave_the_others_as_they_are()
+        {
+            // due progetti nello stesso database: quello «non più noto» sparisce tutto (dati e stato), l'altro non perde una tripla
+            for (var i = 0; i < 3; i++) Script($"a/A{i}.java", new[] { ($"a{i}", "class", $"a.A{i}") }, new[] { ($"a{i}", $"a{(i + 1) % 3}", "calls") });
+            Assert.AreEqual(0, (await _store.LoadProjectAsync(_project)).Failed);
+            var kept = _project;
+            _project = Path.Combine(Path.GetDirectoryName(kept), "gone");
+            Directory.CreateDirectory(_project);
+            for (var i = 0; i < 2; i++) Script($"b/B{i}.java", new[] { ($"b{i}", "class", $"b.B{i}") }, new[] { ($"b{i}", $"b{(i + 1) % 2}", "calls") });
+            Assert.AreEqual(0, (await _store.LoadProjectAsync(_project)).Failed);
+            var gone = CodeGraphIris.ProjectHash(_project);
+            _project = kept;
+
+            var before = await _store.DatabaseHealthAsync(kept);
+            var keptTriples = before.Projects.Single(p => p.Hash == CodeGraphIris.ProjectHash(kept)).Triples;
+            var goneTriples = before.Projects.Single(p => p.Hash == gone).Triples;
+            Assert.IsTrue(goneTriples > 0);
+
+            await _store.RemoveProjectGraphsAsync(gone);
+
+            var after = await _store.DatabaseHealthAsync(kept);
+            Assert.IsFalse(after.Projects.Any(p => p.Hash == gone), "né il grafo dei dati né quello dello stato");
+            Assert.AreEqual(keptTriples, after.Projects.Single(p => p.Hash == CodeGraphIris.ProjectHash(kept)).Triples, "l'altro progetto com'era");
+            Assert.AreEqual(before.TotalTriples - goneTriples, after.TotalTriples, "dal database mancano solo le triple del progetto tolto");
+            Assert.AreEqual(3, after.Alignment.InGraph, "gli script ricordati dell'altro progetto");
+        }
+
+        [TestMethod]
+        public async Task Refuse_a_hash_that_is_not_a_project_hash()
+        {
+            foreach (var bad in new[] { null, "", "abc", "0123456789ABCDEF0123456789ABCDEF", "0123456789abcdef0123456789abcde> ; DROP ALL #" })
+                await Assert.ThrowsExactlyAsync<ArgumentException>(() => _store.RemoveProjectGraphsAsync(bad), $"«{bad}»");
+        }
     }
 }
