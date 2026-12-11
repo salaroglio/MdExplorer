@@ -797,7 +797,14 @@ namespace MdExplorer.Controllers.A2A
                 .Select(r => r.RunId).ToHashSet(StringComparer.OrdinalIgnoreCase);
             var choices = withReplies.Where(m => InProject(m.ProjectPath) && HasReplies(m)
                                                  && !(m.RunId != null && pendingRuns.Contains(m.RunId)) && !Answered(m)).Count();
-            return AwaitingOwner(projectPath).Count + stopped.Count + federation.Count(r => InProject(r.ProjectPath)) + choices;
+            // Le modifiche al workflow che tocca a te fare («Il passo in vista», F4). Senza progetto non si sa in quale registro guardare.
+            var changes = 0;
+            if (!string.IsNullOrWhiteSpace(projectPath))
+            {
+                try { changes = _workflow.ChangeRequests(projectPath).Count(c => c.Mine && c.Request.Status == MdExplorer.Features.Agents.Workflow.WorkflowChangeRequest.Pending); }
+                catch (Exception ex) { _logger.LogWarning(ex, "[Posta] richieste di modifica di {Project} non lette", projectPath); }
+            }
+            return AwaitingOwner(projectPath).Count + stopped.Count + federation.Count(r => InProject(r.ProjectPath)) + choices + changes;
         }
 
         /// <summary>Un rifiuto il cui passo del giro è già ripartito non è più da fare.</summary>

@@ -68,7 +68,7 @@
                 (click)="select(item)">
           <span class="row-branch" *ngIf="item.child" aria-hidden="true"></span>
           <span class="row-dot"></span>
-          <mat-icon class="row-icon">{{ item.kind === 'message' ? (item.message?.personStep ? 'person' : 'smart_toy') : item.kind === 'tostart' ? 'pending_actions' : item.kind === 'review' ? (item.request?.status === 'rejected' ? 'block' : 'rule') : item.kind === 'round' ? (item.round?.cancelled ? 'cancel' : item.round?.finished ? 'task_alt' : item.round?.stopped ? 'pause_circle' : 'account_tree') : 'hub' }}</mat-icon>
+          <mat-icon class="row-icon">{{ item.kind === 'message' ? (item.message?.personStep ? 'person' : 'smart_toy') : item.kind === 'tostart' ? 'pending_actions' : item.kind === 'review' ? (item.request?.status === 'rejected' ? 'block' : 'rule') : item.kind === 'round' ? (item.round?.cancelled ? 'cancel' : item.round?.finished ? 'task_alt' : item.round?.stopped ? 'pause_circle' : 'account_tree') : item.kind === 'change' ? 'alt_route' : 'hub' }}</mat-icon>
           <span class="row-main">
             <span class="row-top">
               <span class="row-from">{{ item.child ? ((item.request?.status === 'rejected' ? 'AGENT_MAIL.CHILD_STOPPED' : 'AGENT_MAIL.CHILD_REVIEW') | translate) : item.from }}</span>
@@ -76,7 +76,7 @@
               <span class="row-when" [title]="item.when">{{ item.when | date:'short' }}</span>
             </span>
             <span class="row-kind" *ngIf="item.kind !== 'message' && !item.child">
-              {{ (item.kind === 'review' ? 'AGENT_MAIL.KIND_REVIEW' : item.kind === 'tostart' ? 'AGENT_MAIL.KIND_TOSTART' : item.kind === 'round' ? 'AGENT_MAIL.KIND_ROUND' : 'AGENT_MAIL.KIND_FEDERATION') | translate }}
+              {{ (item.kind === 'review' ? 'AGENT_MAIL.KIND_REVIEW' : item.kind === 'tostart' ? 'AGENT_MAIL.KIND_TOSTART' : item.kind === 'round' ? 'AGENT_MAIL.KIND_ROUND' : item.kind === 'change' ? 'AGENT_MAIL.KIND_CHANGE' : 'AGENT_MAIL.KIND_FEDERATION') | translate }}
             </span>
             <span class="row-preview">{{ item.preview }}</span>
           </span>
@@ -487,6 +487,28 @@
                 <span *ngFor="let r of sheet.reads; let last = last"><span class="sheet-path">{{ r.path }}</span><ng-container *ngIf="r.section">, «{{ r.section }}»</ng-container><ng-container *ngIf="!last">; </ng-container></span>
               </p>
             </div>
+            <!-- Chiedi una modifica: a chi risponde del passo prima (mi manca qualcosa) o del passo dopo (devo dare di più) -->
+            <div class="sheet-ask" *ngIf="neighbours(sheet).length">
+              <button mat-stroked-button class="btn-ask-change" *ngIf="!asking" (click)="beginAsk(sheet)" [matTooltip]="'AGENT_MAIL.CHANGE.ASK_TIP' | translate">
+                <mat-icon>alt_route</mat-icon> {{ 'AGENT_MAIL.CHANGE.ASK' | translate }}
+              </button>
+              <div class="ask-form" *ngIf="asking">
+                <label for="ask-other">{{ 'AGENT_MAIL.CHANGE.ASK_OTHER' | translate }}</label>
+                <select id="ask-other" class="reply-text" [(ngModel)]="asking.other">
+                  <option *ngFor="let n of neighbours(sheet)" [value]="n.key">{{ ('AGENT_MAIL.CHANGE.OPTION_' + n.direction) | translate: { step: n.label } }}</option>
+                </select>
+                <label for="ask-what">{{ 'AGENT_MAIL.CHANGE.ASK_WHAT' | translate }}</label>
+                <textarea id="ask-what" class="reply-text" rows="2" [(ngModel)]="asking.what"></textarea>
+                <label for="ask-why">{{ 'AGENT_MAIL.CHANGE.ASK_WHY' | translate }}</label>
+                <input id="ask-why" class="reply-text" type="text" [(ngModel)]="asking.why">
+                <div class="decide">
+                  <button mat-button (click)="asking = null">{{ 'COMMON.CANCEL' | translate }}</button>
+                  <button mat-raised-button color="primary" class="btn-send-change" [disabled]="deciding || !asking.what.trim()" (click)="sendAsk(selected.assignment, sheet)">
+                    <mat-icon>send</mat-icon> {{ 'AGENT_MAIL.CHANGE.SEND' | translate }}
+                  </button>
+                </div>
+              </div>
+            </div>
             <details class="sheet-raw">
               <summary>{{ 'AGENT_MAIL.SHEET.RAW' | translate }}</summary>
               <div class="detail-text">{{ selected.assignment.body }}</div>
@@ -537,6 +559,56 @@
                 <mat-icon>do_not_disturb_on</mat-icon> {{ 'AGENT_MAIL.TOSTART_DECLINE_CONFIRM' | translate }}
               </button>
             </div>
+          </div>
+        </div>
+
+        <!-- Una modifica chiesta fra due passi: da fare (sei tu a rispondere dell'agente toccato) o chiesta da te -->
+        <div class="detail detail-change" *ngIf="selected?.kind === 'change' && selected.change as c">
+          <div class="detail-head">
+            <mat-icon class="head-icon">alt_route</mat-icon>
+            <span class="head-from">{{ c.byName }}</span>
+            <span class="head-kind">{{ 'AGENT_MAIL.KIND_CHANGE' | translate }}</span>
+            <span class="flexExpand"></span>
+            <span class="head-when">{{ c.at | date:'medium' }}</span>
+          </div>
+          <p class="detail-hint">
+            {{ ('AGENT_MAIL.CHANGE.HINT_' + c.direction) | translate: { who: c.byName, step: c.stepLabel, other: c.otherLabel, workflow: c.workflowTitle || '' } }}
+          </p>
+          <table class="sheet-table change-table">
+            <tbody>
+              <tr><td class="sheet-id">{{ 'AGENT_MAIL.CHANGE.WHAT' | translate }}</td><td>{{ c.what }}</td></tr>
+              <tr *ngIf="c.why"><td class="sheet-id">{{ 'AGENT_MAIL.CHANGE.WHY' | translate }}</td><td>{{ c.why }}</td></tr>
+              <tr><td class="sheet-id">{{ 'AGENT_MAIL.CHANGE.WHO_DOES' | translate }}</td><td>{{ 'AGENT_MAIL.CHANGE.WHO_DOES_VALUE' | translate: { who: ownersOf(c), agent: c.otherAgent || '?' } }}</td></tr>
+              <tr *ngIf="c.round"><td class="sheet-id">{{ 'AGENT_MAIL.CHANGE.ROUND' | translate }}</td><td>{{ 'AGENT_MAIL.CHANGE.ROUND_VALUE' | translate: { round: c.round } }}</td></tr>
+              <tr *ngIf="c.status !== 'pending'"><td class="sheet-id">{{ 'AGENT_MAIL.CHANGE.OUTCOME' | translate }}</td>
+                <td>{{ (c.status === 'done' ? 'AGENT_MAIL.CHANGE.OUTCOME_DONE' : 'AGENT_MAIL.CHANGE.OUTCOME_DECLINED') | translate: { who: ownersOf(c) } }}<div class="sheet-note" *ngIf="c.note">{{ c.note }}</div></td></tr>
+            </tbody>
+          </table>
+          <ng-container *ngIf="c.mine && c.status === 'pending'">
+            <p class="detail-hint">{{ 'AGENT_MAIL.CHANGE.HOW' | translate }}</p>
+            <div class="ask-form" *ngIf="refusing !== null">
+              <label for="refuse-why">{{ 'AGENT_MAIL.CHANGE.REFUSE_WHY' | translate }}</label>
+              <textarea id="refuse-why" class="reply-text" rows="2" [(ngModel)]="refusing"></textarea>
+            </div>
+            <div class="decide">
+              <button mat-stroked-button color="warn" class="btn-refuse-change" [disabled]="deciding || (refusing !== null && !refusing.trim())"
+                      (click)="refusing === null ? refusing = '' : decideChange(c, false)">
+                <mat-icon>block</mat-icon> {{ 'AGENT_MAIL.CHANGE.REFUSE' | translate }}
+              </button>
+              <button mat-stroked-button class="btn-mark-change" [disabled]="deciding" (click)="changeWithMark(c)">
+                <mat-icon>smart_toy</mat-icon> {{ 'AGENT_MAIL.CHANGE.WITH_MARK' | translate }}
+              </button>
+              <button mat-raised-button color="primary" class="btn-done-change" [disabled]="deciding" (click)="decideChange(c, true)"
+                      [matTooltip]="(c.round ? 'AGENT_MAIL.CHANGE.DONE_TIP_ROUND' : 'AGENT_MAIL.CHANGE.DONE_TIP') | translate">
+                <mat-icon>task_alt</mat-icon> {{ 'AGENT_MAIL.CHANGE.DONE' | translate }}
+              </button>
+            </div>
+          </ng-container>
+          <p class="detail-hint" *ngIf="!c.mine && c.status === 'pending'">{{ 'AGENT_MAIL.CHANGE.WAITING' | translate: { who: ownersOf(c) } }}</p>
+          <div class="decide" *ngIf="c.askedByMe && c.status !== 'pending'">
+            <button mat-raised-button color="primary" class="btn-seen-change" (click)="seenChange(c)">
+              <mat-icon>done</mat-icon> {{ 'AGENT_MAIL.CHANGE.SEEN' | translate }}
+            </button>
           </div>
         </div>
 

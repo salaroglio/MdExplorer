@@ -569,7 +569,10 @@ namespace MdExplorer.Features.Agents.Workflow
                 var neighbour = p.Incoming ? "o_" + Id(p.Other) : "u_" + Id(p.Other);
                 if (p.Incoming ? !origins.Any(o => o.Node == neighbour) : !users.ContainsKey(p.Other))
                     sb.AppendLine($"rectangle \"<b>[[{StepLink}{p.Other} {LinkText(p.OtherLabel)}]]</b>\" as {neighbour}");
-                var label = $"<color:{AttentionLine}><b>{Say("chiesto", "asked")}</b>: {string.Join("\\n", Lines(Short(p.What, 90), 40))}\\n<i>{Say("in attesa di", "waiting for")} {Text(p.WaitingFor)}</i></color>";
+                // Un colore per riga: un tag aperto su una riga e chiuso su un'altra resterebbe scritto nel disegno.
+                var rows = Lines(Say("chiesto", "asked") + ": " + Short(p.What, 90), 40).Select(l => $"<color:{AttentionLine}>{l}</color>")
+                    .Append($"<color:{AttentionLine}><i>{Say("in attesa di", "waiting for")} {Text(p.WaitingFor)}</i></color>");
+                var label = string.Join("\\n", rows);
                 sb.AppendLine(p.Incoming ? $"{neighbour} .[{AttentionLine},dashed].> {step} : {label}" : $"{step} .[{AttentionLine},dashed].> {neighbour} : {label}");
             }
 
