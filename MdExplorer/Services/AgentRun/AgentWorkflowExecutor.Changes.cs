@@ -265,7 +265,15 @@ namespace MdExplorer.Services.AgentRun
             if (check.Refused != null)
                 return new RoundAdoption { Message = UiText.Say($"Il giro resta com'è: {check.Refused}.", $"The round stays as it is: {check.Refused}.") };
             if (!check.Any)
-                return new RoundAdoption { Adopted = true, Message = UiText.Say("Per questo giro non cambia niente: legami e interfacce sono gli stessi.", "Nothing changes for this round: bindings and interfaces are the same.") };
+                return new RoundAdoption
+                {
+                    Adopted = true,
+                    // Con un ramo suo il giro legge quello, su origin: una modifica fatta e non ancora pubblicata lì non si vede.
+                    Message = files != null
+                        ? UiText.Say($"Per questo giro non cambia niente: nel ramo «{files.Where}» legami e interfacce sono gli stessi. Una modifica al workflow vale quando è pubblicata in quel ramo.",
+                                     $"Nothing changes for this round: in the branch «{files.Where}» bindings and interfaces are the same. A change to the workflow applies once it is published in that branch.")
+                        : UiText.Say("Per questo giro non cambia niente: legami e interfacce sono gli stessi.", "Nothing changes for this round: bindings and interfaces are the same."),
+                };
 
             var problem = _store.Exclusive(projectPath, () =>
             {

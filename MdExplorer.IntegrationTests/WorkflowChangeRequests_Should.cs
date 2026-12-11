@@ -172,5 +172,62 @@ namespace MdExplorer.IntegrationTests
             Assert.IsFalse(JsonDocument.Parse(body).RootElement.GetProperty("adopted").GetBoolean(), body);
             Assert.IsFalse(RoundLedger.LoadWorkflowSnapshot(ledger, round).Contains("chiusura"));
         }
+
+        private static string Git(string cwd, params string[] args)
+        {
+            var psi = new System.Diagnostics.ProcessStartInfo("git") { WorkingDirectory = cwd, RedirectStandardOutput = true, RedirectStandardError = true };
+            foreach (var x in new[] { "-c", "user.name=Io", "-c", "user.email=io@test.local", "-c", "commit.gpgsign=false" }.Concat(args)) psi.ArgumentList.Add(x);
+            using var p = System.Diagnostics.Process.Start(psi);
+            var o = p.StandardOutput.ReadToEnd(); p.StandardError.ReadToEnd(); p.WaitForExit();
+            return o.Trim();
+        }
+
+        /// <summary>Il giro con il suo ramo (come nel demo): la modifica vale quando è pubblicata nel ramo del giro, non nella cartella.</summary>
+        [TestMethod]
+        public async Task Take_the_change_from_the_round_branch_when_the_round_has_its_own()
+        {
+            using var ctx = new AgentCityContext();
+            var path = Setup(ctx, "modifica-ramo-del-giro", "io@test.local");
+            var prompts = new List<string>();
+            ctx.Runner.Behavior = (req, _) => { lock (prompts) prompts.Add(req.AgentName + "|" + req.ComposedPrompt); return Task.FromResult("ok"); };
+            var origin = Path.Combine(ctx.Factory.DataDir, "origins", Path.GetFileName(path) + ".git");
+            Directory.CreateDirectory(origin); Git(origin, "init", "-q", "--bare", "-b", "main");
+            Git(path, "add", "-A"); Git(path, "commit", "-qm", "base");
+            Git(path, "remote", "add", "origin", origin); Git(path, "push", "-q", "-u", "origin", "main");
+
+            var (status, body) = await ctx.PostJson("/api/A2A/workflow/start", JsonSerializer.Serialize(new { projectPath = path, workflow = "workflow.md", values = new { }, ownBranch = true }));
+            Assert.AreEqual(HttpStatusCode.OK, status, body);
+            var started = JsonDocument.Parse(body).RootElement;
+            var round = started.GetProperty("round").GetString();
+            var branch = started.GetProperty("branch").GetString();
+            var first = (await ctx.WaitForMessages(m => m.Any(x => x.ToAgent == "capo" && x.WorkflowRound == round))).Single(x => x.ToAgent == "capo" && x.WorkflowRound == round);
+            if (first.DeferredReason == AgentMessage.DeferredReasonEnum.AwaitingOwner)
+                Assert.AreEqual(HttpStatusCode.OK, (await ctx.PostJson($"/api/A2A/mailbox/to-start/{first.Id}/start", "{}")).Status);
+            var held = (await ctx.WaitForMessages(m => m.Any(x => x.ToAgent == "tecnico" && x.WorkflowRound == round))).Single(x => x.ToAgent == "tecnico" && x.WorkflowRound == round);
+
+            // Cambiato solo nella cartella: il giro legge il suo ramo, e lì non è cambiato niente.
+            File.WriteAllText(Path.Combine(path, "prova.workflow.json"), Workflow(scheda: "Valuta la gara e i rischi."));
+            (status, body) = await ctx.PostJson($"/api/A2A/workflow/rounds/{round}/adopt?" + Q(path), "{}");
+            Assert.AreEqual(HttpStatusCode.OK, status, body);
+            Assert.AreEqual(0, JsonDocument.Parse(body).RootElement.GetProperty("changed").GetArrayLength(), body);
+            Git(path, "checkout", "-q", "--", "prova.workflow.json");
+
+            // Pubblicato nel ramo del giro (da un'altra copia, come farebbe la copia del giro): adesso vale.
+            var clone = Path.Combine(ctx.Factory.DataDir, "cloni", Path.GetFileName(path));
+            Directory.CreateDirectory(Path.GetDirectoryName(clone));
+            Git(Path.GetDirectoryName(clone), "clone", "-q", "--branch", branch, origin, clone);
+            File.WriteAllText(Path.Combine(clone, "prova.workflow.json"), Workflow(scheda: "Valuta la gara e i rischi."));
+            Git(clone, "commit", "-qam", "il criterio nuovo"); Git(clone, "push", "-q", "origin", branch);
+
+            (status, body) = await ctx.PostJson($"/api/A2A/workflow/rounds/{round}/adopt?" + Q(path), "{}");
+            Assert.AreEqual(HttpStatusCode.OK, status, body);
+            Assert.IsTrue(JsonDocument.Parse(body).RootElement.GetProperty("adopted").GetBoolean(), body);
+            Assert.AreEqual(1, JsonDocument.Parse(body).RootElement.GetProperty("changed").GetArrayLength(), body);
+
+            (status, body) = await ctx.PostJson($"/api/A2A/mailbox/to-start/{held.Id}/start", "{}");
+            Assert.AreEqual(HttpStatusCode.OK, status, body);
+            await ctx.WaitForMessages(m => m.Any(x => x.ToAgent == "revisore" && x.WorkflowRound == round));
+            lock (prompts) Assert.IsTrue(prompts.Any(p => p.StartsWith("tecnico|") && p.Contains("Valuta la gara e i rischi.")), "il tecnico parte con l'incarico nuovo");
+        }
     }
 }
