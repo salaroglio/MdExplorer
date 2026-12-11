@@ -70,6 +70,7 @@ namespace MdExplorer.Features.Tests.Agents
             Assert.AreEqual("Cerca i bandi", sheet.From.Single().Label, "il lavoro lo passa il passo del pulsante");
             Assert.AreEqual("account-manager", sheet.From.Single().Who);
             Assert.IsNotNull(sheet.Button, "parte da un pulsante: si dice quale");
+            Assert.IsFalse(sheet.Button.Contains("{codice}"), "con i valori con cui è stato premuto, non i segnaposto: " + sheet.Button);
             Assert.IsNull(sheet.Blocked);
 
             var criterio = sheet.Inputs.Single(i => i.Id == "criterio");

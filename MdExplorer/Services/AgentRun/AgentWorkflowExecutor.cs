@@ -1282,6 +1282,9 @@ namespace MdExplorer.Services.AgentRun
                 var step = wf?.Step(held.WorkflowStep);
                 if (step == null || step.IsPerson) return null;
                 var round = RoundLedger.Load(_store.Root(held.ProjectPath), held.WorkflowRound);
+                // Un incarico rimasto in posta per un passo che nel registro non è più «da avviare» (l'ha avviato un altro
+                // computer): la scheda non c'è, e non è un errore.
+                if (WorkflowScheduler.View(wf, round, step).Status != StepStatus.Held) return null;
                 var action = WorkflowScheduler.Resume(wf, round, step);
                 return MdExplorer.Features.Agents.Workflow.StepSheets.Of(wf, action, _ownership.GetActiveOwnership(held.ProjectPath), round, Me(held.ProjectPath));
             }
