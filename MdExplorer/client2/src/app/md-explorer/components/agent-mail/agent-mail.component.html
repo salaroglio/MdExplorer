@@ -421,7 +421,7 @@
                       <td>
                         <ng-container *ngIf="i.kind === 'text'">
                           <span *ngIf="!i.variables.length">{{ 'AGENT_MAIL.SHEET.ORIGIN_FIXED' | translate }}</span>
-                          <div *ngFor="let v of i.variables">{{ ('AGENT_MAIL.SHEET.ORIGIN_' + v.origin) | translate: { variable: v.name, step: v.stepLabel, button: v.button } }}</div>
+                          <div *ngFor="let v of i.variables"><span class="sheet-id" *ngIf="v.name !== i.id">{{ v.name }}: </span>{{ ('AGENT_MAIL.SHEET.ORIGIN_' + v.origin) | translate: { step: v.stepLabel, button: v.button } }}</div>
                         </ng-container>
                         <div *ngFor="let f of i.files">{{ 'AGENT_MAIL.SHEET.ORIGIN_FILE' | translate: { step: f.stepLabel, output: f.output } }}<span class="sheet-commit" *ngIf="f.commit"> · {{ f.commit | slice:0:7 }}</span></div>
                       </td>
