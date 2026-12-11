@@ -53,7 +53,7 @@ namespace MdExplorer.Services.CodeGraph
             {
                 var send = _hub.Clients.Client(connectionId).SendAsync(ProgressEvent,
                     new { seed, step = p.Step, done = p.Done, count = p.Count, seconds = p.Seconds, file = p.File, lines = p.Lines });
-                send.ContinueWith(t => _logger.LogDebug(t.Exception, "[Seed] passo non inviato alla finestra"), TaskContinuationOptions.OnlyOnFaulted);
+                send.ContinueWith(t => _logger.LogDebug(t.Exception, "[Seed] step non inviato alla finestra"), TaskContinuationOptions.OnlyOnFaulted);
             };
         }
 

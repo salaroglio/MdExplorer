@@ -12,7 +12,7 @@ mano seguono un workflow, e ogni giro resta scritto in git.
 
 - Gli agenti preparano, le persone approvano e decidono: nessun agente approva il proprio lavoro.
 - Un agente senza responsabile non parte; un agente non fidato non lavora.
-- MdExplorer fa da regista: fa partire i passi, consegna gli incarichi, registra i giri.
+- MdExplorer fa da regista: fa partire gli step, consegna gli incarichi, registra i giri.
 
 ## Le cartelle della città
 
@@ -62,8 +62,8 @@ Gli agenti ti scrivono nella **Posta degli agenti**. Lì trovi:
 
 | Sezione | Che cosa c'è |
 |---|---|
-| Giri | i lavori in corso di un workflow, passo per passo |
-| Da fare | ciò che tocca a te: un lavoro «Da approvare», un passo «Da avviare», una decisione da prendere |
+| Giri | i lavori in corso di un workflow, step per step |
+| Da fare | ciò che tocca a te: un lavoro «Da approvare», uno step «Da avviare», una decisione da prendere |
 | Messaggi | i messaggi degli agenti, con le risposte che puoi dare |
 
 Quando un agente consegna, il suo lavoro resta nella sua copia del progetto finché non lo autorizzi. Con «Autorizza» il
@@ -71,10 +71,10 @@ lavoro entra nel progetto; con «Rifiuta» scrivi il motivo e il lavoro si ferma
 
 ## Giri e registro dei giri
 
-Un **workflow** descrive un lavoro che passa di mano: quali passi ci sono, chi li prepara, chi approva. Ogni volta che il
+Un **workflow** descrive un lavoro che passa di mano: quali step ci sono, chi li prepara, chi approva. Ogni volta che il
 lavoro comincia nasce un **giro**: il giro di oggi della gara, il giro di questa settimana della revisione.
 
-Il **registro dei giri** dice, per ogni giro, che cosa è successo: quali passi sono partiti, chi ha consegnato, chi ha
+Il **registro dei giri** dice, per ogni giro, che cosa è successo: quali step sono partiti, chi ha consegnato, chi ha
 approvato, quale esito ha scelto una persona. Vive in git, in un ramo a parte (`mde/giri`), così non si mescola con il
 lavoro del gruppo e viaggia con il repository. È la prova di chi ha fatto che cosa, e quando.
 
@@ -82,7 +82,7 @@ lavoro del gruppo e viaggia con il repository. È la prova di chi ha fatto che c
 
 MdExplorer fa da regista, con regole fisse:
 
-- quando un passo finisce, fa partire quelli che vengono dopo, o li mette nella posta di chi li deve avviare;
+- quando uno step finisce, fa partire quelli che vengono dopo, o li mette nella posta di chi li deve avviare;
 - scrive l'incarico di ogni agente: che cosa deve fare, che cosa riceve, che cosa deve consegnare;
 - chiede alle persone le loro decisioni, con i pulsanti degli esiti;
 - scrive tutto nel registro dei giri.

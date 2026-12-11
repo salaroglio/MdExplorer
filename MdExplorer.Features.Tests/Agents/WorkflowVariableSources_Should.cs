@@ -74,7 +74,7 @@ namespace MdExplorer.Features.Tests.Agents
             // Il controllo del workflow lo dice, come errore (v4): il giro si fermerebbe lì.
             var warning = issues.Single(i => i.Severity != WorkflowSeverity.Info);
             Assert.AreEqual(WorkflowSeverity.Error, warning.Severity);
-            StringAssert.Contains(warning.Message, "il passo 'rischi' usa {codice}");
+            StringAssert.Contains(warning.Message, "lo step 'rischi' usa {codice}");
 
             Assert.IsFalse(WorkflowVariableSources.AskedAtLaunch(wf).Any(v => v.Name == "codice"), "lo porta il pulsante: al lancio non si chiede");
             var gap = WorkflowVariableSources.Unreachable(wf).Single();
@@ -148,7 +148,7 @@ namespace MdExplorer.Features.Tests.Agents
                 Assert.AreEqual("mario.rossi@example.com", again.By, "il primo annullamento resta");
                 var loaded = RoundLedger.Load(root, "g-1");
                 Assert.AreEqual("partito per sbaglio", loaded.Cancelled.Note);
-                Assert.AreEqual(0, loaded.Steps.Count, "non è un passo");
+                Assert.AreEqual(0, loaded.Steps.Count, "non è uno step");
             }
             finally { if (System.IO.Directory.Exists(root)) System.IO.Directory.Delete(root, true); }
         }

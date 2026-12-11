@@ -23,7 +23,7 @@ namespace MdExplorer.Features.Tests.Agents
             var sheet = StepSheets.Of(wf, WorkflowScheduler.Outline(wf, wf.Step(step)), Ownership);
             var view = WorkflowPlantuml.RenderStep(sheet);
             if (Environment.GetEnvironmentVariable("MDE_DUMP_VIEWS") is { Length: > 0 } folder)
-                File.WriteAllText(Path.Combine(folder, "passo-" + step + ".puml"), view);
+                File.WriteAllText(Path.Combine(folder, "step-" + step + ".puml"), view);
             return view;
         }
 
@@ -35,19 +35,19 @@ namespace MdExplorer.Features.Tests.Agents
             StringAssert.Contains(view, "top to bottom direction");
 
             var fromRicerca = lines.Single(l => l.StartsWith("o_ricerca ") && l.Contains(" step"));
-            StringAssert.Contains(fromRicerca, "-->", "«Cerca i bandi» fa partire il passo");
+            StringAssert.Contains(fromRicerca, "-->", "«Cerca i bandi» fa partire lo step");
             StringAssert.Contains(fromRicerca, "<b>codice</b>", "il parametro in cui entra");
             StringAssert.Contains(fromRicerca, "<b>capitolato</b>");
             StringAssert.Contains(fromRicerca, "«Avvia il giro", "con il pulsante che lo fa partire");
 
-            Assert.IsTrue(lines.Any(l => l.StartsWith("o_fixed ..> step") && l.Contains("<b>criterio</b>")), "un valore scritto nel workflow non fa partire il passo");
-            StringAssert.Contains(lines.Single(l => l.StartsWith("rectangle") && l.Contains(" as o_ricerca")), "account-manager", "chi fa partire il passo si vede con il suo agente");
+            Assert.IsTrue(lines.Any(l => l.StartsWith("o_fixed ..> step") && l.Contains("<b>criterio</b>")), "un valore scritto nel workflow non fa partire lo step");
+            StringAssert.Contains(lines.Single(l => l.StartsWith("rectangle") && l.Contains(" as o_ricerca")), "account-manager", "chi fa partire lo step si vede con il suo agente");
 
             var delivery = lines.Single(l => l.StartsWith("file ") && l.Contains("tecnica.md"));
             StringAssert.Contains(delivery, "Responsabile tecnico", "chi approva");
             Assert.IsTrue(lines.Any(l => l.StartsWith("d_0 --> u_sintesi") && l.Contains("<b>schede</b>")), "chi la usa, e in quale parametro");
             StringAssert.Contains(view, WorkflowPlantuml.MapLink + "tecnica", "si torna alla mappa");
-            StringAssert.Contains(lines.Single(l => l.StartsWith("rectangle") && l.Contains(" as u_sintesi")), WorkflowPlantuml.StepLink + "sintesi", "e si passa al passo vicino");
+            StringAssert.Contains(lines.Single(l => l.StartsWith("rectangle") && l.Contains(" as u_sintesi")), WorkflowPlantuml.StepLink + "sintesi", "e si passa allo step vicino");
         }
 
         [TestMethod]
@@ -57,7 +57,7 @@ namespace MdExplorer.Features.Tests.Agents
             var lines = view.Split('\n');
             var fromTecnica = lines.Single(l => l.StartsWith("o_tecnica ") && l.Contains(" step"));
             StringAssert.Contains(fromTecnica, "<b>schede</b>");
-            Assert.AreEqual(3, lines.Count(l => l.Contains(" step") && l.Contains("<b>schede</b>")), "le tre schede, ognuna dal suo passo");
+            Assert.AreEqual(3, lines.Count(l => l.Contains(" step") && l.Contains("<b>schede</b>")), "le tre schede, ognuna dal suo step");
         }
 
         [TestMethod]
@@ -65,7 +65,7 @@ namespace MdExplorer.Features.Tests.Agents
         {
             var map = WorkflowPlantuml.RenderMap(GaraDiProva.Bound(), "tecnica");
             StringAssert.Contains(map, WorkflowPlantuml.StepLink + "sintesi ");
-            Assert.IsFalse(map.Contains(WorkflowPlantuml.StepLink + "decisione"), "il passo di una persona non ha una scheda da aprire");
+            Assert.IsFalse(map.Contains(WorkflowPlantuml.StepLink + "decisione"), "lo step di una persona non ha una scheda da aprire");
         }
     }
 }

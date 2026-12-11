@@ -205,7 +205,7 @@ namespace MdExplorer.Features.Services.Ocr
         public async Task<IOcrEngineSession> StartAsync(string modelPath, string projectorPath, int contextLength, CancellationToken ct)
         {
             var executable = _backend.GetServerPath() ?? throw new OcrNotReadyException(UiText.Say(
-                "Il motore OCR non è installato: scaricalo dal passo «Conversione in markdown».",
+                "Il motore OCR non è installato: scaricalo dallo step «Conversione in markdown».",
                 "The OCR engine is not installed: download it from the \"Convert to markdown\" step."));
 
             var port = FreePort();

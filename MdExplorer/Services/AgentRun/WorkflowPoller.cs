@@ -74,7 +74,7 @@ namespace MdExplorer.Services.AgentRun
                     try { await PollAsync(path); }
                     catch (Exception ex) { _logger.LogError(ex, "[Giri] il giro di controllo di {Project} è fallito", path); }
                     try { CheckStalledIfDue(path, DateTime.UtcNow); }
-                    catch (Exception ex) { _logger.LogError(ex, "[Giri] il controllo dei passi fermi di {Project} è fallito", path); }
+                    catch (Exception ex) { _logger.LogError(ex, "[Giri] il controllo degli step fermi di {Project} è fallito", path); }
                 }
                 try { await Task.Delay(_interval, stoppingToken); } catch (OperationCanceledException) { return; }
             }

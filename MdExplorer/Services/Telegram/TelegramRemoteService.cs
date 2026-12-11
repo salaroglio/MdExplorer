@@ -244,7 +244,7 @@ namespace MdExplorer.Services.Telegram
                 catch (TelegramApiException ex) when (ex.ErrorCode == 409)
                 {
                     // Un'altra installazione ha preso il bot: in attesa, senza riprovare (niente ping-pong).
-                    _logger.LogInformation("[Telegram] un'altra installazione ascolta @{Bot}: passo in attesa", _botUsername);
+                    _logger.LogInformation("[Telegram] un'altra installazione ascolta @{Bot}: step in attesa", _botUsername);
                     _store.Write(TelegramSettingsStore.Role, "standby");
                     lock (_lock) { _role = "standby"; if (_listenCts?.Token == ct) _listenCts = null; }
                     return;

@@ -27,7 +27,7 @@ namespace MdExplorer.Features.Tests.AI
         [TestMethod]
         public void Replace_a_changed_line_with_a_removal_and_an_addition()
         {
-            Assert.AreEqual(" titolo|-vecchio passo|+passo nuovo| fine", Show("titolo\nvecchio passo\nfine", "titolo\npasso nuovo\nfine"));
+            Assert.AreEqual(" titolo|-vecchio step|+step nuovo| fine", Show("titolo\nvecchio step\nfine", "titolo\npasso nuovo\nfine"));
         }
     }
 }

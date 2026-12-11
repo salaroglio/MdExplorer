@@ -78,7 +78,7 @@ finestra a parte con la slide corrente, la successiva, le note e il tempo. Le no
 
 ### «Codice evidenziato un pezzo alla volta»
 
-Dopo il linguaggio, tra parentesi quadre, i gruppi di righe separati da `|`. Ogni gruppo è un passo.
+Dopo il linguaggio, tra parentesi quadre, i gruppi di righe separati da `|`. Ogni gruppo è uno step.
 
 ````markdown esempio=codice
 ## Il ciclo

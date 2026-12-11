@@ -2,7 +2,7 @@
 description: "Prompt usato da Mark dopo la conversione di un Word in markdown: uno schema che dall'immagine non si è riusciti a ridisegnare viene ridisegnato in PlantUML dalla sua descrizione, corretta con il testo del documento."
 mde:
   origin: mdexplorer
-  version: 1
+  version: 2
   updatePolicy: replace
 ---
 
@@ -12,7 +12,7 @@ Il blocco `mde:` segnala che questo file è distribuito da MdExplorer e verrà
 sovrascritto per restare allineato. Per personalizzarlo mantenendo le tue
 modifiche, rimuovi il blocco `mde:` (o cambia `origin`).
 
-USO: è il secondo passo di `mde-doc-tidy`, solo per gli schemi. Il backend di
+USO: è il secondo step di `mde-doc-tidy`, solo per gli schemi. Il backend di
 MdExplorer accoda la descrizione dell'immagine dopo `---- DESCRIPTION OF THE IMAGE ----`,
 i titoli del documento dopo `---- DOCUMENT OUTLINE ----` e il capitolo che contiene
 l'immagine dopo `---- SECTION OF THE DOCUMENT ----`, e manda il tutto al motore del

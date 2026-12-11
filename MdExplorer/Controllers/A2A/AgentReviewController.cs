@@ -288,11 +288,11 @@ namespace MdExplorer.Controllers.A2A
             if (request == null) return NotFound(new { error = UiText.Say($"Consegna '{id}' non trovata.", $"Delivery '{id}' not found.") });
             // Chi è dentro la copia sta lavorando su questa consegna: prima ne esce, poi si decide.
             if (_sessions.IsHeld(request.ProjectPath, request.AgentName))
-                return UnprocessableEntity(new { error = UiText.Say("Sei dentro la copia di questo agente: torna al tuo lavoro, poi torna al passo precedente.", "You are inside this agent's copy: go back to your work, then go back to the earlier step.") });
+                return UnprocessableEntity(new { error = UiText.Say("Sei dentro la copia di questo agente: torna al tuo lavoro, poi torna allo step precedente.", "You are inside this agent's copy: go back to your work, then go back to the earlier step.") });
             try
             {
                 if (string.IsNullOrWhiteSpace(body?.Note))
-                    return UnprocessableEntity(new { error = UiText.Say("Scrivi che cosa manca: è la nota che riceve l'agente che rifà il passo.", "Write what is missing: it is the note the agent redoing the step receives.") });
+                    return UnprocessableEntity(new { error = UiText.Say("Scrivi che cosa manca: è la nota che riceve l'agente che rifà lo step.", "Write what is missing: it is the note the agent redoing the step receives.") });
                 // D18: le correzioni scelte entrano prima nel ramo del giro, così il passo rifatto le trova.
                 if (body.Carry is { Count: > 0 }) await _workflow.CarryFromDeliveryAsync(request, body.Carry);
                 return Ok(_workflow.ReturnToStep(request, body.Step, body.Note));
@@ -388,7 +388,7 @@ namespace MdExplorer.Controllers.A2A
         {
             if (r.Status != AgentMergeRequest.StatusEnum.Pending || _workflow == null) return false;
             try { return _workflow.ReturnTargets(r).Count > 0; }
-            catch (Exception ex) { _logger.LogWarning(ex, "[AgentReview] passi precedenti di {Id} non letti", r.Id); return false; }
+            catch (Exception ex) { _logger.LogWarning(ex, "[AgentReview] step precedenti di {Id} non letti", r.Id); return false; }
         }
 
         private object ToDto(AgentMergeRequest r, ApprovalNotice notice = null, string into = null, FolderUpdate folder = null) => new

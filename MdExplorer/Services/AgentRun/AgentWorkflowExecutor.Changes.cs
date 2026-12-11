@@ -94,8 +94,8 @@ namespace MdExplorer.Services.AgentRun
             };
             var wf = WorkflowOfChange(projectPath, request)
                      ?? throw new InvalidOperationException(UiText.Say("Il workflow della richiesta non si legge.", "The workflow of the request cannot be read."));
-            var mine = wf.Step(step) ?? throw new InvalidOperationException(UiText.Say($"Il workflow non ha il passo '{step}'.", $"The workflow has no step '{step}'."));
-            var neighbour = wf.Step(other) ?? throw new InvalidOperationException(UiText.Say($"Il workflow non ha il passo '{other}'.", $"The workflow has no step '{other}'."));
+            var mine = wf.Step(step) ?? throw new InvalidOperationException(UiText.Say($"Il workflow non ha lo step '{step}'.", $"The workflow has no step '{step}'."));
+            var neighbour = wf.Step(other) ?? throw new InvalidOperationException(UiText.Say($"Il workflow non ha lo step '{other}'.", $"The workflow has no step '{other}'."));
             if (neighbour.IsPerson)
                 throw new InvalidOperationException(UiText.Say($"«{neighbour.Label}» lo fa una persona: non ha una scheda da cambiare.", $"«{neighbour.Label}» is done by a person: it has no card to change."));
             var ownership = _ownership.GetActiveOwnership(projectPath);
@@ -181,19 +181,19 @@ namespace MdExplorer.Services.AgentRun
                 $"L'utente sta per fare una MODIFICA AL WORKFLOW «{wf.Title}» chiesta da {view.ByName}. Aiutalo a farla, e non fare altro.",
                 $"The user is about to make a CHANGE TO THE WORKFLOW «{wf.Title}» asked by {view.ByName}. Help them make it, and do nothing else."));
             text.AppendLine(UiText.Say(
-                before ? $"Richiesta: al passo «{view.StepLabel}» manca qualcosa dal passo che viene prima, «{view.OtherLabel}»."
-                       : $"Richiesta: il passo «{view.StepLabel}» deve dare di più al passo che viene dopo, «{view.OtherLabel}».",
+                before ? $"Richiesta: allo step «{view.StepLabel}» manca qualcosa dallo step che viene prima, «{view.OtherLabel}»."
+                       : $"Richiesta: lo step «{view.StepLabel}» deve dare di più allo step che viene dopo, «{view.OtherLabel}».",
                 before ? $"Request: the step «{view.StepLabel}» lacks something from the step before it, «{view.OtherLabel}»."
                        : $"Request: the step «{view.StepLabel}» must give more to the step after it, «{view.OtherLabel}»."));
             text.AppendLine(UiText.Say($"Che cosa serve: {request.What}", $"What is needed: {request.What}"));
             if (request.Why != null) text.AppendLine(UiText.Say($"Perché: {request.Why}", $"Why: {request.Why}"));
-            text.AppendLine(Interface(wf, giver, UiText.Say("Il passo che dà", "The step that gives")));
-            text.AppendLine(Interface(wf, receiver, UiText.Say("Il passo che riceve", "The step that receives")));
+            text.AppendLine(Interface(wf, giver, UiText.Say("Lo step che dà", "The step that gives")));
+            text.AppendLine(Interface(wf, receiver, UiText.Say("Lo step che riceve", "The step that receives")));
             if (json != null) text.AppendLine(UiText.Say($"Il file del workflow è {json}.", $"The workflow file is {json}."));
             text.AppendLine(UiText.Say(
-                "Come si fa: ciò che un passo dà (un documento consegnato, un valore del giro) si dichiara nella scheda del suo agente; il legame, cioè " +
-                "da dove arriva un parametro del passo che riceve, si scrive nel file del workflow fra gli ingressi di quel passo, e lo scrive chi risponde " +
-                $"del passo che riceve («{receiver.Label}»). L'utente risponde di '{view.OtherAgent}': tocca la sua scheda; se il legame è di un'altra persona, " +
+                "Come si fa: ciò che uno step dà (un documento consegnato, un valore del giro) si dichiara nella scheda del suo agente; il legame, cioè " +
+                "da dove arriva un parametro dello step che riceve, si scrive nel file del workflow fra gli ingressi di quello step, e lo scrive chi risponde " +
+                $"dello step che riceve («{receiver.Label}»). L'utente risponde di '{view.OtherAgent}': tocca la sua scheda; se il legame è di un'altra persona, " +
                 "diglielo e fermati lì. Niente messaggi diretti fra agenti: tutto passa da documenti e valori dichiarati. Alla fine riassumi in una riga che cosa hai cambiato.",
                 "How it is done: what a step gives (a delivered document, a round value) is declared in its agent's card; the binding, that is where a " +
                 "parameter of the receiving step comes from, is written in the workflow file among that step's inputs, by who answers for the receiving " +
@@ -282,7 +282,7 @@ namespace MdExplorer.Services.AgentRun
             });
             if (problem != null)
                 _logger.LogWarning("[Workflow] giro {Round}: workflow aggiornato qui ma non pubblicato: {Problem}", roundId, problem);
-            _logger.LogInformation("[Workflow] giro {Round}: workflow aggiornato a giro aperto, passi {Steps}", roundId, string.Join(", ", check.Changed.Select(s => s.Id)));
+            _logger.LogInformation("[Workflow] giro {Round}: workflow aggiornato a giro aperto, step {Steps}", roundId, string.Join(", ", check.Changed.Select(s => s.Id)));
             Evaluate(projectPath, roundId);
 
             var changed = check.Changed.Select(s => s.Label ?? s.Id).ToList();
@@ -290,7 +290,7 @@ namespace MdExplorer.Services.AgentRun
             var message = UiText.Say($"Il giro ha preso la modifica: vale per {string.Join(", ", changed.Select(c => "«" + c + "»"))}.",
                                      $"The round took the change: it applies to {string.Join(", ", changed.Select(c => "«" + c + "»"))}.");
             if (redo.Count > 0)
-                message += " " + UiText.Say($"{string.Join(", ", redo.Select(c => "«" + c + "»"))} in questo giro {(redo.Count == 1 ? "è già partito" : "sono già partiti")}: per avere il nuovo si {(redo.Count == 1 ? "rifà" : "rifanno")} con «Torna a un passo precedente».",
+                message += " " + UiText.Say($"{string.Join(", ", redo.Select(c => "«" + c + "»"))} in questo giro {(redo.Count == 1 ? "è già partito" : "sono già partiti")}: per avere il nuovo si {(redo.Count == 1 ? "rifà" : "rifanno")} con «Torna a uno step precedente».",
                                             $"{string.Join(", ", redo.Select(c => "«" + c + "»"))} already started in this round: to get the new, redo with «Return to a previous step».");
             return new RoundAdoption { Adopted = true, Message = message, Changed = changed, ToRedo = redo };
         }

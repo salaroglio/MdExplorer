@@ -50,7 +50,7 @@ i documenti consegnati nei giri, che non si riscrivono.
 |---|---|---|
 | 8.2.2 e 8.2.3 requisiti e loro riesame | capire che cosa chiede il cliente e riesaminarlo prima di impegnarsi, registrando l'esito | un workflow con schede, riesame e una decisione con esito, come la gara della demo |
 | 8.5.6 controllo delle modifiche | riesaminare e controllare le modifiche, registrando chi le ha autorizzate | un workflow «modifica»: richiesta, analisi dell'impatto, approvazione di un ruolo |
-| 8.7 output non conformi | identificare ciò che non va e decidere che cosa farne | il passo di una persona con esiti: correggere, rifare, accettare in deroga, scartare |
+| 8.7 output non conformi | identificare ciò che non va e decidere che cosa farne | lo step di una persona con esiti: correggere, rifare, accettare in deroga, scartare |
 
 ## Valutazione e miglioramento
 
@@ -58,7 +58,7 @@ i documenti consegnati nei giri, che non si riscrivono.
 |---|---|---|
 | 9.1 monitoraggio e misura | decidere che cosa misurare e analizzarlo | il registro dei giri: quanti, quanto tempo, quanti rifiuti |
 | 9.2 audit interno | controllare a intervalli pianificati che il sistema funzioni | un workflow di audit, con il piano e i rapporti in `qualita/audit/` |
-| 9.3 riesame di direzione | la direzione riesamina il sistema e decide | il passo di una persona del ruolo Direzione, con il verbale come documento prodotto |
+| 9.3 riesame di direzione | la direzione riesamina il sistema e decide | lo step di una persona del ruolo Direzione, con il verbale come documento prodotto |
 | 10.2 non conformità e azioni correttive | reagire, trovare la causa, correggere, verificare che abbia funzionato | un workflow con esiti: causa, azione, verifica dell'efficacia |
 
 ## Che cosa resta fuori dai workflow

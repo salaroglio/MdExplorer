@@ -126,7 +126,7 @@ namespace MdExplorer.IntegrationTests
             {
                 conversationId = turn.ConversationId.ToString(), messageId = turn.Id.ToString(), body = "ci penso", choice = false,
             }));
-            Assert.AreEqual(System.Net.HttpStatusCode.UnprocessableEntity, free, "un passo si chiude con un esito, non con un testo");
+            Assert.AreEqual(System.Net.HttpStatusCode.UnprocessableEntity, free, "uno step si chiude con un esito, non con un testo");
             StringAssert.Contains(freeBody, "closed with one of its buttons");
 
             var (status, body) = await Press(ctx, turn, "Andiamo avanti");

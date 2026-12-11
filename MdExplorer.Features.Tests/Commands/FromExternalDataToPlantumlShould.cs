@@ -517,14 +517,14 @@ a2a:
             AssertContains(transformed, "p_contratto --> s_contratto\n");
             AssertContains(transformed, "rectangle \"<&person> Account manager · <i>avvia e approva</i>\" <<people>> as p_sintesi");
             Assert.IsFalse(transformed.Contains("actor "), "niente omini affiancati");
-            Assert.IsFalse(transformed.Contains("pa_"), "chi approva sta nel riquadro delle persone del passo");
+            Assert.IsFalse(transformed.Contains("pa_"), "chi approva sta nel riquadro delle persone dello step");
 
             // In verde i documenti letti, dalla cartella del workflow, con il capitolo e la nota, ciascuno col suo link; in lilla
             // quelli consegnati, col verbo.
             AssertContains(transformed, "file \"[[mde:docs/portale/bandi.md portale/bandi.md]] <size:10><i>— i bandi del committente</i></size>\\n[[mde:docs/registro-bandi.md registro-bandi.md]]");
             AssertContains(transformed, "file \"[[mde:docs/profilo.md profilo.md · Tecnica]]\" <<input>> as r_tecnica\n");
             AssertContains(transformed, "r_ricerca ..> s_ricerca : legge");
-            Assert.AreEqual(1, System.Text.RegularExpressions.Regex.Matches(transformed, "r_ricerca \\.\\.>").Count, "un riquadro e una freccia per i documenti del passo");
+            Assert.AreEqual(1, System.Text.RegularExpressions.Regex.Matches(transformed, "r_ricerca \\.\\.>").Count, "un riquadro e una freccia per i documenti dello step");
             AssertContains(transformed, "s_ricerca ..> f_ricerca_1 : scarica");
             AssertContains(transformed, "s_sintesi ..> f_sintesi_1 : aggiorna");
             AssertContains(transformed, "file \"[[mde:docs/registro-bandi.md registro-bandi.md]]\\n<size:10><i>la riga del bando</i></size>\" as f_sintesi_1");

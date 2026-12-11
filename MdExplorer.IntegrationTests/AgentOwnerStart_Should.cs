@@ -86,7 +86,7 @@ namespace MdExplorer.IntegrationTests
             Assert.AreEqual(1, ctx.Runner.Calls, "solo il capo ha lavorato: il tecnico aspetta");
             var round = Round(path, held);
             CollectionAssert.AreEqual(new[] { RoundEventType.Held, RoundEventType.Started, RoundEventType.Done }, Events(round, "incarica"),
-                "anche il primo passo lo avvia il suo responsabile");
+                "anche il primo step lo avvia il suo responsabile");
             CollectionAssert.AreEqual(new[] { RoundEventType.Held }, Events(round, "scheda"));
 
             var (_, inbox) = await ctx.GetJson("/api/A2A/mailbox/inbox?projectPath=" + System.Uri.EscapeDataString(path));
@@ -95,8 +95,8 @@ namespace MdExplorer.IntegrationTests
             // «Il passo in vista» (11/12/2026): la posta riceve il passo diviso per la persona, non solo il testo per l'agente.
             var sheet = inbox.RootElement.GetProperty("toStart")[0].GetProperty("sheet");
             Assert.AreEqual("Scheda tecnica", sheet.GetProperty("label").GetString());
-            Assert.AreEqual(1, sheet.GetProperty("from").GetArrayLength(), "chi passa il lavoro: il passo che viene prima");
-            Assert.IsTrue(sheet.GetProperty("button").ValueKind == System.Text.Json.JsonValueKind.Null, "parte dopo un passo, non da un pulsante");
+            Assert.AreEqual(1, sheet.GetProperty("from").GetArrayLength(), "chi passa il lavoro: lo step che viene prima");
+            Assert.IsTrue(sheet.GetProperty("button").ValueKind == System.Text.Json.JsonValueKind.Null, "parte dopo uno step, non da un pulsante");
             Assert.AreEqual(System.Text.Json.JsonValueKind.Array, sheet.GetProperty("inputs").ValueKind, "gli ingressi dell'agente (qui il lavoro non ne ha)");
             Assert.AreEqual("Scrivi la scheda tecnica.", sheet.GetProperty("brief").GetString(), "che cosa il workflow aggiunge al lavoro");
             Assert.IsTrue(sheet.GetProperty("approval").GetProperty("people")[0].GetProperty("me").GetBoolean(), "chi approva: chi risponde dell'agente, cioè chi guarda");
@@ -146,7 +146,7 @@ namespace MdExplorer.IntegrationTests
             var path = Setup(ctx, "sched-archivio");
             var held = await LaunchAndWaitForHold(ctx, path);
             var (status, body) = await ctx.PostJson($"/api/A2A/mailbox/rounds/{held.WorkflowRound}/archive?projectPath={System.Uri.EscapeDataString(path)}", "{}");
-            Assert.AreEqual(System.Net.HttpStatusCode.Conflict, status, "un giro con passi che aspettano qualcuno non sparisce dalla posta");
+            Assert.AreEqual(System.Net.HttpStatusCode.Conflict, status, "un giro con step che aspettano qualcuno non sparisce dalla posta");
             StringAssert.Contains(body, "still in progress");
         }
 

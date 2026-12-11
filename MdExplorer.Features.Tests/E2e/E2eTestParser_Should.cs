@@ -91,7 +91,7 @@ namespace MdExplorer.Features.Tests.E2e
         [TestMethod]
         public void Not_read_steps_inside_code_fences()
         {
-            var markdown = FrontMatter + "## T1 — Uno\n1. Apri `/a`\n```text\n2. non è un passo\n## T9 — non è un test\n```\n2. ✔ Compare il testo \"ok\"\n" + Sections;
+            var markdown = FrontMatter + "## T1 — Uno\n1. Apri `/a`\n```text\n2. non è uno step\n## T9 — non è un test\n```\n2. ✔ Compare il testo \"ok\"\n" + Sections;
             var document = E2eTestParser.Parse(markdown, "t.e2e.md");
 
             CollectionAssert.AreEqual(new string[0], document.Problems.ToArray());

@@ -50,7 +50,7 @@ namespace MdExplorer.Controllers.A2A
             var token = Request.Headers[RunTokenHeader].ToString();
             var claims = string.IsNullOrWhiteSpace(token) ? null : _tokens.Validate(token);
             if (claims == null)
-                return Unauthorized(new { error = UiText.Say("RunToken assente o non valido: i valori del giro li consegna l'agente che fa il passo, durante il suo turno.", "RunToken missing or invalid: round values are delivered by the agent doing the step, during its turn.") });
+                return Unauthorized(new { error = UiText.Say("RunToken assente o non valido: i valori del giro li consegna l'agente che fa lo step, durante il suo turno.", "RunToken missing or invalid: round values are delivered by the agent doing the step, during its turn.") });
             try { return Ok(new { delivered = true, message = _executor.SetRoundValue(claims, body?.Name, body?.Value) }); }
             catch (InvalidOperationException ex) { return BadRequest(new { error = ex.Message }); }
         }

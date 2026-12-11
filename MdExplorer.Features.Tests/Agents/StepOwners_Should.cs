@@ -123,7 +123,7 @@ namespace MdExplorer.Features.Tests.Agents
             var round = Round(Launched, Pressed("lucia@x.it"),
                 ("collauda", "collaudatore", new RoundEvent { Type = RoundEventType.Held, By = "qa-vecchia@x.it" }));
             var owner = Owner(round, "collauda");
-            Assert.AreEqual("qa@x.it", owner.Email, "un solo responsabile: il passo è suo");
+            Assert.AreEqual("qa@x.it", owner.Email, "un solo responsabile: lo step è suo");
             Assert.IsNull(owner.Problem);
             Assert.AreEqual(0, owner.CanTake.Count);
         }

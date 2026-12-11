@@ -4294,7 +4294,7 @@ namespace MdExplorer.Service.Controllers.MdFiles
             RenderedTextRefusal.FormattingNotAllowed =>
                 MdExplorer.Features.Services.UiText.Say("Il testo scritto ha una formattazione (grassetto, corsivo, link) che lì non c'è: dalla pagina non si aggiunge formattazione.", "The text you typed has formatting (bold, italic, link) that is not there: formatting cannot be added from the page."),
             RenderedTextRefusal.EditTooLarge =>
-                MdExplorer.Features.Services.UiText.Say("La correzione cambia troppo testo in una volta: falla in più passi.", "The correction changes too much text at once: do it in several steps."),
+                MdExplorer.Features.Services.UiText.Say("La correzione cambia troppo testo in una volta: falla in più step.", "The correction changes too much text at once: do it in several steps."),
             RenderedTextRefusal.BlockDeletionNotAllowed =>
                 MdExplorer.Features.Services.UiText.Say("Qui cancellare tutto il testo non toglie il blocco in modo sicuro (una voce con sotto-voci, un titolo sottolineato, un blocco in una citazione): toglilo nel file.", "Deleting all the text here does not safely remove the block (an item with sub-items, an underlined title, a block inside a quote): remove it in the file."),
                         RenderedTextRefusal.VerificationFailed =>

@@ -211,7 +211,7 @@ namespace MdExplorer.Controllers.A2A
                 {
                     error = UiText.Say(
                         $"Il progetto ha dei workflow ({titles}): i passaggi tra agenti li fa MdExplorer, non gli agenti. " +
-                        "Non scrivere a un collega: fai il tuo passo e scrivi alla persona (toAgent = user). Chi viene dopo lo fa partire lo schedulatore.",
+                        "Non scrivere a un collega: fai il tuo step e scrivi alla persona (toAgent = user). Chi viene dopo lo fa partire lo schedulatore.",
                         $"The project has workflows ({titles}): MdExplorer hands work between agents, not the agents. " +
                         "Do not write to a colleague: do your step and write to the person (toAgent = user). The scheduler starts whoever comes next."),
                 });

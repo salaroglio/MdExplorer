@@ -50,7 +50,7 @@ namespace MdExplorer.Features.Tests.CodeGraph
                 "  public static class Aiuto { public static void Fai() { } }\n" +
                 "  public class Prodotto { private Prodotto(string nome) { Aiuto.Fai(); } public static Prodotto Crea() { return new Prodotto(\"a\"); } }\n" +
                 "  public class Vuoto { public static Vuoto Crea() { return new Vuoto(); } }\n" +
-                "  public abstract class Base { public abstract void Esegui(); public virtual void Passo() { } }\n" +
+                "  public abstract class Base { public abstract void Esegui(); public virtual void Step() { } }\n" +
                 "  public class Primo : Base { public override void Esegui() { } public override void Passo() { base.Passo(); } }\n" +
                 "  public class Secondo : Primo { public override void Esegui() { } }\n" +
                 "  public class Usa { public void Tutto(Base b) { b.Esegui(); b.Passo(); } }\n" +

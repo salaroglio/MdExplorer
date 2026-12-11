@@ -505,7 +505,7 @@ Sei l'agente {name}.";
                     return run;
                 await Task.Delay(100);
             }
-            throw new InvalidOperationException("il passo non ha finito il suo turno");
+            throw new InvalidOperationException("lo step non ha finito il suo turno");
         }
 
         /// <summary>I passi di questi agenti partono da soli (la scelta del responsabile nella posta).</summary>
@@ -545,7 +545,7 @@ Sei l'agente {name}.";
             {
                 (status, body) = await PostJson($"/api/A2A/mailbox/to-start/{first.Id}/start", "{}");
                 if (status != System.Net.HttpStatusCode.OK)
-                    throw new InvalidOperationException($"il primo passo non è partito: {status} {body}");
+                    throw new InvalidOperationException($"il primo step non è partito: {status} {body}");
             }
             return (round, first);
         }

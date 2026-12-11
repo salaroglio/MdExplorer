@@ -67,7 +67,7 @@ namespace MdExplorer.Features.Tests.Agents
             Assert.AreEqual("io@test.local", sheet.PressedBy.Email, "chi ha premuto il pulsante, dal registro del giro");
             Assert.IsTrue(sheet.Approval.People.Single().Me, "chi guarda è chi approva");
             Assert.IsTrue(sheet.Reads.Count > 0, "i documenti che il lavoro legge sempre");
-            Assert.AreEqual("Cerca i bandi", sheet.From.Single().Label, "il lavoro lo passa il passo del pulsante");
+            Assert.AreEqual("Cerca i bandi", sheet.From.Single().Label, "il lavoro lo passa lo step del pulsante");
             Assert.AreEqual("account-manager", sheet.From.Single().Who);
             Assert.IsNotNull(sheet.Button, "parte da un pulsante: si dice quale");
             Assert.IsFalse(sheet.Button.Contains("{codice}"), "con i valori con cui è stato premuto, non i segnaposto: " + sheet.Button);

@@ -72,14 +72,14 @@ namespace MdExplorer.IntegrationTests
             var turn = ctx.Runner.LastRequest;
             Assert.AreEqual(desk.Path, turn.WorkingDirectory, "lavora nella copia, non nel progetto");
             StringAssert.Contains(turn.ComposedPrompt, "MAIUSCOLO", "la scheda è quella della copia");
-            StringAssert.Contains(turn.ComposedPrompt, "produci", "l'incarico è lo stesso del passo");
+            StringAssert.Contains(turn.ComposedPrompt, "produci", "l'incarico è lo stesso dello step");
             StringAssert.Contains(turn.ComposedPrompt, "solo il titolo", "le indicazioni di chi rilancia arrivano all'agente");
 
             // La richiesta resta UNA, con la versione nuova; il turno e l'incarico che ricorda sono quelli di prima.
             var after = svc.Pending(path).Single();
             Assert.AreEqual(request.Id, after.Id, "la stessa richiesta, aggiornata");
             Assert.AreNotEqual(request.HeadSha, after.HeadSha, "c'è una versione nuova da approvare");
-            Assert.AreEqual(request.RunId, after.RunId, "il giro va avanti dal turno del passo");
+            Assert.AreEqual(request.RunId, after.RunId, "il giro va avanti dal turno dello step");
             Assert.AreEqual(request.TriggerMessageId, after.TriggerMessageId);
 
             // Sul ramo pubblicato ci sono il lavoro rifatto E la scheda ritoccata; nel ramo principale niente.

@@ -7,11 +7,11 @@ title: Dal processo al workflow
 ## TL;DR
 
 Un workflow si costruisce partendo dal processo com'è oggi, non da un modello ideale: lo si descrive in una riga di
-`qualita/processi.md`, lo si divide in passi, si decide chi prepara e chi approva ogni passo, e solo alla fine lo si
+`qualita/processi.md`, lo si divide in step, si decide chi prepara e chi approva ogni step, e solo alla fine lo si
 scrive, con il MarkAgent. L'esempio che segue è la gestione dei reclami.
 
-- Prima la riga del processo, poi i passi, poi gli agenti e il workflow.
-- Un agente prepara, un ruolo approva: ogni passo consegna un file, ogni decisione è un esito con i suoi pulsanti.
+- Prima la riga del processo, poi gli step, poi gli agenti e il workflow.
+- Un agente prepara, un ruolo approva: ogni step consegna un file, ogni decisione è un esito con i suoi pulsanti.
 - Agenti con la skill `mde-agent`, workflow con la skill `mde-workflow`, controllo con lo strumento `check_workflow`.
 
 ## 1. Descrivi il processo in una riga
@@ -28,7 +28,7 @@ Se `qualita/processi.md` non c'è ancora, chiedi al MarkAgent di crearlo: una ta
 Se una riga non si riesce a compilare, il problema non è il workflow: il processo non è ancora chiaro. Conviene fermarsi
 e parlarne nel gruppo.
 
-## 2. Dividilo in passi
+## 2. Dividilo in step
 
 Una sequenza di attività, ognuna con **un solo** responsabile e **un solo** risultato:
 
@@ -38,16 +38,16 @@ Una sequenza di attività, ognuna con **un solo** responsabile e **un solo** ris
 4. **Rispondi al cliente**: la risposta, approvata da chi ne risponde.
 5. **Verifica l'efficacia**, se c'è stata un'azione correttiva: il problema si è ripresentato?
 
-Regola utile: se un passo ha due approvatori, sono due passi.
+Regola utile: se uno step ha due approvatori, sono due step.
 
 ## 3. Decidi chi prepara e chi approva
 
 - **Lo prepara un agente o lo fa una persona?** Un documento da scrivere (l'analisi, la bozza di risposta) lo prepara un
-  agente; una scelta è il passo di una persona, con gli esiti come pulsanti.
+  agente; una scelta è lo step di una persona, con gli esiti come pulsanti.
 - **Chi approva?** Di norma chi risponde dell'agente; quando serve un'altra firma, il workflow lo dice con
   l'approvazione di un ruolo.
 
-| Passo | Chi lavora | Che cosa consegna | Chi approva o decide |
+| Step | Chi lavora | Che cosa consegna | Chi approva o decide |
 |---|---|---|---|
 | Registra | agente del servizio clienti | `qualita/reclami/reclamo-*.md` | Servizio clienti |
 | Analizza | agente del servizio clienti | `qualita/reclami/analisi-*.md` | Responsabile qualità |

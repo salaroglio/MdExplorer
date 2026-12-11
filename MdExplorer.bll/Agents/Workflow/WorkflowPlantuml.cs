@@ -261,7 +261,7 @@ namespace MdExplorer.Features.Agents.Workflow
             if (steps.Any(s => !s.IsPerson)) sb.AppendLine($"  <back:{Attention}>   </back> {Say("lo avvia il responsabile dell'agente", "the agent's owner starts it")}");
             if (steps.Any(s => s.IsPerson)) sb.AppendLine("  <&person> " + Say("tocca a una persona: lo chiude con un esito", "a person's turn: they close it with an outcome"));
             if (steps.Any(s => s.Reads.Count > 0)) sb.AppendLine($"  <back:{Read}>   </back> {Say("documento che il lavoro legge", "document the work reads")}");
-            if (steps.Any(s => s.Outputs.Count > 0)) sb.AppendLine($"  <back:{Written}>   </back> {Say("documento che il passo consegna (l'agente lo fa approvare)", "document the step delivers (the agent has it approved)")}");
+            if (steps.Any(s => s.Outputs.Count > 0)) sb.AppendLine($"  <back:{Written}>   </back> {Say("documento che lo step consegna (l'agente lo fa approvare)", "document the step delivers (the agent has it approved)")}");
             if (anyMissing) sb.AppendLine("  <color:#9AA0A6>- - -</color> " + Say("documento non ancora scritto", "document not written yet"));
             foreach (var loop in wf.Loops.Where(l => l.Id != null))
             {
@@ -401,10 +401,10 @@ namespace MdExplorer.Features.Agents.Workflow
 
             sb.AppendLine();
             sb.AppendLine("legend right");
-            if (hereNode != null) sb.AppendLine($"  <back:{Focus}>   </back> {Say("il passo su cui lavori, con ciò che riceve e consegna", "the step you work on, with what it receives and delivers")}");
+            if (hereNode != null) sb.AppendLine($"  <back:{Focus}>   </back> {Say("lo step su cui lavori, con ciò che riceve e consegna", "the step you work on, with what it receives and delivers")}");
             if (steps.Any(s => s.IsPerson) || edges.Any(e => e.From == start)) sb.AppendLine($"  <back:{Attention}>   </back> {Say("lo fa una persona", "done by a person")}");
-            sb.AppendLine("  ──> " + Say("fa partire il passo; sulla freccia, che cosa gli passa", "starts the step; on the arrow, what it passes"));
-            if (steps.Any(s => !s.IsPerson)) sb.AppendLine("  " + Say("un clic sul nome di un passo lo apre da vicino", "a click on a step's name opens it up close"));
+            sb.AppendLine("  ──> " + Say("fa partire lo step; sulla freccia, che cosa gli passa", "starts the step; on the arrow, what it passes"));
+            if (steps.Any(s => !s.IsPerson)) sb.AppendLine("  " + Say("un clic sul nome di uno step lo apre da vicino", "a click on a step's name opens it up close"));
             if (edges.Any(e => !e.Starts)) sb.AppendLine("  - - > " + Say("gli passa qualcosa senza farlo partire", "passes something without starting it"));
             sb.AppendLine("endlegend");
             sb.AppendLine("@enduml");
@@ -453,7 +453,7 @@ namespace MdExplorer.Features.Agents.Workflow
             {
                 var param = $"<b>{Text(i.Id)}</b>";
                 if (i.Kind == "entry")
-                    From(you, $"rectangle \"**{Say("Chi risponde dell'agente", "The agent's owner")}**\\n<size:11><&person> {Say("lo scrive avviando il passo", "writes it when starting the step")}</size>\" <<person>> as {you}",
+                    From(you, $"rectangle \"**{Say("Chi risponde dell'agente", "The agent's owner")}**\\n<size:11><&person> {Say("lo scrive avviando lo step", "writes it when starting the step")}</size>\" <<person>> as {you}",
                         param + (i.Required ? "" : $" <size:10><i>({Say("facoltativo", "optional")})</i></size>") + (i.Value == null ? "" : $" = «{Short(i.Value, 30)}»"));
                 else if (i.Kind == "files")
                 {
@@ -579,9 +579,9 @@ namespace MdExplorer.Features.Agents.Workflow
             sb.AppendLine();
             sb.AppendLine("legend right");
             if (asked.Count > 0) sb.AppendLine($"  <color:{AttentionLine}>- - ></color> " + Say("una modifica chiesta, non ancora fatta", "a change asked, not made yet"));
-            sb.AppendLine("  " + Say("sopra: da dove arriva ciò che il passo riceve, e in quale <b>parametro</b>", "above: where what the step receives comes from, and into which <b>parameter</b>"));
+            sb.AppendLine("  " + Say("sopra: da dove arriva ciò che lo step riceve, e in quale <b>parametro</b>", "above: where what the step receives comes from, and into which <b>parameter</b>"));
             sb.AppendLine("  " + Say("sotto: ciò che consegna, chi lo approva, chi lo usa", "below: what it delivers, who approves it, who uses it"));
-            sb.AppendLine("  ──> " + Say("fa partire il passo", "starts the step") + "    - - > " + Say("gli porta un valore", "brings it a value"));
+            sb.AppendLine("  ──> " + Say("fa partire lo step", "starts the step") + "    - - > " + Say("gli porta un valore", "brings it a value"));
             sb.AppendLine("endlegend");
             sb.AppendLine("@enduml");
             return sb.ToString().Replace("\r\n", "\n");

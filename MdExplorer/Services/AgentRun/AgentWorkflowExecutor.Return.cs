@@ -55,13 +55,13 @@ namespace MdExplorer.Services.AgentRun
         public ReturnDone ReturnToStep(AgentMergeRequest request, string toStep, string note)
         {
             if (string.IsNullOrWhiteSpace(note))
-                throw new ArgumentException(UiText.Say("Scrivi che cosa manca: l'agente del passo a cui torni riceve la nota.", "Write what is missing: the agent of the step you go back to receives the note."));
+                throw new ArgumentException(UiText.Say("Scrivi che cosa manca: l'agente dello step a cui torni riceve la nota.", "Write what is missing: the agent of the step you go back to receives the note."));
             var (wf, _, link, why) = ReturnContext(request, requirePending: true);
             if (wf == null) throw new InvalidOperationException(why);
             var from = wf.Step(link.Step);
             var to = wf.Step(toStep);
             if (to == null || to.IsPerson || !AncestorsOf(wf, from.Id).Contains(to.Id))
-                throw new InvalidOperationException(UiText.Say($"«{to?.Label ?? toStep}» non è un passo di un agente che viene prima di «{from.Label}».",
+                throw new InvalidOperationException(UiText.Say($"«{to?.Label ?? toStep}» non è uno step di un agente che viene prima di «{from.Label}».",
                                                             $"«{to?.Label ?? toStep}» is not an agent's step that comes before «{from.Label}»."));
             var projectPath = request.ProjectPath;
             var me = Me(projectPath);
@@ -172,7 +172,7 @@ namespace MdExplorer.Services.AgentRun
         {
             foreach (var back in round.Returns)
                 if (_told.TryAdd($"{projectPath}|{round.Header.Id}|return|{back.Id}", 0))
-                    CloseSuperseded(projectPath, round, back, UiText.Say($"Si è tornati a un passo precedente: {back.Note}", $"The round went back to an earlier step: {back.Note}"));
+                    CloseSuperseded(projectPath, round, back, UiText.Say($"Si è tornati a uno step precedente: {back.Note}", $"The round went back to an earlier step: {back.Note}"));
         }
 
         /// <summary>«Rifai o tieni?» al responsabile di un passo già fatto (D17): un messaggio con due pulsanti.</summary>
@@ -211,7 +211,7 @@ namespace MdExplorer.Services.AgentRun
             var projectPath = message.ProjectPath;
             var wf = WorkflowFor(projectPath, message.WorkflowRound);
             var step = wf?.Step(message.WorkflowStep)
-                ?? throw new InvalidOperationException(UiText.Say("Il passo di questa domanda non c'è più nel workflow del giro.", "The step of this question is no longer in the round's workflow."));
+                ?? throw new InvalidOperationException(UiText.Say("Lo step di questa domanda non c'è più nel workflow del giro.", "The step of this question is no longer in the round's workflow."));
             var me = Me(projectPath);
             Locked(projectPath, () =>
             {
@@ -254,7 +254,7 @@ namespace MdExplorer.Services.AgentRun
         /// </summary>
         private (WorkflowDescriptor Wf, RoundState Round, Link Link, string Why) ReturnContext(AgentMergeRequest request, bool requirePending)
         {
-            var none = UiText.Say("Questa consegna non è di un passo di un giro: non c'è un passo precedente a cui tornare.", "This delivery is not a step of a round: there is no earlier step to go back to.");
+            var none = UiText.Say("Questa consegna non è di uno step di un giro: non c'è uno step precedente a cui tornare.", "This delivery is not a step of a round: there is no earlier step to go back to.");
             if (request == null) return (null, null, null, none);
             if (requirePending && request.Status != AgentMergeRequest.StatusEnum.Pending)
                 return (null, null, null, UiText.Say("Questa consegna è già decisa: si torna indietro da una consegna ancora da approvare.", "This delivery has already been decided: you go back from a delivery still to be approved."));

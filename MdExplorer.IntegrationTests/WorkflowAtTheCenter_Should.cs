@@ -311,7 +311,7 @@ namespace MdExplorer.IntegrationTests
             Assert.AreEqual(2, again.WorkflowAttempt, "un tentativo nuovo");
 
             var (twice, _) = await ctx.PostJson(url, "{}");
-            Assert.AreEqual(HttpStatusCode.Conflict, twice, "un passo che non è fallito non si fa ripartire");
+            Assert.AreEqual(HttpStatusCode.Conflict, twice, "uno step che non è fallito non si fa ripartire");
             release.TrySetResult("ok");
         }
 
@@ -1023,7 +1023,7 @@ namespace MdExplorer.IntegrationTests
 
             // «tecnico» non ne ha: parte da solo.
             for (var i = 0; i < 100 && ctx.Runner.Calls < 2; i++) await Task.Delay(100);
-            Assert.AreEqual(2, ctx.Runner.Calls, "il passo del tecnico è partito senza «Avvia»");
+            Assert.AreEqual(2, ctx.Runner.Calls, "lo step del tecnico è partito senza «Avvia»");
             Assert.IsNull(ctx.Messages().Single(x => x.ToAgent == "tecnico").DeferredReason);
         }
 

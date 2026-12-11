@@ -70,13 +70,13 @@ namespace MdExplorer.Features.Agents.Workflow
                     sb.AppendLine($"| {Cell(Title(wf))} | {Cell(role)} | {People(role)} |");
             }
             sb.AppendLine();
-            sb.AppendLine(T("## Chi fa e chi approva i passi", "## Who does and who approves the steps"));
+            sb.AppendLine(T("## Chi fa e chi approva gli step", "## Who does and who approves the steps"));
             foreach (var wf in ordered)
             {
                 sb.AppendLine();
                 sb.AppendLine("### " + Title(wf));
                 sb.AppendLine();
-                sb.AppendLine(T("| Passo | Lo fa | Lo approva |", "| Step | Done by | Approved by |"));
+                sb.AppendLine(T("| Step | Lo fa | Lo approva |", "| Step | Done by | Approved by |"));
                 sb.AppendLine("|---|---|---|");
                 foreach (var step in wf.Steps)
                 {

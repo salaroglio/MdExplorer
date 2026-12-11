@@ -172,7 +172,7 @@ a2a:
     ""soglia""", @"""from"": ""valuta"" },
     ""soglia""")).Path);
             StringAssert.Contains(OnlyError(Workflow.Replace(@"""from"": ""decidi.procedi""", @"""from"": ""decidi.ferma""")).Message, "non ha l'esito 'ferma'");
-            StringAssert.Contains(OnlyError(Workflow.Replace(@"""from"": ""decidi.procedi""", @"""from"": ""decidi""")).Message, "passo di una persona");
+            StringAssert.Contains(OnlyError(Workflow.Replace(@"""from"": ""decidi.procedi""", @"""from"": ""decidi""")).Message, "step di una persona");
         }
 
         [TestMethod]
@@ -398,7 +398,7 @@ a2a:
         {
             var decision = MdExplorer.Features.Agents.AgentToolCatalog.Decide(new[] { "set_round_value" }, Array.Empty<string>(), trusted: false).Single();
 
-            Assert.AreEqual(MdExplorer.Features.Agents.ToolAccess.Allowed, decision.Access, "senza, il passo non potrebbe finire");
+            Assert.AreEqual(MdExplorer.Features.Agents.ToolAccess.Allowed, decision.Access, "senza, lo step non potrebbe finire");
         }
 
         [TestMethod]

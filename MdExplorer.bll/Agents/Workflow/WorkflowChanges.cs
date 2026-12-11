@@ -126,7 +126,7 @@ namespace MdExplorer.Features.Agents.Workflow
             if (added.Count > 0 || removed.Count > 0)
             {
                 result.Refused = UiText.Say(
-                    "i passi del workflow sono cambiati (" + string.Join(", ", added.Select(a => "+" + a).Concat(removed.Select(r => "−" + r))) + "): vale dal giro dopo",
+                    "gli step del workflow sono cambiati (" + string.Join(", ", added.Select(a => "+" + a).Concat(removed.Select(r => "−" + r))) + "): vale dal giro dopo",
                     "the steps of the workflow changed (" + string.Join(", ", added.Select(a => "+" + a).Concat(removed.Select(r => "−" + r))) + "): it applies from the next round");
                 return result;
             }
@@ -135,7 +135,7 @@ namespace MdExplorer.Features.Agents.Workflow
                 var current = now.Step(old.Id);
                 if (!string.Equals(old.Agent, current.Agent, StringComparison.OrdinalIgnoreCase) || old.IsPerson != current.IsPerson || Trigger(old) != Trigger(current))
                 {
-                    result.Refused = UiText.Say($"è cambiato chi fa il passo «{old.Label}» o che cosa lo fa partire: vale dal giro dopo",
+                    result.Refused = UiText.Say($"è cambiato chi fa lo step «{old.Label}» o che cosa lo fa partire: vale dal giro dopo",
                                                 $"who does the step «{old.Label}», or what starts it, changed: it applies from the next round");
                     return result;
                 }

@@ -59,13 +59,13 @@ Per prendere un ruolo:
 ## I team
 
 Lo stesso ruolo su più righe, con persone diverse, è un **team**: per esempio due responsabili tecnici che si dividono le
-gare. Quando un passo tocca a un ruolo con più persone:
+gare. Quando uno step tocca a un ruolo con più persone:
 
-- chi preme il pulsante che fa partire il passo sceglie la persona;
-- se nessuno l'ha scelta, va a chi del team ha già lavorato sui passi da cui viene;
+- chi preme il pulsante che fa partire lo step sceglie la persona;
+- se nessuno l'ha scelta, va a chi del team ha già lavorato sugli step da cui viene;
 - altrimenti MdExplorer chiede. Non sceglie mai a caso.
 
-Chi ha un passo «Da avviare» può anche passarlo a un collega dello stesso ruolo, con «Passa a un collega» e una riga di
+Chi ha uno step «Da avviare» può anche passarlo a un collega dello stesso ruolo, con «Passa a un collega» e una riga di
 spiegazione.
 
 ## Un ruolo che decide e basta

@@ -23,7 +23,7 @@ qui si dà per scontato che tu sappia che cos'è un workflow, un agente e il doc
 
 1. [La ISO 9001 come workflow](01-la-iso-9001-come-workflow.md): l'idea, e che cosa un workflow non copre.
 2. [Le clausole che contano](02-le-clausole-che-contano.md): la mappa fra le clausole e le cose di MdExplorer.
-3. [Dal processo al workflow](03-dal-processo-al-workflow.md): passo per passo, con la gestione dei reclami.
+3. [Dal processo al workflow](03-dal-processo-al-workflow.md): step per step, con la gestione dei reclami.
 4. [Prepararsi all'audit](04-prepararsi-all-audit.md): l'audit interno, le prove, le azioni correttive.
 5. [Con il MarkAgent](05-con-il-markagent.md): che cosa chiedergli, che cosa scrivere tu.
 
@@ -52,7 +52,7 @@ prima di scrivere il primo dei tuoi.
 | Parola | Che cos'è |
 |---|---|
 | Processo | un'attività che il gruppo ripete, con input, output e un responsabile |
-| Workflow | il processo scritto in modo che MdExplorer lo esegua: passi, ruoli, esiti |
+| Workflow | il processo scritto in modo che MdExplorer lo esegua: step, ruoli, esiti |
 | Giro | una volta che il workflow viene eseguito, dall'inizio alla fine |
 | Registro dei giri | la storia dei giri, nel ramo git `mde/giri` |
 | Evidenza | ciò che resta scritto e dimostra che il lavoro è andato come previsto |

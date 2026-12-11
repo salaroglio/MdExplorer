@@ -627,7 +627,7 @@ namespace MdExplorer.Features.Agents.Workflow.Scheduler
             var views = Views(wf, round);
             var v = views[step.Id];
             if (v.Status != StepStatus.Failed)
-                throw new InvalidOperationException(UiText.Say($"«{step.Label}» non è un passo non riuscito ({v.Status}): non c'è niente da far ripartire.", $"«{step.Label}» is not a failed step ({v.Status}): there is nothing to restart."));
+                throw new InvalidOperationException(UiText.Say($"«{step.Label}» non è uno step non riuscito ({v.Status}): non c'è niente da far ripartire.", $"«{step.Label}» is not a failed step ({v.Status}): there is nothing to restart."));
             var action = Begin(wf, step, views, round.Variables, v.Round, v.Attempt + 1, null);
             if (action.Kind == SchedulerActionKind.Blocked) throw new InvalidOperationException(action.Reason);
             return action;

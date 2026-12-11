@@ -52,7 +52,7 @@ In ogni caso **l'indipendenza la garantisce chi approva il rapporto**, non chi l
 
 | Rilievo | Che cosa significa | Clausola |
 |---|---|---|
-| un ruolo dei workflow senza persona | nessuno risponde di quel passo | 5.3 |
+| un ruolo dei workflow senza persona | nessuno risponde di quello step | 5.3 |
 | un processo in `qualita/processi.md` senza workflow né evidenze | il processo non è sotto controllo | 4.4 |
 | approvazioni in pochi secondi, sempre dalla stessa persona | il controllo forse è solo formale | 8.2.3 |
 | un riesame senza la sezione dei rischi | i rischi non sono stati considerati dove si decide | 6.1 |
@@ -66,7 +66,7 @@ workflow:
 
 1. **Registra** la non conformità, con la prova: un agente prepara, l'auditor approva.
 2. **Analizza la causa**: perché è successo, non solo che cosa; il responsabile del processo approva.
-3. **Decidi l'azione**: il passo di una persona, con l'azione e la data entro cui verificarla.
+3. **Decidi l'azione**: lo step di una persona, con l'azione e la data entro cui verificarla.
 4. **Verifica l'efficacia**: esiti «Efficace» o «Non efficace»; nel secondo caso si torna all'analisi.
 
 [Dal processo al workflow](03-dal-processo-al-workflow.md) spiega come costruirlo; il MarkAgent può proporne la prima

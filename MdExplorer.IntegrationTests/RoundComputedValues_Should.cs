@@ -136,7 +136,7 @@ namespace MdExplorer.IntegrationTests
                 failed = Round(ctx, path, scheda.WorkflowRound).EventsOf("scheda").FirstOrDefault(e => e.Type == RoundEventType.Failed);
                 if (failed == null) await Task.Delay(100);
             }
-            Assert.IsNotNull(failed, "il passo doveva fallire");
+            Assert.IsNotNull(failed, "lo step doveva fallire");
             StringAssert.Contains(failed.Note, "esito");
             StringAssert.Contains(failed.Note, "SetRoundValue");
             Assert.IsFalse(ctx.Messages().Any(x => x.WorkflowStep == "sintesi"), "la sintesi non parte sul vuoto");

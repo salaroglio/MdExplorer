@@ -159,7 +159,7 @@ namespace MdExplorer.Features.E2e
                 foreach (var literal in new[] { step.Expected, step.Target }.Where(v => !string.IsNullOrEmpty(v)))
                 {
                     if (literal.Contains("{{", StringComparison.Ordinal)) continue;
-                    if (!literals.Contains(literal)) yield return UiText.Say($"«{literal}» (passo {step.Number})", $"«{literal}» (step {step.Number})");
+                    if (!literals.Contains(literal)) yield return UiText.Say($"«{literal}» (step {step.Number})", $"«{literal}» (step {step.Number})");
                 }
             }
         }

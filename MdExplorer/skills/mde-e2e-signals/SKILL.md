@@ -3,7 +3,7 @@ name: mde-e2e-signals
 description: "Inserisce nel codice sorgente di un sito i segnali di MdExplorer per i test end-to-end: il sito annuncia quando ha finito di caricare (start, ready, error), così gli script dei test aspettano il momento esatto invece di indovinarlo. Vale per qualunque tecnologia (JavaScript, Angular, React, Vue, pagine generate dal server, htmx, Blazor). Use when: segnali e2e, strumentare il sito per i test, il test non aspetta il caricamento, script e2e fragili, rigioco che fallisce per i tempi, attesa esatta, mdeE2e, data-mde, mde-e2e-signals."
 mde:
   origin: mdexplorer
-  version: 1
+  version: 2
   updatePolicy: replace
 ---
 
@@ -98,7 +98,7 @@ Con TypeScript, per `window.mdeE2e` aggiungi una dichiarazione:
 
 **Quali azioni.** Solo quelle dopo le quali la pagina **lavora in modo asincrono**: carica dati, ricostruisce
 elenchi, disegna grafici, cambia vista caricando qualcosa. Parti dalle schede di pagina della mappa del sito
-(skill `mde-e2e`) e dai test che esistono: i passi con un'attesa «dedotta» (`// attesa: GET …`) o «nessuna
+(skill `mde-e2e`) e dai test che esistono: gli step con un'attesa «dedotta» (`// attesa: GET …`) o «nessuna
 trovata» sono i primi candidati. Non servono per ciò che cambia subito (spuntare una casella senza effetti,
 aprire un menu) né per le chiamate periodiche (controlli di stato, notifiche).
 

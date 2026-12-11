@@ -55,7 +55,7 @@ file markdown) e produce una pagina per slide, con gli sfondi. Le slide vertical
 il titolo del PDF è il `title` del front matter. Un'AI non può premere il pulsante: prepara la configurazione
 qui sotto e di' all'utente di premere **PDF**. Due cose da sapere:
 
-- ogni passo degli effetti a comparsa diventa una pagina: una slide con tre punti a comparsa diventa quattro
+- ogni step degli effetti a comparsa diventa una pagina: una slide con tre punti a comparsa diventa quattro
   pagine. Per una pagina sola per slide: `pdfSeparateFragments: false` in `reveal.config`;
 - le note del relatore nel PDF: `showNotes: separate-page` in `reveal.config`.
 

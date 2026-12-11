@@ -76,7 +76,7 @@ namespace MdExplorer.Features.Agents.Workflow.Scheduler
                 NeedsChoice = true,
                 Problem = UiText.Say(
                     $"«{step.Label}»: l'agente '{step.Agent}' ha più responsabili ({string.Join(", ", team)}) e nessuno ha scelto a chi va. " +
-                    "Lo sceglie chi fa partire il passo; se parte da solo, l'autore del workflow lo deve far venire da un passo dello stesso agente.",
+                    "Lo sceglie chi fa partire lo step; se parte da solo, l'autore del workflow lo deve far venire da uno step dello stesso agente.",
                     $"«{step.Label}»: agent '{step.Agent}' has more than one owner ({string.Join(", ", team)}) and no one has chosen who gets it. " +
                     "Whoever starts the step chooses; if it starts by itself, the workflow author must make it follow a step of the same agent."),
             };
@@ -119,7 +119,7 @@ namespace MdExplorer.Features.Agents.Workflow.Scheduler
                 NeedsChoice = true,
                 Problem = UiText.Say(
                     $"«{step.Label}»: il ruolo «{step.ApprovalBy}» che lo approva è di più persone ({string.Join(", ", team)}) e nessuna ha agito prima nel giro. " +
-                    "Scrivi nel documento delle responsabilità chi approva, o fai venire il passo da uno in cui una di loro ha già agito.",
+                    "Scrivi nel documento delle responsabilità chi approva, o fai venire lo step da uno in cui una di loro ha già agito.",
                     $"«{step.Label}»: the role «{step.ApprovalBy}» that approves it belongs to more than one person ({string.Join(", ", team)}) and none of them acted earlier in the round. " +
                     "Write in the responsibilities document who approves, or make the step follow one where one of them has already acted."),
             };
@@ -169,7 +169,7 @@ namespace MdExplorer.Features.Agents.Workflow.Scheduler
                 NeedsChoice = true,
                 Problem = UiText.Say(
                     $"«{step.Label}»: il ruolo «{step.Person}» è di più persone ({string.Join(", ", team)}) e nessuno ha scelto a chi tocca. " +
-                    "Lo sceglie chi fa partire il passo; se parte da solo, deve venire da un passo in cui una di loro ha già agito.",
+                    "Lo sceglie chi fa partire lo step; se parte da solo, deve venire da uno step in cui una di loro ha già agito.",
                     $"«{step.Label}»: the role «{step.Person}» belongs to more than one person ({string.Join(", ", team)}) and no one has chosen whose turn it is. " +
                     "Whoever starts the step chooses; if it starts by itself, it must follow a step one of them has already acted on."),
             };

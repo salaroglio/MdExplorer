@@ -98,7 +98,7 @@ namespace MdExplorer.Features.Agents
             if (!string.IsNullOrWhiteSpace(action.Brief))
                 text.Append(Say("\n\nIndicazioni del workflow: ", "\n\nWorkflow notes: ") + action.Brief.Trim());
 
-            text.Append(Say($"\n\nGiro {roundId}, passo «{action.Step.Label}»", $"\n\nRound {roundId}, step «{action.Step.Label}»"));
+            text.Append(Say($"\n\nGiro {roundId}, step «{action.Step.Label}»", $"\n\nRound {roundId}, step «{action.Step.Label}»"));
             if (action.Round > 1) text.Append(Say($", giro {action.Round}", $", round {action.Round}"));
             if (action.Attempt > 1) text.Append(Say($", tentativo {action.Attempt}", $", attempt {action.Attempt}"));
             return text.Append('.').ToString();
@@ -113,7 +113,7 @@ namespace MdExplorer.Features.Agents
             if (values == null || values.Count == 0) return "";
             var it = IsItalian(lang);
             var text = new StringBuilder(it
-                ? "\n\nValori da calcolare: consegnali a MdExplorer con lo strumento SetRoundValue (un valore per chiamata) prima di finire. Il passo non finisce senza, e i passi dopo li ricevono:"
+                ? "\n\nValori da calcolare: consegnali a MdExplorer con lo strumento SetRoundValue (un valore per chiamata) prima di finire. Lo step non finisce senza, e gli step dopo li ricevono:"
                 : "\n\nValues to compute: deliver them to MdExplorer with the SetRoundValue tool (one value per call) before you finish. The step does not finish without them, and the steps after receive them:");
             foreach (var v in values)
                 text.Append($"\n- {v.Id}" + (string.IsNullOrWhiteSpace(v.Description) ? "" : ": " + v.Description.Trim()));
@@ -126,7 +126,7 @@ namespace MdExplorer.Features.Agents
             // non parte. Arrivare qui senza vuol dire un giro di prima (forma vecchia): si dice, invece di inventare il testo.
             if (action.Prompt == null)
                 throw new System.InvalidOperationException(MdExplorer.Features.Services.UiText.Say(
-                    $"Il passo «{action.Step?.Label}» non ha il prompt della scheda: il giro {roundId} è di prima della forma «un agente, un lavoro». Annullalo e avvia di nuovo il workflow.",
+                    $"Lo step «{action.Step?.Label}» non ha il prompt della scheda: il giro {roundId} è di prima della forma «un agente, un lavoro». Annullalo e avvia di nuovo il workflow.",
                     $"Step «{action.Step?.Label}» has no prompt from the card: round {roundId} predates the «one agent, one job» form. Cancel it and start the workflow again."));
             return PromptAssignment(lang, action, roundId);
         }
@@ -160,8 +160,8 @@ namespace MdExplorer.Features.Agents
                 foreach (var o in action.Outputs)
                     text.Append($"\n- {o.Id}: {o.Path}" + (string.IsNullOrWhiteSpace(o.Note) ? "" : " — " + o.Note.Trim()));
             }
-            text.Append(Say("\n\nChiudi il passo con uno dei pulsanti qui sotto.", "\n\nClose the step with one of the buttons below."));
-            text.Append(Say($"\n\nGiro {roundId}, passo «{step.Label}».", $"\n\nRound {roundId}, step «{step.Label}»."));
+            text.Append(Say("\n\nChiudi lo step con uno dei pulsanti qui sotto.", "\n\nClose the step with one of the buttons below."));
+            text.Append(Say($"\n\nGiro {roundId}, step «{step.Label}».", $"\n\nRound {roundId}, step «{step.Label}»."));
             return text.ToString();
         }
 
@@ -175,13 +175,13 @@ namespace MdExplorer.Features.Agents
             var text = new StringBuilder(Say(
                 $"«{changed}» è stato rifatto: si era tornati indietro con questa nota: {action.Return.Note}",
                 $"«{changed}» has been redone: the round went back with this note: {action.Return.Note}"));
-            text.Append(Say($"\n\nIl tuo passo «{step.Label}» si basava sulla versione di prima. Decidi tu:",
+            text.Append(Say($"\n\nIl tuo step «{step.Label}» si basava sulla versione di prima. Decidi tu:",
                             $"\n\nYour step «{step.Label}» was based on the previous version. You decide:"));
             text.Append(Say("\n- Rifai: l'agente rifà il lavoro sul nuovo risultato e riceve la nota.",
                             "\n- Redo: the agent redoes the work on the new result and receives the note."));
             text.Append(Say("\n- Tieni il mio lavoro: quello già approvato resta valido e il giro va avanti.",
                             "\n- Keep my work: what was already approved stays valid and the round goes on."));
-            text.Append(Say($"\n\nGiro {roundId}, passo «{step.Label}».", $"\n\nRound {roundId}, step «{step.Label}»."));
+            text.Append(Say($"\n\nGiro {roundId}, step «{step.Label}».", $"\n\nRound {roundId}, step «{step.Label}»."));
             return text.ToString();
         }
 

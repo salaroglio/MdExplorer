@@ -384,7 +384,7 @@ namespace MdExplorer.Services.AgentRun
         {
             var summary = Rounds(projectPath).FirstOrDefault(r => r.Id == roundId);
             if (summary != null && !summary.Finished && !summary.Stopped)
-                throw new InvalidOperationException(Say($"Il giro è ancora in corso ({summary.StepsDone} su {summary.StepsTotal} passi): il suo ramo si fonde o si tiene quando è concluso o fermo.",
+                throw new InvalidOperationException(Say($"Il giro è ancora in corso ({summary.StepsDone} su {summary.StepsTotal} step): il suo ramo si fonde o si tiene quando è concluso o fermo.",
                                                         $"The round is still in progress ({summary.StepsDone} of {summary.StepsTotal} steps): its branch is merged or kept once it is finished or stopped."));
         }
 

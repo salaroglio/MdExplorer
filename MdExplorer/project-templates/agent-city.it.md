@@ -16,8 +16,8 @@ e un registro in git di chi ha fatto che cosa.
 
 ## <img class="mde-icona" src="/mde-space/icone/telescopio.svg" alt=""> A che cosa serve
 
-- Un lavoro che passa di mano (una gara, una revisione, un audit) diventa un **workflow**: passi, chi prepara, chi approva
-- Gli **agenti** fanno i passi che si possono preparare; ogni consegna arriva alla persona come richiesta da approvare
+- Un lavoro che passa di mano (una gara, una revisione, un audit) diventa un **workflow**: step, chi prepara, chi approva
+- Gli **agenti** fanno gli step che si possono preparare; ogni consegna arriva alla persona come richiesta da approvare
 - Ogni giro resta nel **registro dei giri** e in git: è la prova di chi ha fatto che cosa, e quando
 
 ---
