@@ -245,7 +245,7 @@ export interface ScanProgress {
   /** La sola compattazione del database, chiesta con «Compatta adesso». */
   compact?: boolean;
   startedAt: string;
-  phase?: 'queued' | 'scanning' | 'reading' | 'extracting' | 'writing' | 'removing' | 'loading' | 'relinking' | 'externals' | 'compacting'
+  phase?: 'queued' | 'scanning' | 'reading' | 'extracting' | 'writing' | 'removing' | 'removing-project' | 'loading' | 'relinking' | 'externals' | 'compacting'
     | 'pageScripts' | 'xmlCatalogs' | 'rules' | 'registrations' | 'report';
   language?: string;
   done?: number;
@@ -517,6 +517,11 @@ export class CodeGraphService {
   /** «Compatta adesso»: compatta il database Fuseki del grafo (di tutti i progetti); risponde con i MB prima e dopo. */
   compactDatabase(projectPath: string): Observable<{ databaseMbBefore: number; databaseMbAfter: number }> {
     return this.http.post<{ databaseMbBefore: number; databaseMbAfter: number }>('../api/codegraph/compact', { projectPath });
+  }
+
+  /** «Elimina» su un progetto non più noto: toglie dal database i grafi di quell'hash e compatta; risponde con i MB prima e dopo. */
+  removeUnknownProject(projectPath: string, hash: string): Observable<{ databaseMbBefore: number; databaseMbAfter: number }> {
+    return this.http.post<{ databaseMbBefore: number; databaseMbAfter: number }>('../api/codegraph/remove-unknown-project', { projectPath, hash });
   }
 
   /** «Salute del database Fuseki»: legge tutto il database, si chiede con «Controlla». */

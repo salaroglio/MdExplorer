@@ -32,5 +32,12 @@ namespace MdExplorer.Features.Services.CodeGraph
         /// continuava a scrivere e il tentativo dopo lo trovava occupato.
         /// </summary>
         public static readonly TimeSpan Write = TimeSpan.FromMinutes(10);
+
+        /// <summary>
+        /// Via i grafi di un progetto intero: una transazione sola su decine di milioni di triple. Misurato l'11/12/2026 su
+        /// un grafo di 3 milioni: 54 secondi (a lotti da 200.000 erano 178 secondi e cinque volte lo spazio su disco); dal
+        /// cliente il grafo da togliere ne aveva 39 milioni, e i 10 minuti di <see cref="Write"/> non sarebbero bastati.
+        /// </summary>
+        public static readonly TimeSpan RemoveProject = TimeSpan.FromHours(3);
     }
 }

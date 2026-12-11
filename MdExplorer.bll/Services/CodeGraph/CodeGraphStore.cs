@@ -62,6 +62,12 @@ namespace MdExplorer.Features.Services.CodeGraph
         /// <summary>«Salute del database»: le triple di ogni progetto nel database e l'allineamento degli script di <paramref name="projectPath"/>.</summary>
         Task<CodeDatabaseHealth> DatabaseHealthAsync(string projectPath, CancellationToken ct = default);
         /// <summary>
+        /// Toglie dal database i grafi (dati e stato) del progetto con questo hash: per i progetti che «Salute del database»
+        /// trova nel database ma che MdExplorer non conosce più. Lo spazio su disco torna con <see cref="CompactAsync"/>.
+        /// Chi chiama risponde del fatto che l'hash non sia di un progetto in uso. Throws se l'hash non ha la forma di un hash.
+        /// </summary>
+        Task RemoveProjectGraphsAsync(string projectHash, CancellationToken ct = default);
+        /// <summary>
         /// I punti di chiamata con stringhe di un nome chiamato (D42): quello che leggono le regole di arricchimento.
         /// In ordine di file, riga e ordine sulla riga.
         /// </summary>
@@ -219,6 +225,8 @@ namespace MdExplorer.Features.Services.CodeGraph
         /// <summary>Il confronto dei file del grafo su disco con quelli che il database ricorda (hash): file letti su file da leggere.</summary>
         public const string StepCompare = "comparing";
         public const string StepRemove = "removing";
+        /// <summary>Via i grafi di un progetto non più noto (<see cref="RemoveProjectGraphsAsync"/>): una transazione, senza conteggio.</summary>
+        public const string StepRemoveProject = "removing-project";
         public const string StepLoad = "loading";
         public const string StepRelinkSql = "relinking";
         public const string StepCompact = "compacting";
@@ -353,11 +361,13 @@ namespace MdExplorer.Features.Services.CodeGraph
         /// rischio»). Prima il chiamante doveva dire se la sua scrittura cambiava gli archi: una strada dimenticata avrebbe lasciato
         /// archi vecchi senza dirlo. Le scritture solo sul grafo dello stato (scansioni, avanzamento, impronte) non toccano archi.
         /// </summary>
-        private async Task UpdateAsync(string sparqlUpdate, CancellationToken ct)
+        private Task UpdateAsync(string sparqlUpdate, CancellationToken ct) => UpdateAsync(sparqlUpdate, CodeGraphTimeouts.Write, ct);
+
+        private async Task UpdateAsync(string sparqlUpdate, TimeSpan timeout, CancellationToken ct)
         {
             var graphs = DataGraphInText.Matches(sparqlUpdate).Select(m => m.Value).Distinct(StringComparer.Ordinal).ToList();
             foreach (var d in graphs) _navigationWriting.AddOrUpdate(d, 1, (_, n) => n + 1);
-            try { await UpdateCoreAsync(sparqlUpdate, ct); }
+            try { await UpdateCoreAsync(sparqlUpdate, timeout, ct); }
             finally
             {
                 foreach (var d in graphs)
@@ -368,15 +378,15 @@ namespace MdExplorer.Features.Services.CodeGraph
             }
         }
 
-        private async Task UpdateCoreAsync(string sparqlUpdate, CancellationToken ct)
+        private async Task UpdateCoreAsync(string sparqlUpdate, TimeSpan timeout, CancellationToken ct)
         {
             var baseUri = await _fuseki.EnsureRunningAsync(ct);
             // Gli update costruiti dal writer portano già i PREFIX; quelli di stato no.
             var body = sparqlUpdate.StartsWith("PREFIX", StringComparison.Ordinal) ? sparqlUpdate : CodeOntology.SparqlPrefixes + sparqlUpdate;
-            try { await _client.UpdateAsync(baseUri, CodeOntology.Dataset, body, CodeGraphTimeouts.Write, ct); }
+            try { await _client.UpdateAsync(baseUri, CodeOntology.Dataset, body, timeout, ct); }
             catch (TaskCanceledException ex) when (!ct.IsCancellationRequested)
             {
-                throw new CodeGraphWriteTimeoutException(body.Length, CodeGraphTimeouts.Write, ex);
+                throw new CodeGraphWriteTimeoutException(body.Length, timeout, ex);
             }
         }
 
@@ -1226,6 +1236,21 @@ namespace MdExplorer.Features.Services.CodeGraph
                 DataWithoutState = withNodes.Count(s => !remembered.ContainsKey(s)),
             };
             return health;
+        }
+
+        /// <summary>La forma dell'hash di un progetto (<see cref="CodeGraphIris.ProjectHash"/>): finisce nel nome di un grafo.</summary>
+        private static readonly System.Text.RegularExpressions.Regex ProjectHashShape = new("^[0-9a-f]{32}$", System.Text.RegularExpressions.RegexOptions.CultureInvariant);
+
+        public async Task RemoveProjectGraphsAsync(string projectHash, CancellationToken ct = default)
+        {
+            if (projectHash == null || !ProjectHashShape.IsMatch(projectHash))
+                throw new ArgumentException(UiText.Say($"'{projectHash}' non è l'hash di un progetto del grafo del codice (32 cifre esadecimali minuscole).",
+                    $"'{projectHash}' is not the hash of a code graph project (32 lowercase hexadecimal digits)."), nameof(projectHash));
+            var started = DateTime.UtcNow;
+            // Un DROP per grafo, in una transazione: la strada più veloce e che gonfia meno il database (vedi RemoveProject).
+            await UpdateAsync($"DROP SILENT GRAPH {CodeGraphIris.Iri(CodeGraphIris.DataGraph(projectHash))} ; DROP SILENT GRAPH {CodeGraphIris.Iri(CodeGraphIris.StateGraph(projectHash))}",
+                CodeGraphTimeouts.RemoveProject, ct);
+            _logger?.LogInformation("[CodeGraph] progetto {Hash}: grafi dei dati e dello stato tolti dal database in {Seconds:0.0} s", projectHash, (DateTime.UtcNow - started).TotalSeconds);
         }
 
         public async Task<CodeGraphStatus> GetStatusAsync(string projectPath, CancellationToken ct = default)

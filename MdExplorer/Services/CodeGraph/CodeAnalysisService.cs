@@ -126,6 +126,12 @@ namespace MdExplorer.Services.CodeGraph
         /// <paramref name="projectPath"/> serve solo a mostrare l'avanzamento fra i lavori in sfondo di quel progetto.
         /// </summary>
         Task<CodeDatabaseCompactOutcome> CompactDatabaseAsync(string projectPath, CancellationToken ct = default);
+        /// <summary>
+        /// «Elimina» su un progetto non più noto di «Salute del database»: toglie dal database i grafi del progetto con
+        /// questo hash e poi compatta, perché lo spazio su disco torna solo con la compattazione; dice i MB prima e dopo.
+        /// <paramref name="projectPath"/> è il progetto aperto: serve solo a mostrare l'avanzamento fra i suoi lavori in sfondo.
+        /// </summary>
+        Task<CodeDatabaseCompactOutcome> RemoveProjectFromDatabaseAsync(string projectPath, string projectHash, CancellationToken ct = default);
         /// <summary>Da quale stato dei sorgenti viene il grafo della cartella (all'ultima scansione) e com'è adesso: la riga «Sorgenti» della finestra.</summary>
         Task<CodeSourceControlView> SourceControlAsync(string projectPath, string folderRelative, CancellationToken ct = default);
         /// <summary>Salva la scelta in <c>.development.yml</c> (voce della cartella, <c>codeGraph.languages</c>). Lista vuota = toglie la voce.</summary>
@@ -417,6 +423,43 @@ namespace MdExplorer.Services.CodeGraph
                 await _store.CompactAsync(ct, (step, done, total) => Step(progress, step, null, done, total));
                 outcome.DatabaseMbAfter = CodeDatabaseMb();
                 _logger.LogInformation("[CodeGraph] «Compatta adesso»: database {Before} → {After} MB", outcome.DatabaseMbBefore, outcome.DatabaseMbAfter);
+                return outcome;
+            }
+            catch (Exception ex)
+            {
+                error = ex is OperationCanceledException ? UiText.Say("annullata", "cancelled") : ex.Message;
+                throw;
+            }
+            finally
+            {
+                if (entered) _gate.Release();
+                _scanning.TryRemove(key, out _);
+                await AnnounceCompactAsync(projectPath, error == null ? "done" : "failed", error == null ? outcome : null, error);
+            }
+        }
+
+        public async Task<CodeDatabaseCompactOutcome> RemoveProjectFromDatabaseAsync(string projectPath, string projectHash, CancellationToken ct = default)
+        {
+            var now = DateTime.UtcNow.ToString("o");
+            var progress = new CodeScanInProgress { ProjectPath = projectPath, Folder = string.Empty, Compact = true, StartedAt = now, Phase = "queued", PhaseStartedAt = now };
+            var key = projectPath + "|compact";
+            _scanning[key] = progress;
+            await AnnounceCompactAsync(projectPath, "started", progress: progress);
+            var outcome = new CodeDatabaseCompactOutcome();
+            string error = null;
+            var entered = false;
+            try
+            {
+                // una alla volta con analisi, ricariche e compattazioni: scrivono nello stesso database
+                await _gate.WaitAsync(ct);
+                entered = true;
+                outcome.DatabaseMbBefore = CodeDatabaseMb();
+                Step(progress, CodeGraphStore.StepRemoveProject);
+                await _store.RemoveProjectGraphsAsync(projectHash, ct);
+                Step(progress, CodeGraphStore.StepCompact);
+                await _store.CompactAsync(ct, (step, done, total) => Step(progress, step, null, done, total));
+                outcome.DatabaseMbAfter = CodeDatabaseMb();
+                _logger.LogInformation("[CodeGraph] progetto non più noto {Hash} eliminato dal database: {Before} → {After} MB", projectHash, outcome.DatabaseMbBefore, outcome.DatabaseMbAfter);
                 return outcome;
             }
             catch (Exception ex)

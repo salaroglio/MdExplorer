@@ -379,7 +379,9 @@
             <button mat-stroked-button color="warn" class="folder-reload-button" (click)="compactNow()">{{ 'DEV_ENV.COMPACT_YES' | translate }}</button>
             <button mat-button class="folder-reload-button" (click)="compactAsking = false">{{ 'COMMON.CANCEL' | translate }}</button>
           </div>
-          <div class="sub" *ngIf="compacting">{{ 'DEV_ENV.COMPACT_RUNNING' | translate }}</div>
+          <div class="sub" *ngIf="compacting && !removingProject">{{ 'DEV_ENV.COMPACT_RUNNING' | translate }}</div>
+          <div class="sub" *ngIf="removingProject">{{ 'DEV_ENV.REMOVE_PROJECT_RUNNING' | translate }}</div>
+          <div class="sub" *ngIf="removeDone as r">{{ 'DEV_ENV.REMOVE_PROJECT_DONE' | translate: { before: r.databaseMbBefore, after: r.databaseMbAfter } }}</div>
           <div class="sub" *ngIf="compactDone as c">{{ 'DEV_ENV.COMPACT_DONE' | translate: { before: c.databaseMbBefore, after: c.databaseMbAfter } }}</div>
           <ng-container *ngIf="health as h">
             <div class="sub">{{ 'DEV_ENV.HEALTH_TRIPLES' | translate: { triples: h.totalTriples.toLocaleString(), mb: h.dataMb } }}<span *ngIf="h.bytesPerTriple !== null">{{ 'DEV_ENV.HEALTH_BYTES_PER_TRIPLE' | translate: { bytes: h.bytesPerTriple } }}</span></div>
@@ -401,6 +403,19 @@
                 <td class="num">{{ p.triples.toLocaleString() }}</td>
                 <td class="num">{{ percentOf(p.share) }}%</td>
                 <td class="num">{{ 'DEV_ENV.HEALTH_PROJECT_MB' | translate: { mb: mbText(p.estimatedMb) } }}</td>
+                <td>
+                  <button mat-stroked-button color="warn" class="folder-reload-button" *ngIf="!p.known && removeAskingHash !== p.hash" (click)="removeAskingHash = p.hash"
+                          [disabled]="saving || analyzing || upgrading || describing || reloading || folderReloading || compacting || healthLoading">
+                    <mat-icon>delete</mat-icon> {{ 'DEV_ENV.REMOVE_PROJECT' | translate }}
+                  </button>
+                </td>
+              </tr>
+              <tr *ngIf="removeAskingHash">
+                <td colspan="5" class="folder-reload">
+                  <span class="warn">{{ 'DEV_ENV.REMOVE_PROJECT_ASK' | translate: { hash: removeAskingHash } }}</span>
+                  <button mat-stroked-button color="warn" class="folder-reload-button" (click)="removeUnknownProject(removeAskingHash)">{{ 'DEV_ENV.REMOVE_PROJECT_YES' | translate }}</button>
+                  <button mat-button class="folder-reload-button" (click)="removeAskingHash = null">{{ 'COMMON.CANCEL' | translate }}</button>
+                </td>
               </tr>
               <tr *ngIf="h.otherTriples > 0"><td>{{ 'DEV_ENV.HEALTH_OTHER' | translate }}</td><td class="num">{{ h.otherTriples.toLocaleString() }}</td><td></td><td></td></tr>
             </table>

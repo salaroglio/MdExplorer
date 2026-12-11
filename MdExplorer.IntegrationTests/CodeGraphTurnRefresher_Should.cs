@@ -39,6 +39,7 @@ namespace MdExplorer.IntegrationTests
             public bool CancelLoadScripts(string projectPath) => throw new NotImplementedException();
             public Task<CodeFolderReloadOutcome> ReloadFolderFromFilesAsync(string p, string f, CancellationToken ct = default) => throw new NotImplementedException();
             public Task<CodeDatabaseCompactOutcome> CompactDatabaseAsync(string p, CancellationToken ct = default) => throw new NotImplementedException();
+            public Task<CodeDatabaseCompactOutcome> RemoveProjectFromDatabaseAsync(string p, string h, CancellationToken ct = default) => throw new NotImplementedException();
             public Task<List<CodeFolderAnalysisOutcome>> AnalyzeProjectAsync(string p, bool i, CancellationToken ct = default) => throw new NotImplementedException();
             public Task<List<CodeOutdatedScript>> ListOutdatedScriptsAsync(string p, string f, CancellationToken ct = default, IReadOnlyList<CodeProgramFolder> programs = null) => throw new NotImplementedException();
             public Task<List<CodeProgramFolder>> ListProgramsAsync(string p, CancellationToken ct = default) => throw new NotImplementedException();
