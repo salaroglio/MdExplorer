@@ -120,6 +120,11 @@
                     (click)="askCancelRound(selected)" [matTooltip]="'AGENT_MAIL.ROUND_CANCEL_TIP' | translate">
               <mat-icon>cancel</mat-icon> {{ 'AGENT_MAIL.ROUND_CANCEL' | translate }}
             </button>
+            <span class="cancel-round-off" *ngIf="selected.round.whyNotCancel" [matTooltip]="selected.round.whyNotCancel">
+              <button mat-stroked-button class="btn-cancel-round" disabled>
+                <mat-icon>cancel</mat-icon> {{ 'AGENT_MAIL.ROUND_CANCEL' | translate }}
+              </button>
+            </span>
             <button mat-stroked-button class="btn-archive-round" *ngIf="!showArchive && (selected.round.finished || selected.round.stopped || selected.round.cancelled)" (click)="archiveRound(selected, true)"
                     [matTooltip]="'AGENT_MAIL.ROUND_ARCHIVE_TIP' | translate">
               <mat-icon>inventory_2</mat-icon> {{ 'AGENT_MAIL.ROUND_ARCHIVE' | translate }}

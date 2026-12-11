@@ -176,6 +176,8 @@ export interface MailRound {
   cancelNote?: string | null;
   /** Puoi annullarlo tu: l'hai lanciato, e non è concluso. */
   canCancel?: boolean;
+  /** Giro aperto che chi guarda non può annullare: chi può. */
+  whyNotCancel?: string;
   /** Il ramo in cui entra il lavoro del giro. */
   branch?: string | null;
   /** Il ramo di partenza, solo se il giro ha un ramo suo. */
