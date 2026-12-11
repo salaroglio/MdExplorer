@@ -157,3 +157,10 @@
   &.owner-someoneElse { opacity: 0.8; }
   &.owner-unassigned, &.owner-contested { color: #b06000; }
 }
+
+// La mappa del workflow con «sei qui», aperta sopra l'elenco degli agenti.
+.map-view { display: flex; flex-direction: column; height: 70vh; min-width: min(900px, 80vw); }
+.map-bar { display: flex; align-items: center; gap: 12px; padding-bottom: 8px; flex: 0 0 auto; }
+.map-title { font-weight: 500; }
+.map-frame { flex: 1 1 auto; width: 100%; border: 1px solid var(--mde-border-color, rgba(0, 0, 0, 0.12)); border-radius: 6px; background: #fff; }
+.step-choice { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 0 16px 8px; font-size: 13px; }

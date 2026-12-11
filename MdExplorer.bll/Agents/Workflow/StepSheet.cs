@@ -258,7 +258,7 @@ namespace MdExplorer.Features.Agents.Workflow
         /// dell'etichetta («Avvia il giro su {codice}») prendono i valori con cui il pulsante è stato premuto in questo giro;
         /// quelli che il giro non ha ancora restano scritti.
         /// </summary>
-        private static string ButtonLabel(WorkflowDescriptor wf, string stepId, string button, RoundState round)
+        internal static string ButtonLabel(WorkflowDescriptor wf, string stepId, string button, RoundState round)
         {
             var source = wf.Step(stepId);
             if (source == null || button == null) return button;

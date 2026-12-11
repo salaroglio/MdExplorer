@@ -4,6 +4,14 @@
 </h2>
 
 <mat-dialog-content>
+  <div *ngIf="map" class="map-view">
+    <div class="map-bar">
+      <button mat-stroked-button (click)="closeMap()"><mat-icon>arrow_back</mat-icon> {{ 'AGENT_REGISTRY.MAP_BACK' | translate }}</button>
+      <span class="map-title">{{ map.title }}</span>
+    </div>
+    <iframe class="map-frame" [src]="map.url"></iframe>
+  </div>
+  <div [hidden]="!!map">
   <p class="subtitle">{{ 'AGENT_REGISTRY.SUBTITLE' | translate }}</p>
 
   <div *ngIf="error" class="registry-error">
@@ -93,7 +101,18 @@
       </div>
     </mat-card-content>
 
+    <div *ngIf="stepChoice?.agent === agent.name" class="step-choice">
+      <span *ngIf="!stepChoice.steps.length">{{ 'AGENT_REGISTRY.MAP_NO_STEPS' | translate }}</span>
+      <ng-container *ngIf="stepChoice.steps.length">
+        <span>{{ 'AGENT_REGISTRY.MAP_CHOOSE' | translate }}</span>
+        <button mat-stroked-button *ngFor="let s of stepChoice.steps" (click)="openMap(s)">{{ s.workflow }} · {{ s.label }}</button>
+      </ng-container>
+    </div>
+
     <mat-card-actions align="end">
+      <button mat-stroked-button class="btn-map" (click)="showWorkflowSteps(agent)" [disabled]="loading">
+        <mat-icon>account_tree</mat-icon> {{ 'AGENT_REGISTRY.MAP_BUTTON' | translate }}
+      </button>
       <button *ngIf="ownerOf(agent)?.kind === 'unassigned'" mat-raised-button color="primary" class="btn-assign"
               (click)="assignToMe(agent)" [disabled]="loading || !owners.me">
         {{ 'AGENT_REGISTRY.OWNER_ASSIGN' | translate }}
@@ -124,6 +143,7 @@
         <div *ngIf="agent.agentFilePath" class="agent-file">{{ agent.agentFilePath }}</div>
       </mat-card-content>
     </mat-card>
+  </div>
   </div>
 </mat-dialog-content>
 

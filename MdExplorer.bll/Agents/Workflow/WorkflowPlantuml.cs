@@ -281,6 +281,138 @@ namespace MdExplorer.Features.Agents.Workflow
             return sb.ToString().Replace("\r\n", "\n");
         }
 
+        /// <summary>Il passo messo in evidenza nella mappa: il suo stereotipo.</summary>
+        public const string HereStereotype = "here";
+
+        /// <summary>
+        /// La mappa del workflow («Il passo in vista», D4): solo i passi, dall'alto in basso, e sulle frecce che cosa passa
+        /// dall'uno all'altro, per nome — i documenti consegnati e i valori del giro. Serve a ricordarsi dove si è:
+        /// <paramref name="here"/> è il passo su cui si lavora, in evidenza con ciò che riceve e consegna. Il diagramma
+        /// completo (persone, documenti letti, pulsanti, cicli) resta <see cref="Render"/>.
+        /// </summary>
+        /// <param name="here">L'id del passo da mettere in evidenza; null = nessuno.</param>
+        /// <param name="round">Il giro, se la mappa è quella di un giro: il nome di un pulsante porta i valori con cui è stato premuto.</param>
+        public static string RenderMap(WorkflowDescriptor wf, string here = null, Scheduler.RoundState round = null)
+        {
+            if (wf == null) throw new ArgumentNullException(nameof(wf));
+            var steps = wf.Steps.Where(s => s.Id != null).ToList();
+            const string start = "start";
+
+            // Ogni freccia: da dove a dove, che cosa porta, se fa partire il passo, e il pulsante o l'esito che la fa scattare.
+            var edges = new List<(string From, string To, List<string> Carries, bool Starts, string By)>();
+            int Edge(string from, string to)
+            {
+                var i = edges.FindIndex(e => e.From == from && e.To == to);
+                if (i >= 0) return i;
+                edges.Add((from, to, new List<string>(), false, null));
+                return edges.Count - 1;
+            }
+            void Carry(string from, string to, string what)
+            {
+                var i = Edge(from, to);
+                if (!edges[i].Carries.Contains(what)) edges[i].Carries.Add(what);
+            }
+            void Starts(string from, string to, string by = null)
+            {
+                var i = Edge(from, to);
+                edges[i] = (edges[i].From, edges[i].To, edges[i].Carries, true, by ?? edges[i].By);
+            }
+
+            foreach (var s in steps)
+            {
+                var t = s.Trigger;
+                switch (t?.Kind)
+                {
+                    case WorkflowTriggerKind.Launch:
+                        Starts(start, Node(s.Id));
+                        break;
+                    case WorkflowTriggerKind.Reply when wf.Step(t.FromStep) is { } source:
+                        var label = source.IsPerson
+                            ? source.Outcomes.FirstOrDefault(o => string.Equals(o.Id, t.ReplyId, StringComparison.OrdinalIgnoreCase))?.Label
+                            : StepSheets.ButtonLabel(wf, source.Id, t.ReplyId, round);
+                        Starts(Node(source.Id), Node(s.Id), (source.IsPerson ? Say("esito", "outcome") : Say("pulsante", "button")) + $" «{Text(label ?? t.ReplyId)}»");
+                        break;
+                    case WorkflowTriggerKind.After:
+                        foreach (var of in t.After.Where(id => wf.Step(id) != null)) Starts(Node(of), Node(s.Id));
+                        break;
+                }
+
+                // I documenti che riceve, dal passo che li consegna: il nome del file.
+                foreach (var (source, index) in Received(wf, s))
+                    Carry(Node(source.Id), Node(s.Id), Text(FileName(source.Outputs[index].Path)));
+
+                // I valori del giro che usa (ingressi, brief, compito): da chi avvia il workflow, o dal passo che li porta
+                // con un pulsante o li calcola.
+                var texts = s.Inputs.Values.Select(i => i.Text).Append(s.Brief).Append(s.Task).Where(x => x != null);
+                foreach (var name in texts.SelectMany(x => WorkflowParser.Placeholder.Matches(x).Select(m => m.Groups[1].Value)).Distinct())
+                {
+                    var from = wf.Origins.TryGetValue(name, out var origin) && origin.Step != null && wf.Step(origin.Step) != null ? Node(origin.Step) : start;
+                    if (from != Node(s.Id)) Carry(from, Node(s.Id), Text(name));
+                }
+            }
+
+            var sb = new StringBuilder();
+            sb.AppendLine("@startuml");
+            sb.AppendLine("top to bottom direction");
+            sb.AppendLine("!theme plain");
+            sb.AppendLine($"skinparam ArrowColor {NeutralLine}");
+            sb.AppendLine($"skinparam ArrowFontColor {NeutralLine}");
+            sb.AppendLine("skinparam ArrowFontSize 11");
+            sb.AppendLine("skinparam rectangle {");
+            sb.AppendLine($"  BackgroundColor {Neutral}");
+            sb.AppendLine($"  BorderColor {NeutralLine}");
+            sb.AppendLine("  RoundCorner 10");
+            sb.AppendLine($"  BackgroundColor<<{HereStereotype}>> {Focus}");
+            sb.AppendLine($"  BorderColor<<{HereStereotype}>> {FocusLine}");
+            sb.AppendLine($"  BorderThickness<<{HereStereotype}>> 2");
+            sb.AppendLine($"  BackgroundColor<<person>> {Attention}");
+            sb.AppendLine($"  BorderColor<<person>> {AttentionLine}");
+            sb.AppendLine("}");
+            sb.AppendLine("hide stereotype");
+            sb.AppendLine();
+
+            if (edges.Any(e => e.From == start))
+                sb.AppendLine($"rectangle \"{Say("Avvio del workflow", "Workflow start")}\\n<size:11><&person> {Say("una persona", "a person")}</size>\" <<person>> as {start}");
+            foreach (var s in steps)
+            {
+                var isHere = s.Id == here;
+                var who = s.IsPerson ? $"<&person> {Text(s.Person)}" : Text(s.Agent);
+                var mark = isHere ? $"\\n<size:11><color:{FocusLine}><b>{Say("SEI QUI", "YOU ARE HERE")}</b></color></size>" : "";
+                var kind = isHere ? $" <<{HereStereotype}>>" : s.IsPerson ? " <<person>>" : "";
+                sb.AppendLine($"rectangle \"**{Text(s.Label)}**\\n<size:11>{who}</size>{mark}\"{kind} as {Node(s.Id)}");
+            }
+            sb.AppendLine();
+
+            var hereNode = here == null || wf.Step(here) == null ? null : Node(here);
+            foreach (var e in edges)
+            {
+                var touches = hereNode != null && (e.From == hereNode || e.To == hereNode);
+                // Piena = fa partire il passo; tratteggiata = gli porta qualcosa senza farlo partire.
+                var arrow = touches ? (e.Starts ? $"-[{FocusLine},bold]->" : $"-[{FocusLine},dashed]->") : e.Starts ? "-->" : "..>";
+                var lines = new List<string>();
+                if (e.Carries.Count > 0) lines.Add(Wrap(string.Join(", ", e.Carries)));
+                if (e.By != null) lines.Add($"<size:10><i>({e.By})</i></size>");
+                sb.AppendLine($"{e.From} {arrow} {e.To}{(lines.Count == 0 ? "" : " : " + string.Join("\\n", lines))}");
+            }
+
+            sb.AppendLine();
+            sb.AppendLine("legend right");
+            if (hereNode != null) sb.AppendLine($"  <back:{Focus}>   </back> {Say("il passo su cui lavori, con ciò che riceve e consegna", "the step you work on, with what it receives and delivers")}");
+            if (steps.Any(s => s.IsPerson) || edges.Any(e => e.From == start)) sb.AppendLine($"  <back:{Attention}>   </back> {Say("lo fa una persona", "done by a person")}");
+            sb.AppendLine("  ──> " + Say("fa partire il passo; sulla freccia, che cosa gli passa", "starts the step; on the arrow, what it passes"));
+            if (edges.Any(e => !e.Starts)) sb.AppendLine("  - - > " + Say("gli passa qualcosa senza farlo partire", "passes something without starting it"));
+            sb.AppendLine("endlegend");
+            sb.AppendLine("@enduml");
+            return sb.ToString().Replace("\r\n", "\n");
+        }
+
+        private static string FileName(string path)
+        {
+            var clean = (path ?? "").Replace('\\', '/').TrimEnd('/');
+            var slash = clean.LastIndexOf('/');
+            return slash < 0 ? clean : clean.Substring(slash + 1);
+        }
+
         /// <summary>
         /// Che cosa fa la persona che risponde dell'agente sul passo: lo lancia o lo avvia, e ne approva le consegne se non le
         /// approva un altro ruolo (<c>approval.by</c>). Null = niente: l'omino non si disegna. Il passo di una persona è già

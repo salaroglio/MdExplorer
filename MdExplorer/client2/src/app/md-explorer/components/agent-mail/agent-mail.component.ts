@@ -75,6 +75,8 @@ interface OpenDocument {
   url: SafeResourceUrl;
   /** Dalla consegna dell'agente (non ancora nel progetto) oppure dal progetto. */
   pending: boolean;
+  /** La mappa del workflow con «sei qui»: non è un documento del progetto. */
+  map?: boolean;
 }
 
 /**
@@ -513,6 +515,19 @@ export class AgentMailComponent implements OnInit, OnDestroy {
       ? `/api/MdExplorerWorktree/render-request/${requestId}/${clean}?${query}`
       : `/api/mdexplorer/${clean}?${query}&source=detached`;
     this.document = { path, pending: !!requestId, url: this.sanitizer.bypassSecurityTrustResourceUrl(url) };
+  }
+
+  /** La mappa del workflow del giro, con il passo di questo incarico in evidenza («Il passo in vista», F2). */
+  openWorkflowMap(a: ToStartAssignment): void {
+    if (!a.workflowRound || !a.sheet) return;
+    const query = new URLSearchParams({
+      projectPath: this.data?.projectPath || '', round: a.workflowRound, step: a.sheet.step,
+      ConnectionId: this.serverMessages.connectionId || '', theme: this.themeService.getResolvedTheme(), time: String(Date.now()),
+    });
+    this.document = {
+      path: this.translate.instant('AGENT_MAIL.SHEET.MAP_TITLE', { step: a.sheet.label }), pending: false, map: true,
+      url: this.sanitizer.bypassSecurityTrustResourceUrl(`/api/MdExplorerWorkflowMap/render?${query.toString()}`),
+    };
   }
 
   closeDocument(): void {
