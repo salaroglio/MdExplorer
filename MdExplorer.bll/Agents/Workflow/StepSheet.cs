@@ -40,6 +40,18 @@ namespace MdExplorer.Features.Agents.Workflow
         public string Blocked { get; set; }
     }
 
+    /// <summary>Una modifica chiesta e non ancora fatta fra questo passo e un vicino: il passo da vicino la mostra tratteggiata.</summary>
+    public class StepSheetPending
+    {
+        public string Other { get; set; }
+        public string OtherLabel { get; set; }
+        /// <summary>True: riguarda ciò che il passo riceve (il vicino sta prima); false: ciò che dà (il vicino sta dopo).</summary>
+        public bool Incoming { get; set; }
+        public string What { get; set; }
+        /// <summary>Chi deve farla.</summary>
+        public string WaitingFor { get; set; }
+    }
+
     public class StepSheetNeighbour
     {
         public string Step { get; set; }

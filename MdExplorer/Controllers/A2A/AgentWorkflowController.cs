@@ -68,6 +68,105 @@ namespace MdExplorer.Controllers.A2A
             return Ok(_executor.StepsOf(projectPath, agent).Select(s => new { document = s.Document, workflow = s.Workflow, step = s.Step, label = s.Label }));
         }
 
+        private static object Dto(MdExplorer.Services.AgentRun.ChangeRequestView v) => new
+        {
+            id = v.Request.Id, workflow = v.Request.Workflow, workflowTitle = v.WorkflowTitle, round = v.Request.Round,
+            step = v.Request.Step, stepLabel = v.StepLabel, other = v.Request.Other, otherLabel = v.OtherLabel, otherAgent = v.OtherAgent,
+            direction = v.Request.Direction, what = v.Request.What, why = v.Request.Why, by = v.Request.By, byName = v.ByName, at = v.Request.At,
+            status = v.Request.Status, decidedBy = v.Request.DecidedBy, decidedAt = v.Request.DecidedAt, note = v.Request.Note, seen = v.Request.Seen,
+            owners = v.Owners.Select(o => new { name = o.Name, email = o.Email, role = o.Role }), mine = v.Mine, askedByMe = v.AskedByMe,
+        };
+
+        /// <summary>Le richieste di modifica del progetto che riguardano chi guarda: da fare, oppure chieste da lui e non ancora viste.</summary>
+        [HttpGet("changes")]
+        public IActionResult Changes([FromQuery] string? projectPath)
+        {
+            if (string.IsNullOrWhiteSpace(projectPath)) return BadRequest(new { error = UiText.Say("projectPath è obbligatorio.", "projectPath is required.") });
+            try
+            {
+                return Ok(_executor.ChangeRequests(projectPath)
+                    .Where(v => (v.Mine && v.Request.Status == MdExplorer.Features.Agents.Workflow.WorkflowChangeRequest.Pending) || (v.AskedByMe && !v.Request.Seen))
+                    .Select(Dto));
+            }
+            catch (InvalidOperationException ex) { return UnprocessableEntity(new { error = ex.Message }); }
+        }
+
+        public class AskChangeRequest
+        {
+            public string? ProjectPath { get; set; }
+            public string? Workflow { get; set; }
+            public string? Round { get; set; }
+            public string? Step { get; set; }
+            public string? Other { get; set; }
+            public string? Direction { get; set; }
+            public string? What { get; set; }
+            public string? Why { get; set; }
+        }
+
+        /// <summary>«Chiedi una modifica»: a chi risponde del passo vicino.</summary>
+        [HttpPost("changes")]
+        public IActionResult AskChange([FromBody] AskChangeRequest? body)
+        {
+            if (body == null || string.IsNullOrWhiteSpace(body.ProjectPath)) return BadRequest(new { error = UiText.Say("projectPath è obbligatorio.", "projectPath is required.") });
+            try { return Ok(Dto(_executor.AskChange(body.ProjectPath, body.Workflow, body.Round, body.Step, body.Other, body.Direction, body.What, body.Why))); }
+            catch (InvalidOperationException ex) { return BadRequest(new { error = ex.Message }); }
+        }
+
+        public class DecideChangeRequest
+        {
+            public string? ProjectPath { get; set; }
+            public bool Done { get; set; }
+            public string? Note { get; set; }
+            /// <summary>La finestra di MarkAgent a cui dare il contesto («Falla con MarkAgent»).</summary>
+            public string? ConnectionId { get; set; }
+        }
+
+        /// <summary>Chi risponde del passo vicino: «Fatta» (il giro, se c'è, la prende subito) o «Non la faccio» con il perché.</summary>
+        [HttpPost("changes/{id}/decide")]
+        public IActionResult DecideChange(string id, [FromBody] DecideChangeRequest? body)
+        {
+            if (body == null || string.IsNullOrWhiteSpace(body.ProjectPath)) return BadRequest(new { error = UiText.Say("projectPath è obbligatorio.", "projectPath is required.") });
+            try
+            {
+                var (request, adoption) = _executor.DecideChange(body.ProjectPath, id, body.Done, body.Note);
+                return Ok(new { request = Dto(request), adopted = adoption?.Adopted, message = adoption?.Message });
+            }
+            catch (InvalidOperationException ex) { return BadRequest(new { error = ex.Message }); }
+        }
+
+        /// <summary>Chi ha chiesto ha visto l'esito.</summary>
+        [HttpPost("changes/{id}/seen")]
+        public IActionResult SeenChange(string id, [FromBody] DecideChangeRequest? body)
+        {
+            if (body == null || string.IsNullOrWhiteSpace(body.ProjectPath)) return BadRequest(new { error = UiText.Say("projectPath è obbligatorio.", "projectPath is required.") });
+            try { _executor.MarkChangeSeen(body.ProjectPath, id); return Ok(new { }); }
+            catch (InvalidOperationException ex) { return BadRequest(new { error = ex.Message }); }
+        }
+
+        /// <summary>«Falla con MarkAgent»: il contesto della richiesta va alla sua finestra, davanti al prossimo messaggio.</summary>
+        [HttpPost("changes/{id}/brief")]
+        public IActionResult BriefChange(string id, [FromBody] DecideChangeRequest? body)
+        {
+            if (body == null || string.IsNullOrWhiteSpace(body.ProjectPath) || string.IsNullOrWhiteSpace(body.ConnectionId))
+                return BadRequest(new { error = UiText.Say("projectPath e connectionId sono obbligatori.", "projectPath and connectionId are required.") });
+            try
+            {
+                var briefings = (MdExplorer.Services.MarkDiagram.MarkAgentBriefings)HttpContext.RequestServices.GetService(typeof(MdExplorer.Services.MarkDiagram.MarkAgentBriefings))!;
+                briefings.Add(body.ConnectionId, _executor.ChangeBriefing(body.ProjectPath, id), 4000);
+                return Ok(new { });
+            }
+            catch (InvalidOperationException ex) { return BadRequest(new { error = ex.Message }); }
+        }
+
+        /// <summary>«Vale subito»: il giro aperto prende legami e interfacce del workflow com'è adesso.</summary>
+        [HttpPost("rounds/{roundId}/adopt")]
+        public IActionResult Adopt(string roundId, [FromQuery] string? projectPath)
+        {
+            if (string.IsNullOrWhiteSpace(projectPath)) return BadRequest(new { error = UiText.Say("projectPath è obbligatorio.", "projectPath is required.") });
+            try { var a = _executor.AdoptWorkflow(projectPath, roundId); return Ok(new { adopted = a.Adopted, message = a.Message, changed = a.Changed, toRedo = a.ToRedo }); }
+            catch (InvalidOperationException ex) { return BadRequest(new { error = ex.Message }); }
+        }
+
         [HttpGet("startable")]
         public IActionResult Startable([FromQuery] string? projectPath, [FromQuery] string? branch)
         {

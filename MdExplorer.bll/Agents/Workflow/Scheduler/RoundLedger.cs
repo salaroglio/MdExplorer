@@ -126,13 +126,23 @@ namespace MdExplorer.Features.Agents.Workflow.Scheduler
         public static string LoadCardsSnapshot(string projectRoot, string roundId) =>
             LoadSnapshot(projectRoot, roundId, CardsSnapshotFile);
 
-        private static void SaveSnapshot(string projectRoot, string roundId, string name, string text)
+        /// <summary>
+        /// Sostituisce workflow e schede del giro con quelli di adesso («Il passo in vista», D8): l'unico caso in cui la
+        /// versione del giro cambia, quando chi risponde di un passo fa una modifica chiesta a giro aperto.
+        /// </summary>
+        public static void ReplaceSnapshots(string projectRoot, string roundId, string workflowJson, string cardsJson)
+        {
+            SaveSnapshot(projectRoot, roundId, WorkflowSnapshotFile, workflowJson, replace: true);
+            SaveSnapshot(projectRoot, roundId, CardsSnapshotFile, cardsJson, replace: true);
+        }
+
+        private static void SaveSnapshot(string projectRoot, string roundId, string name, string text, bool replace = false)
         {
             var folder = RoundFolder(projectRoot, roundId);
             if (!File.Exists(Path.Combine(folder, HeaderFile)))
                 throw new InvalidOperationException(UiText.Say($"Il giro '{roundId}' non esiste: va aperto prima di salvarne il workflow.", $"The round '{roundId}' does not exist: it must be opened before saving its workflow."));
             var file = Path.Combine(folder, name);
-            if (File.Exists(file)) return;
+            if (File.Exists(file) && !replace) return;
             // Il testo esatto, senza l'a capo che gli altri file del registro aggiungono: è una copia, non un file nostro.
             var aside = file + ".scrittura";
             File.WriteAllText(aside, text ?? throw new ArgumentNullException(nameof(text)), new UTF8Encoding(false));

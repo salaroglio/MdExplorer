@@ -421,7 +421,8 @@ namespace MdExplorer.Features.Agents.Workflow
         /// parametro in cui entra; al centro il passo; sotto ciò che consegna, chi lo approva e chi lo usa. La scheda è quella
         /// della posta (<see cref="StepSheets.Of"/>): in un giro porta i valori, fuori da un giro il workflow com'è scritto.
         /// </summary>
-        public static string RenderStep(StepSheet sheet)
+        /// <param name="pending">Le modifiche chieste e non ancora fatte fra questo passo e un vicino: frecce tratteggiate, «in attesa di».</param>
+        public static string RenderStep(StepSheet sheet, IReadOnlyList<StepSheetPending> pending = null)
         {
             if (sheet == null) throw new ArgumentNullException(nameof(sheet));
             const string step = "step", launch = "o_launch", fix = "o_fixed", you = "o_you";
@@ -560,8 +561,21 @@ namespace MdExplorer.Features.Agents.Workflow
                 foreach (var u in sheet.Values[k].UsedBy) sb.AppendLine($"v_{k} --> u_{Id(u.Step)}");
             }
 
+            // Le modifiche chieste: una freccia tratteggiata fra il vicino e il passo, con che cosa e chi deve farla.
+            var asked = pending ?? Array.Empty<StepSheetPending>();
+            for (var k = 0; k < asked.Count; k++)
+            {
+                var p = asked[k];
+                var neighbour = p.Incoming ? "o_" + Id(p.Other) : "u_" + Id(p.Other);
+                if (p.Incoming ? !origins.Any(o => o.Node == neighbour) : !users.ContainsKey(p.Other))
+                    sb.AppendLine($"rectangle \"<b>[[{StepLink}{p.Other} {LinkText(p.OtherLabel)}]]</b>\" as {neighbour}");
+                var label = $"<color:{AttentionLine}><b>{Say("chiesto", "asked")}</b>: {string.Join("\\n", Lines(Short(p.What, 90), 40))}\\n<i>{Say("in attesa di", "waiting for")} {Text(p.WaitingFor)}</i></color>";
+                sb.AppendLine(p.Incoming ? $"{neighbour} .[{AttentionLine},dashed].> {step} : {label}" : $"{step} .[{AttentionLine},dashed].> {neighbour} : {label}");
+            }
+
             sb.AppendLine();
             sb.AppendLine("legend right");
+            if (asked.Count > 0) sb.AppendLine($"  <color:{AttentionLine}>- - ></color> " + Say("una modifica chiesta, non ancora fatta", "a change asked, not made yet"));
             sb.AppendLine("  " + Say("sopra: da dove arriva ciò che il passo riceve, e in quale <b>parametro</b>", "above: where what the step receives comes from, and into which <b>parameter</b>"));
             sb.AppendLine("  " + Say("sotto: ciò che consegna, chi lo approva, chi lo usa", "below: what it delivers, who approves it, who uses it"));
             sb.AppendLine("  ──> " + Say("fa partire il passo", "starts the step") + "    - - > " + Say("gli porta un valore", "brings it a value"));

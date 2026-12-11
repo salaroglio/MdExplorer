@@ -169,6 +169,19 @@ namespace MdExplorer.Services.AgentRun
         /// <param name="closeUp">True = il passo da vicino (F3) al posto della mappa: serve <paramref name="step"/>, di un agente.</param>
         WorkflowMapView WorkflowMap(string projectPath, string document, string roundId, string step, bool closeUp = false);
 
+        /// <summary>Le richieste di modifica del progetto («Il passo in vista», D7), dalla più recente: lette dal registro com'è su questo computer.</summary>
+        IReadOnlyList<ChangeRequestView> ChangeRequests(string projectPath);
+        /// <summary>Chiede una modifica a chi risponde del passo vicino. <paramref name="direction"/>: <c>before</c> o <c>after</c>.</summary>
+        ChangeRequestView AskChange(string projectPath, string document, string roundId, string step, string other, string direction, string what, string why);
+        /// <summary>Chi risponde del passo vicino dice che l'ha fatta (e il giro, se c'è, la prende subito) o perché no.</summary>
+        (ChangeRequestView Request, RoundAdoption Adoption) DecideChange(string projectPath, string id, bool done, string note);
+        /// <summary>Chi ha chiesto ha visto l'esito: la richiesta esce dalla sua posta.</summary>
+        void MarkChangeSeen(string projectPath, string id);
+        /// <summary>Il contesto di una richiesta, da dare a MarkAgent prima di farla.</summary>
+        string ChangeBriefing(string projectPath, string id);
+        /// <summary>«Vale subito» (D8): il giro aperto prende legami e interfacce del workflow com'è adesso.</summary>
+        RoundAdoption AdoptWorkflow(string projectPath, string roundId);
+
         /// <summary>
         /// Il ramo in cui entra il lavoro di un giro (F0 del ramo del workflow, 04/12/2026). Null se il giro è nato prima e
         /// non lo ricorda: allora i suoi passi entravano nel ramo predefinito.
@@ -1365,7 +1378,16 @@ namespace MdExplorer.Services.AgentRun
                     ? WorkflowScheduler.Resume(wf, round, target)
                     : WorkflowScheduler.Outline(wf, target);
                 var sheet = MdExplorer.Features.Agents.Workflow.StepSheets.Of(wf, action, _ownership.GetActiveOwnership(projectPath), round, Me(projectPath));
-                return new WorkflowMapView { Title = wf.Title, Step = target.Label, Plantuml = WorkflowPlantuml.RenderStep(sheet) };
+                var waiting = PendingChangesOf(projectPath, document, round?.Header?.Id, target.Id).Select(v => new StepSheetPending
+                {
+                    Other = Same(v.Request.Step, target.Id) ? v.Request.Other : v.Request.Step,
+                    OtherLabel = Same(v.Request.Step, target.Id) ? v.OtherLabel : v.StepLabel,
+                    // Verso questo passo: chi è l'altro sta prima. «before» chiesto da qui, oppure «after» chiesto dall'altro.
+                    Incoming = Same(v.Request.Step, target.Id) == (v.Request.Direction == WorkflowChangeRequest.Before),
+                    What = v.Request.What,
+                    WaitingFor = string.Join(", ", v.Owners.Select(o => o.Name ?? o.Email)),
+                }).ToList();
+                return new WorkflowMapView { Title = wf.Title, Step = target.Label, Plantuml = WorkflowPlantuml.RenderStep(sheet, waiting) };
             }
             return new WorkflowMapView { Title = wf.Title, Step = here == null ? null : wf.Step(here).Label, Plantuml = WorkflowPlantuml.RenderMap(wf, here, round) };
         }
@@ -1375,10 +1397,11 @@ namespace MdExplorer.Services.AgentRun
             if (held?.WorkflowRound == null) return null;
             // D16: un incarico che aspettava «Avvia» si ricompone con la scheda del ramo del giro com'è adesso (scaricato prima),
             // non com'era quando è entrato in posta.
-            var fromBranch = RoundFiles(held.ProjectPath, held.WorkflowRound, fetch: true) != null;
+            RoundFiles(held.ProjectPath, held.WorkflowRound, fetch: true);
             var wf = WorkflowFor(held.ProjectPath, held.WorkflowRound);
             var step = wf?.Step(held.WorkflowStep);
-            if (step == null || (!fromBranch && !step.Inputs.Values.Any(i => i.Ask != null))) return null;
+            // Si ricompone sempre: anche il workflow del giro può essere cambiato da quando l'incarico è entrato in posta (D8).
+            if (step == null) return null;
             var round = RoundLedger.Load(_store.Root(held.ProjectPath), held.WorkflowRound);
             var action = WorkflowScheduler.Resume(wf, round, step, entries);
             if (action.Kind == SchedulerActionKind.Blocked) throw new InvalidOperationException(action.Reason);
@@ -2477,7 +2500,8 @@ namespace MdExplorer.Services.AgentRun
                 }
                 return null;
             }
-            var key = $"{projectPath}|{roundId}|{at.Tip}";
+            // Anche la struttura conta: a giro aperto può cambiare (D8), con lo stesso commit del ramo.
+            var key = $"{projectPath}|{roundId}|{at.Tip}|{json?.Length}|{json?.GetHashCode()}";
             if (_boundAt.TryGetValue(key, out var known)) return known;
             var files = ProjectFiles.AtCommit(projectPath, at.Tip, at.Branch);
             var parsed = WorkflowFile.ReadBound(files, json);
