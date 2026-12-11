@@ -439,6 +439,56 @@ namespace MdExplorer.Controllers.ModernGit
         }
 
         /// <summary>
+        /// Nome ed email con cui git firma in questo progetto (11/12/2026), letti da git con le sue regole (repository, poi
+        /// globale). <c>missing</c> = il progetto è un repository e ne manca almeno uno: la finestra li chiede.
+        /// </summary>
+        [HttpGet("git-user")]
+        public async Task<IActionResult> GetGitUser([FromQuery] string projectPath)
+        {
+            if (string.IsNullOrWhiteSpace(projectPath))
+                return BadRequest(new { error = MdExplorer.Features.Services.UiText.Say("projectPath è obbligatorio.", "projectPath is required.") });
+            var inside = await _nativeGit.RunAsync(projectPath, new[] { "rev-parse", "--is-inside-work-tree" }, HttpContext.RequestAborted);
+            if (!inside.Ok || inside.Stdout?.Trim() != "true")
+                return Ok(new { repository = false, name = "", email = "", missing = false });
+            var name = (await _nativeGit.RunAsync(projectPath, new[] { "config", "user.name" }, HttpContext.RequestAborted)).Stdout?.Trim() ?? "";
+            var email = (await _nativeGit.RunAsync(projectPath, new[] { "config", "user.email" }, HttpContext.RequestAborted)).Stdout?.Trim() ?? "";
+            return Ok(new { repository = true, name, email, missing = name.Length == 0 || email.Length == 0 });
+        }
+
+        public class GitUserRequest
+        {
+            public string ProjectPath { get; set; }
+            public string Name { get; set; }
+            public string Email { get; set; }
+            /// <summary>True = solo nel repository del progetto; false = per tutti i repository di questo computer (globale).</summary>
+            public bool OnlyThisProject { get; set; }
+        }
+
+        /// <summary>Scrive nome ed email in git (<c>git config</c>): globale, o solo nel repository del progetto.</summary>
+        [HttpPost("git-user")]
+        public async Task<IActionResult> SetGitUser([FromBody] GitUserRequest body)
+        {
+            var name = body?.Name?.Trim() ?? "";
+            var email = body?.Email?.Trim() ?? "";
+            if (string.IsNullOrWhiteSpace(body?.ProjectPath))
+                return BadRequest(new { error = MdExplorer.Features.Services.UiText.Say("projectPath è obbligatorio.", "projectPath is required.") });
+            if (name.Length == 0)
+                return BadRequest(new { error = MdExplorer.Features.Services.UiText.Say("Il nome è obbligatorio.", "The name is required.") });
+            var at = email.IndexOf('@');
+            if (at <= 0 || at == email.Length - 1 || email.Any(char.IsWhiteSpace))
+                return BadRequest(new { error = MdExplorer.Features.Services.UiText.Say("L'email non è valida.", "The email is not valid.") });
+            foreach (var (key, value) in new[] { ("user.name", name), ("user.email", email) })
+            {
+                var args = body.OnlyThisProject ? new[] { "config", key, value } : new[] { "config", "--global", key, value };
+                var r = await _nativeGit.RunAsync(body.ProjectPath, args, HttpContext.RequestAborted);
+                if (!r.Ok)
+                    return StatusCode(500, new { error = MdExplorer.Features.Services.UiText.Say($"git non ha salvato {key}: {r.Stderr?.Trim()}", $"git did not save {key}: {r.Stderr?.Trim()}") });
+            }
+            _logger.LogInformation("[git-user] nome ed email di git impostati ({Scope}) da {Path}", body.OnlyThisProject ? "progetto" : "globale", body.ProjectPath);
+            return await GetGitUser(body.ProjectPath);
+        }
+
+        /// <summary>
         /// Gets current branch status
         /// </summary>
         /// <param name="projectPath">Path to repository</param>

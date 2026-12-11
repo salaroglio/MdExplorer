@@ -53,6 +53,8 @@ const routes: Routes = [
   { path: '**', redirectTo: 'projects', data: { animation: 'projects' } }
 ];
 
+import { GitUserDialogComponent } from './git/components/git-user-dialog/git-user-dialog.component';
+
 @NgModule({
   declarations: [
     AppComponent,
@@ -67,7 +69,8 @@ const routes: Routes = [
     UnifiedSettingsDialogComponent,
     TelegramSettingsComponent,
     AppStoreSettingsDialogComponent,
-    RunCommandDialogComponent
+    RunCommandDialogComponent,
+    GitUserDialogComponent
   ],
   imports: [
     BrowserModule,

@@ -3672,5 +3672,19 @@
     "LOST": "{{count}} unchecked: they will be lost, and a notice in the mailbox will say which.",
     "LOADING": "Looking for corrections to save…",
     "ERROR": "I could not read the corrections to save:"
+  },
+  "GIT_USER": {
+    "TITLE": "Name and email for git",
+    "INTRO": "In this project git has no name or email for the person working. They are needed to sign the saves and for the author of new documents. MDE writes them in git's configuration.",
+    "NAME": "Full name",
+    "NAME_EXAMPLE": "Jane Doe",
+    "EMAIL": "Email",
+    "EMAIL_EXAMPLE": "jane.doe@example.com",
+    "ONLY_THIS_PROJECT": "Only for this project",
+    "SCOPE_GLOBAL": "Applies to every repository on this computer (git config --global).",
+    "SCOPE_PROJECT": "Applies only to this project's repository.",
+    "SAVE": "Save in git",
+    "LATER": "Later",
+    "NEW_DOCUMENT_FAILED": "The document «{{title}}» was not created: {{why}}"
   }
 }

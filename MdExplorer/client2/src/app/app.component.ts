@@ -21,6 +21,8 @@ import { GITService } from './git/services/gitservice.service';
 import { UiStallMonitorService } from './services/ui-stall-monitor.service';
 import { CopilotProblemNoticeService } from './services/copilot-problem-notice.service';
 
+import { GitUserService } from './git/services/git-user.service';
+
 @Component({
   selector: 'app-root',
   templateUrl: './app.component.html',
@@ -61,7 +63,9 @@ export class AppComponent {
     private gitService: GITService,
     private translate: TranslateService,
     uiStallMonitor: UiStallMonitorService,
-    copilotProblemNotice: CopilotProblemNoticeService) {
+    copilotProblemNotice: CopilotProblemNoticeService,
+    private gitUser: GitUserService,
+  ) {
     // La finestra misura i propri blocchi e li dice al servizio, per «Invia diagnostica».
     uiStallMonitor.start();
     // Copilot che non si lascia leggere: Mark dice perché e cosa fare.
@@ -131,6 +135,15 @@ export class AppComponent {
       if (!result?.notices?.length) return;
       this.snackBar.open(result.notices.join('\n'), 'OK', { duration: 12000, panelClass: ['mde-repo-change-snack'] });
     });
+
+    // Nome ed email di git: a ogni apertura di un progetto che è un repository, se ne manca uno la finestra li chiede e
+    // MDE li scrive in git. Finché mancano, lo richiede a ogni apertura.
+    this.projectsService.currentProjects$.pipe(
+      map(p => p?.path ?? ''),
+      distinctUntilChanged(),
+      filter(path => !!path),
+      switchMap(path => this.gitUser.ensure(path)),
+    ).subscribe();
 
     // Esito dei run degli agenti *.agent.md (lancio manuale, schedule, hook):
     // toast globale così l'esito arriva anche se il dialog di lancio è chiuso.

@@ -1,0 +1,11 @@
+.git-user-dialog {
+  display: flex;
+  flex-direction: column;
+  min-width: 420px;
+
+  .intro { margin: 0 0 16px; }
+  .field-label { font-size: 12px; opacity: 0.8; margin-bottom: 4px; }
+  mat-form-field { width: 100%; }
+  .scope-hint { font-size: 12px; opacity: 0.75; margin: 4px 0 0; }
+  .error { color: #d32f2f; margin: 12px 0 0; }
+}
