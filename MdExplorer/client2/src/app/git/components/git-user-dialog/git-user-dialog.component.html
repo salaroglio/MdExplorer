@@ -1,0 +1,27 @@
+<div mat-dialog-title>{{ 'GIT_USER.TITLE' | translate }}</div>
+
+<mat-dialog-content class="git-user-dialog">
+  <p class="intro">{{ 'GIT_USER.INTRO' | translate }}</p>
+
+  <label class="field-label" for="git-user-name">{{ 'GIT_USER.NAME' | translate }}</label>
+  <mat-form-field appearance="outline">
+    <input matInput id="git-user-name" [(ngModel)]="name" [placeholder]="'GIT_USER.NAME_EXAMPLE' | translate" (keyup.enter)="save()" cdkFocusInitial>
+  </mat-form-field>
+
+  <label class="field-label" for="git-user-email">{{ 'GIT_USER.EMAIL' | translate }}</label>
+  <mat-form-field appearance="outline">
+    <input matInput id="git-user-email" type="email" [(ngModel)]="email" [placeholder]="'GIT_USER.EMAIL_EXAMPLE' | translate" (keyup.enter)="save()">
+  </mat-form-field>
+
+  <mat-checkbox [(ngModel)]="onlyThisProject">{{ 'GIT_USER.ONLY_THIS_PROJECT' | translate }}</mat-checkbox>
+  <p class="scope-hint">{{ (onlyThisProject ? 'GIT_USER.SCOPE_PROJECT' : 'GIT_USER.SCOPE_GLOBAL') | translate }}</p>
+
+  <p class="error" *ngIf="error">{{ error }}</p>
+</mat-dialog-content>
+
+<mat-dialog-actions align="end">
+  <button mat-button class="btn-git-user-later" (click)="later()" [disabled]="saving">{{ 'GIT_USER.LATER' | translate }}</button>
+  <button mat-flat-button color="primary" class="btn-git-user-save" (click)="save()" [disabled]="!canSave">
+    <mat-icon>save</mat-icon> {{ 'GIT_USER.SAVE' | translate }}
+  </button>
+</mat-dialog-actions>

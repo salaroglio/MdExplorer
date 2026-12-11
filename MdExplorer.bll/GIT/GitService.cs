@@ -31,11 +31,31 @@ namespace MdExplorer.Features.GIT
             {
                 return "not available";
             }
-            using (var repo = new Repository(projectPath))
+            return GitConfigValue(projectPath, "user.name");
+        }
+
+        /// <summary>
+        /// Un valore della configurazione di git, letto da git stesso (11/12/2026): segue le sue regole (repository, poi
+        /// globale) anche in una copia di lavoro, dove la libreria non vede la configurazione del repository. Un valore che
+        /// git non ha non è un errore: è vuoto (prima era «Sequence contains no elements», e il documento nuovo non nasceva).
+        /// </summary>
+        private string GitConfigValue(string projectPath, string key)
+        {
+            var psi = new System.Diagnostics.ProcessStartInfo("git")
             {
-                LibGit2Sharp.Configuration config = repo.Config;
-                return config.Where(_ => _.Key == "user.name").First().Value.ToString();
-            }
+                WorkingDirectory = projectPath, RedirectStandardOutput = true, RedirectStandardError = true,
+                UseShellExecute = false, CreateNoWindow = true, StandardOutputEncoding = System.Text.Encoding.UTF8,
+            };
+            psi.ArgumentList.Add("config"); psi.ArgumentList.Add(key);
+            using var process = System.Diagnostics.Process.Start(psi)
+                ?? throw new InvalidOperationException($"git non è partito: non si può leggere {key}.");
+            var value = process.StandardOutput.ReadToEnd().Trim();
+            var error = process.StandardError.ReadToEnd().Trim();
+            process.WaitForExit();
+            // 0 = c'è; 1 = git non ha il valore. Il resto è un errore vero di git, e si dice.
+            if (process.ExitCode == 0) return value;
+            if (process.ExitCode == 1) return string.Empty;
+            throw new InvalidOperationException($"git config {key} in '{projectPath}' è uscito con {process.ExitCode}: {error}");
         }
 
         public string GetCurrentBranch(string projectPath)
@@ -60,11 +80,7 @@ namespace MdExplorer.Features.GIT
             {
                 return "not available";
             }
-            using (var repo = new Repository(projectPath))
-            {
-                LibGit2Sharp.Configuration config = repo.Config;
-                return config.Where(_ => _.Key == "user.email").First().Value.ToString();
-            }
+            return GitConfigValue(projectPath, "user.email");
         }
 
         public int HowManyFilesAreChanged(string projectPath)

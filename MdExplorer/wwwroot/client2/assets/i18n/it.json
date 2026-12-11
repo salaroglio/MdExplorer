@@ -3672,5 +3672,19 @@
     "LOST": "{{count}} senza spunta: si perderanno, e un avviso nella posta dirà quali.",
     "LOADING": "Cerco le correzioni da salvare…",
     "ERROR": "Non ho potuto leggere le correzioni da salvare:"
+  },
+  "GIT_USER": {
+    "TITLE": "Nome ed email per git",
+    "INTRO": "In questo progetto git non ha il nome o l'email di chi lavora. Servono per firmare i salvataggi e per l'autore dei documenti nuovi. MDE li scrive nella configurazione di git.",
+    "NAME": "Nome e cognome",
+    "NAME_EXAMPLE": "Mario Rossi",
+    "EMAIL": "Email",
+    "EMAIL_EXAMPLE": "mario.rossi@example.com",
+    "ONLY_THIS_PROJECT": "Solo per questo progetto",
+    "SCOPE_GLOBAL": "Vale per tutti i repository di questo computer (git config --global).",
+    "SCOPE_PROJECT": "Vale solo per il repository di questo progetto.",
+    "SAVE": "Salva in git",
+    "LATER": "Più tardi",
+    "NEW_DOCUMENT_FAILED": "Il documento «{{title}}» non è stato creato: {{why}}"
   }
 }

@@ -5,6 +5,11 @@ import { MdFileService } from '../../../services/md-file.service';
 import { Snippet } from './models/snippet';
 import { TranslateService } from '@ngx-translate/core';
 
+import { switchMap } from 'rxjs/operators';
+import { MatLegacySnackBar as MatSnackBar } from '@angular/material/legacy-snack-bar';
+import { GitUserService } from '../../../../git/services/git-user.service';
+import { ProjectsService } from '../../../services/projects.service';
+
 @Component({
   selector: 'app-new-markdown',
   templateUrl: './new-markdown.component.html',
@@ -30,7 +35,10 @@ export class NewMarkdownComponent implements OnInit {
     @Inject(MAT_DIALOG_DATA) public data: MdFile,
     private dialogRef: MatDialogRef<NewMarkdownComponent>,
     private mdFileService: MdFileService,
-    private translate: TranslateService
+    private translate: TranslateService,
+    private gitUser: GitUserService,
+    private projectsService: ProjectsService,
+    private snackBar: MatSnackBar
   ) {
     this.initDocumentTypes();
   }
@@ -46,17 +54,20 @@ export class NewMarkdownComponent implements OnInit {
     if (!this.markdownTitle || !this.markdownTitle.trim()) {
       return;
     }
-    this.mdFileService.CreateNewMd(
-      this.data.fullPath,
-      this.markdownTitle,
-      this.data.level,
-      this.selectedTemplate.id,
-      this.selectedTemplate.documentType)
-      .subscribe(data => {
-        console.log(JSON.stringify(data, null, 2));
+    const path = this.data.fullPath, title = this.markdownTitle, level = this.data.level, template = this.selectedTemplate;
+    this.dialogRef.close();
+    // L'intestazione del documento porta autore ed email di git: se mancano, prima si chiedono. Il documento nasce
+    // comunque, anche se la persona rimanda.
+    this.gitUser.ensure(this.projectsService.currentProjects$.getValue()?.path ?? '').pipe(
+      switchMap(() => this.mdFileService.CreateNewMd(path, title, level, template.id, template.documentType)),
+    ).subscribe({
+      next: data => {
         this.mdFileService.addNewFile(data);
         this.mdFileService.setSelectedMdFileFromSideNav(data[data.length - 1]);
-      });
-    this.dialogRef.close();
+      },
+      error: err => this.snackBar.open(
+        this.translate.instant('GIT_USER.NEW_DOCUMENT_FAILED', { title, why: err?.error?.error ?? err?.message ?? '' }),
+        'OK', { duration: 12000 }),
+    });
   }
 }
