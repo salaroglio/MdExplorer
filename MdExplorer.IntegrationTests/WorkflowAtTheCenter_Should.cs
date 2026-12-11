@@ -568,6 +568,45 @@ namespace MdExplorer.IntegrationTests
         }
 
         /// <summary>
+        /// 11/12/2026: un giro nato quando il workflow non diceva ancora chi lo avvia. Il ruolo si aggiunge dopo: chi ce l'ha
+        /// oggi annulla il giro, anche se la fotografia del workflow con cui il giro è nato non lo nomina.
+        /// </summary>
+        [TestMethod]
+        public async Task Cancel_a_round_born_before_the_workflow_said_who_launches_it()
+        {
+            using var ctx = new AgentCityContext();
+            var path = Setup(ctx, "chi-annulla-dopo");
+            var q = "?projectPath=" + Uri.EscapeDataString(path);
+            var (status, body) = await ctx.PostJson("/api/A2A/workflow/start",
+                Json(new { projectPath = path, workflow = "workflow.md", values = new { iniziativa = "Acme", documenti = "docs/guida" } }));
+            Assert.AreEqual(HttpStatusCode.OK, status, body);
+
+            async Task<System.Text.Json.JsonElement> Round()
+            {
+                var (_, rounds) = await ctx.GetJson("/api/A2A/workflow/rounds" + q);
+                return rounds.RootElement.GetProperty("rounds")[0].Clone();
+            }
+            var id = (await Round()).GetProperty("id").GetString();
+
+            // Un'altra persona, e il workflow non dice chi lo avvia: annulla solo chi ha avviato il giro.
+            File.AppendAllText(Path.Combine(path, "ownership.md"), "| Test Leader | Anna Bianchi | anna@test.local | tecnico |\n");
+            GitIn(path, "add", "-A"); GitIn(path, "commit", "-qm", "anna");
+            GitIn(path, "config", "user.email", "anna@test.local");
+            var r = await Round();
+            Assert.IsFalse(r.GetProperty("canCancel").GetBoolean());
+            StringAssert.Contains(r.GetProperty("whyNotCancel").GetString(), "io@test.local");
+
+            // Il workflow di oggi dice che lo avvia il Test Leader: Anna, che lo è, annulla.
+            var wf = Path.Combine(path, "prova.workflow.json");
+            File.WriteAllText(wf, File.ReadAllText(wf).Replace(@"""title"": ""Collaudo"",", @"""title"": ""Collaudo"", ""launch"": { ""by"": ""Test Leader"" },"));
+            GitIn(path, "add", "-A"); GitIn(path, "commit", "-qm", "chi avvia");
+            r = await Round();
+            Assert.IsTrue(r.GetProperty("canCancel").GetBoolean(), "ha oggi il ruolo che avvia");
+            (status, body) = await ctx.PostJson($"/api/A2A/mailbox/rounds/{id}/cancel" + q, "{}");
+            Assert.AreEqual(HttpStatusCode.OK, status, body);
+        }
+
+        /// <summary>
         /// 09/12/2026: la sezione «Chi avvia i workflow e chi approva» delle responsabilità la calcola MDE (strumento
         /// workflow_roles_section) e la scrive MarkAgent: il ruolo dal workflow, la persona dalle righe dei ruoli. MDE non tocca il
         /// documento; la risposta dice se quello che c'è è già aggiornato.

@@ -1019,23 +1019,23 @@ namespace MdExplorer.Services.AgentRun
 
         /// <summary>
         /// Perché chi guarda non può annullare un giro aperto (11/12/2026); null se può. Lo annulla chi l'ha avviato, o chi ha
-        /// OGGI uno dei ruoli che avviano quel workflow (<c>launch.by</c>): altrimenti un giro avviato da chi ha cambiato
+        /// OGGI uno dei ruoli che avviano quel workflow (<c>launch.by</c> del workflow com'è adesso nel progetto): altrimenti un giro avviato da chi ha cambiato
         /// email o è uscito dalle responsabilità non lo annulla più nessuno. Un giro senza «avviato da» lo annulla chiunque.
         /// </summary>
-        private static string WhyNotCanceller(WorkflowDescriptor wf, string startedBy, IReadOnlyList<OwnershipEntry> table, string me)
+        private static string WhyNotCanceller(Func<IReadOnlyList<string>> launchByToday, string startedBy, Lazy<IReadOnlyList<OwnershipEntry>> table, string me)
         {
             if (string.IsNullOrWhiteSpace(startedBy) || Same(startedBy, me)) return null;
-            var people = wf.LaunchBy.SelectMany(r => AgentOwnerRule.Members(table, r)).ToList();
+            var roles = launchByToday() ?? Array.Empty<string>();
+            var people = roles.SelectMany(r => AgentOwnerRule.Members(table.Value, r)).ToList();
             if (me != null && people.Any(p => Same(p.Email, me))) return null;
             if (people.Count == 0)
                 return MdExplorer.Features.Services.UiText.Say(
                     $"Il giro lo annulla chi l'ha avviato ({startedBy}).", $"The round is cancelled by whoever started it ({startedBy}).");
             var who = string.Join(", ", people.Select(p => string.IsNullOrWhiteSpace(p.Name) ? p.Email : p.Name).Distinct(StringComparer.OrdinalIgnoreCase));
-            var roles = string.Join(", ", wf.LaunchBy);
-            var plural = wf.LaunchBy.Count > 1;
+            var plural = roles.Count > 1;
             return MdExplorer.Features.Services.UiText.Say(
-                $"Il giro lo annulla chi l'ha avviato ({startedBy}) o chi ha {(plural ? "uno dei ruoli" : "il ruolo")} {roles} ({who}).",
-                $"The round is cancelled by whoever started it ({startedBy}) or whoever has {(plural ? "one of the roles" : "the role")} {roles} ({who}).");
+                $"Il giro lo annulla chi l'ha avviato ({startedBy}) o chi ha {(plural ? "uno dei ruoli" : "il ruolo")} {string.Join(", ", roles)} ({who}).",
+                $"The round is cancelled by whoever started it ({startedBy}) or whoever has {(plural ? "one of the roles" : "the role")} {string.Join(", ", roles)} ({who}).");
         }
 
         /// <summary>Il commit di un ramo: su origin se c'è (è da lì che partono gli agenti), altrimenti quello locale. Null se non c'è.</summary>
@@ -1763,7 +1763,9 @@ namespace MdExplorer.Services.AgentRun
                 var events = round.Steps.Values.SelectMany(r => r.Events).ToList();
                 var variables = round.Variables;
                 var open = round.Cancelled == null && !steps.All(s => closed.Contains(s.State));
-                var whyNot = open ? WhyNotCanceller(rwf, round.Header.StartedBy, table.Value, me) : null;
+                // Il ruolo che avvia si legge dal workflow com'è OGGI nel progetto, non da quello con cui il giro è nato: un
+                // giro nato prima che il workflow dicesse chi lo avvia lo annulla comunque chi ha il ruolo adesso.
+                var whyNot = open ? WhyNotCanceller(() => CurrentOf(projectPath, id)?.Descriptor.LaunchBy, round.Header.StartedBy, table, me) : null;
                 result.Add(new RoundSummary
                 {
                     Id = id, Title = rwf.Title, StartedAt = round.Header.StartedAt, StartedBy = round.Header.StartedBy,
