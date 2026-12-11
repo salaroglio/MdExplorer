@@ -895,6 +895,8 @@ namespace MdExplorer.Controllers.A2A
                 passTo = m.WorkflowRound == null ? new List<object>() : TeamMates(m),
                 // Gli entry point del passo: che cosa il responsabile deve (o può) scrivere prima di avviarlo (01/12/2026).
                 entries = _workflow.EntryPoints(m).Select(e => new { id = e.Id, label = e.Label, required = e.Required, value = e.Value }).ToList(),
+                // La scheda del passo per chi ne risponde (11/12/2026): chi passa il lavoro, ingressi con l'origine, consegne.
+                sheet = _workflow.StepSheet(m),
                 // La sua scelta: i passi di questo agente partono da soli (D7).
                 autoStart = _workflow.AutoStart(m.ProjectPath, m.ToAgent),
             };

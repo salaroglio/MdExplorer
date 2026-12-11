@@ -14,7 +14,7 @@ import { EMPTY, forkJoin, Observable, of, Subscription } from 'rxjs';
 import { catchError, finalize, map, switchMap } from 'rxjs/operators';
 
 import { RoundStructureDialogComponent } from '../round-structure-dialog/round-structure-dialog.component';
-import { MailboxMessage, MailboxService, MailReply, AwaitedWork, ToStartAssignment, ReplyTarget, MailRound, MemFact, StartableWorkflow, RoundStructure } from '../../services/mailbox.service';
+import { MailboxMessage, MailboxService, MailReply, AwaitedWork, ToStartAssignment, ReplyTarget, MailRound, MemFact, StartableWorkflow, RoundStructure, StepSheet, StepSheetInput, StepSheetPerson } from '../../services/mailbox.service';
 import { WorkflowSettingsDialogComponent } from '../workflow-settings-dialog/workflow-settings-dialog.component';
 import { WorkflowStartDialogComponent } from '../workflow-start-dialog/workflow-start-dialog.component';
 import { AgentLaunchDialogComponent } from '../agent-launch-dialog/agent-launch-dialog.component';
@@ -382,6 +382,30 @@ export class AgentMailComponent implements OnInit, OnDestroy {
 
   /** «Passa a un collega»: a chi, e una riga per lui. */
   passing = false;
+  /** La scheda del passo: gli ingressi che l'agente riceve (tutti tranne gli entry point). Tenuti per scheda: il template non rialloca. */
+  private readonly sheetParts = new WeakMap<StepSheet, { receives: StepSheetInput[]; asks: StepSheetInput[] }>();
+  private partsOf(sheet: StepSheet): { receives: StepSheetInput[]; asks: StepSheetInput[] } {
+    let parts = this.sheetParts.get(sheet);
+    if (!parts) {
+      parts = { receives: sheet.inputs.filter(i => i.kind !== 'entry'), asks: sheet.inputs.filter(i => i.kind === 'entry') };
+      this.sheetParts.set(sheet, parts);
+    }
+    return parts;
+  }
+  sheetReceives(sheet: StepSheet): StepSheetInput[] { return this.partsOf(sheet).receives; }
+  sheetAsks(sheet: StepSheet): StepSheetInput[] { return this.partsOf(sheet).asks; }
+
+  personText(p?: StepSheetPerson | null): string { return !p ? '' : p.name ? p.name : p.email; }
+
+  /** Chi approva la consegna: «tu», le persone del ruolo, o il solo ruolo; con il ruolo fra parentesi. */
+  approvalText(sheet: StepSheet): string {
+    const a = sheet.approval;
+    if (!a) return '';
+    const people = a.people.map(p => p.me ? this.translate.instant('AGENT_MAIL.SHEET.YOU') : this.personText(p)).join(', ');
+    if (!people) return a.role || this.translate.instant('AGENT_MAIL.SHEET.APPROVES_UNKNOWN');
+    return a.role ? `${people} (${a.role})` : people;
+  }
+
   passTo = '';
   passNote = '';
 

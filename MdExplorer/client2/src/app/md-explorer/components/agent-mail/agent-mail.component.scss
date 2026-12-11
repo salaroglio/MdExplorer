@@ -287,3 +287,34 @@
   mat-icon { flex: 0 0 auto; }
 }
 .round-inside { font-size: 12px; opacity: 0.8; }
+
+// La scheda del passo per chi ne risponde («Il passo in vista», 11/12/2026): sezioni al posto del testo per l'agente.
+.step-sheet {
+  max-width: 900px; box-sizing: border-box; padding: 6px 16px 14px; border-radius: 8px; font-size: 14px; line-height: 1.5;
+  background: var(--mde-bg-primary, #fff); border: 1px solid var(--mde-border-color, rgba(0, 0, 0, 0.10));
+  .sheet-title { margin: 14px 0 4px; font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; opacity: 0.7; }
+  .sheet-line { margin: 0 0 6px; }
+  .sheet-list { margin: 0 0 6px; padding-left: 20px; }
+  .sheet-who { opacity: 0.7; font-size: 12.5px; margin-left: 4px; }
+  .sheet-table {
+    width: 100%; border-collapse: collapse; margin: 2px 0 8px; font-size: 13.5px;
+    th { text-align: left; font-weight: 600; font-size: 12px; opacity: 0.75; padding: 4px 8px; border-bottom: 1px solid var(--mde-border-color, rgba(0, 0, 0, 0.14)); }
+    td { vertical-align: top; padding: 6px 8px; border-bottom: 1px solid var(--mde-border-color, rgba(0, 0, 0, 0.07)); word-break: break-word; }
+    tr:last-child td { border-bottom: none; }
+  }
+  .sheet-id { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 12.5px; white-space: nowrap; }
+  .sheet-path { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 12.5px; word-break: break-all; }
+  .sheet-note, .sheet-given { font-size: 12.5px; opacity: 0.75; }
+  .sheet-commit { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 12px; opacity: 0.6; }
+  .sheet-reads { margin-top: 4px; font-size: 13px; }
+  .sheet-blocked {
+    display: flex; gap: 8px; align-items: flex-start; margin: 10px 0 0; padding: 8px 10px; border-radius: 6px;
+    background: rgba(217, 48, 37, 0.08); color: #b3261e;
+    mat-icon { font-size: 18px; width: 18px; height: 18px; flex: none; }
+  }
+}
+.sheet-raw {
+  max-width: 900px; margin-top: 10px;
+  summary { cursor: pointer; font-size: 13px; opacity: 0.8; padding: 4px 0; }
+  .detail-text { margin-top: 6px; }
+}
