@@ -166,7 +166,8 @@ namespace MdExplorer.Services.AgentRun
         /// Il workflow è quello del giro <paramref name="roundId"/>, se dato, altrimenti il documento <paramref name="document"/>
         /// fra quelli del progetto. Un workflow che non c'è o non si legge: <see cref="InvalidOperationException"/> che dice quale.
         /// </summary>
-        WorkflowMapView WorkflowMap(string projectPath, string document, string roundId, string step);
+        /// <param name="closeUp">True = il passo da vicino (F3) al posto della mappa: serve <paramref name="step"/>, di un agente.</param>
+        WorkflowMapView WorkflowMap(string projectPath, string document, string roundId, string step, bool closeUp = false);
 
         /// <summary>
         /// Il ramo in cui entra il lavoro di un giro (F0 del ramo del workflow, 04/12/2026). Null se il giro è nato prima e
@@ -1335,7 +1336,7 @@ namespace MdExplorer.Services.AgentRun
                 .ToList();
         }
 
-        public WorkflowMapView WorkflowMap(string projectPath, string document, string roundId, string step)
+        public WorkflowMapView WorkflowMap(string projectPath, string document, string roundId, string step, bool closeUp = false)
         {
             WorkflowDescriptor wf;
             RoundState round = null;
@@ -1354,6 +1355,18 @@ namespace MdExplorer.Services.AgentRun
             if (!string.IsNullOrWhiteSpace(step) && wf.Step(step) == null)
                 throw new InvalidOperationException(MdExplorer.Features.Services.UiText.Say($"Il workflow non ha il passo '{step}'.", $"The workflow has no step '{step}'."));
             var here = string.IsNullOrWhiteSpace(step) ? null : step;
+            if (closeUp)
+            {
+                var target = here == null ? null : wf.Step(here);
+                if (target == null || target.IsPerson)
+                    throw new InvalidOperationException(MdExplorer.Features.Services.UiText.Say("Il passo da vicino si apre sul passo di un agente.", "The close view opens on an agent's step."));
+                // In un giro, se il passo aspetta l'avvio, la scheda porta i valori del giro; altrimenti il workflow com'è scritto.
+                var action = round != null && WorkflowScheduler.View(wf, round, target).Status == StepStatus.Held
+                    ? WorkflowScheduler.Resume(wf, round, target)
+                    : WorkflowScheduler.Outline(wf, target);
+                var sheet = MdExplorer.Features.Agents.Workflow.StepSheets.Of(wf, action, _ownership.GetActiveOwnership(projectPath), round, Me(projectPath));
+                return new WorkflowMapView { Title = wf.Title, Step = target.Label, Plantuml = WorkflowPlantuml.RenderStep(sheet) };
+            }
             return new WorkflowMapView { Title = wf.Title, Step = here == null ? null : wf.Step(here).Label, Plantuml = WorkflowPlantuml.RenderMap(wf, here, round) };
         }
 

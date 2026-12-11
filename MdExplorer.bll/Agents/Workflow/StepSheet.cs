@@ -60,6 +60,8 @@ namespace MdExplorer.Features.Agents.Workflow
 
     public class StepSheetInput
     {
+        /// <summary>Le consegne da cui arriva (ingresso di file): il passo che le scrive, e in <c>Input</c> il nome della consegna.</summary>
+        public List<StepSheetNeighbour> Sources { get; } = new();
         public string Id { get; set; }
         public string Description { get; set; }
         /// <summary><c>entry</c> (lo dà chi avvia il passo), <c>files</c> (documenti di altri passi), <c>text</c> (un valore).</summary>
@@ -169,6 +171,15 @@ namespace MdExplorer.Features.Agents.Workflow
                     Required = input.Ask == WorkflowInput.AskRequired,
                     Ask = input.Ask == null ? null : Clean(input.Label) ?? Clean(input.Description) ?? input.Id,
                 };
+                // Da quali consegne arriva, com'è scritto nel workflow: vale anche prima che i file ci siano.
+                foreach (var reference in declared?.From ?? Enumerable.Empty<string>())
+                {
+                    var dot = reference.IndexOf('.');
+                    if (dot <= 0 || wf.Step(reference.Substring(0, dot)) is not { } producer) continue;
+                    var source = Neighbour(producer);
+                    source.Input = reference.Substring(dot + 1);
+                    line.Sources.Add(source);
+                }
                 foreach (var f in input.Files)
                     line.Files.Add(new StepSheetFile { Path = f.Path, Step = f.Step, StepLabel = f.StepLabel, Output = f.Output, Commit = f.Commit });
                 if (line.Kind == "text" && declared?.Text != null)

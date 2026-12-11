@@ -574,7 +574,7 @@ namespace MdExplorer.Controllers
         /// <summary>
         /// La mappa di un workflow con «sei qui» («Il passo in vista», F2): una pagina con il diagramma generato, resa come
         /// un documento (stessi script, stesso tema) e di sola lettura. Parametri: <c>projectPath</c>; <c>workflow</c> (il
-        /// documento) oppure <c>round</c> (il giro); <c>step</c>, il passo in evidenza.
+        /// documento) oppure <c>round</c> (il giro); <c>step</c>, il passo in evidenza; <c>view=step</c> = il passo da vicino (F3).
         /// </summary>
         [HttpGet("/api/MdExplorerWorkflowMap/render")]
         public async Task<IActionResult> GetWorkflowMapAsync()
@@ -587,7 +587,8 @@ namespace MdExplorer.Controllers
             MdExplorer.Services.AgentRun.WorkflowMapView map;
             try
             {
-                map = executor.WorkflowMap(projectPath, Request.Query["workflow"].ToString(), Request.Query["round"].ToString(), Request.Query["step"].ToString());
+                map = executor.WorkflowMap(projectPath, Request.Query["workflow"].ToString(), Request.Query["round"].ToString(), Request.Query["step"].ToString(),
+                    closeUp: string.Equals(Request.Query["view"].ToString(), "step", StringComparison.OrdinalIgnoreCase));
             }
             catch (InvalidOperationException ex) { return UnprocessableEntity(ex.Message); }
 

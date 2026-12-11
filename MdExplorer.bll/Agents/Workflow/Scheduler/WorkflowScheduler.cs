@@ -649,6 +649,34 @@ namespace MdExplorer.Features.Agents.Workflow.Scheduler
         /// attese e il brief in aggiunta. Se manca una variabile o un file il passo non parte e si dice perché: un agente che
         /// riceve «{codice}» tra parentesi, o un ingresso vuoto, lavorerebbe sul niente.
         /// </summary>
+        /// <summary>
+        /// L'incarico di un passo di un agente <b>com'è scritto</b>, fuori da ogni giro («Il passo in vista», F3): gli ingressi
+        /// della scheda con il loro legame, senza valori né file, e i testi con i segnaposto ancora da riempire. Serve a
+        /// mostrare il passo, non ad avviarlo.
+        /// </summary>
+        public static SchedulerAction Outline(WorkflowDescriptor wf, WorkflowStep step)
+        {
+            if (step == null || step.IsPerson) throw new ArgumentException("an agent's step is required", nameof(step));
+            var skill = SkillOf(wf, step);
+            var inputs = new List<AssignmentInput>();
+            foreach (var declared in skill.Inputs ?? new List<Yaml.Models.AgentCardInput>())
+            {
+                var input = new AssignmentInput { Id = declared.Id, Description = declared.Description };
+                if (step.Inputs.TryGetValue(declared.Id, out var value))
+                {
+                    input.Ask = value.Ask;
+                    input.Label = value.Label;
+                    if (value.Ask == null) input.Text = value.Text;
+                }
+                inputs.Add(input);
+            }
+            return new SchedulerAction
+            {
+                Kind = SchedulerActionKind.Hold, Step = step, Round = 1, Attempt = 1, Skill = skill.Id, SkillDescription = skill.Description,
+                Brief = step.Brief, Inputs = inputs, Outputs = step.Outputs.ToList(), Values = ValuesOf(skill, step),
+            };
+        }
+
         private static SchedulerAction Begin(WorkflowDescriptor wf, WorkflowStep step, IReadOnlyDictionary<string, StepView> views,
             IReadOnlyDictionary<string, string> variables, int round, int attempt, string reworkNote,
             IReadOnlyDictionary<string, string> entries = null)

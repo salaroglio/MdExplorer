@@ -983,6 +983,20 @@ var InteractiveSvg = (function() {
                     window.mdeToggleWorkflowSkills(toggle);
                     return;
                 }
+                // La mappa di un workflow e il passo da vicino («mdeview:step/<passo>», «mdeview:map/<passo>»): la pagina
+                // è la stessa, con un'altra vista. Vale solo dentro quella pagina, che sa di quale workflow si parla.
+                var viewLink = toggle ? (toggle.getAttribute('href') || toggle.getAttribute('xlink:href') || '') : '';
+                var viewMatch = /^mdeview:(step|map)\/([^?#]+)/.exec(viewLink);
+                if (viewMatch) {
+                    e.preventDefault();
+                    if (/\/api\/MdExplorerWorkflowMap\/render/i.test(window.location.pathname)) {
+                        var target = new URL(window.location.href);
+                        target.searchParams.set('step', decodeURIComponent(viewMatch[2]));
+                        if (viewMatch[1] === 'step') target.searchParams.set('view', 'step'); else target.searchParams.delete('view');
+                        window.location.assign(target.toString());
+                    }
+                    return;
+                }
                 // Un riquadro con un link «mde:» (i diagrammi che MdExplorer genera, come il workflow degli agenti) apre
                 // il suo file: è ciò che il link promette. Gli altri riquadri evidenziano i collegamenti, come sempre.
                 if (openProjectLink(e.target, box)) return;

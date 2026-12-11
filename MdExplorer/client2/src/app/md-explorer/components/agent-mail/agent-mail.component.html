@@ -94,6 +94,10 @@
             <mat-icon>arrow_back</mat-icon> {{ 'AGENT_MAIL.BACK' | translate }}
           </button>
           <span class="doc-path" [class.plain]="document.map">{{ document.path }}</span>
+          <button mat-stroked-button class="btn-bindings" *ngIf="document.map" (click)="changeBindings()"
+                  [matTooltip]="'AGENT_MAIL.SHEET.BINDINGS_TIP' | translate">
+            <mat-icon>tune</mat-icon> {{ 'AGENT_MAIL.SHEET.BINDINGS' | translate }}
+          </button>
           <span class="doc-state" *ngIf="!document.map" [class.pending]="document.pending">
             {{ (document.pending ? 'AGENT_MAIL.DOC_PENDING' : 'AGENT_MAIL.DOC_IN_PROJECT') | translate }}
           </span>

@@ -8,6 +8,9 @@
     <div class="map-bar">
       <button mat-stroked-button (click)="closeMap()"><mat-icon>arrow_back</mat-icon> {{ 'AGENT_REGISTRY.MAP_BACK' | translate }}</button>
       <span class="map-title">{{ map.title }}</span>
+      <button mat-stroked-button (click)="changeBindings()" [matTooltip]="'AGENT_REGISTRY.MAP_BINDINGS_TIP' | translate">
+        <mat-icon>tune</mat-icon> {{ 'AGENT_REGISTRY.MAP_BINDINGS' | translate }}
+      </button>
     </div>
     <iframe class="map-frame" [src]="map.url"></iframe>
   </div>

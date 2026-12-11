@@ -530,6 +530,15 @@ export class AgentMailComponent implements OnInit, OnDestroy {
     };
   }
 
+  /** Dalla mappa: i legami dei parametri si cambiano nelle impostazioni dei workflow; alla chiusura la mappa si ridisegna. */
+  changeBindings(): void {
+    const shown = this.selected?.assignment;
+    this.dialog.open(WorkflowSettingsDialogComponent, {
+      width: '900px', maxWidth: '96vw', maxHeight: '92vh',
+      data: { projectPath: this.data?.projectPath || '' },
+    }).afterClosed().subscribe(() => { if (shown && this.document?.map) this.openWorkflowMap(shown); });
+  }
+
   closeDocument(): void {
     this.document = null;
   }
