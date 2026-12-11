@@ -155,7 +155,7 @@ namespace MdExplorer.Features.Agents.Workflow
             sheet.AnyOfFrom = step.Trigger?.Kind == WorkflowTriggerKind.After && step.Trigger.Wait == WorkflowWait.Any && sheet.From.Count > 1;
             if (step.Trigger?.Kind == WorkflowTriggerKind.Reply)
             {
-                sheet.Button = ButtonLabel(wf, step.Trigger.FromStep, step.Trigger.ReplyId);
+                sheet.Button = ButtonLabel(wf, step.Trigger.FromStep, step.Trigger.ReplyId, round);
                 sheet.PressedBy = PressedBy(round, step.Trigger, ownership);
             }
 
@@ -173,7 +173,7 @@ namespace MdExplorer.Features.Agents.Workflow
                     line.Files.Add(new StepSheetFile { Path = f.Path, Step = f.Step, StepLabel = f.StepLabel, Output = f.Output, Commit = f.Commit });
                 if (line.Kind == "text" && declared?.Text != null)
                     foreach (var name in WorkflowParser.Placeholder.Matches(declared.Text).Select(m => m.Groups[1].Value).Distinct())
-                        line.Variables.Add(Variable(wf, name));
+                        line.Variables.Add(Variable(wf, name, round));
                 sheet.Inputs.Add(line);
             }
 
@@ -236,7 +236,7 @@ namespace MdExplorer.Features.Agents.Workflow
             return approval;
         }
 
-        private static StepSheetVariable Variable(WorkflowDescriptor wf, string name)
+        private static StepSheetVariable Variable(WorkflowDescriptor wf, string name, RoundState round)
         {
             var v = new StepSheetVariable { Name = name, Origin = "launch" };
             if (!wf.Origins.TryGetValue(name, out var origin)) return v;
@@ -249,19 +249,29 @@ namespace MdExplorer.Features.Agents.Workflow
             if (origin.Step == null) return v;
             v.Step = origin.Step;
             v.StepLabel = wf.Step(origin.Step)?.Label ?? origin.Step;
-            if (origin.Kind == WorkflowVariableOriginKind.Button) v.Button = ButtonLabel(wf, origin.Step, origin.Button);
+            if (origin.Kind == WorkflowVariableOriginKind.Button) v.Button = ButtonLabel(wf, origin.Step, origin.Button, round);
             return v;
         }
 
-        /// <summary>L'etichetta di un pulsante: l'esito di una persona, o la risposta dichiarata nella scheda dell'agente.</summary>
-        private static string ButtonLabel(WorkflowDescriptor wf, string stepId, string button)
+        /// <summary>
+        /// L'etichetta di un pulsante: l'esito di una persona, o la risposta dichiarata nella scheda dell'agente. I segnaposto
+        /// dell'etichetta («Avvia il giro su {codice}») prendono i valori con cui il pulsante è stato premuto in questo giro;
+        /// quelli che il giro non ha ancora restano scritti.
+        /// </summary>
+        private static string ButtonLabel(WorkflowDescriptor wf, string stepId, string button, RoundState round)
         {
             var source = wf.Step(stepId);
             if (source == null || button == null) return button;
             if (source.IsPerson)
                 return source.Outcomes.FirstOrDefault(o => string.Equals(o.Id, button, StringComparison.OrdinalIgnoreCase))?.Label ?? button;
             var label = wf.Cards != null && wf.Cards.Agents.TryGetValue(source.Agent, out var card) ? card.Reply(button)?.Label : null;
-            return string.IsNullOrWhiteSpace(label) ? button : label.Trim();
+            if (string.IsNullOrWhiteSpace(label)) return button;
+            Dictionary<string, string> given = null;
+            if (round != null && round.Steps.TryGetValue(stepId, out var record))
+                given = record.Events.LastOrDefault(e => e.Type == RoundEventType.Replied
+                    && string.Equals(e.Reply, button, StringComparison.OrdinalIgnoreCase))?.Values;
+            return WorkflowParser.Placeholder.Replace(label.Trim(),
+                m => given != null && given.TryGetValue(m.Groups[1].Value, out var v) && !string.IsNullOrWhiteSpace(v) ? v : m.Value);
         }
 
         private static bool Uses(WorkflowStep s, string variable)
