@@ -59,6 +59,15 @@ namespace MdExplorer.Controllers.A2A
         /// I workflow del progetto che si possono avviare, con le variabili iniziali da chiedere (sprint
         /// 2026-12-01-Il-Workflow-Al-Centro, D1): si avvia il workflow, non un agente.
         /// </summary>
+        /// <summary>I passi dei workflow del progetto in cui lavora un agente: per aprire la mappa con «sei qui».</summary>
+        [HttpGet("agent-steps")]
+        public IActionResult AgentSteps([FromQuery] string? projectPath, [FromQuery] string? agent)
+        {
+            if (string.IsNullOrWhiteSpace(projectPath) || string.IsNullOrWhiteSpace(agent))
+                return BadRequest(new { error = UiText.Say("projectPath e agent sono obbligatori.", "projectPath and agent are required.") });
+            return Ok(_executor.StepsOf(projectPath, agent).Select(s => new { document = s.Document, workflow = s.Workflow, step = s.Step, label = s.Label }));
+        }
+
         [HttpGet("startable")]
         public IActionResult Startable([FromQuery] string? projectPath, [FromQuery] string? branch)
         {

@@ -318,3 +318,7 @@
   summary { cursor: pointer; font-size: 13px; opacity: 0.8; padding: 4px 0; }
   .detail-text { margin-top: 6px; }
 }
+
+// La mappa del workflow dalla scheda del passo.
+.step-sheet .sheet-map { float: right; margin: 0 0 8px 12px; }
+.doc-bar .doc-path.plain { font-family: inherit; font-size: 13.5px; }

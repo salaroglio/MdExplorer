@@ -93,8 +93,8 @@
           <button mat-stroked-button class="btn-back" (click)="closeDocument()">
             <mat-icon>arrow_back</mat-icon> {{ 'AGENT_MAIL.BACK' | translate }}
           </button>
-          <span class="doc-path">{{ document.path }}</span>
-          <span class="doc-state" [class.pending]="document.pending">
+          <span class="doc-path" [class.plain]="document.map">{{ document.path }}</span>
+          <span class="doc-state" *ngIf="!document.map" [class.pending]="document.pending">
             {{ (document.pending ? 'AGENT_MAIL.DOC_PENDING' : 'AGENT_MAIL.DOC_IN_PROJECT') | translate }}
           </span>
         </div>
@@ -389,6 +389,9 @@
           </p>
           <ng-container *ngIf="selected.assignment.sheet as sheet; else plainAssignment">
             <div class="step-sheet">
+              <button mat-stroked-button class="sheet-map" *ngIf="selected.assignment.workflowRound" (click)="openWorkflowMap(selected.assignment)">
+                <mat-icon>account_tree</mat-icon> {{ 'AGENT_MAIL.SHEET.MAP' | translate }}
+              </button>
               <p class="sheet-blocked" *ngIf="sheet.blocked"><mat-icon>error_outline</mat-icon><span>{{ sheet.blocked }}</span></p>
 
               <h4 class="sheet-title">{{ 'AGENT_MAIL.SHEET.FROM' | translate }}</h4>

@@ -20,6 +20,16 @@ export interface AgentEffect {
  * Una voce del catalogo del registry ("Pagine Gialle" del progetto, §6).
  * `registrationError` non-null ⇒ voce esclusa (fail-loud, visibile in UI).
  */
+/** Un passo di un workflow del progetto in cui lavora un agente. */
+export interface AgentWorkflowStep {
+  /** Il documento del workflow, dalla radice del progetto. */
+  document: string;
+  /** Il titolo del workflow. */
+  workflow: string;
+  step: string;
+  label: string;
+}
+
 export interface AgentRegistryEntry {
   name: string;
   kind: string; // 'llm' | 'algorithmic'
@@ -81,6 +91,12 @@ export class A2aAgentsService {
 
   trust(projectPath: string, agentName: string): Observable<AgentRegistryEntry> {
     return this.http.post<AgentRegistryEntry>('/api/A2A/agents/trust', { projectPath, agentName });
+  }
+
+  /** I passi dei workflow del progetto in cui lavora l'agente: da qui si apre la mappa con «sei qui». */
+  workflowSteps(projectPath: string, agent: string): Observable<AgentWorkflowStep[]> {
+    const params = new HttpParams().set('projectPath', projectPath).set('agent', agent);
+    return this.http.get<AgentWorkflowStep[]>('/api/A2A/workflow/agent-steps', { params });
   }
 
   getOwners(projectPath: string): Observable<AgentOwnersView> {

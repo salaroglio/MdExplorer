@@ -156,6 +156,19 @@ namespace MdExplorer.Services.AgentRun
         MdExplorer.Features.Agents.Workflow.StepSheet StepSheet(AgentMessage held);
 
         /// <summary>
+        /// I passi dei workflow del progetto in cui lavora <paramref name="agent"/> («Il passo in vista», F2): da qui la
+        /// finestra degli agenti apre la mappa con il passo in evidenza. Vuoto = l'agente non è in nessun workflow.
+        /// </summary>
+        IReadOnlyList<AgentWorkflowStep> StepsOf(string projectPath, string agent);
+
+        /// <summary>
+        /// La mappa di un workflow con «sei qui» sul passo <paramref name="step"/> (null = nessuno), come diagramma PlantUML.
+        /// Il workflow è quello del giro <paramref name="roundId"/>, se dato, altrimenti il documento <paramref name="document"/>
+        /// fra quelli del progetto. Un workflow che non c'è o non si legge: <see cref="InvalidOperationException"/> che dice quale.
+        /// </summary>
+        WorkflowMapView WorkflowMap(string projectPath, string document, string roundId, string step);
+
+        /// <summary>
         /// Il ramo in cui entra il lavoro di un giro (F0 del ramo del workflow, 04/12/2026). Null se il giro è nato prima e
         /// non lo ricorda: allora i suoi passi entravano nel ramo predefinito.
         /// </summary>
@@ -292,6 +305,23 @@ namespace MdExplorer.Services.AgentRun
     }
 
     /// <summary>Un workflow che si può avviare, con le sue variabili iniziali.</summary>
+    /// <summary>Un passo di un workflow del progetto in cui lavora un agente.</summary>
+    public sealed class AgentWorkflowStep
+    {
+        public string Document { get; init; }
+        public string Workflow { get; init; }
+        public string Step { get; init; }
+        public string Label { get; init; }
+    }
+
+    /// <summary>La mappa di un workflow: il titolo e il diagramma.</summary>
+    public sealed class WorkflowMapView
+    {
+        public string Title { get; init; }
+        public string Step { get; init; }
+        public string Plantuml { get; init; }
+    }
+
     public sealed class StartableWorkflow
     {
         /// <summary>Il documento del workflow, dalla radice del progetto: è il suo nome per chi lo avvia.</summary>
@@ -1293,6 +1323,38 @@ namespace MdExplorer.Services.AgentRun
                 _logger.LogWarning(ex, "[Workflow] scheda del passo '{Step}' del giro {Round} non composta", held.WorkflowStep, held.WorkflowRound);
                 return null;
             }
+        }
+
+        public IReadOnlyList<AgentWorkflowStep> StepsOf(string projectPath, string agent)
+        {
+            var set = Workflows(projectPath);
+            if (set == null || string.IsNullOrWhiteSpace(agent)) return Array.Empty<AgentWorkflowStep>();
+            return set.SelectMany(w => w.Descriptor.Steps
+                    .Where(s => s.Id != null && !s.IsPerson && string.Equals(s.Agent, agent, StringComparison.OrdinalIgnoreCase))
+                    .Select(s => new AgentWorkflowStep { Document = w.Document, Workflow = w.Descriptor.Title ?? w.Document, Step = s.Id, Label = s.Label ?? s.Id }))
+                .ToList();
+        }
+
+        public WorkflowMapView WorkflowMap(string projectPath, string document, string roundId, string step)
+        {
+            WorkflowDescriptor wf;
+            RoundState round = null;
+            if (!string.IsNullOrWhiteSpace(roundId))
+            {
+                wf = WorkflowFor(projectPath, roundId)
+                     ?? throw new InvalidOperationException(MdExplorer.Features.Services.UiText.Say($"Il workflow del giro {roundId} non si legge.", $"The workflow of round {roundId} cannot be read."));
+                round = RoundLedger.Load(_store.Root(projectPath), roundId);
+            }
+            else
+            {
+                var wanted = (document ?? "").Replace('\\', '/').Trim('/');
+                wf = Workflows(projectPath)?.FirstOrDefault(w => string.Equals((w.Document ?? "").Replace('\\', '/').Trim('/'), wanted, StringComparison.OrdinalIgnoreCase))?.Descriptor
+                     ?? throw new InvalidOperationException(MdExplorer.Features.Services.UiText.Say($"'{document}' non è fra i workflow di questo progetto, o ha errori.", $"'{document}' is not among this project's workflows, or it has errors."));
+            }
+            if (!string.IsNullOrWhiteSpace(step) && wf.Step(step) == null)
+                throw new InvalidOperationException(MdExplorer.Features.Services.UiText.Say($"Il workflow non ha il passo '{step}'.", $"The workflow has no step '{step}'."));
+            var here = string.IsNullOrWhiteSpace(step) ? null : step;
+            return new WorkflowMapView { Title = wf.Title, Step = here == null ? null : wf.Step(here).Label, Plantuml = WorkflowPlantuml.RenderMap(wf, here, round) };
         }
 
         public string StartBody(AgentMessage held, IReadOnlyDictionary<string, string> entries)

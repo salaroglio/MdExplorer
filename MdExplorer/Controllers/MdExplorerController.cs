@@ -572,6 +572,47 @@ namespace MdExplorer.Controllers
         }
 
         /// <summary>
+        /// La mappa di un workflow con «sei qui» («Il passo in vista», F2): una pagina con il diagramma generato, resa come
+        /// un documento (stessi script, stesso tema) e di sola lettura. Parametri: <c>projectPath</c>; <c>workflow</c> (il
+        /// documento) oppure <c>round</c> (il giro); <c>step</c>, il passo in evidenza.
+        /// </summary>
+        [HttpGet("/api/MdExplorerWorkflowMap/render")]
+        public async Task<IActionResult> GetWorkflowMapAsync()
+        {
+            var connectionId = Request.Query["ConnectionId"].ToString();
+            var theme = Request.Query["theme"].FirstOrDefault() ?? "light";
+            var projectPath = Request.Query["projectPath"].ToString();
+            if (string.IsNullOrWhiteSpace(projectPath)) projectPath = GetProjectPath();
+            var executor = HttpContext.RequestServices.GetService<MdExplorer.Services.AgentRun.IAgentWorkflowExecutor>();
+            MdExplorer.Services.AgentRun.WorkflowMapView map;
+            try
+            {
+                map = executor.WorkflowMap(projectPath, Request.Query["workflow"].ToString(), Request.Query["round"].ToString(), Request.Query["step"].ToString());
+            }
+            catch (InvalidOperationException ex) { return UnprocessableEntity(ex.Message); }
+
+            // Niente titolo nella pagina: lo dice la barra di chi la mostra, e un titolo aprirebbe l'indice a lato.
+            var markdown = $"```plantuml\n{map.Plantuml}```\n";
+            // La pagina non è un file: i suoi indirizzi relativi partono dalla radice del progetto.
+            var fullPath = Path.Combine(projectPath, "workflow-map.md");
+            var monitoredMd = new MonitoredMDModel
+            {
+                Path = fullPath, Name = Path.GetFileName(fullPath), RelativePath = "workflow-map.md",
+                FullPath = fullPath, FullDirectoryPath = projectPath,
+            };
+            var doc1 = await ProcessAsMarkdownTypeDocument(
+                markdown, "/workflow-map.md", fullPath, connectionId, monitoredMd, theme,
+                explicitRoot: projectPath, readOnly: true, generateDiagrams: true,
+                // La pagina è un diagramma solo: l'indice a lato non ha niente da elencare.
+                extraHtml: "<style>.mdeTocSticky-top, .mdeVerticalTab { display: none !important; }</style>",
+                viewKind: "changes");
+            var htmlContent = (doc1.DocumentElement != null && doc1.DocumentElement.GetAttribute("_html_fallback") == "true")
+                ? doc1.DocumentElement.InnerText
+                : doc1.InnerXml;
+            return new ContentResult { ContentType = "text/html; charset=utf-8", Content = htmlContent };
+        }
+
+        /// <summary>
         /// Il documento reso con le parti cambiate in evidenza (tab delle differenze, clic su un file markdown): il
         /// documento com'è adesso, e per ogni parte cambiata la stessa parte del documento com'era nel riferimento del
         /// confronto. Stessi parametri di <c>api/WorkingChanges/diff</c>, di cui è la vista resa. Sola lettura: non

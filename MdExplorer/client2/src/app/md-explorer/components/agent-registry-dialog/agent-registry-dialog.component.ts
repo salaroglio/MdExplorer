@@ -7,7 +7,10 @@ import {
 import { TranslateService } from '@ngx-translate/core';
 import { firstValueFrom, forkJoin } from 'rxjs';
 
-import { A2aAgentsService, AgentOwner, AgentOwnersView, AgentRegistryEntry } from '../../services/a2a-agents.service';
+import { DomSanitizer, SafeResourceUrl } from '@angular/platform-browser';
+import { A2aAgentsService, AgentOwner, AgentOwnersView, AgentRegistryEntry, AgentWorkflowStep } from '../../services/a2a-agents.service';
+import { MdServerMessagesService } from '../../../signalR/services/server-messages.service';
+import { ThemeService } from '../../../services/theme.service';
 import { ConfirmDialogComponent } from '../../../commons/components/confirm-dialog/confirm-dialog.component';
 import { AgentTrustDialogComponent, AgentTrustDialogData } from '../agent-trust-dialog/agent-trust-dialog.component';
 
@@ -40,6 +43,10 @@ export class AgentRegistryDialogComponent implements OnInit {
   private ownerByName = new Map<string, AgentOwner>();
   loading = false;
   error: string | null = null;
+  /** La mappa del workflow aperta sopra l'elenco, con il passo dell'agente in evidenza. */
+  map: { title: string; url: SafeResourceUrl } | null = null;
+  /** I passi fra cui scegliere, quando l'agente lavora in più passi o in più workflow; vuoto = in nessuno. */
+  stepChoice: { agent: string; steps: AgentWorkflowStep[] } | null = null;
 
   constructor(
     public dialogRef: MatDialogRef<AgentRegistryDialogComponent>,
@@ -47,7 +54,40 @@ export class AgentRegistryDialogComponent implements OnInit {
     private agentsService: A2aAgentsService,
     private dialog: MatDialog,
     private translate: TranslateService,
+    private sanitizer: DomSanitizer,
+    private serverMessages: MdServerMessagesService,
+    private themeService: ThemeService,
   ) {}
+
+  /** «Dove lavora nel workflow»: un passo solo si apre subito, più passi si elencano. */
+  showWorkflowSteps(agent: AgentRegistryEntry): void {
+    this.error = null;
+    this.agentsService.workflowSteps(this.data.projectPath, agent.name).subscribe({
+      next: steps => {
+        if (steps.length === 1) { this.stepChoice = null; this.openMap(steps[0]); }
+        else this.stepChoice = { agent: agent.name, steps };
+      },
+      error: err => (this.error = err?.error?.error || err?.message || String(err)),
+    });
+  }
+
+  openMap(step: AgentWorkflowStep): void {
+    const query = new URLSearchParams({
+      projectPath: this.data.projectPath, workflow: step.document, step: step.step,
+      ConnectionId: this.serverMessages.connectionId || '', theme: this.themeService.getResolvedTheme(), time: String(Date.now()),
+    });
+    // La mappa vuole più spazio dell'elenco: la finestra si allarga finché è aperta.
+    this.dialogRef.updateSize('min(1150px, 94vw)');
+    this.map = {
+      title: `${step.workflow} · ${step.label}`,
+      url: this.sanitizer.bypassSecurityTrustResourceUrl(`/api/MdExplorerWorkflowMap/render?${query.toString()}`),
+    };
+  }
+
+  closeMap(): void {
+    this.map = null;
+    this.dialogRef.updateSize('720px');
+  }
 
   ngOnInit(): void {
     this.reload();
