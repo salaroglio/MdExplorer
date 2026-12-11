@@ -16,8 +16,11 @@ namespace MdExplorer.Controllers.AI
         private readonly SkillLearningService _learning;
         private readonly ILogger<SkillLearningController> _logger;
 
-        public SkillLearningController(SkillLearningService learning, ILogger<SkillLearningController> logger)
+        private readonly MdExplorer.Services.AI.PreparedPrompts _prompts;
+
+        public SkillLearningController(SkillLearningService learning, ILogger<SkillLearningController> logger, MdExplorer.Services.AI.PreparedPrompts prompts)
         {
+            _prompts = prompts;
             _learning = learning;
             _logger = logger;
         }
@@ -45,7 +48,9 @@ namespace MdExplorer.Controllers.AI
                 var prepared = _learning.Prepare(request?.ProjectPath, request?.ThreadId ?? Guid.Empty);
                 _logger.LogInformation("[SkillLearning] prompt per la chat {ThreadId}: eventi {From}-{To}, {Chars} caratteri",
                     prepared.ThreadId, prepared.From, prepared.To, prepared.Prompt.Length);
-                return Ok(new { prepared.ThreadId, prepared.Prompt, prepared.From, prepared.To, prepared.Harness, prepared.SkillsFolder, channel = SkillLearningService.Channel });
+                // Il prompt resta nel servizio: alla finestra va l'id, che lo fa partire con AiChatHub.SendPreparedMessage.
+                var promptId = _prompts.Keep(prepared.Prompt);
+                return Ok(new { prepared.ThreadId, promptId, prepared.From, prepared.To, prepared.Harness, prepared.SkillsFolder, channel = SkillLearningService.Channel });
             }
             catch (InvalidOperationException ex)
             {

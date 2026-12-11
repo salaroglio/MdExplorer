@@ -1850,6 +1850,7 @@
     }
   },
   "AI_CHAT": {
+    "MESSAGE_TOO_LONG": "Il messaggio è troppo lungo per la chat: {{kb}} KB, il massimo è {{maxKb}} KB. Va accorciato, oppure il testo va messo in un file del progetto e indicato a MarkAgent.",
     "EDIT_WHILE_STREAMING": "MarkAgent sta ancora rispondendo: premi Stop prima di modificare un messaggio.",
     "EDIT_NOT_CONNECTED": "Connessione al servizio assente: il messaggio modificato non è stato inviato.",
     "EDIT_NOT_FOUND": "Si possono modificare solo i messaggi inviati, e questo non c'è più nella conversazione.",

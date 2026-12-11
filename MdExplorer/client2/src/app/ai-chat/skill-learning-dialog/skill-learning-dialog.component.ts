@@ -64,7 +64,7 @@ export class SkillLearningDialogComponent implements OnInit {
     this.state = 'asking';
     this.cd.detectChanges();
     try {
-      const answer = await this.aiChat.askOnChannel(request.channel, request.prompt, chunk => {
+      const answer = await this.aiChat.askPreparedOnChannel(request.channel, request.promptId, chunk => {
         this.streamed += chunk;
         this.cd.detectChanges();
       });

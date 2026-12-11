@@ -8723,7 +8723,7 @@ class SkillLearningDialogComponent {
       _this.state = 'asking';
       _this.cd.detectChanges();
       try {
-        const answer = yield _this.aiChat.askOnChannel(request.channel, request.prompt, chunk => {
+        const answer = yield _this.aiChat.askPreparedOnChannel(request.channel, request.promptId, chunk => {
           _this.streamed += chunk;
           _this.cd.detectChanges();
         });
@@ -71141,4 +71141,4 @@ DragDropModule.ɵinj = /* @__PURE__ */_angular_core__WEBPACK_IMPORTED_MODULE_10_
 /***/ })
 
 }]);
-//# sourceMappingURL=src_app_md-explorer_md-explorer_module_ts.2806841b134fcc89.js.map
+//# sourceMappingURL=src_app_md-explorer_md-explorer_module_ts.df96c6d8735f705d.js.map

@@ -52,7 +52,12 @@ namespace MdExplorer.IntegrationTests
             var resp = await ctx.Client.PostAsJsonAsync("/api/skills/learn/prepare", new { projectPath = project, threadId = thread });
             Assert.AreEqual(HttpStatusCode.OK, resp.StatusCode, await resp.Content.ReadAsStringAsync());
             var prepared = await resp.Content.ReadFromJsonAsync<JsonElement>();
-            var prompt = prepared.GetProperty("prompt").GetString();
+            // il prompt resta nel servizio: alla finestra va solo l'id, e si prende una volta sola
+            Assert.IsFalse(prepared.TryGetProperty("prompt", out JsonElement travelling), "il prompt non passa dalla finestra");
+            var prompts = ctx.Factory.Services.GetRequiredService<MdExplorer.Services.AI.PreparedPrompts>();
+            var promptId = prepared.GetProperty("promptId").GetString();
+            var prompt = prompts.Take(promptId);
+            Assert.ThrowsExactly<InvalidOperationException>(() => prompts.Take(promptId), "già preso");
 
             Assert.AreEqual("learn", prepared.GetProperty("channel").GetString());
             Assert.AreEqual(1, prepared.GetProperty("from").GetInt64());
