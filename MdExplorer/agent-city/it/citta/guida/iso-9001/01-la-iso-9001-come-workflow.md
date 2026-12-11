@@ -10,7 +10,7 @@ La ISO 9001 chiede di gestire il lavoro per processi: ognuno con i suoi input e 
 stato fatto come previsto. Un workflow della città contiene già queste tre cose, e git conserva le prove senza lavoro in
 più. Resta fuori ciò che nessun workflow dice da solo: se i processi sono quelli giusti.
 
-- Processo = workflow: i passi sono le attività, i ruoli sono le responsabilità, gli esiti sono le decisioni.
+- Processo = workflow: gli step sono le attività, i ruoli sono le responsabilità, gli esiti sono le decisioni.
 - L'evidenza che l'auditor chiede è il registro dei giri e i commit approvati, non un modulo compilato a parte.
 - Contesto, direzione e miglioramento restano lavoro delle persone: il workflow li rende visibili, non li fa.
 
@@ -26,8 +26,8 @@ Un workflow della città risponde alle stesse domande, in un formato che si eseg
 
 | Domanda | Nel workflow |
 |---|---|
-| Che cosa entra e che cosa esce | gli ingressi e le uscite di ogni passo: file del progetto, con il loro percorso |
-| Chi ne risponde | il ruolo di ogni passo di una persona e di ogni approvazione, legato a persone vere in `citta/responsabilita.md` |
+| Che cosa entra e che cosa esce | gli ingressi e le uscite di ogni step: file del progetto, con il loro percorso |
+| Chi ne risponde | il ruolo di ogni step di una persona e di ogni approvazione, legato a persone vere in `citta/responsabilita.md` |
 | Come si dimostra | ogni consegna approvata è un commit; ogni decisione è un esito registrato con chi, quando e su quale commit |
 
 Per questo si può dire che **un sistema ISO 9001 è, in gran parte, un insieme di workflow fatti bene**.
@@ -35,14 +35,14 @@ Per questo si può dire che **un sistema ISO 9001 è, in gran parte, un insieme 
 ## Com'è fatto un workflow
 
 Un workflow è un documento markdown con `mde_type: workflow`, che lo spiega alle persone, più un file JSON che
-MdExplorer esegue. Il JSON elenca i passi:
+MdExplorer esegue. Il JSON elenca gli step:
 
-- **il passo di un agente**: l'agente prepara un documento; chi risponde dell'agente, o un altro ruolo, lo approva;
-- **il passo di una persona**: un ruolo legge ciò che riceve e chiude il passo con un esito, cioè un pulsante
+- **lo step di un agente**: l'agente prepara un documento; chi risponde dell'agente, o un altro ruolo, lo approva;
+- **lo step di una persona**: un ruolo legge ciò che riceve e chiude lo step con un esito, cioè un pulsante
   («Risolto» / «Serve un'azione correttiva»);
 - **i giri ripetuti**: un documento rifiutato si rifà, finché non è approvato.
 
-Gli agenti **preparano**, le persone **approvano e decidono**. MdExplorer passa il lavoro da un passo all'altro con
+Gli agenti **preparano**, le persone **approvano e decidono**. MdExplorer passa il lavoro da uno step all'altro con
 regole fisse: un agente non decide mai da solo chi viene dopo.
 
 ## Perché l'auditor ci trova quello che cerca
@@ -68,12 +68,12 @@ Restano alle persone:
 - **le risorse e le competenze** (7.1, 7.2): che le persone sappiano fare ciò che il ruolo chiede;
 - **il giudizio**: un riesame approvato in fretta resta un riesame fatto male, anche se è registrato.
 
-Il workflow rende visibili questi punti: un ruolo senza persona, un passo approvato in un minuto, un processo senza
+Il workflow rende visibili questi punti: un ruolo senza persona, uno step approvato in un minuto, un processo senza
 workflow. Non li risolve.
 
 ## Il punto di partenza
 
-Il primo passo non è scrivere un workflow: è descrivere i processi che il gruppo ha già, uno per riga, in
+Il primo step non è scrivere un workflow: è descrivere i processi che il gruppo ha già, uno per riga, in
 `qualita/processi.md`. Come farlo, e come arrivare al workflow, lo spiega
 [Dal processo al workflow](03-dal-processo-al-workflow.md).
 

@@ -14,7 +14,8 @@ import { EMPTY, forkJoin, Observable, of, Subscription } from 'rxjs';
 import { catchError, finalize, map, switchMap } from 'rxjs/operators';
 
 import { RoundStructureDialogComponent } from '../round-structure-dialog/round-structure-dialog.component';
-import { MailboxMessage, MailboxService, MailReply, AwaitedWork, ToStartAssignment, ReplyTarget, MailRound, MemFact, StartableWorkflow, RoundStructure, StepSheet, StepSheetInput, StepSheetPerson } from '../../services/mailbox.service';
+import { MailboxMessage, MailboxService, MailReply, AwaitedWork, ToStartAssignment, ReplyTarget, MailRound, MemFact, StartableWorkflow, RoundStructure, StepSheet, StepSheetInput, StepSheetPerson, StepSheetNeighbour, WorkflowChangeRequest } from '../../services/mailbox.service';
+import { AiChatService } from '../../../services/ai-chat.service';
 import { WorkflowSettingsDialogComponent } from '../workflow-settings-dialog/workflow-settings-dialog.component';
 import { WorkflowStartDialogComponent } from '../workflow-start-dialog/workflow-start-dialog.component';
 import { AgentLaunchDialogComponent } from '../agent-launch-dialog/agent-launch-dialog.component';
@@ -32,7 +33,7 @@ export interface AgentMailData {
 
 /** Una riga dell'elenco: un messaggio di un agente, un lavoro da approvare, o la richiesta di un collega. */
 export interface MailItem {
-  kind: 'message' | 'review' | 'federation' | 'awaited' | 'tostart' | 'section' | 'round';
+  kind: 'message' | 'review' | 'federation' | 'change' | 'awaited' | 'tostart' | 'section' | 'round';
   id: string;
   when: string;
   from: string;
@@ -41,6 +42,8 @@ export interface MailItem {
   message?: MailboxMessage;
   request?: MergeRequest;
   federation?: FederationRequest;
+  /** Una modifica chiesta fra due passi di un workflow: da fare, o chiesta da te e decisa. */
+  change?: WorkflowChangeRequest;
   /** Un incarico che aspetta te, responsabile dell'agente, per partire. */
   assignment?: ToStartAssignment;
   /**
@@ -127,6 +130,7 @@ export class AgentMailComponent implements OnInit, OnDestroy {
     private dialog: MatDialog,
     private snackBar: MatSnackBar,
     private translate: TranslateService,
+    private aiChat: AiChatService,
   ) {}
 
   ngOnInit(): void {
@@ -160,8 +164,9 @@ export class AgentMailComponent implements OnInit, OnDestroy {
       reviews: this.review.pending(projectPath).pipe(catchError(() => of({ requests: [] as MergeRequest[] }))),
       rounds: this.mailbox.rounds(projectPath).pipe(catchError(() => of({ rounds: [] as MailRound[] }))),
       federation: this.federation.requests(projectPath).pipe(catchError(() => of({ requests: [] as FederationRequest[] }))),
+      changes: this.mailbox.changes(projectPath).pipe(catchError(() => of([] as WorkflowChangeRequest[]))),
     }).subscribe({
-      next: ({ inbox, reviews, federation, rounds }) => {
+      next: ({ inbox, reviews, federation, rounds, changes }) => {
         // In posta i giri non archiviati; nell'archivio quelli archiviati (P3).
         this.rounds = (rounds.rounds || []).filter(r => !!r.archived === this.showArchive);
         this.unread = inbox.unread || 0;
@@ -171,7 +176,9 @@ export class AgentMailComponent implements OnInit, OnDestroy {
           this.showArchive ? [] : (inbox.toStart || []).map(a => this.fromToStart(a)),
           (inbox.messages || []).map(m => this.fromMessage(m)),
           this.showArchive ? [] : (reviews.requests || []).map(r => this.fromReview(r)),
-          this.showArchive ? [] : (federation.requests || []).filter(f => f.status === 'pending').map(f => this.fromFederation(f)));
+          this.showArchive ? [] : [
+            ...(federation.requests || []).filter(f => f.status === 'pending').map(f => this.fromFederation(f)),
+            ...(changes || []).map(c => this.fromChange(c))]);
         this.loading = false;
 
         // La selezione resta sulla stessa voce; se è sparita (letta, approvata), si passa alla prima.
@@ -450,8 +457,104 @@ export class AgentMailComponent implements OnInit, OnDestroy {
     };
   }
 
+  private fromChange(c: WorkflowChangeRequest): MailItem {
+    return {
+      kind: 'change', id: c.id, when: c.decidedAt || c.at, from: c.mine && c.status === 'pending' ? c.byName : this.ownersOf(c), unread: true, change: c,
+      preview: this.translate.instant(c.status === 'pending' ? (c.mine ? 'AGENT_MAIL.CHANGE.PREVIEW_TODO' : 'AGENT_MAIL.CHANGE.PREVIEW_WAITING')
+        : c.status === 'done' ? 'AGENT_MAIL.CHANGE.PREVIEW_DONE' : 'AGENT_MAIL.CHANGE.PREVIEW_DECLINED', { step: c.otherLabel, what: c.what }),
+    };
+  }
+
+  ownersOf(c: WorkflowChangeRequest): string {
+    return (c.owners || []).map(o => o.name || o.email).join(', ') || '?';
+  }
+
+  // ---- «Chiedi una modifica» (Il passo in vista, F4) ----
+
+  /** La richiesta che si sta scrivendo dalla scheda del passo: il vicino scelto, che cosa serve, perché. */
+  asking: { other: string; what: string; why: string } | null = null;
+  /** Il «no» che si sta scrivendo a una richiesta: il perché è obbligatorio. */
+  refusing: string | null = null;
+
+  /** I passi vicini a cui si può chiedere: quelli di un agente, prima («before») e dopo («after»). */
+  private readonly sheetNeighbours = new WeakMap<StepSheet, { key: string; step: string; label: string; direction: 'before' | 'after' }[]>();
+  neighbours(sheet: StepSheet): { key: string; step: string; label: string; direction: 'before' | 'after' }[] {
+    const known = this.sheetNeighbours.get(sheet);
+    if (known) return known;
+    const all: { key: string; step: string; label: string; direction: 'before' | 'after' }[] = [];
+    this.sheetNeighbours.set(sheet, all);
+    const add = (n: StepSheetNeighbour, direction: 'before' | 'after') => {
+      if (!n || n.person || all.some(x => x.step === n.step && x.direction === direction)) return;
+      all.push({ key: direction + ':' + n.step, step: n.step, label: n.label, direction });
+    };
+    for (const f of sheet.from || []) add(f, 'before');
+    for (const d of [...(sheet.deliveries || []), ...(sheet.values || [])]) for (const u of d.usedBy || []) add(u, 'after');
+    return all;
+  }
+
+  beginAsk(sheet: StepSheet): void {
+    const first = this.neighbours(sheet)[0];
+    this.asking = { other: first ? first.key : '', what: '', why: '' };
+  }
+
+  sendAsk(assignment: ToStartAssignment, sheet: StepSheet): void {
+    const target = this.neighbours(sheet).find(n => n.key === this.asking?.other);
+    if (!target || !this.asking.what.trim() || this.deciding) return;
+    this.deciding = true;
+    this.mailbox.askChange({
+      projectPath: this.data.projectPath, round: assignment.workflowRound, step: sheet.step, other: target.step,
+      direction: target.direction, what: this.asking.what, why: this.asking.why || null,
+    }).pipe(finalize(() => { this.deciding = false; })).subscribe({
+      next: (c) => {
+        this.asking = null;
+        this.snackBar.open(this.translate.instant('AGENT_MAIL.CHANGE.SENT', { who: this.ownersOf(c) }), undefined, { duration: 5000 });
+        this.reload();
+      },
+      error: (err) => this.showError(err),
+    });
+  }
+
+  decideChange(c: WorkflowChangeRequest, done: boolean): void {
+    if (this.deciding || (!done && !(this.refusing || '').trim())) return;
+    this.deciding = true;
+    this.mailbox.decideChange(this.data.projectPath, c.id, done, done ? null : this.refusing)
+      .pipe(finalize(() => { this.deciding = false; })).subscribe({
+        next: (r) => {
+          this.refusing = null;
+          if (r.message) this.snackBar.open(r.message, this.translate.instant('COMMON.CLOSE'), { duration: r.adopted === false ? 15000 : 8000 });
+          this.reload();
+        },
+        error: (err) => this.showError(err),
+      });
+  }
+
+  seenChange(c: WorkflowChangeRequest): void {
+    this.mailbox.seenChange(this.data.projectPath, c.id).subscribe({ next: () => this.reload(), error: (err) => this.showError(err) });
+  }
+
+  /** «Falla con MarkAgent»: il contesto della richiesta va alla sua scheda, che viene in primo piano con la domanda già fatta. */
+  changeWithMark(c: WorkflowChangeRequest): void {
+    if (this.aiChat.isStreaming) {
+      this.snackBar.open(this.translate.instant('AGENT_MAIL.CHANGE.MARK_BUSY'), undefined, { duration: 5000 });
+      return;
+    }
+    this.mailbox.briefChange(this.data.projectPath, c.id, this.serverMessages.connectionId || '').subscribe({
+      next: () => {
+        if (!this.aiChat.showTab()) {
+          this.snackBar.open(this.translate.instant('AGENT_MAIL.CHANGE.MARK_HIDDEN'), undefined, { duration: 6000 });
+          return;
+        }
+        this.dialogRef.close();
+        this.aiChat.sendMessage(this.translate.instant('AGENT_MAIL.CHANGE.MARK_PROMPT', { who: c.byName, step: c.otherLabel, what: c.what }));
+      },
+      error: (err) => this.showError(err),
+    });
+  }
+
   select(item: MailItem): void {
     this.selected = item;
+    this.asking = null;
+    this.refusing = null;
     this.declining = false;
     this.cancellingRound = false;
     this.mergingRound = false;
@@ -528,6 +631,27 @@ export class AgentMailComponent implements OnInit, OnDestroy {
       path: this.translate.instant('AGENT_MAIL.SHEET.MAP_TITLE', { step: a.sheet.label }), pending: false, map: true,
       url: this.sanitizer.bypassSecurityTrustResourceUrl(`/api/MdExplorerWorkflowMap/render?${query.toString()}`),
     };
+  }
+
+  /** Dalla mappa: i legami dei parametri si cambiano nelle impostazioni dei workflow; alla chiusura la mappa si ridisegna. */
+  changeBindings(): void {
+    const shown = this.selected?.assignment;
+    this.dialog.open(WorkflowSettingsDialogComponent, {
+      width: '900px', maxWidth: '96vw', maxHeight: '92vh',
+      data: { projectPath: this.data?.projectPath || '' },
+    }).afterClosed().subscribe(() => {
+      // Vale subito (D8): il giro aperto prende i legami com'è adesso il workflow; che cosa è successo lo dice il servizio.
+      const redraw = () => { if (shown && this.document?.map) this.openWorkflowMap(shown); };
+      if (!shown?.workflowRound) { redraw(); return; }
+      this.mailbox.adoptRound(this.data?.projectPath || '', shown.workflowRound).subscribe({
+        next: (r) => {
+          if (r.changed?.length || !r.adopted) this.snackBar.open(r.message, this.translate.instant('COMMON.CLOSE'), { duration: r.adopted ? 8000 : 15000 });
+          redraw();
+          if (r.changed?.length) this.reload();
+        },
+        error: (err) => { this.showError(err); redraw(); },
+      });
+    });
   }
 
   closeDocument(): void {

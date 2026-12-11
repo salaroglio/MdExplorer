@@ -152,7 +152,7 @@ namespace MdExplorer.Features.Tests.Agents
             Add(round, "tecnica", "responsabile-tecnico", RoundEventType.Rejected, note: "manca il RPO");
 
             var rework = WorkflowScheduler.Decide(wf, round, Pc("responsabile-tecnico")).Single();
-            Assert.AreEqual(SchedulerActionKind.Start, rework.Kind, "restart: auto → riparte da solo, anche se il passo è ask-owner");
+            Assert.AreEqual(SchedulerActionKind.Start, rework.Kind, "restart: auto → riparte da solo, anche se lo step è ask-owner");
             Assert.AreEqual(2, rework.Attempt);
             Assert.AreEqual("manca il RPO", rework.ReworkNote, "l'agente riceve il motivo");
 
@@ -306,7 +306,7 @@ namespace MdExplorer.Features.Tests.Agents
                 RoundLedger.Append(root, id, "tecnica", "responsabile-tecnico", new RoundEvent { Type = RoundEventType.Held, At = T0.AddMinutes(2) });
 
                 var files = Directory.GetFiles(RoundLedger.RoundFolder(root, id)).Select(Path.GetFileName).OrderBy(f => f).ToList();
-                CollectionAssert.AreEqual(new[] { "giro.json", "ricerca.json", "tecnica.json" }, files, "un file per passo: un solo scrittore ciascuno");
+                CollectionAssert.AreEqual(new[] { "giro.json", "ricerca.json", "tecnica.json" }, files, "un file per step: un solo scrittore ciascuno");
 
                 var round = RoundLedger.Load(root, id);
                 Assert.AreEqual(2, round.Record("ricerca").Events.Count);
@@ -472,7 +472,7 @@ namespace MdExplorer.Features.Tests.Agents
 
                 RoundLedger.Append(root, id, "ricerca", "account-manager", new RoundEvent { Type = RoundEventType.Started, At = T0 });
                 var round = RoundLedger.Load(root, id);
-                CollectionAssert.AreEqual(new[] { "ricerca" }, round.Steps.Keys.ToList(), "la copia non è un passo");
+                CollectionAssert.AreEqual(new[] { "ricerca" }, round.Steps.Keys.ToList(), "la copia non è uno step");
             }
             finally { if (Directory.Exists(root)) Directory.Delete(root, true); }
         }
@@ -519,7 +519,7 @@ Consegni:
 
 Indicazioni del workflow: Scrivi la sintesi sul bando NC-1.
 
-Giro g1, passo «sintesi».".Replace("\r\n", "\n"), MdExplorer.Features.Agents.AgentTexts.Assignment("it", summary, "g1"));
+Giro g1, step «sintesi».".Replace("\r\n", "\n"), MdExplorer.Features.Agents.AgentTexts.Assignment("it", summary, "g1"));
         }
 
         [TestMethod]
@@ -604,7 +604,7 @@ Giro g1, passo «sintesi».".Replace("\r\n", "\n"), MdExplorer.Features.Agents.A
             Assert.AreEqual(SchedulerActionKind.Start, redo.Kind, "chi rilancia l'ha già avviato");
             Assert.AreEqual(prompt, redo.Prompt, "il prompt è quello della copia, non quello con cui il giro è nato");
             Assert.AreEqual(0, redo.MissingEntries.Count, "nessun parametro nuovo: non c'è niente da chiedere");
-            Assert.AreEqual(1, redo.Attempt, "lo stesso tentativo: il passo non riparte nel registro");
+            Assert.AreEqual(1, redo.Attempt, "lo stesso tentativo: lo step non riparte nel registro");
             StringAssert.Contains(MdExplorer.Features.Agents.AgentTexts.Assignment("it", redo, "g1"),
                 "Scrivi la scheda tecnica del bando NC-1 per il criterio 2, in MAIUSCOLO.");
         }
@@ -683,7 +683,7 @@ Giro g1, passo «sintesi».".Replace("\r\n", "\n"), MdExplorer.Features.Agents.A
             Assert.AreEqual(StepStatus.NotStarted, WorkflowScheduler.View(wf, round, wf.Step("revisione")).Status, "i tentativi di prima non contano più");
             Assert.AreEqual(StepStatus.NotStarted, WorkflowScheduler.View(wf, round, wf.Step("pubblica")).Status);
             var first = WorkflowScheduler.Decide(wf, round, Everyone);
-            Assert.AreEqual("revisione", first.Single().Step.Id, "prima si rifà il passo a cui si è tornati; «pubblica» aspetta");
+            Assert.AreEqual("revisione", first.Single().Step.Id, "prima si rifà lo step a cui si è tornati; «pubblica» aspetta");
             Assert.AreEqual(2, first[0].Attempt);
             Assert.AreEqual("manca la sezione dei costi", first[0].ReworkNote, "l'agente riceve la nota");
 
@@ -717,7 +717,7 @@ Giro g1, passo «sintesi».".Replace("\r\n", "\n"), MdExplorer.Features.Agents.A
             Add(round, "bozza", "scrittore", RoundEventType.Approved, attempt: 2);
 
             var asked = WorkflowScheduler.Decide(wf, round, Everyone).Where(a => a.Kind == SchedulerActionKind.Recheck).OrderBy(a => a.Step.Id).ToList();
-            CollectionAssert.AreEqual(new[] { "indice", "revisione" }, asked.Select(a => a.Step.Id).ToArray(), "la domanda va a chi ne risponde, uno per passo");
+            CollectionAssert.AreEqual(new[] { "indice", "revisione" }, asked.Select(a => a.Step.Id).ToArray(), "la domanda va a chi ne risponde, uno per step");
             Assert.AreEqual("bozza", asked[0].ChangedBy.Single().Id);
             Assert.AreEqual(1, asked[0].Attempt, "il tentativo già fatto");
             Assert.AreEqual(StepStatus.Recheck, WorkflowScheduler.View(wf, round, wf.Step("revisione")).Status);
@@ -743,7 +743,7 @@ Giro g1, passo «sintesi».".Replace("\r\n", "\n"), MdExplorer.Features.Agents.A
             round.Returns.Add(Back("r1", "revisione", "bozza", "titolo", new() { ["bozza"] = 2, ["revisione"] = 2 }, new() { ["indice"] = 1 }));
 
             var bozza = WorkflowScheduler.Decide(wf, round, Pc("scrittore")).Single();
-            Assert.AreEqual("bozza", bozza.Step.Id, "il primo passo parte all'avvio; dopo un ritorno riparte per il ritorno");
+            Assert.AreEqual("bozza", bozza.Step.Id, "il primo step parte all'avvio; dopo un ritorno riparte per il ritorno");
             Assert.AreEqual(2, bozza.Attempt);
             Assert.AreEqual(SchedulerActionKind.Hold, bozza.Kind, "sul computer del suo responsabile arriva «da avviare»: lo avvia lui");
             Assert.AreEqual("titolo", bozza.ReworkNote);

@@ -760,7 +760,7 @@ namespace MdExplorer.Services.Templates
                         && f.Tags?.Any(t => string.Equals(t, "program", StringComparison.OrdinalIgnoreCase)) == true) == true;
                     if (!hasProgram)
                         notes.Add(UiText.Say(
-                            $"«{manifest.Title}» confronta il modello con il codice, ma il progetto non ha ancora una cartella di codice: nel menu della cartella del codice scegli «Ambiente di sviluppo» e il linguaggio, e l'analisi parte. Finché non c'è, il passo sul codice si ferma.",
+                            $"«{manifest.Title}» confronta il modello con il codice, ma il progetto non ha ancora una cartella di codice: nel menu della cartella del codice scegli «Ambiente di sviluppo» e il linguaggio, e l'analisi parte. Finché non c'è, lo step sul codice si ferma.",
                             $"«{manifest.Title}» compares the model with the code, but the project has no code folder yet: in the code folder's menu choose «Development environment» and the language, and the analysis starts. Until then, the code step stops."));
                     continue;
                 }
@@ -769,7 +769,7 @@ namespace MdExplorer.Services.Templates
                                   $"The template «{manifest.Title}» needs the feature '{feature}', which this MdExplorer cannot check.");
                 if (MdExplorer.Service.ProjectsManager.IsFusekiEnabled(_services, path)) continue;
                 notes.Add(UiText.Say(
-                    $"«{manifest.Title}» usa Fuseki, che per questo progetto è spento: accendilo in Impostazioni del progetto → scheda Fuseki → «Abilita Fuseki», e riapri il progetto. Finché è spento, le skill TBox, ABox e SHACL non si installano e i passi che caricano su Fuseki si fermano.",
+                    $"«{manifest.Title}» usa Fuseki, che per questo progetto è spento: accendilo in Impostazioni del progetto → scheda Fuseki → «Abilita Fuseki», e riapri il progetto. Finché è spento, le skill TBox, ABox e SHACL non si installano e gli step che caricano su Fuseki si fermano.",
                     $"«{manifest.Title}» uses Fuseki, which is off for this project: turn it on in Project settings → Fuseki tab → «Enable Fuseki», and open the project again. While it is off, the TBox, ABox and SHACL skills are not installed and the steps that load into Fuseki stop."));
             }
         }

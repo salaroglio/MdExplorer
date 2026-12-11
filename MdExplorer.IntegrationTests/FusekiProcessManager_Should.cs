@@ -369,7 +369,7 @@ namespace MdExplorer.IntegrationTests
             Assert.AreEqual(512, ManagedFusekiOptions.HeapFor(8 * gb));
             Assert.AreEqual(1024, ManagedFusekiOptions.HeapFor(16 * gb));
             Assert.AreEqual(1536, ManagedFusekiOptions.HeapFor(32 * gb), "mai sopra il tetto");
-            Assert.AreEqual(960, ManagedFusekiOptions.HeapFor(15_800L * 1024 * 1024), "16 GB nominali ne mostrano un po' meno: passi di 64 MB");
+            Assert.AreEqual(960, ManagedFusekiOptions.HeapFor(15_800L * 1024 * 1024), "16 GB nominali ne mostrano un po' meno: step di 64 MB");
             Assert.IsTrue(new ManagedFusekiOptions().HeapMegabytes is >= 512 and <= 1536);
         }
 

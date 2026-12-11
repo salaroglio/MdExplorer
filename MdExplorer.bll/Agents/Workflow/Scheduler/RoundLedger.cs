@@ -126,13 +126,23 @@ namespace MdExplorer.Features.Agents.Workflow.Scheduler
         public static string LoadCardsSnapshot(string projectRoot, string roundId) =>
             LoadSnapshot(projectRoot, roundId, CardsSnapshotFile);
 
-        private static void SaveSnapshot(string projectRoot, string roundId, string name, string text)
+        /// <summary>
+        /// Sostituisce workflow e schede del giro con quelli di adesso («Il passo in vista», D8): l'unico caso in cui la
+        /// versione del giro cambia, quando chi risponde di un passo fa una modifica chiesta a giro aperto.
+        /// </summary>
+        public static void ReplaceSnapshots(string projectRoot, string roundId, string workflowJson, string cardsJson)
+        {
+            SaveSnapshot(projectRoot, roundId, WorkflowSnapshotFile, workflowJson, replace: true);
+            SaveSnapshot(projectRoot, roundId, CardsSnapshotFile, cardsJson, replace: true);
+        }
+
+        private static void SaveSnapshot(string projectRoot, string roundId, string name, string text, bool replace = false)
         {
             var folder = RoundFolder(projectRoot, roundId);
             if (!File.Exists(Path.Combine(folder, HeaderFile)))
                 throw new InvalidOperationException(UiText.Say($"Il giro '{roundId}' non esiste: va aperto prima di salvarne il workflow.", $"The round '{roundId}' does not exist: it must be opened before saving its workflow."));
             var file = Path.Combine(folder, name);
-            if (File.Exists(file)) return;
+            if (File.Exists(file) && !replace) return;
             // Il testo esatto, senza l'a capo che gli altri file del registro aggiungono: è una copia, non un file nostro.
             var aside = file + ".scrittura";
             File.WriteAllText(aside, text ?? throw new ArgumentNullException(nameof(text)), new UTF8Encoding(false));
@@ -153,12 +163,12 @@ namespace MdExplorer.Features.Agents.Workflow.Scheduler
         {
             if (evt == null) throw new ArgumentNullException(nameof(evt));
             if (!RoundEventType.All.Contains(evt.Type))
-                throw new ArgumentException(UiText.Say($"'{evt.Type}' non è un evento di un passo.", $"'{evt.Type}' is not a step event."));
+                throw new ArgumentException(UiText.Say($"'{evt.Type}' non è un evento di uno step.", $"'{evt.Type}' is not a step event."));
             var folder = RoundFolder(projectRoot, roundId);
             if (!File.Exists(Path.Combine(folder, HeaderFile)))
                 throw new InvalidOperationException(UiText.Say($"Il giro '{roundId}' non esiste: va aperto prima di scriverci.", $"The round '{roundId}' does not exist: it must be opened before writing to it."));
             if (string.IsNullOrWhiteSpace(stepId) || !RoundId.IsMatch(stepId) || stepId + ".json" == HeaderFile)
-                throw new ArgumentException(UiText.Say($"'{stepId}' non è l'id di un passo.", $"'{stepId}' is not a step id."));
+                throw new ArgumentException(UiText.Say($"'{stepId}' non è l'id di uno step.", $"'{stepId}' is not a step id."));
 
             var file = Path.Combine(folder, stepId + ".json");
             var record = File.Exists(file) ? ReadStep(file) : new StepRecord { Step = stepId, Agent = agent };
@@ -180,7 +190,7 @@ namespace MdExplorer.Features.Agents.Workflow.Scheduler
             if (!File.Exists(Path.Combine(folder, HeaderFile)))
                 throw new InvalidOperationException(UiText.Say($"Il giro '{roundId}' non esiste: va aperto prima di scriverci.", $"The round '{roundId}' does not exist: it must be opened before writing to it."));
             if (string.IsNullOrWhiteSpace(stepId) || !RoundId.IsMatch(stepId))
-                throw new ArgumentException(UiText.Say($"'{stepId}' non è l'id di un passo.", $"'{stepId}' is not a step id."));
+                throw new ArgumentException(UiText.Say($"'{stepId}' non è l'id di uno step.", $"'{stepId}' is not a step id."));
             var file = Path.Combine(folder, stepId + DecisionsExtension);
             var record = File.Exists(file) ? ReadDecisions(file) : new StepRecord { Step = stepId };
             record.Events.Add(evt);
@@ -259,7 +269,7 @@ namespace MdExplorer.Features.Agents.Workflow.Scheduler
                 var record = ReadStep(file);
                 var expected = Path.GetFileNameWithoutExtension(file);
                 if (record.Step != expected)
-                    throw new InvalidDataException(UiText.Say($"{Relative(projectRoot, file)}: il passo dentro ('{record.Step}') non è quello del nome del file.", $"{Relative(projectRoot, file)}: the step inside ('{record.Step}') is not the one in the file name."));
+                    throw new InvalidDataException(UiText.Say($"{Relative(projectRoot, file)}: lo step dentro ('{record.Step}') non è quello del nome del file.", $"{Relative(projectRoot, file)}: the step inside ('{record.Step}') is not the one in the file name."));
                 state.Steps[record.Step] = record;
             }
             foreach (var file in Directory.EnumerateFiles(folder, "*" + DecisionsExtension).OrderBy(f => f, StringComparer.Ordinal))
@@ -267,9 +277,9 @@ namespace MdExplorer.Features.Agents.Workflow.Scheduler
                 var decisions = ReadDecisions(file);
                 var expected = Path.GetFileName(file)[..^DecisionsExtension.Length];
                 if (decisions.Step != expected)
-                    throw new InvalidDataException(UiText.Say($"{Relative(projectRoot, file)}: il passo dentro ('{decisions.Step}') non è quello del nome del file.", $"{Relative(projectRoot, file)}: the step inside ('{decisions.Step}') is not the one in the file name."));
+                    throw new InvalidDataException(UiText.Say($"{Relative(projectRoot, file)}: lo step dentro ('{decisions.Step}') non è quello del nome del file.", $"{Relative(projectRoot, file)}: the step inside ('{decisions.Step}') is not the one in the file name."));
                 if (!state.Steps.TryGetValue(expected, out var record))
-                    throw new InvalidDataException(UiText.Say($"{Relative(projectRoot, file)}: decisioni su un passo che non ha consegnato niente.", $"{Relative(projectRoot, file)}: decisions on a step that has delivered nothing."));
+                    throw new InvalidDataException(UiText.Say($"{Relative(projectRoot, file)}: decisioni su uno step che non ha consegnato niente.", $"{Relative(projectRoot, file)}: decisions on a step that has delivered nothing."));
                 foreach (var decision in decisions.Events)
                 {
                     // Subito dopo la consegna che giudica (stesso giro e tentativo): gli orologi di due computer non decidono l'ordine.
@@ -300,7 +310,7 @@ namespace MdExplorer.Features.Agents.Workflow.Scheduler
             var record = Read<StepRecord>(file);
             var unknown = record.Events?.FirstOrDefault(e => !RoundEventType.All.Contains(e?.Type));
             if (unknown != null)
-                throw new InvalidDataException(UiText.Say($"{file}: '{unknown.Type}' non è un evento di un passo.", $"{file}: '{unknown.Type}' is not a step event."));
+                throw new InvalidDataException(UiText.Say($"{file}: '{unknown.Type}' non è un evento di uno step.", $"{file}: '{unknown.Type}' is not a step event."));
             record.Events ??= new List<RoundEvent>();
             return record;
         }

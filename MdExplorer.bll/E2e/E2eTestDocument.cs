@@ -224,12 +224,12 @@ namespace MdExplorer.Features.E2e
                 {
                     if (number == null) return;
                     if (steps.Count == 0)
-                        _problems.Add(UiText.Say($"{_fileName}: il test T{number} (riga {headingLine}) non ha passi numerati.", $"{_fileName}: test T{number} (line {headingLine}) has no numbered steps."));
+                        _problems.Add(UiText.Say($"{_fileName}: il test T{number} (riga {headingLine}) non ha step numerati.", $"{_fileName}: test T{number} (line {headingLine}) has no numbered steps."));
                     for (var i = 0; i < steps.Count; i++)
                     {
                         if (steps[i].Number != i + 1)
                         {
-                            _problems.Add(UiText.Say($"{_fileName}: nel test T{number} il passo {i + 1} è numerato {steps[i].Number}: numera i passi 1, 2, 3, … senza salti.",
+                            _problems.Add(UiText.Say($"{_fileName}: nel test T{number} lo step {i + 1} è numerato {steps[i].Number}: numera gli step 1, 2, 3, … senza salti.",
                                 $"{_fileName}: in test T{number} step {i + 1} is numbered {steps[i].Number}: number the steps 1, 2, 3, … without gaps."));
                             break;
                         }
@@ -280,7 +280,7 @@ namespace MdExplorer.Features.E2e
                 Close();
 
                 if (_tests.Count == 0)
-                    _problems.Add(UiText.Say($"{_fileName}: nessun test. Un test comincia con una riga '## T1 — <titolo>' seguita da passi numerati.",
+                    _problems.Add(UiText.Say($"{_fileName}: nessun test. Un test comincia con una riga '## T1 — <titolo>' seguita da step numerati.",
                         $"{_fileName}: no tests. A test starts with a line '## T1 — <title>' followed by numbered steps."));
                 foreach (var repeated in _tests.GroupBy(t => t.Number).Where(g => g.Count() > 1))
                     _problems.Add(UiText.Say($"{_fileName}: il numero T{repeated.Key} è usato da più test (righe {string.Join(", ", repeated.Select(t => t.Line))}): i numeri dei test non si riusano.",

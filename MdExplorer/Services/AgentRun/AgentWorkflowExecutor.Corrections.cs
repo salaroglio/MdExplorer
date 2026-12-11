@@ -49,7 +49,7 @@ namespace MdExplorer.Services.AgentRun
             if (request.Status != AgentMergeRequest.StatusEnum.Pending)
                 throw new InvalidOperationException(Say("La consegna è già decisa: le sue correzioni non si portano più da qui.", "The delivery has already been decided: its corrections can no longer be brought from here."));
             var link = LinkOfRun(request.ProjectPath, request.RunId)
-                ?? throw new InvalidOperationException(Say("La consegna non è di un passo di un giro.", "The delivery is not a step of a round."));
+                ?? throw new InvalidOperationException(Say("La consegna non è di uno step di un giro.", "The delivery is not a step of a round."));
             var (branch, into, problem) = DeliveryBranches(request);
             if (problem != null) throw new InvalidOperationException(problem);
             var structure = StructureBetween(request.ProjectPath, branch, into, extra, out tip, out targetTip, out prefix);
@@ -78,7 +78,7 @@ namespace MdExplorer.Services.AgentRun
             string body;
             if (problem != null)
                 body = AgentTexts.Pick(_language.Current,
-                    $"[INFO] Consegna di «{request.AgentName}» (passo «{step}») chiusa: non so se c'erano correzioni da salvare. {problem}",
+                    $"[INFO] Consegna di «{request.AgentName}» (step «{step}») chiusa: non so se c'erano correzioni da salvare. {problem}",
                     $"[INFO] Delivery of «{request.AgentName}» (step «{step}») closed: I cannot tell whether there were corrections to save. {problem}");
             else
             {
@@ -87,13 +87,13 @@ namespace MdExplorer.Services.AgentRun
                 catch (InvalidOperationException ex)
                 {
                     TellUser(request.ProjectPath, AgentTexts.PersonStepSender, AgentTexts.Pick(_language.Current,
-                        $"[INFO] Consegna di «{request.AgentName}» (passo «{step}») chiusa: non ho potuto controllare se c'erano correzioni da salvare. {ex.Message}",
+                        $"[INFO] Consegna di «{request.AgentName}» (step «{step}») chiusa: non ho potuto controllare se c'erano correzioni da salvare. {ex.Message}",
                         $"[INFO] Delivery of «{request.AgentName}» (step «{step}») closed: I could not check whether there were corrections to save. {ex.Message}"));
                     return;
                 }
                 if (lost.Count == 0) return;
                 body = AgentTexts.Pick(_language.Current,
-                    $"[INFO] Consegna di «{request.AgentName}» (passo «{step}») chiusa: queste correzioni non sono entrate in «{into}»: {string.Join(", ", lost)}.",
+                    $"[INFO] Consegna di «{request.AgentName}» (step «{step}») chiusa: queste correzioni non sono entrate in «{into}»: {string.Join(", ", lost)}.",
                     $"[INFO] Delivery of «{request.AgentName}» (step «{step}») closed: these corrections did not go into «{into}»: {string.Join(", ", lost)}.");
             }
             TellUser(request.ProjectPath, AgentTexts.PersonStepSender, body);

@@ -200,7 +200,7 @@ namespace MdExplorer.Features.Services.CodeGraph
             if (string.IsNullOrWhiteSpace(links.It) || string.IsNullOrWhiteSpace(links.En))
                 throw new LanguageDefinitionException(path, UiText.Say("progress.links: servono tutte e due le lingue, it ed en", "progress.links: both languages are needed, it and en"));
             if (language.Template == null && language.Xml == null)
-                throw new LanguageDefinitionException(path, UiText.Say("progress.links: il pacchetto non ha un passo di collegamento (né template né xml in language.yml)",
+                throw new LanguageDefinitionException(path, UiText.Say("progress.links: il pacchetto non ha uno step di collegamento (né template né xml in language.yml)",
                     "progress.links: the package has no linking step (neither template nor xml in language.yml)"));
             return new LanguagePackageMessages { LinksIt = links.It.Trim(), LinksEn = links.En.Trim() };
         }

@@ -88,6 +88,18 @@ export interface StepSheet {
   blocked?: string | null;
 }
 
+/** Una richiesta di modifica fra due passi di un workflow: chi chiede, che cosa, a chi tocca farla. */
+export interface WorkflowChangeRequest {
+  id: string; workflow?: string | null; workflowTitle?: string | null; round?: string | null;
+  step: string; stepLabel: string; other: string; otherLabel: string; otherAgent?: string | null;
+  /** before: a chi chiede manca qualcosa da chi viene prima; after: chi chiede deve dare di più a chi viene dopo. */
+  direction: 'before' | 'after';
+  what: string; why?: string | null; by: string; byName: string; at: string;
+  status: 'pending' | 'done' | 'declined'; decidedBy?: string | null; decidedAt?: string | null; note?: string | null; seen: boolean;
+  owners: { name?: string | null; email: string; role?: string | null }[];
+  mine: boolean; askedByMe: boolean;
+}
+
 /** Un parametro di un agente in un passo, con il suo legame: da dove riceve il valore. */
 export interface WorkflowSettingsParameter {
   id: string;
@@ -359,6 +371,34 @@ export class MailboxService {
   workflowBranches(projectPath: string): Observable<WorkflowBranchesView> {
     const params = new HttpParams().set('projectPath', projectPath);
     return this.http.get<WorkflowBranchesView>('/api/A2A/workflow/branches', { params });
+  }
+
+  /** Le richieste di modifica che riguardano chi guarda: da fare, o chieste da lui e non ancora viste. */
+  changes(projectPath: string): Observable<WorkflowChangeRequest[]> {
+    return this.http.get<WorkflowChangeRequest[]>('/api/A2A/workflow/changes', { params: new HttpParams().set('projectPath', projectPath) });
+  }
+
+  askChange(body: { projectPath: string; workflow?: string | null; round?: string | null; step: string; other: string; direction: string; what: string; why?: string | null }): Observable<WorkflowChangeRequest> {
+    return this.http.post<WorkflowChangeRequest>('/api/A2A/workflow/changes', body);
+  }
+
+  decideChange(projectPath: string, id: string, done: boolean, note: string | null): Observable<{ request: WorkflowChangeRequest; adopted?: boolean | null; message?: string | null }> {
+    return this.http.post<{ request: WorkflowChangeRequest; adopted?: boolean | null; message?: string | null }>(`/api/A2A/workflow/changes/${encodeURIComponent(id)}/decide`, { projectPath, done, note });
+  }
+
+  seenChange(projectPath: string, id: string): Observable<unknown> {
+    return this.http.post(`/api/A2A/workflow/changes/${encodeURIComponent(id)}/seen`, { projectPath });
+  }
+
+  /** «Vale subito»: il giro aperto prende legami e interfacce del workflow com'è adesso. */
+  adoptRound(projectPath: string, roundId: string): Observable<{ adopted: boolean; message: string; changed: string[]; toRedo: string[] }> {
+    return this.http.post<{ adopted: boolean; message: string; changed: string[]; toRedo: string[] }>(
+      `/api/A2A/workflow/rounds/${encodeURIComponent(roundId)}/adopt`, {}, { params: new HttpParams().set('projectPath', projectPath) });
+  }
+
+  /** Il contesto della richiesta va a MarkAgent, davanti al prossimo messaggio. */
+  briefChange(projectPath: string, id: string, connectionId: string): Observable<unknown> {
+    return this.http.post(`/api/A2A/workflow/changes/${encodeURIComponent(id)}/brief`, { projectPath, connectionId });
   }
 
   /** I documenti dei workflow del progetto (anche quelli con errori: è nelle impostazioni che si correggono). */

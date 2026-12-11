@@ -192,7 +192,7 @@ var TOOLBAR_TEXTS = {
         "refusal.EditRenderedText.LineBreakNotAllowed": "Dalla pagina si corregge solo il testo: gli a capo non si aggiungono né si tolgono.",
         "refusal.EditRenderedText.ProtectedContentTouched": "Emoji, immagini, caselle e indirizzi dei link non si cambiano dalla pagina: correggi solo il testo intorno.",
         "refusal.EditRenderedText.FormattingNotAllowed": "Il testo scritto ha una formattazione (grassetto, corsivo, link) che lì non c'è: dalla pagina non si aggiunge formattazione.",
-        "refusal.EditRenderedText.EditTooLarge": "La correzione cambia troppo testo in una volta: falla in più passi.",
+        "refusal.EditRenderedText.EditTooLarge": "La correzione cambia troppo testo in una volta: falla in più step.",
         "refusal.EditRenderedText.BlockDeletionNotAllowed": "Qui cancellare tutto il testo non toglie il blocco in modo sicuro (una voce con sotto-voci, un titolo sottolineato, un blocco in una citazione): toglilo nel file.",
         "refusal.EditRenderedText.VerificationFailed": "Quello che hai scritto verrebbe letto come Markdown (un link, un'emoji, un simbolo) e la pagina non lo mostrerebbe così: cambialo e riprova.",
         "edit.menuEdit": "Modifica testo",

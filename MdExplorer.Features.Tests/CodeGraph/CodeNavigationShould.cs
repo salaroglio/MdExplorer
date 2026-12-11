@@ -70,7 +70,7 @@ namespace MdExplorer.Features.Tests.CodeGraph
             Assert.IsTrue(ordini.Writes && !ordini.Reads);
             CollectionAssert.AreEqual(new[] { "web/Ordini.aspx#btnSalva", "Web.Ordini.btnSalva_Click(Object, EventArgs)", "Bl.Ordini.Salva()", "Dl.Ordini.Inserisci()", "dl/sql/ordini.xml:ORDINI.INSERISCI", "ORDINI" },
                 ordini.Chain.Select(s => s.Symbol).ToArray(), "pagina → controllo → gestore → BL → DL → query → tabella");
-            Assert.AreEqual("bl/Ordini.vb:22", ordini.Chain[3].At, "ogni passo dice dove è scritto");
+            Assert.AreEqual("bl/Ordini.vb:22", ordini.Chain[3].At, "ogni step dice dove è scritto");
             Assert.AreEqual("inferred", ordini.Weakest);
 
             var storico = r.Tables.Single(t => t.Table == "STORICO");
@@ -99,7 +99,7 @@ namespace MdExplorer.Features.Tests.CodeGraph
         {
             var r = CodeNavigation.From(Graph(), "page", 3, 50);
             Assert.AreEqual(3, r.MaxDepth);
-            Assert.IsTrue(r.Unexplored > 0, "il BL al terzo passo ha ancora archi");
+            Assert.IsTrue(r.Unexplored > 0, "il BL al terzo step ha ancora archi");
             Assert.AreEqual(0, r.Tables.Count);
         }
 

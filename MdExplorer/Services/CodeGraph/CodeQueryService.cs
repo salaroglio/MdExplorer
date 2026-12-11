@@ -139,7 +139,7 @@ namespace MdExplorer.Services.CodeGraph
             {
                 start = Brief(start[0]),
                 steps = steps.Select(x => new { depth = x.Depth, from = x.From, x.Edge.Relation, x.Edge.Confidence, to = Brief(x.Edge.Other), at = x.Edge.Path == null ? null : $"{x.Edge.Path}:{x.Edge.Line}", x.Edge.Description }),
-                truncated = cut ? UiText.Say($"fermato a {limit} passi: aumenta limit o parti da un punto più in basso", $"stopped at {limit} steps: raise limit or start further down") : null,
+                truncated = cut ? UiText.Say($"fermato a {limit} step: aumenta limit o parti da un punto più in basso", $"stopped at {limit} steps: raise limit or start further down") : null,
             };
         }
 
@@ -157,7 +157,7 @@ namespace MdExplorer.Services.CodeGraph
         }
 
         private static string DepthNote(int unexplored, int depth) => unexplored == 0 ? null
-            : UiText.Say($"{unexplored} simboli al limite di {depth} passi hanno ancora relazioni da seguire: alza depth", $"{unexplored} symbols at the {depth}-hop limit still have relations to follow: raise depth");
+            : UiText.Say($"{unexplored} simboli al limite di {depth} step hanno ancora relazioni da seguire: alza depth", $"{unexplored} symbols at the {depth}-hop limit still have relations to follow: raise depth");
 
         private async Task<object> DataReachAsync(string projectPath, string symbol, int depth, int limit, CancellationToken ct)
         {
@@ -327,9 +327,9 @@ namespace MdExplorer.Services.CodeGraph
                         && (string.Equals(node.Name, right, StringComparison.OrdinalIgnoreCase) || node.Name.EndsWith("." + right, StringComparison.OrdinalIgnoreCase));
                     check = CodeNavigation.PathTo(g, a.Id, Named, e => form == "touches" ? CodeNavigation.Data.Contains(e.Relation) : e.Relation == form);
                 }
-                if (check.Found && check.Sure) Add(Answer(i + 1, line, "true", UiText.Say($"cammino di {check.Chain.Count} passi", $"a road of {check.Chain.Count} steps"), Steps(check.Chain)), "true");
+                if (check.Found && check.Sure) Add(Answer(i + 1, line, "true", UiText.Say($"cammino di {check.Chain.Count} step", $"a road of {check.Chain.Count} steps"), Steps(check.Chain)), "true");
                 else if (check.Found) Add(Answer(i + 1, line, "undetermined",
-                    UiText.Say("c'è un cammino, ma solo passando per almeno una relazione ambigua: apri il sorgente di quel passo prima di affermarlo",
+                    UiText.Say("c'è un cammino, ma solo passando per almeno una relazione ambigua: apri il sorgente di quello step prima di affermarlo",
                         "there is a road, but only through at least one ambiguous relation: open the source of that step before stating it"), Steps(check.Chain)), "undetermined");
                 else Add(Answer(i + 1, line, "false", UiText.Say("nessun cammino nel grafo", "no road in the graph"), caveat: check.UnresolvedStops == 0 ? null
                     : UiText.Say($"{check.UnresolvedStops} strade da «{left}» finiscono su nomi non risolti: una chiamata che il grafo non vede è possibile",

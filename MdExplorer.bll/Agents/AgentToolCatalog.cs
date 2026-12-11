@@ -182,7 +182,7 @@ namespace MdExplorer.Features.Agents
                     {
                         Tool = tool,
                         Access = ToolAccess.Allowed,
-                        Reason = UiText.Say("rende conto del proprio passo del giro: sempre concesso", "reports on its own step of the round: always allowed"),
+                        Reason = UiText.Say("rende conto del proprio step del giro: sempre concesso", "reports on its own step of the round: always allowed"),
                     });
                     continue;
                 }

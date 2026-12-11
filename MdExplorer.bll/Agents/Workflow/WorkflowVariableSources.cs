@@ -193,14 +193,14 @@ namespace MdExplorer.Features.Agents.Workflow
                                   .Where(s => s != null).Select(s => s.Label).Distinct().ToList();
             if (computedBy.Count > 0 && names.All(n => wf.Origins.TryGetValue(n, out var o) && o.Kind == WorkflowVariableOriginKind.Step))
                 return UiText.Say(
-                    $"li calcola «{string.Join("», «", computedBy)}»: il passo è finito senza consegnarli. Fallo ripartire",
+                    $"li calcola «{string.Join("», «", computedBy)}»: lo step è finito senza consegnarli. Fallo ripartire",
                     $"they are computed by «{string.Join("», «", computedBy)}»: the step finished without delivering them. Restart it");
             if (launch != null && names.All(atLaunch.Contains))
                 return UiText.Say(
                     "questi valori si danno all'avvio del workflow: il giro è stato aperto senza. Annulla il giro («Annulla il giro», nella posta degli agenti) e avvia di nuovo il workflow compilando i valori iniziali",
                     "these values are given when the workflow starts: the round was opened without them. Cancel the round («Cancel the round», in the agents' mail) and start the workflow again, filling in the initial values");
             return UiText.Say(
-                "arrivano dai pulsanti di un passo precedente: controlla che il pulsante sia stato premuto e che porti questi valori",
+                "arrivano dai pulsanti di uno step precedente: controlla che il pulsante sia stato premuto e che porti questi valori",
                 "they come from the buttons of an earlier step: check that the button was pressed and that it carries these values");
         }
     }

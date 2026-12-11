@@ -12,6 +12,7 @@ import { A2aAgentsService, AgentOwner, AgentOwnersView, AgentRegistryEntry, Agen
 import { MdServerMessagesService } from '../../../signalR/services/server-messages.service';
 import { ThemeService } from '../../../services/theme.service';
 import { ConfirmDialogComponent } from '../../../commons/components/confirm-dialog/confirm-dialog.component';
+import { WorkflowSettingsDialogComponent } from '../workflow-settings-dialog/workflow-settings-dialog.component';
 import { AgentTrustDialogComponent, AgentTrustDialogData } from '../agent-trust-dialog/agent-trust-dialog.component';
 
 export interface AgentRegistryDialogData {
@@ -44,7 +45,7 @@ export class AgentRegistryDialogComponent implements OnInit {
   loading = false;
   error: string | null = null;
   /** La mappa del workflow aperta sopra l'elenco, con il passo dell'agente in evidenza. */
-  map: { title: string; url: SafeResourceUrl } | null = null;
+  map: { title: string; url: SafeResourceUrl; step: AgentWorkflowStep } | null = null;
   /** I passi fra cui scegliere, quando l'agente lavora in più passi o in più workflow; vuoto = in nessuno. */
   stepChoice: { agent: string; steps: AgentWorkflowStep[] } | null = null;
 
@@ -79,9 +80,20 @@ export class AgentRegistryDialogComponent implements OnInit {
     // La mappa vuole più spazio dell'elenco: la finestra si allarga finché è aperta.
     this.dialogRef.updateSize('min(1150px, 94vw)');
     this.map = {
+      step,
       title: `${step.workflow} · ${step.label}`,
       url: this.sanitizer.bypassSecurityTrustResourceUrl(`/api/MdExplorerWorkflowMap/render?${query.toString()}`),
     };
+  }
+
+  /** I legami dei parametri si cambiano nelle impostazioni del workflow; alla chiusura la mappa si ridisegna. */
+  changeBindings(): void {
+    const step = this.map?.step;
+    if (!step) return;
+    this.dialog.open(WorkflowSettingsDialogComponent, {
+      width: '900px', maxWidth: '96vw', maxHeight: '92vh',
+      data: { projectPath: this.data.projectPath, document: step.document },
+    }).afterClosed().subscribe(() => { if (this.map) this.openMap(step); });
   }
 
   closeMap(): void {

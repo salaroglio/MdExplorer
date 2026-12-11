@@ -46,9 +46,9 @@ namespace MdExplorer.Features.Agents.Workflow
                     ? UiText.Say($"che calcola '{from.Id}'", $"which '{from.Id}' computes")
                     : UiText.Say($"che porta il pulsante '{gap.Origin.Button}' di '{from.Id}'", $"which the button '{gap.Origin.Button}' of '{from.Id}' carries");
                 issues.Add(Error($"steps[{i}]",
-                    UiText.Say($"il passo '{gap.StepId}' usa {{{gap.Variable}}}, {what}: '{from.Id}' non viene prima di '{gap.StepId}', e il valore non gli arriverebbe.",
+                    UiText.Say($"lo step '{gap.StepId}' usa {{{gap.Variable}}}, {what}: '{from.Id}' non viene prima di '{gap.StepId}', e il valore non gli arriverebbe.",
                                $"step '{gap.StepId}' uses {{{gap.Variable}}}, {what}: '{from.Id}' does not come before '{gap.StepId}', and the value would not reach it."),
-                    UiText.Say($"fai partire '{gap.StepId}' dopo '{from.Id}' (\"trigger\": {{ \"after\": [\"{from.Id}\"] }}, o dopo un passo che viene dopo '{from.Id}'), oppure togli {{{gap.Variable}}} da '{gap.StepId}'",
+                    UiText.Say($"fai partire '{gap.StepId}' dopo '{from.Id}' (\"trigger\": {{ \"after\": [\"{from.Id}\"] }}, o dopo uno step che viene dopo '{from.Id}'), oppure togli {{{gap.Variable}}} da '{gap.StepId}'",
                                $"start '{gap.StepId}' after '{from.Id}' (\"trigger\": {{ \"after\": [\"{from.Id}\"] }}, or after a step that comes after '{from.Id}'), or remove {{{gap.Variable}}} from '{gap.StepId}'")));
             }
 
@@ -68,8 +68,8 @@ namespace MdExplorer.Features.Agents.Workflow
             var used = wf.Steps.SelectMany(WorkflowVariableSources.Used).ToHashSet(StringComparer.Ordinal);
             foreach (var name in wf.Variables.Keys.Where(n => !used.Contains(n)))
                 issues.Add(Warning($"variables.{name}",
-                    UiText.Say($"nessun passo usa {{{name}}}: il giro se la porta dietro per niente.", $"no step uses {{{name}}}: the round carries it for nothing."),
-                    UiText.Say($"usala in un ingresso, nel \"brief\" o nel \"task\" di un passo, oppure toglila", $"use it in an input, a \"brief\" or a \"task\" of a step, or remove it")));
+                    UiText.Say($"nessun step usa {{{name}}}: il giro se la porta dietro per niente.", $"no step uses {{{name}}}: the round carries it for nothing."),
+                    UiText.Say($"usala in un ingresso, nel \"brief\" o nel \"task\" di uno step, oppure toglila", $"use it in an input, a \"brief\" or a \"task\" of a step, or remove it")));
             return issues;
         }
 
@@ -92,10 +92,10 @@ namespace MdExplorer.Features.Agents.Workflow
                 UiText.Say($"{{{name}}} la calcola '{step.Id}', ma il lavoro '{skill.Id}' di '{step.Agent}' non calcola nessun valore per lei.",
                            $"{{{name}}} is computed by '{step.Id}', but job '{skill.Id}' of '{step.Agent}' computes no value for it."),
                 other != null
-                    ? UiText.Say($"la calcola già il passo '{other.Id}' (lavoro '{other.Skill}' di '{other.Agent}'): \"from\": \"{other.Id}\"",
+                    ? UiText.Say($"la calcola già lo step '{other.Id}' (lavoro '{other.Skill}' di '{other.Agent}'): \"from\": \"{other.Id}\"",
                                  $"step '{other.Id}' already computes it (job '{other.Skill}' of '{other.Agent}'): \"from\": \"{other.Id}\"")
                 : free.Count > 0
-                    ? UiText.Say($"collega un valore del lavoro nel passo '{step.Id}': \"values\": {{ \"{WorkflowBinder.Closest(name, free).First()}\": \"{name}\" }} (valori liberi: {string.Join(", ", free)})",
+                    ? UiText.Say($"collega un valore del lavoro nello step '{step.Id}': \"values\": {{ \"{WorkflowBinder.Closest(name, free).First()}\": \"{name}\" }} (valori liberi: {string.Join(", ", free)})",
                                  $"link a value of the job in step '{step.Id}': \"values\": {{ \"{WorkflowBinder.Closest(name, free).First()}\": \"{name}\" }} (free values: {string.Join(", ", free)})")
                     : UiText.Say($"dichiaralo nella scheda di '{step.Agent}': a2a.values: - {{ id: {name}, description: … }}",
                                  $"declare it in the card of '{step.Agent}': a2a.values: - {{ id: {name}, description: … }}")));
@@ -122,8 +122,8 @@ namespace MdExplorer.Features.Agents.Workflow
                 issues.Add(Error(path, UiText.Say($"il pulsante '{reply.Id}' di '{step.Agent}' non porta {{{name}}}.", $"the button '{reply.Id}' of '{step.Agent}' does not carry {{{name}}}."),
                     UiText.Say($"nella scheda: aggiungi '{name}' ai values del pulsante '{reply.Id}'", $"in the card: add '{name}' to the values of the button '{reply.Id}'")));
             if (!WorkflowVariableSources.StartedBy(wf, step.Id, reply.Id).Any())
-                issues.Add(Error(path, UiText.Say($"nessun passo parte dal pulsante '{reply.Id}' di '{step.Id}': premendolo, il valore non entrerebbe nel giro.", $"no step starts from the button '{reply.Id}' of '{step.Id}': pressing it, the value would not enter the round."),
-                    UiText.Say($"fai partire un passo da lì: \"trigger\": {{ \"reply\": \"{reply.Id}\", \"to\": \"{step.Id}\" }}", $"start a step from it: \"trigger\": {{ \"reply\": \"{reply.Id}\", \"to\": \"{step.Id}\" }}")));
+                issues.Add(Error(path, UiText.Say($"nessun step parte dal pulsante '{reply.Id}' di '{step.Id}': premendolo, il valore non entrerebbe nel giro.", $"no step starts from the button '{reply.Id}' of '{step.Id}': pressing it, the value would not enter the round."),
+                    UiText.Say($"fai partire uno step da lì: \"trigger\": {{ \"reply\": \"{reply.Id}\", \"to\": \"{step.Id}\" }}", $"start a step from it: \"trigger\": {{ \"reply\": \"{reply.Id}\", \"to\": \"{step.Id}\" }}")));
         }
 
         private static WorkflowIssue Error(string path, string message, string fix) =>

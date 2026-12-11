@@ -105,7 +105,7 @@ namespace MdExplorer.IntegrationTests
 
             var (_, inbox) = await ctx.GetJson("/api/A2A/mailbox/inbox?projectPath=" + Uri.EscapeDataString(path));
             var item = inbox.RootElement.GetProperty("messages").EnumerateArray().Single(m => m.GetProperty("id").GetString() == turn.Id.ToString());
-            Assert.IsTrue(item.GetProperty("roundCopy").GetBoolean(), "il passo si chiude dalla copia del giro");
+            Assert.IsTrue(item.GetProperty("roundCopy").GetBoolean(), "lo step si chiude dalla copia del giro");
             Assert.AreEqual(roundId, item.GetProperty("workflowRound").GetString());
 
             // Scritto nella cartella del progetto: il giro non lo vede, e il passo non si chiude finché la copia non c'è.

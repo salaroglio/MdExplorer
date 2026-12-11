@@ -20,7 +20,7 @@ Qualche richiesta che funziona, nell'ordine in cui di solito servono:
 
 - «Crea `qualita/processi.md` con le colonne di questa guida, e aiutami a descrivere i processi che abbiamo.»
 - «Quali processi di `qualita/processi.md` non hanno ancora un responsabile, un'evidenza o un workflow?»
-- «Trasforma la gestione dei reclami in un workflow: proponi i passi, chi prepara e chi approva, i file che restano.»
+- «Trasforma la gestione dei reclami in un workflow: proponi gli step, chi prepara e chi approva, i file che restano.»
 - «Scrivi le schede degli agenti che servono a questo workflow, con la skill `mde-agent`.»
 - «Scrivi il workflow con la skill `mde-workflow` e controllalo con `check_workflow`.»
 - «Quali clausole della ISO 9001 copre questo workflow, e quali no?»
@@ -34,7 +34,7 @@ Alcune cose non si delegano, perché sono decisioni:
 | Che cosa | Perché è tua |
 |---|---|
 | chi risponde di quale ruolo, in `citta/responsabilita.md` | la 5.3 chiede che le responsabilità siano assegnate da chi ne ha l'autorità |
-| quante volte si rifà un passo rifiutato | è una scelta del gruppo, non della norma |
+| quante volte si rifà uno step rifiutato | è una scelta del gruppo, non della norma |
 | la politica per la qualità e gli obiettivi | sono della direzione (5.2, 6.2) |
 | se una clausola non si applica, e perché | l'applicabilità va motivata da chi conosce l'azienda |
 | l'approvazione di ogni consegna | il workflow la vuole da una persona, dal suo computer |

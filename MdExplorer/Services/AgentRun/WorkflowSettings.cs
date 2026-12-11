@@ -194,7 +194,7 @@ namespace MdExplorer.Services.AgentRun
             Edit(projectPath, document, root =>
             {
                 var step = (root["steps"] as JsonArray)?.OfType<JsonObject>().FirstOrDefault(s => (string)s["id"] == stepId)
-                    ?? throw new InvalidOperationException(UiText.Say($"Il passo '{stepId}' non c'è nel workflow.", $"Step '{stepId}' is not in the workflow."));
+                    ?? throw new InvalidOperationException(UiText.Say($"Lo step '{stepId}' non c'è nel workflow.", $"Step '{stepId}' is not in the workflow."));
                 if (string.IsNullOrWhiteSpace(inputId))
                     throw new InvalidOperationException(UiText.Say("Manca il nome del parametro.", "The parameter name is missing."));
                 var inputs = step["inputs"] as JsonObject;
@@ -215,7 +215,7 @@ namespace MdExplorer.Services.AgentRun
                         break;
                     case KindFrom:
                         var outputs = (value ?? "").Split(',').Select(x => x.Trim()).Where(x => x.Length > 0).ToList();
-                        if (outputs.Count == 0) throw new InvalidOperationException(UiText.Say("Scegli il documento di un passo precedente.", "Choose the document of an earlier step."));
+                        if (outputs.Count == 0) throw new InvalidOperationException(UiText.Say("Scegli il documento di uno step precedente.", "Choose the document of an earlier step."));
                         node = new JsonObject { ["from"] = outputs.Count == 1 ? JsonValue.Create(outputs[0]) : new JsonArray(outputs.Select(x => (JsonNode)JsonValue.Create(x)).ToArray()) };
                         break;
                     case KindAskRequired:

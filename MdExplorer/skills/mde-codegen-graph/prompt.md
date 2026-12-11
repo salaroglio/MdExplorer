@@ -2,7 +2,7 @@
 description: "Prompt da passare all'agente mde-skillcreator per creare una skill il cui grafo è consultabile da un'AI che deve generare codice a partire da un documento di analisi/specifica."
 mde:
   origin: mdexplorer
-  version: 1
+  version: 2
   updatePolicy: replace
 ---
 
@@ -34,7 +34,7 @@ Vincoli di progettazione del grafo (tienili fermi durante il tuo dialogo a step)
   quelle la cui logica non è ancora definita — marcate esplicitamente come non risolte,
   così il codice generato le segnala invece di saltarle in silenzio.
 - Le relazioni codificano l'OPERAZIONE, non un legame generico: ogni freccia deve
-  corrispondere a un passo che il generatore di codice può tradurre direttamente.
+  corrispondere a uno step che il generatore di codice può tradurre direttamente.
 - Determinismo: ogni unità di output ha una derivazione unica e non ambigua; se il
   documento ne fornisce due in conflitto, il grafo lo rende esplicito.
 - Metadati per il codice: i nodi portano i tipi/formati necessari a generare codice

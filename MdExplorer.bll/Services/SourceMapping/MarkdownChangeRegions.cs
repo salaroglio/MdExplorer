@@ -230,7 +230,7 @@ namespace MdExplorer.Features.Services.SourceMapping
                 if (oldSame && newSame)
                 {
                     if (oldUnits[i].Peer != j)
-                        throw new InvalidOperationException("MarkdownChangeRegions: blocchi uguali fuori passo fra le due versioni (errore interno).");
+                        throw new InvalidOperationException("MarkdownChangeRegions: blocchi uguali fuori step fra le due versioni (errore interno).");
                     i++; j++; continue;
                 }
 
@@ -239,7 +239,7 @@ namespace MdExplorer.Features.Services.SourceMapping
                 while (i < oldUnits.Count && oldUnits[i].Touched) oldRun.Add(oldUnits[i++]);
                 while (j < newUnits.Count && newUnits[j].Touched) newRun.Add(newUnits[j++]);
                 if (oldRun.Count == 0 && newRun.Count == 0)
-                    throw new InvalidOperationException("MarkdownChangeRegions: blocchi uguali fuori passo fra le due versioni (errore interno).");
+                    throw new InvalidOperationException("MarkdownChangeRegions: blocchi uguali fuori step fra le due versioni (errore interno).");
 
                 var before = i - oldRun.Count - 1 >= 0 && j - newRun.Count - 1 >= 0
                     ? (oldUnits[i - oldRun.Count - 1], newUnits[j - newRun.Count - 1]) : ((Unit, Unit)?)null;

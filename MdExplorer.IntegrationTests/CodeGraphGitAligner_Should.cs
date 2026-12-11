@@ -340,7 +340,7 @@ namespace MdExplorer.IntegrationTests
 
                     for (var step = 0; step < 24; step++)
                     {
-                        var what = $"seme {seed}, passo {step}";
+                        var what = $"seme {seed}, step {step}";
                         var did = new List<string>();
                         for (var k = random.Next(0, 4); k > 0; k--)
                         {

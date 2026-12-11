@@ -241,7 +241,7 @@ namespace MdExplorer.Controllers.A2A
             if (string.IsNullOrWhiteSpace(projectPath)) return BadRequest(new { error = UiText.Say("projectPath è obbligatorio.", "projectPath is required.") });
             var round = _workflow.Rounds(projectPath).FirstOrDefault(r => r.Id == roundId);
             if (round == null) return NotFound(new { error = UiText.Say($"Il giro '{roundId}' non c'è nel registro di questo progetto.", $"Round '{roundId}' is not in this project's ledger.") });
-            if (!round.Finished && !round.Stopped && !round.Cancelled) return Conflict(new { error = UiText.Say($"Il giro è ancora in corso ({round.StepsDone} su {round.StepsTotal} passi): si archivia quando è concluso o fermo.", $"The round is still in progress ({round.StepsDone} of {round.StepsTotal} steps): it can be archived once it is finished or stopped.") });
+            if (!round.Finished && !round.Stopped && !round.Cancelled) return Conflict(new { error = UiText.Say($"Il giro è ancora in corso ({round.StepsDone} su {round.StepsTotal} step): si archivia quando è concluso o fermo.", $"The round is still in progress ({round.StepsDone} of {round.StepsTotal} steps): it can be archived once it is finished or stopped.") });
             return SetRoundArchived(projectPath, round, true);
         }
 
@@ -498,13 +498,13 @@ namespace MdExplorer.Controllers.A2A
             if (MdExplorer.Features.Agents.AgentTexts.IsWorkflowQuestion(lastToUser.TriggerSource))
             {
                 if (request.Choice != true)
-                    return UnprocessableEntity(new { error = UiText.Say("Questo passo si chiude con uno dei suoi pulsanti.", "This step is closed with one of its buttons.") });
+                    return UnprocessableEntity(new { error = UiText.Say("Questo step si chiude con uno dei suoi pulsanti.", "This step is closed with one of its buttons.") });
                 var outcomes = string.IsNullOrWhiteSpace(lastToUser.Replies)
                     ? new List<ResolvedReply>()
                     : System.Text.Json.JsonSerializer.Deserialize<List<ResolvedReply>>(lastToUser.Replies) ?? new List<ResolvedReply>();
                 var outcome = outcomes.FirstOrDefault(r => string.Equals(r.Message?.Trim(), request.Body.Trim(), StringComparison.Ordinal));
                 if (outcome == null)
-                    return UnprocessableEntity(new { error = UiText.Say($"'{request.Body.Trim()}' non è un esito di questo passo.", $"'{request.Body.Trim()}' is not an outcome of this step.") });
+                    return UnprocessableEntity(new { error = UiText.Say($"'{request.Body.Trim()}' non è un esito di questo step.", $"'{request.Body.Trim()}' is not an outcome of this step.") });
                 try { _workflow.TryReply(conversation.ProjectPath, lastToUser, outcome, request.Assign, request.Values); }
                 catch (InvalidOperationException ex) { return UnprocessableEntity(new { error = ex.Message }); }
                 return Ok(new { accepted = true, conversationId = convId.ToString(), toAgent, workflow = true });
@@ -797,7 +797,14 @@ namespace MdExplorer.Controllers.A2A
                 .Select(r => r.RunId).ToHashSet(StringComparer.OrdinalIgnoreCase);
             var choices = withReplies.Where(m => InProject(m.ProjectPath) && HasReplies(m)
                                                  && !(m.RunId != null && pendingRuns.Contains(m.RunId)) && !Answered(m)).Count();
-            return AwaitingOwner(projectPath).Count + stopped.Count + federation.Count(r => InProject(r.ProjectPath)) + choices;
+            // Le modifiche al workflow che tocca a te fare («Il passo in vista», F4). Senza progetto non si sa in quale registro guardare.
+            var changes = 0;
+            if (!string.IsNullOrWhiteSpace(projectPath))
+            {
+                try { changes = _workflow.ChangeRequests(projectPath).Count(c => c.Mine && c.Request.Status == MdExplorer.Features.Agents.Workflow.WorkflowChangeRequest.Pending); }
+                catch (Exception ex) { _logger.LogWarning(ex, "[Posta] richieste di modifica di {Project} non lette", projectPath); }
+            }
+            return AwaitingOwner(projectPath).Count + stopped.Count + federation.Count(r => InProject(r.ProjectPath)) + choices + changes;
         }
 
         /// <summary>Un rifiuto il cui passo del giro è già ripartito non è più da fare.</summary>
@@ -830,7 +837,7 @@ namespace MdExplorer.Controllers.A2A
             if (MdExplorer.Features.Agents.AgentTexts.IsWorkflowQuestion(m.TriggerSource))
             {
                 try { return _workflow.IsPersonStepClosed(m); }
-                catch (Exception ex) { _logger.LogWarning(ex, "[Mailbox] passo {Step} del giro {Round} non letto", m.WorkflowStep, m.WorkflowRound); return false; }
+                catch (Exception ex) { _logger.LogWarning(ex, "[Mailbox] step {Step} del giro {Round} non letto", m.WorkflowStep, m.WorkflowRound); return false; }
             }
             if (!string.IsNullOrEmpty(m.RunId))
             {
@@ -874,7 +881,7 @@ namespace MdExplorer.Controllers.A2A
             }
             catch (Exception ex)
             {
-                _logger.LogWarning(ex, "[Mailbox] passo del workflow per {Id} non letto: la riga resta senza titolo", m.Id);
+                _logger.LogWarning(ex, "[Mailbox] step del workflow per {Id} non letto: la riga resta senza titolo", m.Id);
             }
             return new
             {

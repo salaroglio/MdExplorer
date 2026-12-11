@@ -65,7 +65,7 @@ namespace MdExplorer.Features.Services.Ocr
             if (!model.IsInstalled)
             {
                 throw new OcrNotReadyException(UiText.Say(
-                    $"Il modello OCR «{model.Name}» non è installato: scaricalo dal passo «Conversione in markdown».",
+                    $"Il modello OCR «{model.Name}» non è installato: scaricalo dallo step «Conversione in markdown».",
                     $"The OCR model \"{model.Name}\" is not installed: download it from the \"Convert to markdown\" step."));
             }
 

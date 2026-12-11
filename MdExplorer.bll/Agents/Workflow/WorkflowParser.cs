@@ -75,15 +75,15 @@ namespace MdExplorer.Features.Agents.Workflow
                 {
                     // La v1 descriveva chi manda l'incarico (assignment/approval); con lo schedulatore il passo parte quando i
                     // precedenti sono finiti. La conversione è meccanica: si dice qual è, invece di indovinarla.
-                    Error(result, "mde_workflow", UiText.Say("versione 1 non più supportata: con lo schedulatore i passi partono quando i precedenti sono finiti.", "version 1 is no longer supported: with the scheduler, steps start when the previous ones are finished."),
-                        UiText.Say("\"mde_workflow\": 2; ogni \"assignment\": \"x\" e \"approval\": [\"x\", …] diventa \"after\": [\"x\", …]; ogni passo che non è un lancio ha un \"brief\"; i cicli: \"until\": \"approved\" con \"max\" e \"restart\", oppure \"times\"", "\"mde_workflow\": 2; every \"assignment\": \"x\" and \"approval\": [\"x\", …] becomes \"after\": [\"x\", …]; every step that is not a launch has a \"brief\"; loops: \"until\": \"approved\" with \"max\" and \"restart\", or \"times\""));
+                    Error(result, "mde_workflow", UiText.Say("versione 1 non più supportata: con lo schedulatore gli step partono quando i precedenti sono finiti.", "version 1 is no longer supported: with the scheduler, steps start when the previous ones are finished."),
+                        UiText.Say("\"mde_workflow\": 2; ogni \"assignment\": \"x\" e \"approval\": [\"x\", …] diventa \"after\": [\"x\", …]; ogni step che non è un lancio ha un \"brief\"; i cicli: \"until\": \"approved\" con \"max\" e \"restart\", oppure \"times\"", "\"mde_workflow\": 2; every \"assignment\": \"x\" and \"approval\": [\"x\", …] becomes \"after\": [\"x\", …]; every step that is not a launch has a \"brief\"; loops: \"until\": \"approved\" with \"max\" and \"restart\", or \"times\""));
                     return result;
                 }
                 else if (v == 2)
                 {
                     // La v2 metteva nel workflow ciò che ora dichiara la scheda (D8): le uscite e il testo dell'incarico.
-                    Error(result, "mde_workflow", UiText.Say("versione 2 non più supportata: le uscite di un passo e ciò che riceve ora li dichiara la scheda dell'agente.", "version 2 is no longer supported: a step's outputs and what it receives are now declared by the agent's card."),
-                        UiText.Say("\"mde_workflow\": 3; ogni passo di un agente ha \"skill\" (l'id del lavoro nella scheda); \"produces\" diventa \"outputs\" della skill nella scheda; il \"brief\" diventa \"inputs\" (un valore per ogni ingresso della skill: un testo con le {variabili} o { \"from\": \"passo.uscita\" }), e resta solo per ciò che aggiunge; i passi delle persone si scrivono con \"person\", \"task\" e \"outcomes\"",
+                    Error(result, "mde_workflow", UiText.Say("versione 2 non più supportata: le uscite di uno step e ciò che riceve ora li dichiara la scheda dell'agente.", "version 2 is no longer supported: a step's outputs and what it receives are now declared by the agent's card."),
+                        UiText.Say("\"mde_workflow\": 3; ogni step di un agente ha \"skill\" (l'id del lavoro nella scheda); \"produces\" diventa \"outputs\" della skill nella scheda; il \"brief\" diventa \"inputs\" (un valore per ogni ingresso della skill: un testo con le {variabili} o { \"from\": \"step.uscita\" }), e resta solo per ciò che aggiunge; gli step delle persone si scrivono con \"person\", \"task\" e \"outcomes\"",
                             "\"mde_workflow\": 3; every agent step has \"skill\" (the id of the job in the card); \"produces\" becomes the skill's \"outputs\" in the card; the \"brief\" becomes \"inputs\" (one value per skill input: a text with {variables} or { \"from\": \"step.output\" }) and stays only for what it adds; people's steps are written with \"person\", \"task\" and \"outcomes\""));
                     return result;
                 }
@@ -91,7 +91,7 @@ namespace MdExplorer.Features.Agents.Workflow
                 {
                     // La v3 nominava il lavoro della scheda (skill) e chi avvia il passo (start); le variabili erano solo testo.
                     Error(result, "mde_workflow", UiText.Say("versione 3 non più supportata: un agente fa un lavoro solo, con il suo prompt, e ogni variabile dice da dove viene.", "version 3 is no longer supported: an agent does one job, with its prompt, and every variable says where it comes from."),
-                        UiText.Say("\"mde_workflow\": 4; togli \"skill\" e \"start\" dai passi (il passo nomina l'agente; il suo avvio lo sceglie chi ne risponde); ogni variabile diventa { \"description\": …, \"from\": … } con \"launch\" (e \"type\", \"default\"), \"<passo>.<pulsante>\" o \"<passo>\"; un ingresso con il nome di una variabile la riceve da solo. Skill mde-workflow",
+                        UiText.Say("\"mde_workflow\": 4; togli \"skill\" e \"start\" dagli step (lo step nomina l'agente; il suo avvio lo sceglie chi ne risponde); ogni variabile diventa { \"description\": …, \"from\": … } con \"launch\" (e \"type\", \"default\"), \"<step>.<pulsante>\" o \"<step>\"; un ingresso con il nome di una variabile la riceve da solo. Skill mde-workflow",
                             "\"mde_workflow\": 4; remove \"skill\" and \"start\" from the steps (the step names the agent; its owner chooses how it starts); every variable becomes { \"description\": …, \"from\": … } with \"launch\" (and \"type\", \"default\"), \"<step>.<button>\" or \"<step>\"; an input named like a variable receives it by itself. Skill mde-workflow"));
                     return result;
                 }
@@ -127,9 +127,9 @@ namespace MdExplorer.Features.Agents.Workflow
                 }
 
                 if (!root.TryGetProperty("steps", out var steps))
-                    Error(result, "steps", UiText.Say("mancano i passi.", "the steps are missing."), UiText.Say("aggiungi \"steps\": [ … ] con almeno un passo", "add \"steps\": [ … ] with at least one step"));
+                    Error(result, "steps", UiText.Say("mancano gli step.", "the steps are missing."), UiText.Say("aggiungi \"steps\": [ … ] con almeno uno step", "add \"steps\": [ … ] with at least one step"));
                 else if (steps.ValueKind != JsonValueKind.Array)
-                    Error(result, "steps", UiText.Say("i passi sono una lista ([ … ]).", "steps are a list ([ … ])."));
+                    Error(result, "steps", UiText.Say("gli step sono una lista ([ … ]).", "steps are a list ([ … ])."));
                 else
                 {
                     var i = 0;
@@ -139,7 +139,7 @@ namespace MdExplorer.Features.Agents.Workflow
                         if (step != null) wf.Steps.Add(step);
                         i++;
                     }
-                    if (i == 0) Error(result, "steps", UiText.Say("serve almeno un passo.", "at least one step is needed."));
+                    if (i == 0) Error(result, "steps", UiText.Say("serve almeno uno step.", "at least one step is needed."));
                 }
 
                 if (root.TryGetProperty("loops", out var loops))
@@ -168,16 +168,16 @@ namespace MdExplorer.Features.Agents.Workflow
         {
             if (e.ValueKind != JsonValueKind.Object)
             {
-                Error(r, path, UiText.Say("un passo è un oggetto ({ \"id\": …, \"agent\": …, \"trigger\": …, \"inputs\": … }).", "a step is an object ({ \"id\": …, \"agent\": …, \"trigger\": …, \"inputs\": … })."));
+                Error(r, path, UiText.Say("uno step è un oggetto ({ \"id\": …, \"agent\": …, \"trigger\": …, \"inputs\": … }).", "a step is an object ({ \"id\": …, \"agent\": …, \"trigger\": …, \"inputs\": … })."));
                 return null;
             }
             UnknownKeys(r, e, path, StepKeys);
             // Le chiavi della versione 3 che la 4 non ha più: un errore che dice che cosa fare, non «chiave sconosciuta».
             if (e.TryGetProperty("skill", out _))
-                Error(r, path + ".skill", UiText.Say("«skill» non c'è più: un agente fa un lavoro solo, e il passo nomina l'agente.", "«skill» is gone: an agent does one job, and the step names the agent."),
+                Error(r, path + ".skill", UiText.Say("«skill» non c'è più: un agente fa un lavoro solo, e lo step nomina l'agente.", "«skill» is gone: an agent does one job, and the step names the agent."),
                     UiText.Say("togli \"skill\"; un agente che faceva più lavori diventa più agenti", "remove \"skill\"; an agent that did several jobs becomes several agents"));
             if (e.TryGetProperty("start", out _))
-                Error(r, path + ".start", UiText.Say("«start» non c'è più: il passo lo avvia il responsabile del suo agente, che può sceglierne l'avvio automatico.", "«start» is gone: the step is started by its agent's owner, who can choose to start it automatically."),
+                Error(r, path + ".start", UiText.Say("«start» non c'è più: lo step lo avvia il responsabile del suo agente, che può sceglierne l'avvio automatico.", "«start» is gone: the step is started by its agent's owner, who can choose to start it automatically."),
                     UiText.Say("togli \"start\"", "remove \"start\""));
             var step = new WorkflowStep
             {
@@ -191,8 +191,8 @@ namespace MdExplorer.Features.Agents.Workflow
             if (hasAgent == hasPerson)
             {
                 Error(r, path, hasAgent
-                        ? UiText.Say("un passo è di un agente (\"agent\") o di una persona (\"person\"), non di tutti e due.", "a step belongs to an agent (\"agent\") or to a person (\"person\"), not both.")
-                        : UiText.Say("il passo non dice chi lo fa.", "the step does not say who does it."),
+                        ? UiText.Say("uno step è di un agente (\"agent\") o di una persona (\"person\"), non di tutti e due.", "a step belongs to an agent (\"agent\") or to a person (\"person\"), not both.")
+                        : UiText.Say("lo step non dice chi lo fa.", "the step does not say who does it."),
                     UiText.Say("\"agent\" per il lavoro di un agente, \"person\" (un ruolo di responsabilita.md) + \"task\" + \"outcomes\" per il compito di una persona",
                         "\"agent\" for an agent's job, \"person\" (a role in responsabilita.md) + \"task\" + \"outcomes\" for a person's task"));
                 return step;
@@ -246,7 +246,7 @@ namespace MdExplorer.Features.Agents.Workflow
             foreach (var key in PersonOnly.Where(k => e.TryGetProperty(k, out _)))
                 Error(r, $"{path}.{key}", key == "produces"
                         ? UiText.Say("le uscite di un agente le dichiara la sua scheda: \"outputs\" della skill.", "an agent's outputs are declared by its card: the skill's \"outputs\".")
-                        : UiText.Say($"«{key}» è del passo di una persona.", $"«{key}» belongs to a person's step."),
+                        : UiText.Say($"«{key}» è dello step di una persona.", $"«{key}» belongs to a person's step."),
                     key == "produces" ? UiText.Say("togli \"produces\" e dichiara le uscite nella scheda", "remove \"produces\" and declare the outputs in the card") : null);
 
             step.Agent = RequiredId(r, e, "agent", path + ".agent");
@@ -291,16 +291,16 @@ namespace MdExplorer.Features.Agents.Workflow
         private static void ReadPersonStep(WorkflowCheckResult r, JsonElement e, string path, WorkflowStep step)
         {
             foreach (var key in AgentOnly.Where(k => e.TryGetProperty(k, out _)))
-                Error(r, $"{path}.{key}", UiText.Say($"«{key}» è del passo di un agente: il passo di una persona aspetta lei.", $"«{key}» belongs to an agent's step: a person's step waits for the person."));
+                Error(r, $"{path}.{key}", UiText.Say($"«{key}» è dello step di un agente: lo step di una persona aspetta lei.", $"«{key}» belongs to an agent's step: a person's step waits for the person."));
 
             step.Person = RequiredString(r, e, "person", path + ".person");
             step.Task = RequiredString(r, e, "task", path + ".task");
             if (step.Trigger?.Kind == WorkflowTriggerKind.Launch)
-                Error(r, path + ".trigger.launch", UiText.Say("il passo di una persona non si lancia: parte da un pulsante o dopo altri passi.", "a person's step is not launched: it starts from a button or after other steps."),
+                Error(r, path + ".trigger.launch", UiText.Say("lo step di una persona non si lancia: parte da un pulsante o dopo altri step.", "a person's step is not launched: it starts from a button or after other steps."),
                     UiText.Say("usa \"reply\" + \"to\" oppure \"after\"", "use \"reply\" + \"to\" or \"after\""));
 
             if (!e.TryGetProperty("outcomes", out var outcomes))
-                Error(r, path + ".outcomes", UiText.Say("mancano gli esiti: i pulsanti con cui la persona chiude il passo.", "the outcomes are missing: the buttons the person closes the step with."),
+                Error(r, path + ".outcomes", UiText.Say("mancano gli esiti: i pulsanti con cui la persona chiude lo step.", "the outcomes are missing: the buttons the person closes the step with."),
                     UiText.Say("per esempio \"outcomes\": [ { \"id\": \"fatto\", \"label\": \"Fatto\" } ]", "for example \"outcomes\": [ { \"id\": \"done\", \"label\": \"Done\" } ]"));
             else if (outcomes.ValueKind != JsonValueKind.Array)
                 Error(r, path + ".outcomes", UiText.Say("gli esiti sono una lista ([ … ]).", "outcomes are a list ([ … ])."));
@@ -373,7 +373,7 @@ namespace MdExplorer.Features.Agents.Workflow
             }
             if (v.ValueKind != JsonValueKind.Object)
             {
-                Error(r, path, UiText.Say("un ingresso è un testo (con le {variabili}), { \"from\": \"passo.uscita\" } oppure un entry point { \"ask\": \"required\" }.", "an input is a text (with {variables}), { \"from\": \"step.output\" } or an entry point { \"ask\": \"required\" }."));
+                Error(r, path, UiText.Say("un ingresso è un testo (con le {variabili}), { \"from\": \"step.uscita\" } oppure un entry point { \"ask\": \"required\" }.", "an input is a text (with {variables}), { \"from\": \"step.output\" } or an entry point { \"ask\": \"required\" }."));
                 return null;
             }
             if (v.TryGetProperty("ask", out var ask))
@@ -383,7 +383,7 @@ namespace MdExplorer.Features.Agents.Workflow
                 var kind = ask.ValueKind == JsonValueKind.String ? ask.GetString()?.Trim() : null;
                 if (kind != WorkflowInput.AskRequired && kind != WorkflowInput.AskOptional)
                 {
-                    Error(r, path + ".ask", UiText.Say("un entry point è \"required\" (senza, il passo non parte) o \"optional\".", "an entry point is \"required\" (without it the step does not start) or \"optional\"."),
+                    Error(r, path + ".ask", UiText.Say("un entry point è \"required\" (senza, lo step non parte) o \"optional\".", "an entry point is \"required\" (without it the step does not start) or \"optional\"."),
                         "{ \"ask\": \"required\" }");
                     return null;
                 }
@@ -402,7 +402,7 @@ namespace MdExplorer.Features.Agents.Workflow
                 var rp = from.ValueKind == JsonValueKind.Array ? $"{path}.from[{i}]" : path + ".from";
                 var text = refs[i].ValueKind == JsonValueKind.String ? refs[i].GetString()?.Trim() : null;
                 if (text == null || !OutputRef.IsMatch(text))
-                    Error(r, rp, UiText.Say("è l'uscita di un passo, scritta \"passo.uscita\" (per esempio \"tecnica.scheda\").", "it is a step's output, written \"step.output\" (for example \"technical.sheet\")."));
+                    Error(r, rp, UiText.Say("è l'uscita di uno step, scritta \"step.uscita\" (per esempio \"tecnica.scheda\").", "it is a step's output, written \"step.output\" (for example \"technical.sheet\")."));
                 else if (input.From.Contains(text))
                     Error(r, rp, UiText.Say($"'{text}' è già nella lista.", $"'{text}' is already in the list."));
                 else
@@ -453,7 +453,7 @@ namespace MdExplorer.Features.Agents.Workflow
         {
             if (!step.TryGetProperty("trigger", out var e))
             {
-                Error(r, path, UiText.Say("manca cosa fa partire il passo.", "what starts the step is missing."), UiText.Say("per esempio \"trigger\": { \"launch\": true }", "for example \"trigger\": { \"launch\": true }"));
+                Error(r, path, UiText.Say("manca cosa fa partire lo step.", "what starts the step is missing."), UiText.Say("per esempio \"trigger\": { \"launch\": true }", "for example \"trigger\": { \"launch\": true }"));
                 return null;
             }
             if (e.ValueKind != JsonValueKind.Object)
@@ -464,8 +464,8 @@ namespace MdExplorer.Features.Agents.Workflow
             // Le forme della v1: si dice con che cosa si sostituiscono, invece di un generico «chiave sconosciuta».
             foreach (var old in new[] { "assignment", "approval" })
                 if (e.TryGetProperty(old, out _))
-                    Error(r, path + "." + old, UiText.Say($"«{old}» era della versione 1: nella 2 un passo parte quando i precedenti sono finiti.", $"«{old}» belonged to version 1: in version 2 a step starts when the previous ones are finished."),
-                        UiText.Say("usa \"after\": [\"<id del passo>\", …]", "use \"after\": [\"<step id>\", …]"));
+                    Error(r, path + "." + old, UiText.Say($"«{old}» era della versione 1: nella 2 uno step parte quando i precedenti sono finiti.", $"«{old}» belonged to version 1: in version 2 a step starts when the previous ones are finished."),
+                        UiText.Say("usa \"after\": [\"<id dello step>\", …]", "use \"after\": [\"<step id>\", …]"));
             UnknownKeys(r, e, path, TriggerKeys.Concat(new[] { "assignment", "approval" }).ToArray());
 
             var forms = new[] { "launch", "reply", "after" }.Where(k => e.TryGetProperty(k, out _)).ToList();
@@ -473,8 +473,8 @@ namespace MdExplorer.Features.Agents.Workflow
             {
                 if (forms.Count > 1 || !e.EnumerateObject().Any(p => p.Name == "assignment" || p.Name == "approval"))
                     Error(r, path, forms.Count == 0
-                            ? UiText.Say("il trigger non dice cosa fa partire il passo.", "the trigger does not say what starts the step.")
-                            : UiText.Say($"il trigger ha più forme insieme ({string.Join(", ", forms)}): un passo parte in un modo solo.", $"the trigger has more than one form at once ({string.Join(", ", forms)}): a step starts in one way only."),
+                            ? UiText.Say("il trigger non dice cosa fa partire lo step.", "the trigger does not say what starts the step.")
+                            : UiText.Say($"il trigger ha più forme insieme ({string.Join(", ", forms)}): uno step parte in un modo solo.", $"the trigger has more than one form at once ({string.Join(", ", forms)}): a step starts in one way only."),
                         UiText.Say("usa una sola tra launch, reply, after", "use only one of launch, reply, after"));
                 return null;
             }
@@ -496,7 +496,7 @@ namespace MdExplorer.Features.Agents.Workflow
                     t.Kind = WorkflowTriggerKind.After;
                     var after = e.GetProperty("after");
                     if (after.ValueKind != JsonValueKind.Array)
-                        Error(r, path + ".after", UiText.Say("\"after\" è la lista dei passi che devono essere finiti, per esempio [\"ricerca\"].", "\"after\" is the list of steps that must be finished, for example [\"search\"]."));
+                        Error(r, path + ".after", UiText.Say("\"after\" è la lista degli step che devono essere finiti, per esempio [\"ricerca\"].", "\"after\" is the list of steps that must be finished, for example [\"search\"]."));
                     else
                     {
                         var i = 0;
@@ -504,13 +504,13 @@ namespace MdExplorer.Features.Agents.Workflow
                         {
                             var sp = $"{path}.after[{i++}]";
                             if (s.ValueKind != JsonValueKind.String || !KebabId.IsMatch(s.GetString() ?? ""))
-                                Error(r, sp, UiText.Say("è l'id di un passo (kebab-case).", "it is a step id (kebab-case)."));
+                                Error(r, sp, UiText.Say("è l'id di uno step (kebab-case).", "it is a step id (kebab-case)."));
                             else if (t.After.Contains(s.GetString()))
                                 Error(r, sp, UiText.Say($"'{s.GetString()}' è già nella lista.", $"'{s.GetString()}' is already in the list."));
                             else
                                 t.After.Add(s.GetString());
                         }
-                        if (i == 0) Error(r, path + ".after", UiText.Say("la lista è vuota: dopo quali passi parte questo?", "the list is empty: after which steps does this one start?"));
+                        if (i == 0) Error(r, path + ".after", UiText.Say("la lista è vuota: dopo quali step parte questo?", "the list is empty: after which steps does this one start?"));
                     }
                     var wait = OptionalString(r, e, "wait", path + ".wait");
                     if (wait == "any") t.Wait = WorkflowWait.Any;
@@ -519,7 +519,7 @@ namespace MdExplorer.Features.Agents.Workflow
                     break;
             }
             if (t.Kind != WorkflowTriggerKind.Reply && e.TryGetProperty("to", out _))
-                Error(r, path + ".to", UiText.Say("\"to\" serve solo con \"reply\": dice sotto il messaggio di quale passo sta il pulsante.", "\"to\" is only for \"reply\": it says under the message of which step the button sits."));
+                Error(r, path + ".to", UiText.Say("\"to\" serve solo con \"reply\": dice sotto il messaggio di quale step sta il pulsante.", "\"to\" is only for \"reply\": it says under the message of which step the button sits."));
             if (t.Kind != WorkflowTriggerKind.After && e.TryGetProperty("wait", out _))
                 Error(r, path + ".wait", UiText.Say("\"wait\" serve solo con \"after\".", "\"wait\" is only for \"after\"."));
             return t;
@@ -539,7 +539,7 @@ namespace MdExplorer.Features.Agents.Workflow
             var loop = new WorkflowLoop { Id = RequiredId(r, e, "id", path + ".id") };
 
             if (!e.TryGetProperty("steps", out var steps) || steps.ValueKind != JsonValueKind.Array)
-                Error(r, path + ".steps", UiText.Say("manca la lista dei passi a cui si applica il ciclo.", "the list of steps the loop applies to is missing."));
+                Error(r, path + ".steps", UiText.Say("manca la lista degli step a cui si applica il ciclo.", "the list of steps the loop applies to is missing."));
             else
             {
                 var i = 0;
@@ -547,7 +547,7 @@ namespace MdExplorer.Features.Agents.Workflow
                 {
                     var sp = $"{path}.steps[{i++}]";
                     if (s.ValueKind != JsonValueKind.String || !KebabId.IsMatch(s.GetString() ?? ""))
-                        Error(r, sp, UiText.Say("è l'id di un passo (kebab-case).", "it is a step id (kebab-case)."));
+                        Error(r, sp, UiText.Say("è l'id di uno step (kebab-case).", "it is a step id (kebab-case)."));
                     else
                         loop.Steps.Add(s.GetString());
                 }
@@ -624,7 +624,7 @@ namespace MdExplorer.Features.Agents.Workflow
         private static void ReadVariable(WorkflowCheckResult r, WorkflowDescriptor wf, JsonProperty p)
         {
             var path = "variables." + p.Name;
-            var fix = UiText.Say($"\"{p.Name}\": {{ \"description\": \"che cos'è\", \"from\": \"launch\" }} — \"from\" è \"launch\" (la dà chi lancia), \"<passo>\" (la calcola l'agente di quel passo) o \"<passo>.<pulsante>\" (la porta un pulsante o un esito)",
+            var fix = UiText.Say($"\"{p.Name}\": {{ \"description\": \"che cos'è\", \"from\": \"launch\" }} — \"from\" è \"launch\" (la dà chi lancia), \"<step>\" (la calcola l'agente di quello step) o \"<step>.<pulsante>\" (la porta un pulsante o un esito)",
                                  $"\"{p.Name}\": {{ \"description\": \"what it is\", \"from\": \"launch\" }} — \"from\" is \"launch\" (given by whoever launches), \"<step>\" (computed by that step's agent) or \"<step>.<button>\" (carried by a button or an outcome)");
             if (p.Value.ValueKind != JsonValueKind.Object)
             {
@@ -675,26 +675,26 @@ namespace MdExplorer.Features.Agents.Workflow
                 {
                     if (!wf.Steps.Any(s => s.Trigger?.Kind == WorkflowTriggerKind.Launch))
                         Error(r, $"variables.{name}.from", UiText.Say("il workflow non si apre con un lancio: nessuno darebbe questo valore.", "the workflow does not open with a launch: no one would give this value."),
-                            UiText.Say("dai la variabile a un pulsante o a un passo che la calcola", "have a button or a step that computes it carry the variable"));
+                            UiText.Say("dai la variabile a un pulsante o a uno step che la calcola", "have a button or a step that computes it carry the variable"));
                     continue;
                 }
                 var step = wf.Step(origin.Step);
                 if (step == null)
                 {
-                    Error(r, $"variables.{name}.from", UiText.Say($"'{origin.Step}' non è l'id di nessun passo.", $"'{origin.Step}' is not the id of any step."), Known(wf.Steps.Select(s => s.Id).Where(id => id != null)));
+                    Error(r, $"variables.{name}.from", UiText.Say($"'{origin.Step}' non è l'id di nessun step.", $"'{origin.Step}' is not the id of any step."), Known(wf.Steps.Select(s => s.Id).Where(id => id != null)));
                     continue;
                 }
                 if (origin.Kind == WorkflowVariableOriginKind.Step && step.IsPerson)
-                    Error(r, $"variables.{name}.from", UiText.Say($"'{step.Id}' è il passo di una persona: i suoi valori li porta un esito.", $"'{step.Id}' is a person's step: its values are carried by an outcome."),
+                    Error(r, $"variables.{name}.from", UiText.Say($"'{step.Id}' è lo step di una persona: i suoi valori li porta un esito.", $"'{step.Id}' is a person's step: its values are carried by an outcome."),
                         UiText.Say($"\"from\": \"{step.Id}.<esito>\"", $"\"from\": \"{step.Id}.<outcome>\""));
                 if (origin.Kind == WorkflowVariableOriginKind.Button && step.IsPerson)
                 {
                     var outcome = step.Outcomes.FirstOrDefault(o => o.Id == origin.Button);
                     if (outcome == null)
-                        Error(r, $"variables.{name}.from", UiText.Say($"il passo '{step.Id}' non ha l'esito '{origin.Button}'.", $"step '{step.Id}' has no outcome '{origin.Button}'."),
-                            UiText.Say("esiti del passo: ", "outcomes of the step: ") + string.Join(", ", step.Outcomes.Select(o => o.Id)));
+                        Error(r, $"variables.{name}.from", UiText.Say($"lo step '{step.Id}' non ha l'esito '{origin.Button}'.", $"step '{step.Id}' has no outcome '{origin.Button}'."),
+                            UiText.Say("esiti dello step: ", "outcomes of the step: ") + string.Join(", ", step.Outcomes.Select(o => o.Id)));
                     else if (!outcome.Values.Contains(name))
-                        Error(r, $"variables.{name}.from", UiText.Say($"l'esito '{origin.Button}' del passo '{step.Id}' non porta {{{name}}}.", $"outcome '{origin.Button}' of step '{step.Id}' does not carry {{{name}}}."),
+                        Error(r, $"variables.{name}.from", UiText.Say($"l'esito '{origin.Button}' dello step '{step.Id}' non porta {{{name}}}.", $"outcome '{origin.Button}' of step '{step.Id}' does not carry {{{name}}}."),
                             UiText.Say($"aggiungi \"{name}\" ai \"values\" dell'esito", $"add \"{name}\" to the outcome's \"values\""));
                 }
             }
@@ -709,7 +709,7 @@ namespace MdExplorer.Features.Agents.Workflow
             for (var i = 0; i < wf.Steps.Count; i++)
                 foreach (var (value, variable) in wf.Steps[i].Values)
                     if (wf.Origins.TryGetValue(variable, out var origin) && !(origin.Kind == WorkflowVariableOriginKind.Step && origin.Step == wf.Steps[i].Id))
-                        Error(r, $"steps[{i}].values.{value}", UiText.Say($"{{{variable}}} viene da «{origin}», non da questo passo.", $"{{{variable}}} comes from «{origin}», not from this step."),
+                        Error(r, $"steps[{i}].values.{value}", UiText.Say($"{{{variable}}} viene da «{origin}», non da questo step.", $"{{{variable}}} comes from «{origin}», not from this step."),
                             UiText.Say($"in \"variables\": \"{variable}\": {{ …, \"from\": \"{wf.Steps[i].Id}\" }}", $"in \"variables\": \"{variable}\": {{ …, \"from\": \"{wf.Steps[i].Id}\" }}"));
         }
 
@@ -744,9 +744,9 @@ namespace MdExplorer.Features.Agents.Workflow
                 foreach (var src in t.Sources.Where(s => s != null))
                 {
                     if (!index.ContainsKey(src))
-                        Error(r, $"steps[{i}].trigger{where}", UiText.Say($"'{src}' non è l'id di nessun passo.", $"'{src}' is not the id of any step."), Known(index.Keys));
+                        Error(r, $"steps[{i}].trigger{where}", UiText.Say($"'{src}' non è l'id di nessun step.", $"'{src}' is not the id of any step."), Known(index.Keys));
                     else if (src == wf.Steps[i].Id)
-                        Error(r, $"steps[{i}].trigger{where}", UiText.Say("un passo non può partire da sé stesso: per ripeterlo si dichiara un ciclo in \"loops\".", "a step cannot start from itself: to repeat it, declare a loop in \"loops\"."));
+                        Error(r, $"steps[{i}].trigger{where}", UiText.Say("uno step non può partire da sé stesso: per ripeterlo si dichiara un ciclo in \"loops\".", "a step cannot start from itself: to repeat it, declare a loop in \"loops\"."));
                 }
             }
 
@@ -762,20 +762,20 @@ namespace MdExplorer.Features.Agents.Workflow
                     var stepId = loop.Steps[j];
                     if (!index.ContainsKey(stepId))
                     {
-                        Error(r, $"loops[{i}].steps[{j}]", UiText.Say($"'{stepId}' non è l'id di nessun passo.", $"'{stepId}' is not the id of any step."), Known(index.Keys));
+                        Error(r, $"loops[{i}].steps[{j}]", UiText.Say($"'{stepId}' non è l'id di nessun step.", $"'{stepId}' is not the id of any step."), Known(index.Keys));
                         continue;
                     }
                     // Un ciclo per tipo: «for» e «fino a che» insieme hanno un senso (ogni giro si rifà finché non è approvato),
                     // due dello stesso tipo no (quale dei due conta?).
                     var key = stepId + "|" + loop.Kind;
                     if (looped.TryGetValue(key, out var other))
-                        Error(r, $"loops[{i}].steps[{j}]", UiText.Say($"'{stepId}' è già nel ciclo '{other}', dello stesso tipo: un passo sta al più in un ciclo «fino a che» e in un «for».", $"'{stepId}' is already in loop '{other}', of the same kind: a step is in at most one «until» loop and one «for»."));
+                        Error(r, $"loops[{i}].steps[{j}]", UiText.Say($"'{stepId}' è già nel ciclo '{other}', dello stesso tipo: uno step sta al più in un ciclo «fino a che» e in un «for».", $"'{stepId}' is already in loop '{other}', of the same kind: a step is in at most one «until» loop and one «for»."));
                     else
                         looped[key] = loop.Id;
                     // Le uscite di un agente stanno nella scheda: «fino a che è approvato» senza uscite lo dice la verifica di
                     // progetto, quando le schede sono unite. Una persona invece non consegna niente da approvare.
                     if (wf.Step(stepId).IsPerson)
-                        Error(r, $"loops[{i}].steps[{j}]", UiText.Say($"'{stepId}' è il passo di una persona: i cicli ripetono il lavoro di un agente.", $"'{stepId}' is a person's step: loops repeat an agent's work."));
+                        Error(r, $"loops[{i}].steps[{j}]", UiText.Say($"'{stepId}' è lo step di una persona: i cicli ripetono il lavoro di un agente.", $"'{stepId}' is a person's step: loops repeat an agent's work."));
                 }
             }
 
@@ -786,7 +786,7 @@ namespace MdExplorer.Features.Agents.Workflow
                 if (t?.Kind != WorkflowTriggerKind.Reply || t.FromStep == null || t.ReplyId == null) continue;
                 var source = wf.Step(t.FromStep);
                 if (source?.IsPerson == true && !source.Outcomes.Any(o => o.Id == t.ReplyId))
-                    Error(r, $"steps[{i}].trigger.reply", UiText.Say($"'{t.ReplyId}' non è un esito del passo '{source.Id}'.", $"'{t.ReplyId}' is not an outcome of step '{source.Id}'."),
+                    Error(r, $"steps[{i}].trigger.reply", UiText.Say($"'{t.ReplyId}' non è un esito dello step '{source.Id}'.", $"'{t.ReplyId}' is not an outcome of step '{source.Id}'."),
                         UiText.Say("esiti: ", "outcomes: ") + string.Join(", ", source.Outcomes.Select(o => o.Id)));
             }
 
@@ -805,17 +805,17 @@ namespace MdExplorer.Features.Agents.Workflow
                         var of = from.Substring(0, from.IndexOf('.'));
                         var where = input.From.Count == 1 ? $"steps[{i}].inputs.{name}.from" : $"steps[{i}].inputs.{name}.from[{k}]";
                         if (!index.ContainsKey(of))
-                            Error(r, where, UiText.Say($"'{of}' non è l'id di nessun passo.", $"'{of}' is not the id of any step."), Known(index.Keys));
+                            Error(r, where, UiText.Say($"'{of}' non è l'id di nessun step.", $"'{of}' is not the id of any step."), Known(index.Keys));
                         else if (!before.Contains(of))
                             Error(r, where, UiText.Say($"'{of}' non viene prima di '{step.Id}': quando '{step.Id}' parte, la sua uscita non c'è ancora.", $"'{of}' does not come before '{step.Id}': when '{step.Id}' starts, its output is not there yet."),
-                                UiText.Say("fai partire il passo dopo di lui (\"after\"), o prendi l'uscita di un passo che viene prima", "start the step after it (\"after\"), or take the output of a step that comes before"));
+                                UiText.Say("fai partire lo step dopo di lui (\"after\"), o prendi l'uscita di uno step che viene prima", "start the step after it (\"after\"), or take the output of a step that comes before"));
                     }
             }
 
             if (!wf.Steps.Any(s => s.Trigger?.Kind == WorkflowTriggerKind.Launch))
             {
-                Error(r, "steps", UiText.Say("nessun passo parte da un lancio della persona: il workflow non comincerebbe mai.", "no step starts from a launch by the person: the workflow would never begin."),
-                    UiText.Say("il primo passo ha \"trigger\": { \"launch\": true }, \"start\": \"manual\"", "the first step has \"trigger\": { \"launch\": true }, \"start\": \"manual\""));
+                Error(r, "steps", UiText.Say("nessun step parte da un lancio della persona: il workflow non comincerebbe mai.", "no step starts from a launch by the person: the workflow would never begin."),
+                    UiText.Say("il primo step ha \"trigger\": { \"launch\": true }, \"start\": \"manual\"", "the first step has \"trigger\": { \"launch\": true }, \"start\": \"manual\""));
                 return;
             }
 
@@ -832,8 +832,8 @@ namespace MdExplorer.Features.Agents.Workflow
                 var cycle = FindCycle(id, next, state, new Stack<string>());
                 if (cycle != null)
                 {
-                    Error(r, $"steps[{index[cycle[0]]}]", UiText.Say($"i passi si fanno partire a vicenda: {string.Join(" → ", cycle)}.", $"the steps start each other: {string.Join(" → ", cycle)}."),
-                        UiText.Say("i passi formano una catena senza ritorni; per ripetere un passo dichiara un ciclo in \"loops\" (until o times)", "steps form a chain with no way back; to repeat a step, declare a loop in \"loops\" (until or times)"));
+                    Error(r, $"steps[{index[cycle[0]]}]", UiText.Say($"gli step si fanno partire a vicenda: {string.Join(" → ", cycle)}.", $"the steps start each other: {string.Join(" → ", cycle)}."),
+                        UiText.Say("gli step formano una catena senza ritorni; per ripetere uno step dichiara un ciclo in \"loops\" (until o times)", "steps form a chain with no way back; to repeat a step, declare a loop in \"loops\" (until or times)"));
                     break;
                 }
             }
@@ -847,7 +847,7 @@ namespace MdExplorer.Features.Agents.Workflow
                 if (next.TryGetValue(id, out var outs)) foreach (var o in outs) queue.Enqueue(o);
             }
             foreach (var s in wf.Steps.Where(s => s.Id != null && index.ContainsKey(s.Id) && !reached.Contains(s.Id)))
-                Error(r, $"steps[{index[s.Id]}]", UiText.Say($"il passo '{s.Id}' non parte mai: nessuna catena lo raggiunge da un lancio.", $"step '{s.Id}' never starts: no chain reaches it from a launch."));
+                Error(r, $"steps[{index[s.Id]}]", UiText.Say($"lo step '{s.Id}' non parte mai: nessuna catena lo raggiunge da un lancio.", $"step '{s.Id}' never starts: no chain reaches it from a launch."));
         }
 
         /// <summary>I passi da cui uno dipende, anche alla lontana: le sorgenti delle sue sorgenti.</summary>
@@ -932,7 +932,7 @@ namespace MdExplorer.Features.Agents.Workflow
         }
 
         private static string Join(string path, string key) => string.IsNullOrEmpty(path) ? key : path + "." + key;
-        private static string Known(IEnumerable<string> ids) => UiText.Say("passi esistenti: ", "existing steps: ") + string.Join(", ", ids);
+        private static string Known(IEnumerable<string> ids) => UiText.Say("step esistenti: ", "existing steps: ") + string.Join(", ", ids);
         private static string KindName(WorkflowTriggerKind k) => k.ToString().ToLowerInvariant();
 
         private static void Error(WorkflowCheckResult r, string path, string message, string fix = null) =>

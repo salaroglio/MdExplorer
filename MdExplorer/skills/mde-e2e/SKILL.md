@@ -3,7 +3,7 @@ name: mde-e2e
 description: "Scrive ed esegue test end-to-end di siti web descritti in markdown (file *.e2e.md) con MdExplorer, e ne registra esiti, screenshot e script Playwright rigiocabili. Use when: test e2e, end-to-end, test di un sito, test dell'interfaccia web, collaudo, verificare che il sito funzioni, file .e2e.md, eseguire i test, rilanciare i test, esito dei test, mappa del sito, credenziali di test, script Playwright, regressione, smoke test, login di prova."
 mde:
   origin: mdexplorer
-  version: 9
+  version: 10
   updatePolicy: replace
 ---
 
@@ -31,8 +31,8 @@ Ogni esecuzione lascia tre cose, tutte collegate dal `.e2e.md`:
 - gli **screenshot** e un **report** dell'esecuzione;
 - uno **script Playwright C#** per ogni test, che si rigioca senza di te in pochi secondi.
 
-Lo script va molto più veloce di te: dove tu, tra un passo e l'altro, vedi la pagina finire di caricare, lo
-script prosegue subito. Per questo ogni passo che fa caricare qualcosa ha nello script un'**attesa** esplicita,
+Lo script va molto più veloce di te: dove tu, tra uno step e l'altro, vedi la pagina finire di caricare, lo
+script prosegue subito. Per questo ogni step che fa caricare qualcosa ha nello script un'**attesa** esplicita,
 e ciò che scopri su come il sito carica resta scritto nelle **schede di pagina** («Le attese», in `esecuzione.md`).
 
 ## Che cosa leggere, secondo quello che fai
@@ -134,7 +134,7 @@ Le regole di scrittura, che valgono sia quando scrivi un test sia quando lo eseg
 | Forma | Significato |
 |---|---|
 | `## T<n> — <titolo>` | un test. I numeri non si riusano: un test tolto lascia il buco |
-| riga numerata | un passo, eseguito in ordine |
+| riga numerata | uno step, eseguito in ordine |
 | riga che inizia con **✔** | una **verifica**: se non torna, il test fallisce |
 | `` `/percorso` `` | un indirizzo relativo a `baseUrl` |
 | `"testo"` | testo **letterale**: da scrivere, da cercare o da confrontare così com'è |

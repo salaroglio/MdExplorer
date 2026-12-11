@@ -174,7 +174,7 @@ namespace MdExplorer.Features.Agents.Workflow
                         continue;
                     }
                     issues.Add(Error($"{path}.inputs", UiText.Say($"l'ingresso '{input.Id}' del lavoro '{skill.Id}' non riceve niente ({input.Description}).", $"the input '{input.Id}' of job '{skill.Id}' receives nothing ({input.Description})."),
-                        UiText.Say($"aggiungi \"{input.Id}\": un testo con le {{variabili}} o {{ \"from\": \"passo.uscita\" }}", $"add \"{input.Id}\": a text with {{variables}} or {{ \"from\": \"step.output\" }}")
+                        UiText.Say($"aggiungi \"{input.Id}\": un testo con le {{variabili}} o {{ \"from\": \"step.uscita\" }}", $"add \"{input.Id}\": a text with {{variables}} or {{ \"from\": \"step.output\" }}")
                               + (wf.Variables.Count > 0 ? UiText.Say(" — variabili del giro: ", " — round variables: ") + string.Join(", ", Closest(input.Id, wf.Variables.Keys)) : "")));
                 }
                 BindValues(wf, step, skill, path, issues);
@@ -214,10 +214,10 @@ namespace MdExplorer.Features.Agents.Workflow
                         if (source == null || (!source.IsPerson && (source.Agent == null || !cards.Agents.ContainsKey(source.Agent)))) continue;
                         if (source.Outputs.Any(o => o.Id == output)) continue;
                         var where = input.From.Count == 1 ? $"steps[{i}].inputs.{name}.from" : $"steps[{i}].inputs.{name}.from[{k}]";
-                        issues.Add(Error(where, UiText.Say($"il passo '{source.Id}' non ha l'uscita '{output}'.", $"step '{source.Id}' has no output '{output}'."),
+                        issues.Add(Error(where, UiText.Say($"lo step '{source.Id}' non ha l'uscita '{output}'.", $"step '{source.Id}' has no output '{output}'."),
                             source.Outputs.Count == 0
                                 ? UiText.Say($"'{source.Id}' non consegna documenti", $"'{source.Id}' delivers no documents")
-                                : UiText.Say("uscite del passo: ", "outputs of the step: ") + string.Join(", ", source.Outputs.Select(o => o.Id))));
+                                : UiText.Say("uscite dello step: ", "outputs of the step: ") + string.Join(", ", source.Outputs.Select(o => o.Id))));
                     }
             }
 
@@ -229,8 +229,8 @@ namespace MdExplorer.Features.Agents.Workflow
                     var step = wf.Step(wf.Loops[l].Steps[j]);
                     if (step == null || step.IsPerson || step.Agent == null || !cards.Agents.ContainsKey(step.Agent) || step.Outputs.Count > 0) continue;
                     if (cards.Agents[step.Agent].Skill(step.Skill) == null) continue;
-                    issues.Add(Error($"loops[{l}].steps[{j}]", UiText.Say($"il passo '{step.Id}' non consegna documenti: un ciclo aspetta un'approvazione che non arriverebbe.", $"step '{step.Id}' delivers no documents: a loop waits for an approval that would never come."),
-                        UiText.Say("togli il passo dal ciclo, o dichiara le uscite del lavoro nella scheda", "remove the step from the loop, or declare the job's outputs in the card")));
+                    issues.Add(Error($"loops[{l}].steps[{j}]", UiText.Say($"lo step '{step.Id}' non consegna documenti: un ciclo aspetta un'approvazione che non arriverebbe.", $"step '{step.Id}' delivers no documents: a loop waits for an approval that would never come."),
+                        UiText.Say("togli lo step dal ciclo, o dichiara le uscite del lavoro nella scheda", "remove the step from the loop, or declare the job's outputs in the card")));
                 }
 
             // Le origini sono dichiarate, e i controlli del metodo dicono che cosa fare (errori, non avvisi).
@@ -277,7 +277,7 @@ namespace MdExplorer.Features.Agents.Workflow
                                    $"if the button gives it: \"from\": \"{source.Id}.{reply.Id}\"; otherwise give the button's value another name")));
             foreach (var name in carried.Where(n => !wf.Variables.ContainsKey(n)))
                 issues.Add(Error($"{path}.trigger.reply",
-                    UiText.Say($"il pulsante '{t.ReplyId}' porta il valore '{{{name}}}', che non è una variabile del workflow: ai passi successivi non arriverebbe.",
+                    UiText.Say($"il pulsante '{t.ReplyId}' porta il valore '{{{name}}}', che non è una variabile del workflow: agli step successivi non arriverebbe.",
                         $"the button '{t.ReplyId}' carries the value '{{{name}}}', which is not a workflow variable: it would not reach the next steps."),
                     UiText.Say($"dichiaralo in \"variables\": {{ \"{name}\": {{ \"description\": \"che cos'è\", \"from\": \"{source.Id}.{reply.Id}\" }} }}",
                         $"declare it in \"variables\": {{ \"{name}\": {{ \"description\": \"what it is\", \"from\": \"{source.Id}.{reply.Id}\" }} }}")));

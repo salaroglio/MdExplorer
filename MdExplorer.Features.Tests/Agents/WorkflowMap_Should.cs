@@ -17,14 +17,14 @@ namespace MdExplorer.Features.Tests.Agents
             var lines = Lines(map);
 
             StringAssert.Contains(map, "top to bottom direction", "verticale, come il diagramma del workflow");
-            Assert.AreEqual(1, lines.Count(l => l.StartsWith("rectangle") && l.Contains("<<here>>")), "un solo passo in evidenza");
+            Assert.AreEqual(1, lines.Count(l => l.StartsWith("rectangle") && l.Contains("<<here>>")), "un solo step in evidenza");
             StringAssert.Contains(lines.Single(l => l.StartsWith("rectangle") && l.Contains("<<here>>")), "Scheda tecnica");
 
             var toTecnica = lines.Single(l => l.StartsWith("s_ricerca ") && l.Contains(" s_tecnica"));
             StringAssert.Contains(toTecnica, "codice", "i valori che il pulsante porta, per nome");
             StringAssert.Contains(toTecnica, "capitolato");
-            StringAssert.Contains(toTecnica, "«Avvia il giro", "e il pulsante che fa partire il passo");
-            StringAssert.Contains(toTecnica, "bold", "le frecce del passo in evidenza si distinguono");
+            StringAssert.Contains(toTecnica, "«Avvia il giro", "e il pulsante che fa partire lo step");
+            StringAssert.Contains(toTecnica, "bold", "le frecce dello step in evidenza si distinguono");
 
             var toSintesi = lines.Single(l => l.StartsWith("s_tecnica ") && l.Contains(" s_sintesi"));
             StringAssert.Contains(toSintesi, "tecnica.md", "il documento consegnato, per nome");
@@ -32,7 +32,7 @@ namespace MdExplorer.Features.Tests.Agents
 
             var other = lines.Single(l => l.StartsWith("s_contratto ") && l.Contains(" s_sintesi"));
             Assert.IsFalse(other.Contains("bold"), "le altre frecce restano neutre");
-            Assert.IsTrue(lines.Any(l => l.StartsWith("start ") && l.Contains(" s_ricerca")), "il primo passo parte dall'avvio del workflow");
+            Assert.IsTrue(lines.Any(l => l.StartsWith("start ") && l.Contains(" s_ricerca")), "il primo step parte dall'avvio del workflow");
         }
 
         [TestMethod]

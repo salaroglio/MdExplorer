@@ -322,3 +322,12 @@
 // La mappa del workflow dalla scheda del passo.
 .step-sheet .sheet-map { float: right; margin: 0 0 8px 12px; }
 .doc-bar .doc-path.plain { font-family: inherit; font-size: 13.5px; }
+
+// «Chiedi una modifica» (Il passo in vista, F4): il modulo nella scheda del passo e il dettaglio della richiesta.
+.sheet-ask { margin: 12px 0 4px; }
+.ask-form {
+  display: flex; flex-direction: column; gap: 4px; margin: 8px 0;
+  label { font-size: 12px; opacity: .8; margin-top: 4px; }
+  select.reply-text { height: auto; padding: 6px 8px; }
+}
+.change-table { margin: 8px 0 12px; td.sheet-id { padding-right: 16px; white-space: nowrap; vertical-align: top; } }

@@ -40,7 +40,7 @@ namespace MdExplorer.Features.Tests.Agents
             Assert.AreEqual(4, parsed.Descriptor.Version, "l'esempio segue il metodo (30/11/2026)");
             Assert.IsTrue(parsed.Descriptor.Variables.Keys.All(parsed.Descriptor.Origins.ContainsKey), "ogni variabile dice da dove viene");
             Assert.IsTrue(parsed.Descriptor.Origins.Values.Any(o => o.Kind == WorkflowVariableOriginKind.Step), "e un valore calcolato da un agente");
-            Assert.IsTrue(parsed.Descriptor.Steps.Any(s => s.IsPerson), "l'esempio mostra il passo di una persona");
+            Assert.IsTrue(parsed.Descriptor.Steps.Any(s => s.IsPerson), "l'esempio mostra lo step di una persona");
             Assert.IsTrue(parsed.Descriptor.Steps.Any(s => s.ApprovalBy != null), "e un'approvazione per ruolo");
             Assert.IsTrue(parsed.Descriptor.Steps.Any(s => s.Inputs.Values.Any(i => i.From.Count > 1)), "e un ingresso da più uscite");
         }

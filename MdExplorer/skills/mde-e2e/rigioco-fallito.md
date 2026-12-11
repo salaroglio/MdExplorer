@@ -14,7 +14,7 @@ Lo scopo è capire **perché**, insieme all'utente, e lasciare scritto ciò che 
    schede delle pagine che il test attraversa, e se serve il `report.md` dell'ultima esecuzione con te.
 2. **Trova la causa** confrontando ciò che lo script aspetta con ciò che il registro mostra. Le cause tipiche:
    - l'**attesa** manca o aspetta la cosa sbagliata: lo script prosegue prima che la pagina abbia finito (nel
-     registro la chiamata o il `[mde] ready` arrivano dopo il passo che fallisce);
+     registro la chiamata o il `[mde] ready` arrivano dopo lo step che fallisce);
    - il **tempo massimo** è troppo basso per la durata che il registro mostra;
    - il **localizzatore** trova più elementi (strict mode) o nessuno;
    - il **sito è cambiato** o **sbaglia**: una chiamata fallita, un errore in console, un testo diverso. Questo è

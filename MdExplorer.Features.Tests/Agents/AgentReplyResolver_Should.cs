@@ -153,7 +153,7 @@ namespace MdExplorer.Features.Tests.Agents
                 Step = new MdExplorer.Features.Agents.Workflow.WorkflowStep { Id = "tecnica", Title = "Scheda tecnica" },
                 Round = 2, Attempt = 3, Skill = "responsabile-tecnico", Prompt = "Scrivi la scheda.", Brief = "Breve.",
             };
-            Assert.AreEqual("[INCARICO]\n\nScrivi la scheda.\n\nIndicazioni del workflow: Breve.\n\nGiro g1, passo «Scheda tecnica», giro 2, tentativo 3.",
+            Assert.AreEqual("[INCARICO]\n\nScrivi la scheda.\n\nIndicazioni del workflow: Breve.\n\nGiro g1, step «Scheda tecnica», giro 2, tentativo 3.",
                 AgentTexts.Assignment("it", action, "g1"));
             action.Round = action.Attempt = 1;
             action.Brief = null;

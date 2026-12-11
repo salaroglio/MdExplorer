@@ -132,7 +132,7 @@ namespace MdExplorer.IntegrationTests
             Assert.AreEqual(Me, approved.By);
             Assert.AreEqual(headSha, approved.Commit);
             var folder = RoundLedger.RoundFolder(ledger, id);
-            Assert.IsFalse(File.ReadAllText(Path.Combine(folder, "scheda.json")).Contains("\"approved\""), "il file del passo resta di Marco");
+            Assert.IsFalse(File.ReadAllText(Path.Combine(folder, "scheda.json")).Contains("\"approved\""), "il file dello step resta di Marco");
             StringAssert.Contains(File.ReadAllText(Path.Combine(folder, "scheda" + RoundLedger.DecisionsExtension)), "\"approved\"", "la decisione sta nel mio file");
             Assert.AreEqual(StepStatus.Finished, WorkflowScheduler.View(Wf(path), RoundLedger.Load(ledger, id), Wf(path).Step("scheda")).Status);
         }
@@ -171,7 +171,7 @@ namespace MdExplorer.IntegrationTests
             Assert.AreEqual("manca il RPO", again.Single(x => x.ToAgent == "tecnico" && x.WorkflowAttempt == 2).ReworkNote);
 
             // Ripartito, il rifiuto non è più un lavoro fermo: in posta non resta «da fare» (visto nella prova di F8).
-            Assert.IsFalse(svc.Stopped(path).Any(r => r.Id == request.Id), "il passo è ripartito: il vecchio rifiuto non è fermo");
+            Assert.IsFalse(svc.Stopped(path).Any(r => r.Id == request.Id), "lo step è ripartito: il vecchio rifiuto non è fermo");
             var (_, after) = await ctx.GetJson("/api/A2A/mailbox/inbox?projectPath=" + Uri.EscapeDataString(path));
             Assert.AreEqual(0, after.RootElement.GetProperty("todo").GetInt32(), "niente da fare: il lavoro è ripartito");
         }

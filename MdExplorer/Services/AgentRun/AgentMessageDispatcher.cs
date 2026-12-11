@@ -1132,7 +1132,7 @@ namespace MdExplorer.Services.AgentRun
             }
             catch (Exception ex)
             {
-                _logger.LogError(ex, "[Dispatcher] lettura del messaggio {Id} fallita: il giro non sa che il passo è fallito", messageId);
+                _logger.LogError(ex, "[Dispatcher] lettura del messaggio {Id} fallita: il giro non sa che lo step è fallito", messageId);
                 return;
             }
             if (m == null || m.WorkflowRound == null || m.State != AgentMessage.StateEnum.Failed) return;
@@ -1468,7 +1468,7 @@ namespace MdExplorer.Services.AgentRun
                 m.NextAttemptAt = DateTime.UtcNow.AddYears(10);
             });
             _logger.LogInformation("[Dispatcher] '{Agent}' aspetta il suo responsabile ({Why}): messaggio {Id} da avviare.",
-                snapshot.ToAgent, step == null ? $"lo chiede '{snapshot.FromAgent}', senza workflow" : $"passo '{step.Id}' del workflow", messageId);
+                snapshot.ToAgent, step == null ? $"lo chiede '{snapshot.FromAgent}', senza workflow" : $"step '{step.Id}' del workflow", messageId);
             // Chi ne risponde lo deve sapere adesso, non al prossimo giro della posta: badge e avviso.
             _ = NotifyStartRequestedAsync(snapshot, step?.Label);
         }

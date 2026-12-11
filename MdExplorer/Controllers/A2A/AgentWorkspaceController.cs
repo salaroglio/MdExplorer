@@ -194,7 +194,7 @@ namespace MdExplorer.Controllers.A2A
                     var round = _workflow.Rounds(body.ProjectPath).FirstOrDefault(r => r.Id == plan.RoundId);
                     var step = _workflow.StepLabel(body.ProjectPath, plan.RoundId, plan.StepId) ?? plan.StepId;
                     var values = round == null ? "" : string.Join("; ", round.NamedValues.Select(v => v.Key + " = " + v.Value.Replace("\n", ", ")));
-                    text.Append(UiText.Say($" La consegna è del passo «{step}» di un giro di «{round?.Title ?? plan.RoundId}»", $" The delivery belongs to the step «{step}» of a round of «{round?.Title ?? plan.RoundId}»"));
+                    text.Append(UiText.Say($" La consegna è dello step «{step}» di un giro di «{round?.Title ?? plan.RoundId}»", $" The delivery belongs to the step «{step}» of a round of «{round?.Title ?? plan.RoundId}»"));
                     if (values.Length > 0) text.Append(UiText.Say($", con questi valori: {values}", $", with these values: {values}"));
                     text.Append('.');
                 }
@@ -552,7 +552,7 @@ namespace MdExplorer.Controllers.A2A
             _logger.LogInformation("[Workspace] la finestra {Connection} lavora nella copia del giro {Round}: {Path}", body.ConnectionId, copy.RoundId, copy.Path);
             _briefings.Add(body.ConnectionId, UiText.Say(
                 $"L'utente è entrato nella COPIA DEL GIRO «{copy.Title}» ({copy.RoundId}): questa finestra, e quindi anche tu, ora lavora nella cartella {copy.Path}, " +
-                $"sul ramo git {copy.Branch}, non nel progetto {body.ProjectPath}. Ciò che si scrive qui entra nel giro quando l'utente chiude il suo passo " +
+                $"sul ramo git {copy.Branch}, non nel progetto {body.ProjectPath}. Ciò che si scrive qui entra nel giro quando l'utente chiude il suo step " +
                 "(MDE gli mostra che cosa entra e chiede l'autorizzazione): non fare commit né pubblicazioni tu.",
                 $"The user entered the ROUND COPY «{copy.Title}» ({copy.RoundId}): this window, and so you too, now works in the folder {copy.Path}, " +
                 $"on the git branch {copy.Branch}, not in the project {body.ProjectPath}. What is written here enters the round when the user closes their step " +
@@ -594,7 +594,7 @@ namespace MdExplorer.Controllers.A2A
         public async Task<IActionResult> RoundSave([FromBody] WorkspaceRequest body)
         {
             var (folder, problem) = PersonFolder(body);
-            return problem ?? await SaveFolderAsync(folder!, body!.CommitMessage, UiText.Say("Il passo non è chiuso.", "The step is not closed."));
+            return problem ?? await SaveFolderAsync(folder!, body!.CommitMessage, UiText.Say("Lo step non è chiuso.", "The step is not closed."));
         }
 
         /// <summary>Dove la persona scrive per il giro; il rifiuto se non si sa, o se su questo computer la copia del giro non c'è.</summary>
@@ -604,7 +604,7 @@ namespace MdExplorer.Controllers.A2A
                 return (null, BadRequest(new { error = UiText.Say("projectPath e roundId sono obbligatori.", "projectPath and roundId are required.") }));
             var folder = _workflow.RoundWorkFolder(body.ProjectPath, body.RoundId);
             if (!System.IO.Directory.Exists(folder))
-                return (null, UnprocessableEntity(new { error = UiText.Say("Su questo computer la copia del giro non c'è ancora: premi «Entra nel giro», scrivi lì, poi chiudi il passo.",
+                return (null, UnprocessableEntity(new { error = UiText.Say("Su questo computer la copia del giro non c'è ancora: premi «Entra nel giro», scrivi lì, poi chiudi lo step.",
                                                                             "This computer does not have the round copy yet: press «Enter the round», write there, then close the step."), enterRound = true }));
             return (folder, null);
         }

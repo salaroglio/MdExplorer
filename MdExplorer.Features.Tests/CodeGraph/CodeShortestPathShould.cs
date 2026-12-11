@@ -97,7 +97,7 @@ namespace MdExplorer.Features.Tests.CodeGraph
                         var rel = backward ? step.Relation[2..] : step.Relation;
                         var next = step.Other.Id;
                         Assert.IsTrue(edges.Any(e => e.Rel == rel && e.Line == step.Line && (backward ? e.S == next && e.T == at : e.S == at && e.T == next)),
-                            $"{from} → {to}: il passo {at} {step.Relation} {next} riga {step.Line} non è un arco del grafo");
+                            $"{from} → {to}: lo step {at} {step.Relation} {next} riga {step.Line} non è un arco del grafo");
                         at = next;
                     }
                     Assert.AreEqual(to, at, "il cammino finisce sulla destinazione");

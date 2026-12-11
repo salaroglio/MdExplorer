@@ -17,7 +17,7 @@ MdExplorer-managed prompt, letto SOLO dal servizio (risorsa incorporata): il blo
 
 - **Correzioni dell'utente**: «no, così», «non quello», un'istruzione ripetuta. Sono le prove più forti: la prossima volta l'agente deve saperlo prima.
 - **Errori risolti dopo vari tentativi**: un comando sbagliato, un'opzione che non esiste, un percorso che non c'era, e la strada che alla fine ha funzionato.
-- **Procedure ripetute**: gli stessi passi fatti in un ordine preciso (comandi, controlli, file da toccare insieme).
+- **Procedure ripetute**: gli stessi step fatti in un ordine preciso (comandi, controlli, file da toccare insieme).
 - **Convenzioni del progetto scoperte strada facendo**: nomi, cartelle, formati, regole che non stanno scritte da nessuna parte.
 
 ## Che cosa NON diventa una skill
@@ -42,7 +42,7 @@ description: <che cosa fa, in una frase>. Use when: <parole e situazioni che dev
 ---
 ```
 
-  Niente blocco `mde:` (lo aggiunge MdExplorer quando scrive). Poi istruzioni operative, brevi e verificabili, nella lingua dell'utente: passi, comandi esatti, trappole note con il modo di evitarle.
+  Niente blocco `mde:` (lo aggiunge MdExplorer quando scrive). Poi istruzioni operative, brevi e verificabili, nella lingua dell'utente: step, comandi esatti, trappole note con il modo di evitarle.
 - Per **correggere** una skill esistente, riscrivi il file intero cambiando solo quello che l'attività ha insegnato; tutto il resto resta com'è.
 
 ## Le skill del progetto (cartella del motore `{{harness}}`)

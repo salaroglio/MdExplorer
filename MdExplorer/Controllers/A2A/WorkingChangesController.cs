@@ -54,7 +54,7 @@ namespace MdExplorer.Controllers.A2A
                 return UnprocessableEntity(result);
             }
 
-            _logger.LogInformation("[PubblicaTutto] {Esito}: {Passi} passi.",
+            _logger.LogInformation("[PubblicaTutto] {Esito}: {Step} step.",
                 result.Success ? "riuscito" : "interrotto", result.Steps.Count);
             return result.Success ? Ok(result) : StatusCode(502, result);
         }

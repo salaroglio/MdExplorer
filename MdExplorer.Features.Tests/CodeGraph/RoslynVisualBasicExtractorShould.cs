@@ -141,7 +141,7 @@ namespace MdExplorer.Features.Tests.CodeGraph
                 "  Public Class Prodotto\n    Private Sub New(ByVal nome As String)\n      Aiuto.Fai()\n    End Sub\n" +
                 "    Public Shared Function Crea() As Prodotto\n      Return New Prodotto(\"a\")\n    End Function\n  End Class\n" +
                 "  Public Class Vuoto\n    Public Shared Function Crea() As Vuoto\n      Return New Vuoto()\n    End Function\n  End Class\n" +
-                "  Public MustInherit Class Base\n    Public MustOverride Sub Esegui()\n    Public Overridable Sub Passo()\n    End Sub\n  End Class\n" +
+                "  Public MustInherit Class Base\n    Public MustOverride Sub Esegui()\n    Public Overridable Sub Step()\n    End Sub\n  End Class\n" +
                 "  Public Class Primo\n    Inherits Base\n    Public Overrides Sub Esegui()\n    End Sub\n" +
                 "    Public Overrides Sub Passo()\n      MyBase.Passo()\n    End Sub\n  End Class\n" +
                 "  Public Class Secondo\n    Inherits Primo\n    Public Overrides Sub Esegui()\n    End Sub\n  End Class\n" +

@@ -66,7 +66,7 @@ namespace MdExplorer.Features.Tests.Agents
             var round = SummaryApproved();
 
             var ask = WorkflowScheduler.Decide(wf, round, Everyone).Single();
-            Assert.AreEqual(SchedulerActionKind.Ask, ask.Kind, "il passo di una persona non si avvia: le tocca");
+            Assert.AreEqual(SchedulerActionKind.Ask, ask.Kind, "lo step di una persona non si avvia: le tocca");
             Assert.AreEqual("decisione", ask.Step.Id);
             var file = ask.Inputs.Single().Files.Single();
             Assert.AreEqual("gara/schede/sintesi.md", file.Path);
@@ -80,9 +80,9 @@ Che cosa ricevi:
 - sintesi:
   - gara/schede/sintesi.md — uscita «sintesi» di «sintesi», approvata nel commit c-sintesi
 
-Chiudi il passo con uno dei pulsanti qui sotto.
+Chiudi lo step con uno dei pulsanti qui sotto.
 
-Giro g1, passo «Decidi se partecipare».".Replace("\r\n", "\n"), AgentTexts.PersonTurn("it", ask, "g1"));
+Giro g1, step «Decidi se partecipare».".Replace("\r\n", "\n"), AgentTexts.PersonTurn("it", ask, "g1"));
 
             Add(round, "decisione", RoundEventType.Asked, commit: "head");
             Assert.AreEqual(StepStatus.Asked, WorkflowScheduler.View(wf, round, wf.Step("decisione")).Status);

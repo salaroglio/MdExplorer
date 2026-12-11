@@ -66,7 +66,7 @@ namespace MdExplorer.Features.Tests.CodeGraph
                 var calls = new Dictionary<string, List<string>>();             // classe VB → nomi come sono scritti nell'SQL
                 for (var step = 0; step < 14; step++)
                 {
-                    var what = $"seme {seed}, passo {step}";
+                    var what = $"seme {seed}, step {step}";
                     // il database: un file entra, cambia o esce
                     if (random.Next(3) > 0)
                     {
