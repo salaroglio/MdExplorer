@@ -272,7 +272,7 @@ namespace MdExplorer.Controllers.A2A
                     id = r.Id, title = r.Title, values = r.Values, namedValues = r.NamedValues.Select(v => new { name = v.Key, value = v.Value }), startedAt = r.StartedAt, startedBy = r.StartedBy,
                     lastActivityAt = r.LastActivityAt, finished = r.Finished, stopped = r.Stopped, stepsDone = r.StepsDone, stepsTotal = r.StepsTotal,
                     // Annullamento (30/11/2026): senza canCancel la posta non mostra «Annulla il giro» a chi l'ha avviato.
-                    cancelled = r.Cancelled, cancelledBy = r.CancelledBy, cancelNote = r.CancelNote, canCancel = r.CanCancel,
+                    cancelled = r.Cancelled, cancelledBy = r.CancelledBy, cancelNote = r.CancelNote, canCancel = r.CanCancel, whyNotCancel = r.WhyNotCancel,
                     // Il ramo del giro (F5): ownBranch = nato con la spunta; endedHow/endedBranch = fuso o tenuto come ramo di progetto.
                     branch = r.Branch, baseBranch = r.BaseBranch, ownBranch = r.BaseBranch != null, endedHow = r.EndedHow, endedBranch = r.EndedBranch,
                     runs = r.Runs,

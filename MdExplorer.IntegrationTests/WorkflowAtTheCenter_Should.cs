@@ -518,6 +518,56 @@ namespace MdExplorer.IntegrationTests
         }
 
         /// <summary>
+        /// 11/12/2026: un giro aperto lo annulla chi l'ha avviato o chi ha OGGI il ruolo che avvia quel workflow. Agli altri
+        /// la posta dice chi può (pulsante spento) e il servizio rifiuta.
+        /// </summary>
+        [TestMethod]
+        public async Task Cancel_the_round_for_who_started_it_or_has_the_role_that_launches_it()
+        {
+            using var ctx = new AgentCityContext();
+            var path = Setup(ctx, "chi-annulla");
+            var q = "?projectPath=" + Uri.EscapeDataString(path);
+            var wf = Path.Combine(path, "prova.workflow.json");
+            File.WriteAllText(wf, File.ReadAllText(wf).Replace(@"""title"": ""Collaudo"",", @"""title"": ""Collaudo"", ""launch"": { ""by"": ""Test Leader"" },"));
+            File.AppendAllText(Path.Combine(path, "ownership.md"),
+                "| Test Leader | Io | io@test.local | tecnico |\n| Test Leader | Anna Bianchi | anna@test.local | tecnico |\n");
+            GitIn(path, "add", "-A"); GitIn(path, "commit", "-qm", "chi avvia");
+            var (status, body) = await ctx.PostJson("/api/A2A/workflow/start",
+                Json(new { projectPath = path, workflow = "workflow.md", values = new { iniziativa = "Acme", documenti = "docs/guida" } }));
+            Assert.AreEqual(HttpStatusCode.OK, status, body);
+
+            async Task<System.Text.Json.JsonElement> Round()
+            {
+                var (_, rounds) = await ctx.GetJson("/api/A2A/workflow/rounds" + q);
+                return rounds.RootElement.GetProperty("rounds")[0].Clone();
+            }
+            var r = await Round();
+            var id = r.GetProperty("id").GetString();
+            Assert.IsTrue(r.GetProperty("canCancel").GetBoolean(), "chi l'ha avviato");
+
+            // Un altro senza il ruolo: pulsante spento con chi può, e rifiuto.
+            GitIn(path, "config", "user.email", "marco@test.local");
+            r = await Round();
+            Assert.IsFalse(r.GetProperty("canCancel").GetBoolean());
+            StringAssert.Contains(r.GetProperty("whyNotCancel").GetString(), "io@test.local");
+            StringAssert.Contains(r.GetProperty("whyNotCancel").GetString(), "Anna Bianchi");
+            (status, body) = await ctx.PostJson($"/api/A2A/mailbox/rounds/{id}/cancel" + q, "{}");
+            Assert.AreEqual(HttpStatusCode.Forbidden, status, body);
+            StringAssert.Contains(body, "Test Leader");
+
+            // Chi ha il ruolo che avvia, anche se non l'ha avviato lui: annulla.
+            GitIn(path, "config", "user.email", "anna@test.local");
+            r = await Round();
+            Assert.IsTrue(r.GetProperty("canCancel").GetBoolean(), "ha il ruolo che avvia");
+            Assert.AreEqual(System.Text.Json.JsonValueKind.Null, r.GetProperty("whyNotCancel").ValueKind);
+            (status, body) = await ctx.PostJson($"/api/A2A/mailbox/rounds/{id}/cancel" + q, "{}");
+            Assert.AreEqual(HttpStatusCode.OK, status, body);
+            r = await Round();
+            Assert.IsTrue(r.GetProperty("cancelled").GetBoolean());
+            Assert.AreEqual(System.Text.Json.JsonValueKind.Null, r.GetProperty("whyNotCancel").ValueKind, "un giro chiuso non ha il pulsante spento");
+        }
+
+        /// <summary>
         /// 09/12/2026: la sezione «Chi avvia i workflow e chi approva» delle responsabilità la calcola MDE (strumento
         /// workflow_roles_section) e la scrive MarkAgent: il ruolo dal workflow, la persona dalle righe dei ruoli. MDE non tocca il
         /// documento; la risposta dice se quello che c'è è già aggiornato.

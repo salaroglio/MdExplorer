@@ -350,6 +350,8 @@ namespace MdExplorer.Services.AgentRun
         public string CancelNote { get; init; }
         /// <summary>Chi guarda può annullarlo: l'ha lanciato lui, e il giro non è concluso né già annullato.</summary>
         public bool CanCancel { get; init; }
+        /// <summary>Giro aperto che chi guarda non può annullare: chi può (per il pulsante spento). Null negli altri casi.</summary>
+        public string WhyNotCancel { get; init; }
         public int StepsDone { get; init; }
         public int StepsTotal { get; init; }
         public IReadOnlyList<RoundProgress> Steps { get; init; } = Array.Empty<RoundProgress>();
@@ -1015,6 +1017,27 @@ namespace MdExplorer.Services.AgentRun
                 $"«{wf.Title}» is started by {(plural ? "whoever has one of the roles" : "the role")} {roles} ({who}): {(me == null ? "git does not know who you are (user.email)" : $"you ({me}) do not have it")}.");
         }
 
+        /// <summary>
+        /// Perché chi guarda non può annullare un giro aperto (11/12/2026); null se può. Lo annulla chi l'ha avviato, o chi ha
+        /// OGGI uno dei ruoli che avviano quel workflow (<c>launch.by</c>): altrimenti un giro avviato da chi ha cambiato
+        /// email o è uscito dalle responsabilità non lo annulla più nessuno. Un giro senza «avviato da» lo annulla chiunque.
+        /// </summary>
+        private static string WhyNotCanceller(WorkflowDescriptor wf, string startedBy, IReadOnlyList<OwnershipEntry> table, string me)
+        {
+            if (string.IsNullOrWhiteSpace(startedBy) || Same(startedBy, me)) return null;
+            var people = wf.LaunchBy.SelectMany(r => AgentOwnerRule.Members(table, r)).ToList();
+            if (me != null && people.Any(p => Same(p.Email, me))) return null;
+            if (people.Count == 0)
+                return MdExplorer.Features.Services.UiText.Say(
+                    $"Il giro lo annulla chi l'ha avviato ({startedBy}).", $"The round is cancelled by whoever started it ({startedBy}).");
+            var who = string.Join(", ", people.Select(p => string.IsNullOrWhiteSpace(p.Name) ? p.Email : p.Name).Distinct(StringComparer.OrdinalIgnoreCase));
+            var roles = string.Join(", ", wf.LaunchBy);
+            var plural = wf.LaunchBy.Count > 1;
+            return MdExplorer.Features.Services.UiText.Say(
+                $"Il giro lo annulla chi l'ha avviato ({startedBy}) o chi ha {(plural ? "uno dei ruoli" : "il ruolo")} {roles} ({who}).",
+                $"The round is cancelled by whoever started it ({startedBy}) or whoever has {(plural ? "one of the roles" : "the role")} {roles} ({who}).");
+        }
+
         /// <summary>Il commit di un ramo: su origin se c'è (è da lì che partono gli agenti), altrimenti quello locale. Null se non c'è.</summary>
         private static string TipOf(string projectPath, string branch)
         {
@@ -1571,10 +1594,7 @@ namespace MdExplorer.Services.AgentRun
             if (summary.Cancelled) return summary;
             if (summary.Finished)
                 throw new InvalidOperationException(MdExplorer.Features.Services.UiText.Say("Il giro è già concluso: non c'è niente da annullare, si archivia.", "The round is already finished: there is nothing to cancel, archive it."));
-            var me = Me(projectPath);
-            if (!string.IsNullOrWhiteSpace(summary.StartedBy) && !Same(summary.StartedBy, me))
-                throw new UnauthorizedAccessException(MdExplorer.Features.Services.UiText.Say(
-                    $"Il giro lo annulla chi l'ha lanciato ({summary.StartedBy}).", $"The round is cancelled by whoever launched it ({summary.StartedBy})."));
+            if (summary.WhyNotCancel != null) throw new UnauthorizedAccessException(summary.WhyNotCancel);
             // D20: la copia del giro si chiude con lui; con lavoro non salvato ci si ferma prima.
             var own = OwnRoundBranch(projectPath, roundId);
             if (own != null) RequireRoundCopySaved(projectPath, roundId, own);
@@ -1728,6 +1748,8 @@ namespace MdExplorer.Services.AgentRun
             var result = new List<RoundSummary>();
             var wrote = RunsThatWrote(projectPath);
             var me = Me(projectPath);
+            // Le responsabilità di OGGI: servono solo ai giri ancora aperti (chi può annullarli).
+            var table = new Lazy<IReadOnlyList<OwnershipEntry>>(() => _ownership.GetActiveOwnership(projectPath));
             foreach (var id in RoundLedger.RoundIds(_store.Root(projectPath)))
             {
                 RoundState round;
@@ -1740,6 +1762,8 @@ namespace MdExplorer.Services.AgentRun
                 var closed = new[] { "approved", "done", "declined", "failed" };
                 var events = round.Steps.Values.SelectMany(r => r.Events).ToList();
                 var variables = round.Variables;
+                var open = round.Cancelled == null && !steps.All(s => closed.Contains(s.State));
+                var whyNot = open ? WhyNotCanceller(rwf, round.Header.StartedBy, table.Value, me) : null;
                 result.Add(new RoundSummary
                 {
                     Id = id, Title = rwf.Title, StartedAt = round.Header.StartedAt, StartedBy = round.Header.StartedBy,
@@ -1759,8 +1783,8 @@ namespace MdExplorer.Services.AgentRun
                     EndedBranch = round.Ended?.Branch,
                     CancelledBy = round.Cancelled?.By,
                     CancelNote = round.Cancelled?.Note,
-                    CanCancel = round.Cancelled == null && !steps.All(s => closed.Contains(s.State))
-                                && (string.IsNullOrWhiteSpace(round.Header.StartedBy) || Same(round.Header.StartedBy, me)),
+                    CanCancel = open && whyNot == null,
+                    WhyNotCancel = open ? whyNot : null,
                     Runs = events.Where(e => !string.IsNullOrEmpty(e.Run)).Select(e => e.Run.Replace("-", "")).Distinct().ToList(),
                 });
             }
