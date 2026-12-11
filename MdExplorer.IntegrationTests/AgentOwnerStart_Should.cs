@@ -92,6 +92,16 @@ namespace MdExplorer.IntegrationTests
             var (_, inbox) = await ctx.GetJson("/api/A2A/mailbox/inbox?projectPath=" + System.Uri.EscapeDataString(path));
             Assert.AreEqual("Scheda tecnica", inbox.RootElement.GetProperty("toStart")[0].GetProperty("step").GetString());
 
+            // «Il passo in vista» (11/12/2026): la posta riceve il passo diviso per la persona, non solo il testo per l'agente.
+            var sheet = inbox.RootElement.GetProperty("toStart")[0].GetProperty("sheet");
+            Assert.AreEqual("Scheda tecnica", sheet.GetProperty("label").GetString());
+            Assert.AreEqual(1, sheet.GetProperty("from").GetArrayLength(), "chi passa il lavoro: il passo che viene prima");
+            Assert.IsTrue(sheet.GetProperty("button").ValueKind == System.Text.Json.JsonValueKind.Null, "parte dopo un passo, non da un pulsante");
+            Assert.AreEqual(System.Text.Json.JsonValueKind.Array, sheet.GetProperty("inputs").ValueKind, "gli ingressi dell'agente (qui il lavoro non ne ha)");
+            Assert.AreEqual("Scrivi la scheda tecnica.", sheet.GetProperty("brief").GetString(), "che cosa il workflow aggiunge al lavoro");
+            Assert.IsTrue(sheet.GetProperty("approval").GetProperty("people")[0].GetProperty("me").GetBoolean(), "chi approva: chi risponde dell'agente, cioè chi guarda");
+            Assert.IsTrue(sheet.GetProperty("blocked").ValueKind == System.Text.Json.JsonValueKind.Null, "l'incarico si compone");
+
             var (status, body) = await ctx.PostJson($"/api/A2A/mailbox/to-start/{held.Id}/start",
                 "{\"note\":\"guarda prima il capitolo 3\",\"provider\":\"claude\",\"model\":\"opus\"}");
             Assert.AreEqual(System.Net.HttpStatusCode.OK, status, body);

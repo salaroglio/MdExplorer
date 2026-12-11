@@ -387,7 +387,105 @@
           <p class="detail-hint">
             {{ 'AGENT_MAIL.TOSTART_HINT' | translate: { from: requester(selected.assignment), agent: selected.assignment.toAgent, step: selected.assignment.step || selected.assignment.toAgent } }}
           </p>
-          <div class="detail-text">{{ selected.assignment.body }}</div>
+          <ng-container *ngIf="selected.assignment.sheet as sheet; else plainAssignment">
+            <div class="step-sheet">
+              <p class="sheet-blocked" *ngIf="sheet.blocked"><mat-icon>error_outline</mat-icon><span>{{ sheet.blocked }}</span></p>
+
+              <h4 class="sheet-title">{{ 'AGENT_MAIL.SHEET.FROM' | translate }}</h4>
+              <p class="sheet-line" *ngIf="!sheet.from.length">{{ 'AGENT_MAIL.SHEET.FROM_LAUNCH' | translate }}</p>
+              <p class="sheet-line" *ngIf="sheet.from.length && sheet.button">
+                {{ (sheet.pressedBy ? 'AGENT_MAIL.SHEET.FROM_BUTTON_BY' : 'AGENT_MAIL.SHEET.FROM_BUTTON') | translate: { who: personText(sheet.pressedBy), button: sheet.button, step: sheet.from[0].label } }}
+              </p>
+              <ng-container *ngIf="sheet.from.length && !sheet.button">
+                <p class="sheet-line">{{ (sheet.anyOfFrom ? 'AGENT_MAIL.SHEET.FROM_ANY' : 'AGENT_MAIL.SHEET.FROM_AFTER') | translate }}</p>
+                <ul class="sheet-list">
+                  <li *ngFor="let f of sheet.from">«{{ f.label }}» <span class="sheet-who">{{ f.who }}</span></li>
+                </ul>
+              </ng-container>
+
+              <ng-container *ngIf="sheetReceives(sheet) as received">
+                <h4 class="sheet-title" *ngIf="received.length">{{ 'AGENT_MAIL.SHEET.RECEIVES' | translate }}</h4>
+                <table class="sheet-table" *ngIf="received.length">
+                  <thead><tr>
+                    <th>{{ 'AGENT_MAIL.SHEET.COL_PARAM' | translate }}</th><th>{{ 'AGENT_MAIL.SHEET.COL_WHAT' | translate }}</th>
+                    <th>{{ 'AGENT_MAIL.SHEET.COL_VALUE' | translate }}</th><th>{{ 'AGENT_MAIL.SHEET.COL_ORIGIN' | translate }}</th>
+                  </tr></thead>
+                  <tbody>
+                    <tr *ngFor="let i of received">
+                      <td class="sheet-id">{{ i.id }}</td>
+                      <td>{{ i.description }}</td>
+                      <td>
+                        <span *ngIf="i.kind === 'text'">{{ i.value }}</span>
+                        <div class="sheet-path" *ngFor="let f of i.files">{{ f.path }}</div>
+                      </td>
+                      <td>
+                        <ng-container *ngIf="i.kind === 'text'">
+                          <span *ngIf="!i.variables.length">{{ 'AGENT_MAIL.SHEET.ORIGIN_FIXED' | translate }}</span>
+                          <div *ngFor="let v of i.variables">{{ ('AGENT_MAIL.SHEET.ORIGIN_' + v.origin) | translate: { variable: v.name, step: v.stepLabel, button: v.button } }}</div>
+                        </ng-container>
+                        <div *ngFor="let f of i.files">{{ 'AGENT_MAIL.SHEET.ORIGIN_FILE' | translate: { step: f.stepLabel, output: f.output } }}<span class="sheet-commit" *ngIf="f.commit"> · {{ f.commit | slice:0:7 }}</span></div>
+                      </td>
+                    </tr>
+                  </tbody>
+                </table>
+              </ng-container>
+
+              <ng-container *ngIf="sheetAsks(sheet) as asked">
+                <h4 class="sheet-title" *ngIf="asked.length">{{ 'AGENT_MAIL.SHEET.YOU_GIVE' | translate }}</h4>
+                <table class="sheet-table" *ngIf="asked.length">
+                  <thead><tr>
+                    <th>{{ 'AGENT_MAIL.SHEET.COL_PARAM' | translate }}</th><th>{{ 'AGENT_MAIL.SHEET.COL_ASK' | translate }}</th><th></th>
+                  </tr></thead>
+                  <tbody>
+                    <tr *ngFor="let i of asked">
+                      <td class="sheet-id">{{ i.id }}</td>
+                      <td>{{ i.ask }}<div class="sheet-given" *ngIf="i.value">{{ i.value }}</div></td>
+                      <td>{{ (i.required ? 'AGENT_MAIL.SHEET.REQUIRED' : 'AGENT_MAIL.SHEET.OPTIONAL') | translate }}</td>
+                    </tr>
+                  </tbody>
+                </table>
+              </ng-container>
+
+              <h4 class="sheet-title">{{ 'AGENT_MAIL.SHEET.WILL_DO' | translate }}</h4>
+              <p class="sheet-line" *ngIf="sheet.job">{{ sheet.job }}</p>
+              <p class="sheet-line" *ngIf="sheet.brief">{{ sheet.brief }}</p>
+              <table class="sheet-table" *ngIf="sheet.deliveries.length || sheet.values.length">
+                <thead><tr>
+                  <th>{{ 'AGENT_MAIL.SHEET.COL_DELIVERY' | translate }}</th><th>{{ 'AGENT_MAIL.SHEET.COL_WHERE' | translate }}</th>
+                  <th>{{ 'AGENT_MAIL.SHEET.COL_APPROVES' | translate }}</th><th>{{ 'AGENT_MAIL.SHEET.COL_USED_BY' | translate }}</th>
+                </tr></thead>
+                <tbody>
+                  <tr *ngFor="let d of sheet.deliveries">
+                    <td class="sheet-id">{{ d.id }}</td>
+                    <td><span class="sheet-path">{{ d.path }}</span><div class="sheet-note" *ngIf="d.note">{{ d.note }}</div></td>
+                    <td>{{ approvalText(sheet) }}</td>
+                    <td>
+                      <span *ngIf="!d.usedBy.length">{{ 'AGENT_MAIL.SHEET.USED_BY_NONE' | translate }}</span>
+                      <div *ngFor="let u of d.usedBy">{{ 'AGENT_MAIL.SHEET.USED_BY_INPUT' | translate: { step: u.label, input: u.input } }}</div>
+                    </td>
+                  </tr>
+                  <tr *ngFor="let v of sheet.values">
+                    <td class="sheet-id">{{ v.id }}</td>
+                    <td>{{ 'AGENT_MAIL.SHEET.VALUE_OF_ROUND' | translate: { variable: v.variable || v.id } }}<div class="sheet-note" *ngIf="v.description">{{ v.description }}</div></td>
+                    <td>{{ 'AGENT_MAIL.SHEET.VALUE_NO_APPROVAL' | translate }}</td>
+                    <td>
+                      <span *ngIf="!v.usedBy.length">{{ 'AGENT_MAIL.SHEET.USED_BY_NONE' | translate }}</span>
+                      <div *ngFor="let u of v.usedBy">«{{ u.label }}»</div>
+                    </td>
+                  </tr>
+                </tbody>
+              </table>
+              <p class="sheet-line sheet-reads" *ngIf="sheet.reads.length">
+                {{ 'AGENT_MAIL.SHEET.READS' | translate }}
+                <span *ngFor="let r of sheet.reads; let last = last"><span class="sheet-path">{{ r.path }}</span><ng-container *ngIf="r.section">, «{{ r.section }}»</ng-container><ng-container *ngIf="!last">; </ng-container></span>
+              </p>
+            </div>
+            <details class="sheet-raw">
+              <summary>{{ 'AGENT_MAIL.SHEET.RAW' | translate }}</summary>
+              <div class="detail-text">{{ selected.assignment.body }}</div>
+            </details>
+          </ng-container>
+          <ng-template #plainAssignment><div class="detail-text">{{ selected.assignment.body }}</div></ng-template>
           <p class="rework-note" *ngIf="selected.assignment.reworkNote">
             <mat-icon>undo</mat-icon>
             <span><strong>{{ 'AGENT_MAIL.TOSTART_REWORK_NOTE' | translate }}</strong> {{ selected.assignment.reworkNote }}</span>

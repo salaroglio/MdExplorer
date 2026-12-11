@@ -149,6 +149,13 @@ namespace MdExplorer.Services.AgentRun
         IReadOnlyList<EntryPoint> EntryPoints(AgentMessage held);
 
         /// <summary>
+        /// La scheda del passo per chi ne risponde («Il passo in vista», D6): l'incarico in attesa, diviso in ciò che la
+        /// persona deve sapere. Calcolata dal workflow e dal giro di adesso. Null se il messaggio non è di un giro, o se
+        /// l'incarico non si ricompone (il motivo va nel log).
+        /// </summary>
+        MdExplorer.Features.Agents.Workflow.StepSheet StepSheet(AgentMessage held);
+
+        /// <summary>
         /// Il ramo in cui entra il lavoro di un giro (F0 del ramo del workflow, 04/12/2026). Null se il giro è nato prima e
         /// non lo ricorda: allora i suoi passi entravano nel ramo predefinito.
         /// </summary>
@@ -1263,6 +1270,25 @@ namespace MdExplorer.Services.AgentRun
             {
                 _logger.LogWarning(ex, "[Workflow] entry point del passo '{Step}' del giro {Round} non letti", held.WorkflowStep, held.WorkflowRound);
                 return Array.Empty<EntryPoint>();
+            }
+        }
+
+        public MdExplorer.Features.Agents.Workflow.StepSheet StepSheet(AgentMessage held)
+        {
+            if (held?.WorkflowRound == null || held.WorkflowStep == null) return null;
+            try
+            {
+                var wf = WorkflowFor(held.ProjectPath, held.WorkflowRound);
+                var step = wf?.Step(held.WorkflowStep);
+                if (step == null || step.IsPerson) return null;
+                var round = RoundLedger.Load(_store.Root(held.ProjectPath), held.WorkflowRound);
+                var action = WorkflowScheduler.Resume(wf, round, step);
+                return MdExplorer.Features.Agents.Workflow.StepSheets.Of(wf, action, _ownership.GetActiveOwnership(held.ProjectPath), round, Me(held.ProjectPath));
+            }
+            catch (Exception ex)
+            {
+                _logger.LogWarning(ex, "[Workflow] scheda del passo '{Step}' del giro {Round} non composta", held.WorkflowStep, held.WorkflowRound);
+                return null;
             }
         }
 

@@ -64,6 +64,28 @@ export interface ToStartAssignment {
   entries?: { id: string; label: string; required: boolean; value?: string | null }[];
   /** La scelta del responsabile: i passi di questo agente partono da soli. */
   autoStart?: boolean;
+  /** La scheda del passo per chi ne risponde (11/12/2026); null se l'incarico non è di un giro o non si ricompone. */
+  sheet?: StepSheet | null;
+}
+
+export interface StepSheetNeighbour { step: string; label: string; who: string; person: boolean; input?: string | null; }
+export interface StepSheetPerson { name?: string | null; email: string; me?: boolean; }
+export interface StepSheetInput {
+  id: string; description?: string | null; kind: 'entry' | 'files' | 'text'; value?: string | null; required: boolean; ask?: string | null;
+  variables: { name: string; origin: 'launch' | 'button' | 'step'; step?: string | null; stepLabel?: string | null; button?: string | null }[];
+  files: { path: string; step: string; stepLabel: string; output: string; commit?: string | null }[];
+}
+/** Un passo diviso per la persona: chi passa il lavoro, che cosa riceve l'agente e da dove, che cosa consegna e a chi. */
+export interface StepSheet {
+  step: string; label: string; agent: string;
+  from: StepSheetNeighbour[]; button?: string | null; pressedBy?: StepSheetPerson | null; anyOfFrom: boolean;
+  inputs: StepSheetInput[];
+  job?: string | null; brief?: string | null;
+  deliveries: { id: string; path: string; action: string; note?: string | null; usedBy: StepSheetNeighbour[] }[];
+  values: { id: string; description?: string | null; variable?: string | null; usedBy: StepSheetNeighbour[] }[];
+  reads: { path: string; section?: string | null; note?: string | null }[];
+  approval?: { role?: string | null; byWorkflow: boolean; people: StepSheetPerson[] } | null;
+  blocked?: string | null;
 }
 
 /** Un parametro di un agente in un passo, con il suo legame: da dove riceve il valore. */
