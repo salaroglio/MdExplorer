@@ -1,3 +1,4 @@
+# mde-schema: 8
 folders: []
 compatibility:
   mode: mdexplorer
@@ -18,3 +19,12 @@ project:
   participants: []
 harness:
   target: claude
+agentCity:
+  enabled: false
+  ownershipDoc:
+  folder:
+  workflowDocs:
+  roomSecret: 0tr50ST9WBHkRWb2xytVy79FQBy6FxsVDghO3qUynDg
+  relayUrl:
+  maintenance:
+  useAgentWorktrees:
