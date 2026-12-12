@@ -202,6 +202,35 @@ Tried in the image: the three engines found by MdExplorer, the MCP server regist
 sandbox with the two lines, the four sign-in commands starting without a browser. NOT tried: a real chat turn, which needs
 an account.
 
+## Two architectures: linux/amd64 and linux/arm64
+
+Since `3.15.249-3` the tag is an index with two images; Docker takes the one of the computer (a Mac with an Apple
+processor: arm64). In the Dockerfile the client and the .NET publish run on the machine that builds and only target the
+other architecture; the SQLite stage and the runtime stage run emulated (QEMU).
+
+What is different in the arm64 image:
+
+| What | Why | How |
+|---|---|---|
+| `SQLite.Interop.dll` | System.Data.SQLite 1.0.119 has no native library for linux-arm64 | compiled from the official sources with the table of the renamed entry points: `sqlite-interop/README.md` |
+| `Binaries/Graphviz/linux/dot` | the Graphviz MdExplorer carries is linux-x64 | a link to the `dot` of Ubuntu |
+| `libtree-sitter.so` | the Features project always copies the linux-x64 one | replaced after the publish with the one of the target |
+| missing | the C/C++ compiler add-on of the code graph is published for linux-x64 only | C and C++ in the code graph do not work |
+
+Building arm64 on an x64 machine needs the emulation, once per boot:
+`docker run --privileged --rm tonistiigi/binfmt --install arm64` (to remove it: `--uninstall qemu-aarch64`).
+
+```bash
+docker buildx build --platform linux/arm64 -f docker/Dockerfile -t mdexplorer:dev-arm64 --load ..
+docker tag mdexplorer:dev-arm64 ghcr.io/salaroglio/mdexplorer:<version>-arm64 && docker push ghcr.io/salaroglio/mdexplorer:<version>-arm64
+docker buildx imagetools create -t ghcr.io/salaroglio/mdexplorer:<version> -t ghcr.io/salaroglio/mdexplorer:latest \
+    ghcr.io/salaroglio/mdexplorer:<version of the amd64 image> ghcr.io/salaroglio/mdexplorer:<version>-arm64
+```
+
+Tried on 12/12/2026 under emulation only (no ARM machine): start, databases, a class diagram through Graphviz, the MCP
+server, the data after recreating the container, the four engines answering `--version`. NOT tried on a real ARM
+processor, and Codex's sandbox on Docker Desktop is not measured.
+
 ## Releasing the image
 
 The tag is the package number of the installers (`ElectronMdExplorer/package.json`), for example `3.15.249`, plus `latest`.

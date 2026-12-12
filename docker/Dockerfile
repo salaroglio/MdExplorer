@@ -7,7 +7,9 @@
 # Stage 1 — Angular client build
 # Node 16 because the legacy build script targets it (see project memory).
 # ----------------------------------------------------------------------------
-FROM node:16-bullseye AS angular-build
+# Two architectures (linux/amd64, linux/arm64): the client and the .NET publish always run on the machine that builds
+# ($BUILDPLATFORM) and only TARGET the other architecture; what runs emulated is the SQLite stage and the runtime stage.
+FROM --platform=$BUILDPLATFORM node:16-bullseye AS angular-build
 WORKDIR /src/MdExplorer/client2
 
 # Dependency layer (cached unless package*.json changes)
@@ -28,7 +30,8 @@ RUN npx ng build --base-href /client2/
 # .NET 10 images: no Debian tag any more (sdk/aspnet 10.0: noble, resolute, alpine — read on mcr.microsoft.com
 # on 19/11/2026), so both stages are Ubuntu 24.04 (noble), the LTS closest to the former bookworm.
 # ----------------------------------------------------------------------------
-FROM mcr.microsoft.com/dotnet/sdk:10.0-noble AS dotnet-build
+FROM --platform=$BUILDPLATFORM mcr.microsoft.com/dotnet/sdk:10.0-noble AS dotnet-build
+ARG TARGETARCH
 WORKDIR /src
 
 # Copy all referenced project folders. We pull them individually so the
@@ -63,6 +66,9 @@ COPY MdExplorer.Mcp/ ./MdExplorer.Mcp/
 # (the Service is always on here), but required for the publish to succeed.
 COPY MdExplorer.Scheduler/ ./MdExplorer.Scheduler/
 
+# The reader of what System.Data.SQLite.dll imports, and the table it is compared with (arm64, see stage 2b).
+COPY docker/sqlite-interop/ ./docker/sqlite-interop/
+
 # Drop the prebuilt Angular bundle into the backend's wwwroot before publish
 # so it's picked up as static content by UseStaticFiles().
 RUN rm -rf /src/MdExplorer/wwwroot/client2
@@ -83,12 +89,47 @@ RUN sed -i 's|http://127\.0\.0\.1|http://0.0.0.0|g' MdExplorer/Program.cs
 RUN touch /src/MdExplorer/MdEngine.db /src/MdExplorer/MdExplorer.db
 
 WORKDIR /src/MdExplorer
-RUN dotnet publish MdExplorer.Service.csproj \
+RUN case "$TARGETARCH" in amd64) RID=linux-x64 ;; arm64) RID=linux-arm64 ;; *) echo "architecture not supported: $TARGETARCH" >&2; exit 1 ;; esac \
+    && dotnet publish MdExplorer.Service.csproj \
         -c Release \
-        -r linux-x64 \
+        -r $RID \
         --no-self-contained \
         /p:UseAppHost=false \
-        -o /app/publish
+        -o /app/publish \
+    # The core of tree-sitter: MdExplorer.Features.csproj copies the linux-x64 one whenever the runtime is Linux (a
+    # library project does not receive the runtime of who publishes it). Here the one of the target replaces it.
+    && cp /root/.nuget/packages/treesitter.dotnet/1.3.0/runtimes/$RID/native/libtree-sitter.so /app/publish/libtree-sitter.so \
+    # arm64: the table of SQLite's renamed entry points (stage 2b) must be the one of the System.Data.SQLite.dll shipped.
+    && if [ "$TARGETARCH" = "arm64" ]; then \
+        # From a folder without a project: from /src/MdExplorer `dotnet run` would start the Service itself, and never end.
+        (cd /tmp && dotnet run /src/docker/sqlite-interop/dump-imports.cs -- /app/publish/System.Data.SQLite.dll) \
+            | awk -F'\t' '$1=="SQLite.Interop.dll"{print $4}' | sort -u > /tmp/si-used \
+        && grep -o 'SI[0-9a-f]\{16\}' /src/docker/sqlite-interop/interop-aliases.h | sort -u > /tmp/si-table \
+        && cmp /tmp/si-used /tmp/si-table \
+        || { echo "docker/sqlite-interop/interop-aliases.h does not match System.Data.SQLite.dll: regenerate it (see its README)" >&2; exit 1; }; \
+    fi
+
+# ----------------------------------------------------------------------------
+# Stage 2b — SQLite.Interop for linux/arm64
+# System.Data.SQLite.Core 1.0.119 (the provider of every database of the Service, through NHibernate) ships its native
+# library for linux-x64 only. For arm64 it is compiled here from the official sources of the SAME version (archive checked
+# by its SHA-256), together with the table of the renamed entry points that the managed assembly calls: the why and the
+# how are in docker/sqlite-interop/README.md. On amd64 the stage is empty: the library is the one of the NuGet package.
+# ----------------------------------------------------------------------------
+FROM ubuntu:24.04 AS native-arm64
+RUN apt-get update && apt-get install -y --no-install-recommends gcc libc6-dev zlib1g-dev binutils curl ca-certificates unzip \
+    && rm -rf /var/lib/apt/lists/*
+WORKDIR /sqlite
+COPY docker/sqlite-interop/build-interop.sh docker/sqlite-interop/interop-aliases.h ./
+RUN curl -fsSL -o src.zip https://system.data.sqlite.org/blobs/1.0.119.0/sqlite-netFx-source-1.0.119.0.zip \
+    && echo "258bd0a766fc9dc678398ca366868354b2bbe22bda90a4bd2fd505489d1a5d83  src.zip" | sha256sum -c - \
+    && unzip -q src.zip 'SQLite.Interop/src/*' && mkdir -p /native \
+    && sh ./build-interop.sh /sqlite/SQLite.Interop/src/generic /sqlite/interop-aliases.h /native/SQLite.Interop.dll
+
+FROM ubuntu:24.04 AS native-amd64
+RUN mkdir -p /native
+
+FROM native-${TARGETARCH} AS native
 
 # ----------------------------------------------------------------------------
 # Stage 3 — Runtime
@@ -96,6 +137,7 @@ RUN dotnet publish MdExplorer.Service.csproj \
 # fallback), java (PlantUML jar), fonts (Pandoc/PDF), libsqlite3 (NHibernate).
 # ----------------------------------------------------------------------------
 FROM mcr.microsoft.com/dotnet/aspnet:10.0-noble AS runtime
+ARG TARGETARCH
 
 RUN apt-get update && apt-get install -y --no-install-recommends \
         pandoc \
@@ -178,6 +220,14 @@ ENV CODEX_HOME=/data/codex
 
 WORKDIR /app
 COPY --from=dotnet-build /app/publish/ ./
+# arm64 only (the folder is empty on amd64): the SQLite.Interop compiled in stage 2b.
+COPY --from=native /native/ ./
+# arm64 only: the Graphviz that MdExplorer carries (Binaries/Graphviz/linux/dot, where PlantumlServer looks for it) is
+# linux-x64. The one of Ubuntu, installed above, takes its place.
+RUN if [ "$TARGETARCH" = "arm64" ]; then \
+        rm -rf /app/Binaries/Graphviz/linux && mkdir -p /app/Binaries/Graphviz/linux \
+        && ln -s /usr/bin/dot /app/Binaries/Graphviz/linux/dot; \
+    fi
 
 # --- MdExplorer MCP stdio server (isolated) ---------------------------------
 # Published self-contained into its OWN folder so its assembly closure (newer

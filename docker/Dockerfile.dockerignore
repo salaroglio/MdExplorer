@@ -12,7 +12,8 @@
 .claude/
 
 # Local docker scratch (don't recurse into ourselves)
-docker/
+docker/*
+!docker/sqlite-interop/
 
 # Build outputs / caches
 **/bin/
