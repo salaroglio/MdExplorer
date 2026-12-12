@@ -17,7 +17,9 @@ RUN npm ci --legacy-peer-deps
 # Sources + build (output lands in /src/MdExplorer/wwwroot/client2/ per angular.json)
 COPY MdExplorer/client2/ ./
 ENV NODE_OPTIONS=--max-old-space-size=4096
-RUN node update-version.js && npx ng build --base-href /client2/
+# The client version is the one committed in package.json and src/environments/version.ts: update-version.js is NOT run
+# here, because it would raise the version to today's date and the image would carry a version that is not in git.
+RUN npx ng build --base-href /client2/
 
 # ----------------------------------------------------------------------------
 # Stage 2 — .NET backend build & publish

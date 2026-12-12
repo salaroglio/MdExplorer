@@ -1,9 +1,9 @@
 # MdExplorer — release helper: build → tag → push to GHCR
 #
 # Usage:
-#   .\release-docker.ps1 0.1.2-preview
-#   .\release-docker.ps1 0.1.2-preview -NoBuild     # reuse current mdexplorer:dev image
-#   .\release-docker.ps1 0.1.2-preview -DryRun      # show what would happen
+#   .\release-docker.ps1 3.15.249
+#   .\release-docker.ps1 3.15.249 -NoBuild     # reuse current mdexplorer:dev image
+#   .\release-docker.ps1 3.15.249 -DryRun      # show what would happen
 #
 # Authentication: assumes you've already run `docker login ghcr.io`. If you
 # haven't, the push step will fail with 401 — log in and rerun.
@@ -11,7 +11,7 @@
 [CmdletBinding()]
 param(
     [Parameter(Mandatory = $true, Position = 0,
-        HelpMessage = "Version tag, e.g. 0.1.2-preview")]
+        HelpMessage = "Version tag, e.g. 3.15.249")]
     [ValidatePattern('^\d+\.\d+\.\d+(-[a-zA-Z0-9]+)?$')]
     [string] $Version,
 
@@ -113,5 +113,4 @@ if (-not $NoLatest) {
 }
 Write-Host ""
 Write-Host "Next: bump version numbers on the website if you want users to see the new tag." -ForegroundColor Yellow
-Write-Host "      - mdExplorerWebSite/.../index.html         (download card)"
-Write-Host "      - mdExplorerWebSite/.../docs/docker.html   (quick-fact tag)"
+Write-Host "      - mdExplorerWebSite/.../_src/content/*/download/index.md  (Docker section: example tag, size)"

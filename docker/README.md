@@ -1,8 +1,7 @@
-# MdExplorer — Docker (experimental, scratch)
+# MdExplorer — Docker (headless, web-only)
 
-This folder is **ignored by git** (`/docker/` is in the project `.gitignore`).
-It exists as a personal sandbox to try running MdExplorer headless inside a
-Linux container, with the user accessing it from the host browser.
+The recipe of the public image `ghcr.io/salaroglio/mdexplorer`: MdExplorer running headless inside a Linux container,
+used from the browser of the same computer. This folder is in git; only `data/`, `workspace/` and `.env` are ignored.
 
 ## What this is — and what it isn't
 
@@ -69,8 +68,8 @@ you touch source code.
 | `docker/workspace/`      | `/workspace`   | Your markdown project(s). Open them from MdE's "Open project" dialog as `/workspace/<your-folder>`. |
 | `docker/data/`           | `/data`        | Persistent: UserDB (`MdExplorer.db`), EngineDB (`MdEngine_*.db`), llama model cache, etc. Survives image rebuilds. |
 
-Inside the container `XDG_CONFIG_HOME=/data`, so anything the backend writes
-under `Environment.SpecialFolder.ApplicationData` lands on the bind mount.
+Inside the container `XDG_CONFIG_HOME=/data` and `XDG_DATA_HOME=/data`, so both data roots of the backend
+(`port.txt`; the databases and the Data Protection keys) land on the bind mount, in `/data/MdExplorer`.
 
 ## Known limits / things to verify
 
@@ -175,3 +174,20 @@ the service accessible only to localhost-on-the-host, regardless.
 - [ ] Health endpoint for `docker compose`'s `healthcheck:` block.
 - [ ] Tag/version: pin `mdexplorer:dev` to something more descriptive.
 - [ ] Try without `--legacy-peer-deps` once Angular is upgraded.
+
+## Releasing the image
+
+The tag is the package number of the installers (`ElectronMdExplorer/package.json`), for example `3.15.249`, plus `latest`.
+The client version inside the image is the one committed in `MdExplorer/client2/package.json`: the build does not raise it.
+
+```bash
+cd docker && docker compose build                      # builds mdexplorer:dev from the repo
+docker tag mdexplorer:dev ghcr.io/salaroglio/mdexplorer:<version>
+docker tag mdexplorer:dev ghcr.io/salaroglio/mdexplorer:latest
+docker push ghcr.io/salaroglio/mdexplorer:<version> && docker push ghcr.io/salaroglio/mdexplorer:latest
+```
+
+On Windows `release-docker.ps1 <version>` does the same and refuses a tag that already exists. Before pushing, try the
+image: start it on scratch `data/` and `workspace/` folders, open a project, render a document with a PlantUML diagram,
+recreate the container and check that the project list is still there. After pushing, the Docker section of the site
+(`_src/content/*/download/index.md`) names the example tag and the size.
