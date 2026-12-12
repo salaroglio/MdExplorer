@@ -128,6 +128,19 @@ RUN curl -fsSL https://deb.nodesource.com/setup_22.x | bash - \
     && npm cache clean --force \
     && rm -rf /var/lib/apt/lists/*
 
+# ----------------------------------------------------------------------------
+# The other three engines of MarkAgent and of the agents: Claude Code, OpenAI Codex, opencode. MdExplorer resolves each
+# by its bare name on the PATH (`claude`, `codex`, `opencode`), like `copilot`. A separate layer, so that changing
+# this list does not reinstall Node and Copilot. bubblewrap is Codex's Linux sandbox: Codex ships its own copy, the
+# system one is there for the case in which Codex looks for it on the PATH.
+# ⚠️ Codex's sandbox needs user namespaces: in a container it works only with
+#    security_opt: [seccomp=unconfined, apparmor=unconfined]   (measured on 12/12/2026, see docker/README.md).
+# ----------------------------------------------------------------------------
+RUN apt-get update && apt-get install -y --no-install-recommends bubblewrap \
+    && npm install -g @anthropic-ai/claude-code @openai/codex opencode-ai \
+    && npm cache clean --force \
+    && rm -rf /var/lib/apt/lists/*
+
 # LibGit2Sharp reads user.name / user.email from ~/.gitconfig (or system).
 # Without a default identity, GitService.GetCurrentUser does .First() on an
 # empty config sequence and throws 500 on any code path that touches it
@@ -153,6 +166,15 @@ ENV XDG_CONFIG_HOME=/data
 # the keys that decrypt the stored Atlassian API token. Both roots now resolve to
 # /data/MdExplorer, on the volume.
 ENV XDG_DATA_HOME=/data
+
+# Sign-ins and settings of the engines, on the volume as well, so that they survive an image update:
+#   Claude Code  $CLAUDE_CONFIG_DIR (credentials, .claude.json with the MCP server MdExplorer registers)
+#   Codex        $CODEX_HOME        (auth.json, config.toml with the MCP server MdExplorer registers)
+#   opencode     $XDG_CONFIG_HOME/opencode and $XDG_DATA_HOME/opencode: already /data/opencode
+#   Copilot      ~/.copilot -> /data/copilot (the symlink of the entry point, below)
+# MdExplorer reads the same two variables when it registers its MCP server (ClaudeCodeMcp, CodexMcp).
+ENV CLAUDE_CONFIG_DIR=/data/claude
+ENV CODEX_HOME=/data/codex
 
 WORKDIR /app
 COPY --from=dotnet-build /app/publish/ ./
@@ -190,7 +212,7 @@ EXPOSE 5000
 RUN printf '%s\n' \
     '#!/bin/sh' \
     'set -e' \
-    'mkdir -p /data/copilot' \
+    'mkdir -p /data/copilot /data/claude /data/codex' \
     'ln -sfn /data/copilot /root/.copilot' \
     'exec dotnet MdExplorer.Service.dll "$@"' \
     > /usr/local/bin/mde-entrypoint.sh \

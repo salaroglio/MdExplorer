@@ -35,8 +35,21 @@ services:
       #   macOS:    MDE_HOST_WORKSPACE=/Users/you/mde/workspace
       #   Linux:    MDE_HOST_WORKSPACE=/home/you/mde/workspace
       MDE_HOST_WORKSPACE: "${MDE_HOST_WORKSPACE:-${PWD}/workspace}"
-      # Optional: enables the in-app AI chat (Copilot CLI) without an
-      # interactive login. Fine-grained PAT with "Copilot Requests" permission
-      # (or classic PAT with user:email + read:org). Leave blank to log in via
-      # `docker compose exec mde copilot` → /login.
+      # Optional: GitHub Copilot without an interactive login. Fine-grained PAT with the
+      # "Copilot Requests" permission (classic PATs are not supported).
       COPILOT_GITHUB_TOKEN: "${COPILOT_GITHUB_TOKEN:-}"
+      # The other engines (Claude Code, Codex, opencode) sign in ONCE from a terminal, and the sign-in stays in ./data:
+      #   docker compose exec mde claude auth login          (opens a link, then asks for the code)
+      #   docker compose exec mde codex login --device-auth  (a link and a one-time code)
+      #   docker compose exec mde opencode auth login        (choose the provider)
+      #   docker compose exec mde copilot login --device-code
+      # Optional, Claude Code without that step: a token from `claude setup-token`, or an Anthropic API key.
+      # CLAUDE_CODE_OAUTH_TOKEN: "${CLAUDE_CODE_OAUTH_TOKEN:-}"
+      # ANTHROPIC_API_KEY: "${ANTHROPIC_API_KEY:-}"
+
+    # Codex ONLY: its sandbox needs Linux user namespaces, which a container does not have by default. Without these two
+    # lines Codex answers but cannot run commands ("bwrap: No permissions to create a new namespace"). They take away
+    # two protections between the container and your computer: uncomment them only if you use Codex.
+    # security_opt:
+    #   - seccomp=unconfined
+    #   - apparmor=unconfined

@@ -121,8 +121,7 @@ no prompt.
 
 1. Create a token on github.com:
    - **Fine-grained PAT** (Settings → Developer settings → Fine-grained tokens)
-     with the **"Copilot Requests"** permission, **or**
-   - a **classic PAT** with the **`user:email`** and **`read:org`** scopes.
+     with the **"Copilot Requests"** permission (classic PATs are not supported by the CLI).
    - Your account needs an active Copilot subscription.
 2. Put it in `docker/.env`:
    ```
@@ -137,7 +136,7 @@ to disk inside the container.
 Leave `COPILOT_GITHUB_TOKEN` blank and log in once:
 
 ```bash
-docker compose exec mde copilot     # then type: /login
+docker compose exec mde copilot login --device-code
 ```
 
 Follow the device-code URL on your host browser. The stored OAuth credentials
@@ -174,6 +173,34 @@ the service accessible only to localhost-on-the-host, regardless.
 - [ ] Health endpoint for `docker compose`'s `healthcheck:` block.
 - [ ] Tag/version: pin `mdexplorer:dev` to something more descriptive.
 - [ ] Try without `--legacy-peer-deps` once Angular is upgraded.
+
+## The other engines: Claude Code, Codex, opencode
+
+Since image `3.15.249-2` the three are installed next to Copilot (`claude`, `codex`, `opencode` on the PATH, about 1.1 GB
+more). MdExplorer finds them like on a desktop: the engine is the one of the project (`harness.target` in
+`.development.yml`) or the one chosen in MarkAgent, and at the opening of the project MdExplorer registers its MCP server
+for that engine.
+
+Sign in once, from a terminal on the host; the sign-in stays in `./data` and survives an image update:
+
+| Engine | Sign in | Where it stays |
+|---|---|---|
+| Claude Code | `docker compose exec mde claude auth login` (a link, then the code); or `CLAUDE_CODE_OAUTH_TOKEN` / `ANTHROPIC_API_KEY` | `data/claude` (`CLAUDE_CONFIG_DIR`) |
+| Codex | `docker compose exec mde codex login --device-auth` (a link and a one-time code) | `data/codex` (`CODEX_HOME`) |
+| opencode | `docker compose exec mde opencode auth login` | `data/opencode` |
+| Copilot | `docker compose exec mde copilot login --device-code`; or `COPILOT_GITHUB_TOKEN` | `data/copilot` |
+
+`copilot login` without `--device-code` waits for the browser on a port inside the container, and never ends.
+
+**Codex and its sandbox.** Codex runs every command inside bubblewrap, which needs Linux user namespaces. Measured on
+12/12/2026 (Docker 29, Ubuntu host): in a default container `bwrap: No permissions to create a new namespace`; with
+`seccomp=unconfined` alone, or with `SYS_ADMIN`, it still fails; it works only with both
+`security_opt: [seccomp=unconfined, apparmor=unconfined]`. The two lines are in the compose files, commented: they take
+away two protections between the container and the host, so they are a choice of who uses Codex.
+
+Tried in the image: the three engines found by MdExplorer, the MCP server registered for each on the volume, Codex's
+sandbox with the two lines, the four sign-in commands starting without a browser. NOT tried: a real chat turn, which needs
+an account.
 
 ## Releasing the image
 

@@ -70,10 +70,25 @@ services:
       # reads a token from (in order) COPILOT_GITHUB_TOKEN, GH_TOKEN,
       # GITHUB_TOKEN and, when present, authenticates in the BACKGROUND — no
       # interactive login, no browser. Use a fine-grained PAT with the
-      # "Copilot Requests" permission (or a classic PAT with user:email +
-      # read:org). Set it in the .env file in this folder.
+      # "Copilot Requests" permission (classic PATs are not supported). Set it
+      # in the .env file in this folder.
       #
       # Leave it blank to log in interactively instead:
-      #   docker compose exec mde copilot   →   type /login   (device flow).
+      #   docker compose exec mde copilot login --device-code
       # Credentials persist because ~/.copilot is symlinked onto ./data.
       COPILOT_GITHUB_TOKEN: "${COPILOT_GITHUB_TOKEN:-}"
+      # The other engines (Claude Code, Codex, opencode) sign in ONCE from a terminal, and the sign-in stays in ./data:
+      #   docker compose exec mde claude auth login          (opens a link, then asks for the code)
+      #   docker compose exec mde codex login --device-auth  (a link and a one-time code)
+      #   docker compose exec mde opencode auth login        (choose the provider)
+      #   docker compose exec mde copilot login --device-code
+      # Optional, Claude Code without that step: a token from `claude setup-token`, or an Anthropic API key.
+      # CLAUDE_CODE_OAUTH_TOKEN: "${CLAUDE_CODE_OAUTH_TOKEN:-}"
+      # ANTHROPIC_API_KEY: "${ANTHROPIC_API_KEY:-}"
+
+    # Codex ONLY: its sandbox needs Linux user namespaces, which a container does not have by default. Without these two
+    # lines Codex answers but cannot run commands ("bwrap: No permissions to create a new namespace"). They take away
+    # two protections between the container and your computer: uncomment them only if you use Codex.
+    # security_opt:
+    #   - seccomp=unconfined
+    #   - apparmor=unconfined
