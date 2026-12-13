@@ -1,0 +1,67 @@
+using System;
+using System.IO;
+using System.Linq;
+using MdExplorer.Features.Okf;
+using MdExplorer.Features.Services;
+using MdExplorer.Service.Services;
+using Microsoft.AspNetCore.Mvc;
+
+namespace MdExplorer.Controllers.Okf
+{
+    /// <summary>
+    /// La verifica di conformità di un progetto a OKF v0.2 (sprint docs-internal/Sprints/2026-12-13-Progetti-Conformi-A-OKF.md,
+    /// F0): di sola lettura. Il confine del pacchetto è tutto il progetto, escluse le cartelle che iniziano con un punto e
+    /// quelle che il progetto esclude (<see cref="FoldersIgnoreService"/>). La usa lo strumento MCP <c>okf_check</c>.
+    /// </summary>
+    [ApiController]
+    [Route("api/okf")]
+    public class OkfController : ControllerBase
+    {
+        private readonly FoldersIgnoreService _foldersIgnore;
+
+        public OkfController(FoldersIgnoreService foldersIgnore)
+        {
+            _foldersIgnore = foldersIgnore;
+        }
+
+        /// <param name="projectPath">La cartella del progetto, percorso assoluto.</param>
+        /// <param name="max">Quanti documenti non conformi e quante segnalazioni elencare; 0 = tutti.</param>
+        [HttpGet("check")]
+        public IActionResult Check([FromQuery] string projectPath, [FromQuery] int max = 0)
+        {
+            if (string.IsNullOrWhiteSpace(projectPath))
+                return BadRequest(new { error = UiText.Say("projectPath è obbligatorio.", "projectPath is required.") });
+            var root = projectPath.Trim().TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
+            if (!Directory.Exists(root))
+                return BadRequest(new { error = UiText.Say($"La cartella «{root}» non esiste.", $"The folder «{root}» does not exist.") });
+
+            var report = OkfConformance.Check(
+                OkfConformance.BundleFiles(root, folder => _foldersIgnore.ShouldIgnoreFolderForProject(folder, root)));
+
+            var notConformant = report.Documents.Where(d => d.State != OkfDocumentState.Conformant).ToList();
+            return Ok(new
+            {
+                okfVersion = "0.2",
+                conformant = report.IsConformant,
+                documents = report.Documents.Count,
+                counts = new
+                {
+                    conformant = report.Count(OkfDocumentState.Conformant),
+                    missingType = report.Count(OkfDocumentState.MissingType),
+                    unreadableFrontMatter = report.Count(OkfDocumentState.UnreadableFrontMatter),
+                    noFrontMatter = report.Count(OkfDocumentState.NoFrontMatter),
+                },
+                types = report.Documents.Where(d => d.Type != null)
+                    .GroupBy(d => d.Type, StringComparer.Ordinal)
+                    .OrderByDescending(g => g.Count()).ThenBy(g => g.Key, StringComparer.Ordinal)
+                    .Select(g => new { type = g.Key, documents = g.Count() }),
+                notConformant = (max > 0 ? notConformant.Take(max) : notConformant)
+                    .Select(d => new { path = d.Path, state = d.State.ToString(), detail = d.Detail }),
+                notConformantTotal = notConformant.Count,
+                findings = (max > 0 ? report.Findings.Take(max) : report.Findings)
+                    .Select(f => new { path = f.Path, kind = f.Kind.ToString(), warning = f.IsWarning, message = f.Message }),
+                findingsTotal = report.Findings.Count,
+            });
+        }
+    }
+}

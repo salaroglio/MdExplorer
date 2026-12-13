@@ -1,3 +1,4 @@
+using System.IO;
 using System.Linq;
 using MdExplorer.Features.Okf;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
@@ -174,13 +175,31 @@ namespace MdExplorer.Features.Tests.Okf
         [TestMethod]
         public void Leave_out_dot_folders_and_the_folders_the_project_ignores()
         {
-            bool Ignored(string name) => name == "node_modules";
+            var root = Path.Combine(Path.GetTempPath(), "okf-" + System.Guid.NewGuid().ToString("N"));
+            try
+            {
+                void Write(string relative)
+                {
+                    var full = Path.Combine(root, relative.Replace('/', Path.DirectorySeparatorChar));
+                    Directory.CreateDirectory(Path.GetDirectoryName(full));
+                    File.WriteAllText(full, "---\ntype: Document\n---\n");
+                }
+                Write("README.md");
+                Write("docs/analisi/a.md");
+                Write("docs/docs.md.directory");
+                Write(".claude/skills/mde-doc/SKILL.md");
+                Write("docs/.bozze/b.md");
+                Write("client/node_modules/x/README.md");
 
-            Assert.IsTrue(OkfConformance.IsInsideBundle("README.md", Ignored));
-            Assert.IsTrue(OkfConformance.IsInsideBundle("docs/analisi/a.md", Ignored));
-            Assert.IsFalse(OkfConformance.IsInsideBundle(".claude/skills/mde-doc/SKILL.md", Ignored));
-            Assert.IsFalse(OkfConformance.IsInsideBundle("docs/.bozze/a.md", Ignored));
-            Assert.IsFalse(OkfConformance.IsInsideBundle("client/node_modules/x/README.md", Ignored));
+                var files = OkfConformance.BundleFiles(root, folder => Path.GetFileName(folder) == "node_modules").ToList();
+
+                CollectionAssert.AreEqual(new[] { "README.md", "docs/analisi/a.md" }, files.Select(f => f.Path).ToList());
+                Assert.IsTrue(OkfConformance.Check(files).IsConformant);
+            }
+            finally
+            {
+                if (Directory.Exists(root)) Directory.Delete(root, true);
+            }
         }
     }
 }

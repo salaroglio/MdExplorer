@@ -84,14 +84,32 @@ namespace MdExplorer.Features.Okf
         private static readonly Regex DateHeading = new(@"^##[ \t]+\d{4}-\d{2}-\d{2}[ \t]*$", RegexOptions.Compiled | RegexOptions.Multiline);
 
         /// <summary>
-        /// Se un file sta dentro il pacchetto: nessuna delle sue cartelle inizia con un punto né è esclusa dal progetto.
+        /// I file <c>.md</c> dentro il confine del pacchetto (D2 del piano): tutto il progetto, escluse le cartelle che
+        /// iniziano con un punto e quelle che il progetto esclude. Una cartella esclusa non si attraversa.
         /// </summary>
-        /// <param name="relativePath">Il percorso dalla radice del progetto, con '/'.</param>
-        /// <param name="isIgnoredFolderName">Se il progetto esclude una cartella con questo nome (<c>.mdFoldersIgnore</c>).</param>
-        public static bool IsInsideBundle(string relativePath, Func<string, bool> isIgnoredFolderName)
+        /// <param name="root">La radice del progetto, percorso assoluto.</param>
+        /// <param name="isIgnoredFolder">Se il progetto esclude una cartella, dato il suo percorso assoluto.</param>
+        /// <returns>Percorso dalla radice con '/' e testo, in ordine di percorso.</returns>
+        public static IEnumerable<OkfFile> BundleFiles(string root, Func<string, bool> isIgnoredFolder)
         {
-            var parts = relativePath.Split('/');
-            return !parts.Take(parts.Length - 1).Any(folder => folder.StartsWith('.') || isIgnoredFolderName(folder));
+            var pending = new Stack<string>();
+            pending.Push(root);
+            var found = new List<string>();
+            while (pending.Count > 0)
+            {
+                var folder = pending.Pop();
+                found.AddRange(Directory.EnumerateFiles(folder, "*.md"));
+                foreach (var child in Directory.EnumerateDirectories(folder))
+                    if (!System.IO.Path.GetFileName(child).StartsWith('.') && !isIgnoredFolder(child))
+                        pending.Push(child);
+            }
+
+            return found
+                // "*.md" su Windows prende anche le estensioni che iniziano per .md (docs.md.directory).
+                .Where(f => f.EndsWith(".md", StringComparison.OrdinalIgnoreCase))
+                .Select(f => (Full: f, Relative: System.IO.Path.GetRelativePath(root, f).Replace('\\', '/')))
+                .OrderBy(f => f.Relative, StringComparer.Ordinal)
+                .Select(f => new OkfFile(f.Relative, File.ReadAllText(f.Full)));
         }
 
         public static OkfConformanceReport Check(IEnumerable<OkfFile> files)
