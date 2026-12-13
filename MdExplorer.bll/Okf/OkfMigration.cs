@@ -25,6 +25,22 @@ namespace MdExplorer.Features.Okf
         internal static OkfMigrationResult No(string reason) => new(OkfMigrationOutcome.Refused, null, reason, Array.Empty<string>());
     }
 
+    public sealed record OkfMigrationItem(string Path, OkfMigrationResult Result);
+
+    /// <summary>La prova a secco della migrazione di un progetto.</summary>
+    public sealed record OkfMigrationPlan(IReadOnlyList<OkfMigrationItem> Items)
+    {
+        public IEnumerable<OkfMigrationItem> ToMigrate => Items.Where(i => i.Result.Outcome == OkfMigrationOutcome.Migrated);
+        public IEnumerable<OkfMigrationItem> Refused => Items.Where(i => i.Result.Outcome == OkfMigrationOutcome.Refused);
+        public int Unchanged => Items.Count(i => i.Result.Outcome == OkfMigrationOutcome.Unchanged);
+
+        /// <summary>Quanti documenti per ogni chiave spostata, dalla più frequente.</summary>
+        public IReadOnlyList<(string Key, int Documents)> MovedKeys => ToMigrate
+            .SelectMany(i => i.Result.MovedKeys).GroupBy(k => k, StringComparer.Ordinal)
+            .OrderByDescending(g => g.Count()).ThenBy(g => g.Key, StringComparer.Ordinal)
+            .Select(g => (g.Key, g.Count())).ToList();
+    }
+
     /// <summary>
     /// La migrazione di un documento alla forma compatibile con OKF (sprint
     /// docs-internal/Sprints/2026-12-13-Progetti-Conformi-A-OKF.md, F2): le chiavi di MDE (<see cref="MdeFrontMatter.MdeKeys"/>)
@@ -38,6 +54,13 @@ namespace MdExplorer.Features.Okf
     /// </summary>
     public static class OkfMigration
     {
+        /// <summary>
+        /// Che cosa farebbe la migrazione su tutti i file del pacchetto, senza scrivere nulla: per ogni file l'esito, e per
+        /// quelli che cambiano il testo nuovo.
+        /// </summary>
+        public static OkfMigrationPlan Plan(IEnumerable<OkfFile> files)
+            => new((files ?? Enumerable.Empty<OkfFile>()).Select(f => new OkfMigrationItem(f.Path, MoveUnderMde(f.Text))).ToList());
+
         private static readonly Regex Fence = new(@"^---[ \t]*\r?$", RegexOptions.Compiled);
 
         public static OkfMigrationResult MoveUnderMde(string text)

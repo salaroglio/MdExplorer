@@ -103,6 +103,23 @@ namespace MdExplorer.Features.Tests.Okf
             Assert.AreEqual(OkfMigrationOutcome.Unchanged, OkfMigration.MoveUnderMde(migrated).Outcome, "una seconda volta non fa nulla");
         }
 
+        [TestMethod]
+        public void Plan_the_migration_of_a_project_without_writing()
+        {
+            var plan = OkfMigration.Plan(new[]
+            {
+                new OkfFile("a.md", "---\nauthor: Ada\ndate: 13/12/2026\n---\n"),
+                new OkfFile("docs/b.md", "---\ndate: 12/12/2026\n---\n"),
+                new OkfFile("docs/c.md", "# niente\n"),
+                new OkfFile("docs/d.md", "---\ntitle: Uno: due\n---\n"),
+            });
+
+            CollectionAssert.AreEqual(new[] { "a.md", "docs/b.md" }, plan.ToMigrate.Select(i => i.Path).ToList());
+            CollectionAssert.AreEqual(new[] { "docs/d.md" }, plan.Refused.Select(i => i.Path).ToList());
+            Assert.AreEqual(1, plan.Unchanged);
+            CollectionAssert.AreEqual(new[] { ("date", 2), ("author", 1) }, plan.MovedKeys.ToList());
+        }
+
         /// <summary>
         /// Sonda sui progetti veri, fuori dalla suite: con <c>MDE_OKF_MIGRATION_PROBE</c> = cartelle separate da ':' sposta in
         /// memoria ogni documento e controlla che i lettori di MDE lo leggano come prima. Non scrive nei progetti.

@@ -61,6 +61,35 @@ namespace MdExplorer.Controllers.Okf
 
         /// <param name="projectPath">La cartella del progetto, percorso assoluto.</param>
         /// <param name="max">Quanti documenti non conformi e quante segnalazioni elencare; 0 = tutti.</param>
+        /// <summary>
+        /// La prova a secco della migrazione (F2): quanti documenti porterebbero le chiavi di MDE sotto <c>mde:</c>, quali
+        /// chiavi, e quali documenti non si possono spostare da soli, con il motivo. Non scrive nulla.
+        /// </summary>
+        [HttpGet("migration/preview")]
+        public IActionResult MigrationPreview([FromQuery] string projectPath, [FromQuery] int max = 0)
+        {
+            if (string.IsNullOrWhiteSpace(projectPath))
+                return BadRequest(new { error = UiText.Say("projectPath è obbligatorio.", "projectPath is required.") });
+            var root = projectPath.Trim().TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
+            if (!Directory.Exists(root))
+                return BadRequest(new { error = UiText.Say($"La cartella «{root}» non esiste.", $"The folder «{root}» does not exist.") });
+
+            var plan = OkfMigration.Plan(
+                OkfConformance.BundleFiles(root, folder => _foldersIgnore.ShouldIgnoreFolderForProject(folder, root)));
+            var toMigrate = plan.ToMigrate.ToList();
+            var refused = plan.Refused.ToList();
+            return Ok(new
+            {
+                documents = plan.Items.Count,
+                toMigrate = toMigrate.Count,
+                unchanged = plan.Unchanged,
+                movedKeys = plan.MovedKeys.Select(k => new { key = k.Key, documents = k.Documents }),
+                files = (max > 0 ? toMigrate.Take(max) : toMigrate).Select(i => new { path = i.Path, keys = i.Result.MovedKeys }),
+                refused = (max > 0 ? refused.Take(max) : refused).Select(i => new { path = i.Path, reason = i.Result.Reason }),
+                refusedTotal = refused.Count,
+            });
+        }
+
         [HttpGet("check")]
         public IActionResult Check([FromQuery] string projectPath, [FromQuery] int max = 0)
         {
