@@ -39,6 +39,8 @@ export interface TemplateChoice {
 export interface ProjectCreateConfigOptions {
     projectPath: string;
     initializeGit: boolean;
+    /** Il progetto nasce OKF: i documenti che MDE crea hanno già «type» e le chiavi di MDE sotto «mde:». */
+    okf: boolean;
     harness: HarnessTarget;
     /**
      * Presente = il progetto nasce da template: git lo fa la creazione; il motore lo porta la base, e senza una base vale

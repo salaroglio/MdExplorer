@@ -72,6 +72,15 @@
           </div>
         </mat-checkbox>
       </div>
+
+      <div class="option-item" *ngIf="!fromTemplate">
+        <mat-checkbox [(ngModel)]="config.okf" color="primary">
+          <strong>{{ 'PROJECT_CONFIG.OKF' | translate }}</strong>
+          <div class="option-description">
+            {{ 'PROJECT_CONFIG.OKF_DESC' | translate }}
+          </div>
+        </mat-checkbox>
+      </div>
     </div>
   </div>
 </mat-dialog-content>

@@ -1027,6 +1027,17 @@ namespace MdExplorer.Service.Controllers.MdProjects
                 logger?.LogInformation($"✅ Database migrations completed for project: {request.Path}");
                 logPhase("ProjectsManager.SetNewProject (migrations+init)");
 
+                // F3 di OKF: «nato OKF» vale solo se i documenti che la cartella ha già sono conformi; altrimenti OKF si
+                // accende soltanto, e la scheda OKF resta aperta per verificarli e migrarli.
+                if (request.Okf == true && _projectMetadataService.GetOkf(request.Path)?.Native != true)
+                {
+                    var existing = MdExplorer.Features.Okf.OkfConformance.Check(MdExplorer.Features.Okf.OkfConformance.BundleFiles(
+                        request.Path, folder => _foldersIgnoreService.ShouldIgnoreFolderForProject(folder, request.Path)));
+                    if (existing.IsConformant) _projectMetadataService.SetOkfNative(request.Path);
+                    else _projectMetadataService.SetOkfEnabled(request.Path, true);
+                    logPhase("Okf (native or enabled)");
+                }
+
                 // NOW register database contexts (after migrations are complete)
                 // C2: il watcher del progetto di prima si ferma PRIMA che il database cambi, sennò scriverebbe nel nuovo.
                 if (_fileSystemWatcherManager.HasWatcher(connectionId)) _fileSystemWatcherManager.UnregisterWatcher(connectionId);
@@ -1478,6 +1489,12 @@ namespace MdExplorer.Service.Controllers.MdProjects
         /// Mantenuta per i client non ancora aggiornati; <see cref="Harness"/> ha la precedenza.
         /// </summary>
         public bool? AddCopilotInstructions { get; set; }
+
+        /// <summary>
+        /// Scelta della finestra di creazione: il progetto nasce OKF (okf.native in .development.yml), cioè i documenti che
+        /// MDE crea hanno già <c>type</c> e le chiavi di MDE sotto <c>mde:</c>. Assente alla riapertura.
+        /// </summary>
+        public bool? Okf { get; set; }
     }
 
     /// <summary>La richiesta di <see cref="MdProjectsController.CreateFromTemplate"/>.</summary>

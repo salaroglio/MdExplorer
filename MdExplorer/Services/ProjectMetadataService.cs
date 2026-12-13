@@ -40,6 +40,9 @@ namespace MdExplorer.Services
         /// <summary>Segna il progetto come migrato a OKF (e attivo): lo chiama la migrazione dopo aver scritto i documenti.</summary>
         OkfConfig SetOkfMigrated(string projectPath);
 
+        /// <summary>Segna il progetto come nato OKF (e attivo): lo chiama la creazione del progetto, quando è stato chiesto.</summary>
+        OkfConfig SetOkfNative(string projectPath);
+
         /// <summary>Le regole delle schede degli agenti (<c>agentCards:</c>); null se il file o la sezione non ci sono.</summary>
         AgentCardsConfig GetAgentCards(string projectPath);
 
@@ -275,6 +278,10 @@ namespace MdExplorer.Services
         public OkfConfig SetOkfMigrated(string projectPath)
             => WriteOkf(projectPath, old => new OkfConfig { Enabled = true, Native = old?.Native == true, Migrated = true },
                 new MdExplorer.Utilities.MdeWhy("progetto migrato a OKF", "project migrated to OKF"));
+
+        public OkfConfig SetOkfNative(string projectPath)
+            => WriteOkf(projectPath, old => new OkfConfig { Enabled = true, Native = true, Migrated = old?.Migrated == true },
+                new MdExplorer.Utilities.MdeWhy("progetto nato OKF", "project born OKF"));
 
         private OkfConfig WriteOkf(string projectPath, Func<OkfConfig, OkfConfig> change, MdExplorer.Utilities.MdeWhy why)
         {

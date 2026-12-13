@@ -375,6 +375,8 @@
     "HARNESS_NONE_DESC": "Non installare nulla. Il progetto resta come lo trovi: nessuna cartella per gli agenti, nessuna registrazione MCP.",
     "INIT_GIT": "Inizializza repository Git",
     "INIT_GIT_DESC": "Crea un nuovo repository Git con .gitignore configurato per MdExplorer",
+    "OKF": "Progetto OKF (Open Knowledge Format)",
+    "OKF_DESC": "I documenti che MdExplorer crea hanno già «type» e le chiavi di MdExplorer sotto «mde:», leggibili da qualunque strumento che parla OKF. Chi lavora al progetto deve avere un MdExplorer aggiornato.",
     "CREATE_PROJECT": "Crea Progetto"
   },
   "PROJECT_SETTINGS": {

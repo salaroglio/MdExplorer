@@ -122,6 +122,23 @@ namespace MdExplorer.IntegrationTests
         }
 
         [TestMethod]
+        public void Shape_new_documents_only_in_a_project_born_okf_or_migrated()
+        {
+            const string fresh = "---\r\nauthor: Ada\r\ndocument_type: slides\r\n---\r\n# Titolo\r\n";
+            Assert.AreEqual(fresh, OkfNewDocument.Shape(_metadata, _dir, "docs/nuovo.md", fresh), "progetto di prima: forma di prima");
+
+            _metadata.SetOkfEnabled(_dir, true);
+            Assert.AreEqual(fresh, OkfNewDocument.Shape(_metadata, _dir, "docs/nuovo.md", fresh), "OKF solo attivo: forma di prima");
+
+            _metadata.SetOkfNative(_dir);
+            Assert.AreEqual("---\r\ntype: Slide\r\nmde:\r\n  author: Ada\r\n  document_type: slides\r\n---\r\n# Titolo\r\n",
+                OkfNewDocument.Shape(_metadata, _dir, "\\docs\\nuovo.md", fresh));
+            Assert.AreEqual("---\ntype: Document\n---\n\n# Senza metadati\n", OkfNewDocument.Shape(_metadata, _dir, "a.md", "# Senza metadati\n"));
+            var okf = _metadata.GetOkf(_dir);
+            Assert.IsTrue(okf.Native && okf.Enabled && !okf.Migrated);
+        }
+
+        [TestMethod]
         public void Refuse_a_folder_that_is_not_in_git()
         {
             var plain = Path.Combine(Path.GetTempPath(), "okf-nogit-" + Guid.NewGuid().ToString("N"));
