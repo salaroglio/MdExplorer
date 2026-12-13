@@ -170,6 +170,33 @@ namespace MdExplorer.Service.Controllers.MdProjects
             });
         }
 
+        /// <summary>La fascia con le etichette sopra il documento aperto: accesa se nessuno l'ha spenta.</summary>
+        [HttpGet]
+        public IActionResult GetDocumentLabelsSetting()
+        {
+            try
+            {
+                var setting = _projectDB.GetDal<ProjectSetting>().GetList().FirstOrDefault(s => s.Name == "Document_LabelsEnabled");
+                return Ok(new { enabled = setting?.ValueBool ?? true });
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Error getting document labels setting");
+                return StatusCode(500, new { error = "Failed to get document labels setting" });
+            }
+        }
+
+        [HttpPost]
+        public IActionResult SetDocumentLabelsSetting([FromBody] SetRule1Request request)
+        {
+            return SaveProjectSetting(new SaveProjectSettingRequest
+            {
+                Name = "Document_LabelsEnabled",
+                Description = "Show the labels strip (type, author, date, OKF attributes) above the open document",
+                ValueBool = request.Enabled
+            });
+        }
+
         [HttpGet]
         public IActionResult GetLinkIndexingSetting([FromQuery] string projectPath)
         {

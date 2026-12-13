@@ -4645,15 +4645,21 @@ __webpack_require__.r(__webpack_exports__);
 /* harmony export */ __webpack_require__.d(__webpack_exports__, {
 /* harmony export */   "ProjectSettingsService": () => (/* binding */ ProjectSettingsService)
 /* harmony export */ });
+/* harmony import */ var rxjs__WEBPACK_IMPORTED_MODULE_1__ = __webpack_require__(/*! rxjs */ 5653);
+/* harmony import */ var rxjs_operators__WEBPACK_IMPORTED_MODULE_2__ = __webpack_require__(/*! rxjs/operators */ 9335);
 /* harmony import */ var _environments_version__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(/*! ../../../environments/version */ 6468);
-/* harmony import */ var _angular_core__WEBPACK_IMPORTED_MODULE_1__ = __webpack_require__(/*! @angular/core */ 1883);
-/* harmony import */ var _angular_common_http__WEBPACK_IMPORTED_MODULE_2__ = __webpack_require__(/*! @angular/common/http */ 3046);
+/* harmony import */ var _angular_core__WEBPACK_IMPORTED_MODULE_3__ = __webpack_require__(/*! @angular/core */ 1883);
+/* harmony import */ var _angular_common_http__WEBPACK_IMPORTED_MODULE_4__ = __webpack_require__(/*! @angular/common/http */ 3046);
+
+
 
 
 
 class ProjectSettingsService {
   constructor(http) {
     this.http = http;
+    /** Chi mostra la fascia delle etichette sopra il documento la ricarica quando l'impostazione cambia. */
+    this.documentLabelsChanged$ = new rxjs__WEBPACK_IMPORTED_MODULE_1__.Subject();
   }
   getProjectSettings() {
     const url = '../api/ProjectSettings/GetProjectSettings';
@@ -4671,6 +4677,23 @@ class ProjectSettingsService {
     const url = '../api/ProjectSettings/SetRule1Setting';
     return this.http.post(url, {
       enabled
+    });
+  }
+  getDocumentLabelsSetting() {
+    return this.http.get('../api/ProjectSettings/GetDocumentLabelsSetting');
+  }
+  setDocumentLabelsSetting(enabled) {
+    return this.http.post('../api/ProjectSettings/SetDocumentLabelsSetting', {
+      enabled
+    }).pipe((0,rxjs_operators__WEBPACK_IMPORTED_MODULE_2__.tap)(() => this.documentLabelsChanged$.next(enabled)));
+  }
+  /** Le etichette del documento aperto, già nella lingua dell'interfaccia (sola lettura dei metadati). */
+  getDocumentLabels(projectPath, path) {
+    return this.http.get('../api/okf/labels', {
+      params: {
+        projectPath,
+        path
+      }
     });
   }
   getStickyScrollSetting() {
@@ -5165,11 +5188,11 @@ class ProjectSettingsService {
   }
   static {
     this.ɵfac = function ProjectSettingsService_Factory(t) {
-      return new (t || ProjectSettingsService)(_angular_core__WEBPACK_IMPORTED_MODULE_1__["ɵɵinject"](_angular_common_http__WEBPACK_IMPORTED_MODULE_2__.HttpClient));
+      return new (t || ProjectSettingsService)(_angular_core__WEBPACK_IMPORTED_MODULE_3__["ɵɵinject"](_angular_common_http__WEBPACK_IMPORTED_MODULE_4__.HttpClient));
     };
   }
   static {
-    this.ɵprov = /*@__PURE__*/_angular_core__WEBPACK_IMPORTED_MODULE_1__["ɵɵdefineInjectable"]({
+    this.ɵprov = /*@__PURE__*/_angular_core__WEBPACK_IMPORTED_MODULE_3__["ɵɵdefineInjectable"]({
       token: ProjectSettingsService,
       factory: ProjectSettingsService.ɵfac,
       providedIn: 'root'
@@ -9579,4 +9602,4 @@ ClipboardModule.ɵinj = /* @__PURE__ */_angular_core__WEBPACK_IMPORTED_MODULE_0_
 /***/ })
 
 }]);
-//# sourceMappingURL=default-src_app_commons_components_confirm-dialog_confirm-dialog_component_ts-src_app_git_git-368518.88ae443eb91330ce.js.map
+//# sourceMappingURL=default-src_app_commons_components_confirm-dialog_confirm-dialog_component_ts-src_app_git_git-368518.cb07f200549fb786.js.map

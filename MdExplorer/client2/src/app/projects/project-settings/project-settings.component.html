@@ -151,6 +151,17 @@
           <mat-card-content>
             <div class="setting-item" *ngIf="!loading">
               <mat-checkbox
+                [(ngModel)]="documentLabelsEnabled"
+                (change)="onDocumentLabelsChange()"
+                [disabled]="saving">
+                <span class="setting-label">{{ 'PROJECT_SETTINGS.DOCUMENT_LABELS' | translate }}</span>
+              </mat-checkbox>
+              <p class="setting-description">
+                {{ 'PROJECT_SETTINGS.DOCUMENT_LABELS_DESC' | translate }}
+              </p>
+            </div>
+            <div class="setting-item" *ngIf="!loading">
+              <mat-checkbox
                 [(ngModel)]="stickyScrollEnabled"
                 (change)="onStickyScrollChange()"
                 [disabled]="saving">

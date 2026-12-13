@@ -13,6 +13,7 @@ import { DocumentRefreshService } from '../../services/document-refresh.service'
 import { P2PService, PeerStatus, P2PFileInfo } from '../../../services/p2p.service';
 import { MatLegacySnackBar as MatSnackBar } from '@angular/material/legacy-snack-bar';
 import { ProjectsService } from '../../services/projects.service';
+import { ProjectSettingsService, DocumentLabel } from '../../../projects/services/project-settings.service';
 import { MdNavigationService } from '../../services/md-navigation.service';
 import { HttpClient } from '@angular/common/http';
 import { TranslateService } from '@ngx-translate/core';
@@ -51,6 +52,11 @@ export class MainContentComponent implements OnInit, AfterViewInit, OnDestroy {
   mdFile: MdFile;
   html: string;
   htmlSource: string = '../welcome.html';
+
+  /** La fascia sopra il documento: etichette lette dai suoi metadati dal servizio; spegnibile dalle impostazioni di progetto. */
+  documentLabels: DocumentLabel[] = [];
+  private documentLabelsEnabled = true;
+  private documentLabelsFor = '';
 
   // ---- la differenza di un file, mostrata QUI e non nella barra laterale ----
 
@@ -238,7 +244,8 @@ export class MainContentComponent implements OnInit, AfterViewInit, OnDestroy {
     private navService: MdNavigationService,
     private reviewContext: ReviewContextService,
     private agentWorkspace: AgentWorkspaceService,
-    private takeOverGuide: AgentTakeOverGuideService
+    private takeOverGuide: AgentTakeOverGuideService,
+    private projectSettingsService: ProjectSettingsService
   ) {
     
     // Initialize observables from state
@@ -275,7 +282,34 @@ export class MainContentComponent implements OnInit, AfterViewInit, OnDestroy {
     ).subscribe(data => this.markdownFileIsChanged(data, this));
   }
 
+  /** Ricarica le etichette del documento a schermo; nessuna etichetta se la fascia è spenta o non c'è un documento. */
+  private loadDocumentLabels(): void {
+    const state = this.contentState$.value;
+    const projectPath = this.projectsService.currentProjects$.value?.path;
+    const path = state.status === 'loaded' ? state.currentPath : '';
+    if (!this.documentLabelsEnabled || !projectPath || !path) { this.documentLabels = []; this.documentLabelsFor = ''; return; }
+    const asked = projectPath + '|' + path;
+    this.documentLabelsFor = asked;
+    this.projectSettingsService.getDocumentLabels(projectPath, path).subscribe({
+      next: (res) => { if (this.documentLabelsFor === asked) this.documentLabels = res?.labels || []; },
+      error: () => { if (this.documentLabelsFor === asked) this.documentLabels = []; }
+    });
+  }
+
   ngOnInit(): void {
+    // La fascia delle etichette: l'impostazione del progetto, poi le etichette a ogni documento caricato o ricaricato.
+    this.projectsService.currentProjects$.pipe(takeUntil(this.destroy$)).subscribe(project => {
+      this.documentLabels = [];
+      if (!project) return;
+      this.projectSettingsService.getDocumentLabelsSetting().subscribe({
+        next: (r) => { this.documentLabelsEnabled = r.enabled; this.loadDocumentLabels(); },
+        error: () => { this.documentLabelsEnabled = true; this.loadDocumentLabels(); }
+      });
+    });
+    this.projectSettingsService.documentLabelsChanged$.pipe(takeUntil(this.destroy$))
+      .subscribe(enabled => { this.documentLabelsEnabled = enabled; this.loadDocumentLabels(); });
+    this.contentState$.pipe(takeUntil(this.destroy$)).subscribe(() => this.loadDocumentLabels());
+
     // Initialize P2P message listener for iframe communication
     this.setupP2PMessageListener();
 

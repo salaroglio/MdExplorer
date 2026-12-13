@@ -176,5 +176,25 @@ namespace MdExplorer.Controllers.Okf
                 findingsTotal = report.Findings.Count,
             });
         }
+
+        /// <summary>
+        /// Le etichette della fascia sopra il documento aperto (F4): sola lettura dei metadati, in ogni progetto. Non scrive
+        /// nulla, nemmeno i metadati che l'apertura delle impostazioni del documento genera a chi non li ha.
+        /// </summary>
+        [HttpGet("labels")]
+        public IActionResult Labels([FromQuery] string projectPath, [FromQuery] string path)
+        {
+            if (string.IsNullOrWhiteSpace(projectPath) || !Directory.Exists(projectPath)) return BadRequest(new { error = "projectPath" });
+            var root = Path.GetFullPath(projectPath);
+            var relative = (path ?? string.Empty).Replace('\\', '/').TrimStart('/');
+            var empty = Array.Empty<MdExplorer.Features.Okf.DocumentLabel>();
+            if (relative.Length == 0 || !relative.EndsWith(".md", StringComparison.OrdinalIgnoreCase)) return Ok(new { labels = empty });
+            var full = Path.GetFullPath(Path.Combine(root, relative.Replace('/', Path.DirectorySeparatorChar)));
+            if (!full.StartsWith(root.TrimEnd(Path.DirectorySeparatorChar) + Path.DirectorySeparatorChar, StringComparison.Ordinal))
+                return BadRequest(new { error = "path" });
+            if (!System.IO.File.Exists(full)) return Ok(new { labels = empty });
+            var okfOn = _projectMetadata.GetOkf(root)?.Enabled == true;
+            return Ok(new { labels = MdExplorer.Features.Okf.DocumentLabels.For(relative, System.IO.File.ReadAllText(full), okfOn, DateTimeOffset.Now) });
+        }
     }
 }
