@@ -50,7 +50,7 @@ namespace MdExplorer.Features.Yaml
         /// </summary>
         public static readonly IReadOnlyList<string> MdeKeys = new[]
         {
-            "author", "date", "email", "document_type", "word_section", "reveal", "e2e", "mde_type",
+            "author", "date", "email", "document_type", "word_section", "reveal", "e2e", "mde_type", "workflow",
         };
 
         private static readonly Regex Fence = new(@"^---[ \t]*$", RegexOptions.Compiled);

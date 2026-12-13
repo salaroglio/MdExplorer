@@ -28,6 +28,20 @@ mde_type: ownership
         }
 
         [TestMethod]
+        public void Read_the_ownership_type_from_under_mde()
+        {
+            // La forma compatibile con OKF: le chiavi di MDE sotto mde: (sprint 2026-12-13, F1b).
+            var today = OwnershipDocParser.Parse("---\nmde_type: ownership\ntitle: Chi\n---\n# Chi\n\n| Ruolo | Responsabile | Git Email | Agenti |\n|---|---|---|---|\n| Analisi | Ada | ada@example.com | analyst |\n");
+            var migrated = OwnershipDocParser.Parse("---\ntype: Ownership\ntitle: Chi\nmde:\n  mde_type: ownership\n---\n# Chi\n\n| Ruolo | Responsabile | Git Email | Agenti |\n|---|---|---|---|\n| Analisi | Ada | ada@example.com | analyst |\n");
+
+            Assert.IsTrue(today.IsOwnershipDoc);
+            Assert.IsTrue(migrated.IsOwnershipDoc);
+            Assert.AreEqual(1, migrated.Entries.Count);
+            Assert.AreEqual(today.Entries.Count, migrated.Entries.Count);
+            Assert.IsFalse(migrated.HasErrors, string.Join(" | ", migrated.Errors ?? new System.Collections.Generic.List<string>()));
+        }
+
+        [TestMethod]
         public void Ignore_a_document_without_any_front_matter()
         {
             var result = OwnershipDocParser.Parse("# just markdown\n\nno yaml here");
