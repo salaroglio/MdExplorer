@@ -191,5 +191,64 @@ namespace MdExplorer.Features.Tests.Slides
             Assert.AreEqual(SlideTransitionRefusal.UnknownTransition, WholeDeck(Deck, "spin").Refusal);
             Assert.AreEqual(SlideTransitionRefusal.UnknownTransition, WholeDeck(Deck, null).Refusal, "there is no taking it away for the deck");
         }
+
+        // ── The same deck in the OKF-compatible form: MdExplorer's keys under mde: (sprint 2026-12-13, F1b) ──
+
+        [TestMethod]
+        public void AddTheRevealBlockUnderMdeWhenTheDeckKeepsItsKeysThere()
+        {
+            DeckBecomes("---\ntype: Slide\ntitle: T\nmde:\n  document_type: slides\n  reveal:\n    config:\n      transition: fade\n---\n# Uno\n",
+                "---\ntype: Slide\ntitle: T\nmde:\n  document_type: slides\n---\n# Uno\n", "fade");
+        }
+
+        [TestMethod]
+        public void AddItAtTheEndOfTheMdeBlockAndNotAfterTheKeysThatFollow()
+        {
+            DeckBecomes("---\nmde:\n    document_type: slides\n    reveal:\n      config:\n        transition: zoom\ntitle: T\ntype: Slide\n---\n# Uno\n",
+                "---\nmde:\n    document_type: slides\ntitle: T\ntype: Slide\n---\n# Uno\n", "zoom");
+        }
+
+        [TestMethod]
+        public void ChangeTheTransitionOfARevealBlockUnderMde()
+        {
+            var text = "---\ntype: Slide\ntitle: T\nmde:\n  document_type: slides\n  reveal:\n    theme: black\n    config:\n      slideNumber: c/t\n      transition: fade # dissolvenza\n  e2e:\n    baseUrl: https://example.com\nstatus: draft\n---\n# Uno\n";
+
+            DeckBecomes(text.Replace("transition: fade", "transition: zoom"), text, "zoom");
+            Assert.IsTrue(WholeDeck(text, "fade").NoChange);
+        }
+
+        [TestMethod]
+        public void AddConfigInsideARevealBlockUnderMde()
+        {
+            var text = "---\ntitle: T\nmde:\n  document_type: slides\n  reveal:\n    theme: black\n---\n# Uno\n";
+
+            DeckBecomes("---\ntitle: T\nmde:\n  document_type: slides\n  reveal:\n    config:\n      transition: zoom\n    theme: black\n---\n# Uno\n", text, "zoom");
+        }
+
+        [TestMethod]
+        public void LeaveADeckOfTodayAtTheTopLevelEvenWithAnMdeBlockOfAnotherKind()
+        {
+            DeckBecomes("---\ntitle: T\ndocument_type: slides\nmde:\n  origin: altro\nreveal:\n  config:\n    transition: fade\n---\n# Uno\n",
+                "---\ntitle: T\ndocument_type: slides\nmde:\n  origin: altro\n---\n# Uno\n", "fade");
+        }
+
+        [TestMethod]
+        public void RefuseAnMdeBlockWrittenOnOneLine()
+        {
+            Assert.AreEqual(SlideTransitionRefusal.UnsupportedLayout, WholeDeck("---\ntitle: T\nmde: { document_type: slides }\n---\n# Uno\n", "zoom").Refusal);
+        }
+
+        [TestMethod]
+        public void ReadTheSettingsOfADeckFromUnderMde()
+        {
+            var today = MdExplorer.Features.Slides.SlideDeckFrontMatter.Read("---\ntitle: T\ndocument_type: slides\nreveal:\n  theme: white\n  config:\n    transition: fade\n---\n# Uno\n", true);
+            var migrated = MdExplorer.Features.Slides.SlideDeckFrontMatter.Read("---\ntype: Slide\ntitle: T\nmde:\n  document_type: slides\n  reveal:\n    theme: white\n    config:\n      transition: fade\n---\n# Uno\n", true);
+
+            Assert.AreEqual("white", migrated.Settings.Theme);
+            Assert.AreEqual(today.Settings.Theme, migrated.Settings.Theme);
+            Assert.AreEqual(today.Settings.Config.ToJsonString(), migrated.Settings.Config.ToJsonString());
+            Assert.AreEqual(today.Settings.Title, migrated.Settings.Title);
+            Assert.AreEqual(today.Body, migrated.Body);
+        }
     }
 }

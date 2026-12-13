@@ -238,18 +238,36 @@ namespace MdExplorer.Features.Slides
             }
             string Inline(int line, string key) => Regex.Replace(Plain(line).Trim(), @"^" + key + @":\s*", string.Empty).Split('#')[0].Trim();
 
-            var reveal = FindKey("reveal", 1, close, 0);
+            // Where reveal: lives: under mde: in a document that keeps MdExplorer's keys there (the OKF-compatible
+            // form), at the top level otherwise. The form of the document is kept.
+            var underMde = MdExplorer.Features.Yaml.MdeFrontMatter.Read(text).Form
+                is MdExplorer.Features.Yaml.MdeFrontMatterForm.Namespaced or MdExplorer.Features.Yaml.MdeFrontMatterForm.Mixed;
+            var mde = FindKey("mde", 1, close, 0);
+            int reveal = -1, revealIndent = 0, limit = close;
+            if (mde >= 0 && Inline(mde, "mde").Length == 0)
+            {
+                var mdeEnd = BlockEnd(mde, 0, close);
+                var mdeChild = Enumerable.Range(mde + 1, mdeEnd - mde - 1).Where(i => !Skipped(Plain(i))).Select(i => Indent(Plain(i))).DefaultIfEmpty(2).Min();
+                var inside = FindKey("reveal", mde + 1, mdeEnd, mdeChild);
+                if (inside >= 0 || underMde) { reveal = inside; revealIndent = mdeChild; limit = mdeEnd; }
+            }
+            else if (underMde)
+            {
+                return SlideTransitionEdit.Refused(SlideTransitionRefusal.UnsupportedLayout, "'mde:' is written on one line: change the transition in the file.");
+            }
+            if (reveal < 0 && revealIndent == 0) reveal = FindKey("reveal", 1, close, 0);
             if (reveal >= 0 && Inline(reveal, "reveal").Length > 0)
                 return SlideTransitionEdit.Refused(SlideTransitionRefusal.UnsupportedLayout, "'reveal:' is written on one line: change the transition in the file.");
 
             if (reveal < 0)
             {
-                lines.InsertRange(close, new[] { "reveal:" + cr, "  config:" + cr, "    transition: " + transition + cr });
+                var pad = new string(' ', revealIndent);
+                lines.InsertRange(limit, new[] { pad + "reveal:" + cr, pad + "  config:" + cr, pad + "    transition: " + transition + cr });
             }
             else
             {
-                var revealEnd = BlockEnd(reveal, 0, close);
-                var childIndent = Enumerable.Range(reveal + 1, revealEnd - reveal - 1).Where(i => !Skipped(Plain(i))).Select(i => Indent(Plain(i))).DefaultIfEmpty(2).Min();
+                var revealEnd = BlockEnd(reveal, revealIndent, limit);
+                var childIndent = Enumerable.Range(reveal + 1, revealEnd - reveal - 1).Where(i => !Skipped(Plain(i))).Select(i => Indent(Plain(i))).DefaultIfEmpty(revealIndent + 2).Min();
                 var config = FindKey("config", reveal + 1, revealEnd, childIndent);
                 if (config >= 0 && Inline(config, "config").Length > 0)
                     return SlideTransitionEdit.Refused(SlideTransitionRefusal.UnsupportedLayout, "'config:' is written on one line: change the transition in the file.");
@@ -259,7 +277,7 @@ namespace MdExplorer.Features.Slides
                 }
                 else
                 {
-                    var configEnd = BlockEnd(config, childIndent, close);
+                    var configEnd = BlockEnd(config, childIndent, limit);
                     var configChild = Enumerable.Range(config + 1, configEnd - config - 1).Where(i => !Skipped(Plain(i))).Select(i => Indent(Plain(i))).DefaultIfEmpty(childIndent + 2).Min();
                     var existing = FindKey("transition", config + 1, configEnd, configChild);
                     if (existing >= 0)

@@ -106,6 +106,13 @@ namespace MdExplorer.Features.Yaml
         /// <summary>Il nodo di una chiave di MDE: sotto <c>mde:</c>, altrimenti al primo livello; null se manca.</summary>
         public YamlNode MdeNode(string key) => Child(Mde, key) ?? Top(key);
 
+        /// <summary>
+        /// La stessa regola per chi ha già la mappa dei metadati in mano: la chiave di MDE sotto <c>mde:</c>, altrimenti
+        /// al primo livello; null se manca.
+        /// </summary>
+        public static YamlNode MdeNodeIn(YamlMappingNode root, string key)
+            => Child(Child(root, Namespace) as YamlMappingNode, key) ?? Child(root, key);
+
         /// <summary>Il valore di una chiave di MDE quando è un testo; null se manca o è una lista o una mappa.</summary>
         public string MdeScalar(string key) => (MdeNode(key) as YamlScalarNode)?.Value;
 

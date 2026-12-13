@@ -76,7 +76,8 @@ namespace MdExplorer.Features.Slides
 
             var body = BodyAfter(markdown, frontMatter);
             var root = Parse(frontMatter.Lines.ToString());
-            var reveal = root != null && root.Children.TryGetValue(new YamlScalarNode("reveal"), out var node) ? node : null;
+            // reveal: is MdExplorer's own key: under mde: in a document in the OKF-compatible form, at the top level otherwise.
+            var reveal = MdExplorer.Features.Yaml.MdeFrontMatter.MdeNodeIn(root, "reveal");
 
             return (new SlideDeckSettings
             {
