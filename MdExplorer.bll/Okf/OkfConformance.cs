@@ -97,6 +97,22 @@ namespace MdExplorer.Features.Okf
         /// <param name="root">La radice del progetto, percorso assoluto.</param>
         /// <param name="isIgnoredFolder">Se il progetto esclude una cartella, dato il suo percorso assoluto.</param>
         /// <returns>Percorso dalla radice con '/' e testo, in ordine di percorso.</returns>
+        /// <summary>
+        /// Vero se il documento sta dentro il confine del pacchetto OKF: nessuna delle sue cartelle inizia con un punto
+        /// o è esclusa dal progetto. È la stessa regola di <see cref="BundleFiles"/>, per un file solo.
+        /// </summary>
+        public static bool IsInBundle(string root, string relativePath, Func<string, bool> isIgnoredFolder)
+        {
+            var parts = (relativePath ?? string.Empty).Replace('\\', '/').Split('/', StringSplitOptions.RemoveEmptyEntries);
+            var folder = root;
+            for (var i = 0; i < parts.Length - 1; i++)
+            {
+                folder = System.IO.Path.Combine(folder, parts[i]);
+                if (parts[i].StartsWith('.') || isIgnoredFolder(folder)) return false;
+            }
+            return parts.Length > 0;
+        }
+
         public static IEnumerable<OkfFile> BundleFiles(string root, Func<string, bool> isIgnoredFolder)
         {
             var pending = new Stack<string>();

@@ -194,7 +194,10 @@ namespace MdExplorer.Controllers.Okf
             if (!full.StartsWith(root.TrimEnd(Path.DirectorySeparatorChar) + Path.DirectorySeparatorChar, StringComparison.Ordinal))
                 return BadRequest(new { error = "path" });
             if (!System.IO.File.Exists(full)) return Ok(new { labels = empty });
-            var okfOn = _projectMetadata.GetOkf(root)?.Enabled == true;
+            // Fuori dal confine del pacchetto (cartelle con il punto, cartelle escluse) il documento non è un documento OKF:
+            // la verifica e la migrazione non lo guardano, e la fascia non lo segnala come «senza type».
+            var okfOn = _projectMetadata.GetOkf(root)?.Enabled == true
+                && OkfConformance.IsInBundle(root, relative, folder => _foldersIgnore.ShouldIgnoreFolderForProject(folder, root));
             return Ok(new { labels = MdExplorer.Features.Okf.DocumentLabels.For(relative, System.IO.File.ReadAllText(full), okfOn, DateTimeOffset.Now) });
         }
 

@@ -212,5 +212,19 @@ namespace MdExplorer.Features.Tests.Okf
                 if (Directory.Exists(root)) Directory.Delete(root, true);
             }
         }
+
+        [TestMethod]
+        public void Tell_whether_a_document_is_inside_the_bundle()
+        {
+            var root = System.IO.Path.Combine(System.IO.Path.GetTempPath(), "okf-bundle");
+            bool Ignored(string folder) => folder.EndsWith("esclusa", System.StringComparison.Ordinal);
+
+            Assert.IsTrue(OkfConformance.IsInBundle(root, "README.md", Ignored));
+            Assert.IsTrue(OkfConformance.IsInBundle(root, "guida/uso.md", Ignored));
+            Assert.IsFalse(OkfConformance.IsInBundle(root, ".mde-template/demo/presentazione.md", Ignored));
+            Assert.IsFalse(OkfConformance.IsInBundle(root, "guida/.bozze/uso.md", Ignored));
+            Assert.IsFalse(OkfConformance.IsInBundle(root, "esclusa/uso.md", Ignored));
+            Assert.IsFalse(OkfConformance.IsInBundle(root, "", Ignored));
+        }
     }
 }
