@@ -21,6 +21,12 @@ namespace MdExplorer.Features.Okf
 
     public sealed record OkfMigrationResult(OkfMigrationOutcome Outcome, string NewText, string Reason, IReadOnlyList<string> MovedKeys)
     {
+        /// <summary>Le righe dei metadati (da 1) il cui valore è stato chiuso fra apici perché YAML non lo leggeva.</summary>
+        public IReadOnlyList<int> RepairedLines { get; init; } = Array.Empty<int>();
+
+        /// <summary>Il <c>type</c> aggiunto; null quando il documento lo aveva già o è un file riservato.</summary>
+        public string AddedType { get; init; }
+
         internal static OkfMigrationResult Same() => new(OkfMigrationOutcome.Unchanged, null, null, Array.Empty<string>());
         internal static OkfMigrationResult No(string reason) => new(OkfMigrationOutcome.Refused, null, reason, Array.Empty<string>());
     }
@@ -59,7 +65,123 @@ namespace MdExplorer.Features.Okf
         /// quelli che cambiano il testo nuovo.
         /// </summary>
         public static OkfMigrationPlan Plan(IEnumerable<OkfFile> files)
-            => new((files ?? Enumerable.Empty<OkfFile>()).Select(f => new OkfMigrationItem(f.Path, MoveUnderMde(f.Text))).ToList());
+            => new((files ?? Enumerable.Empty<OkfFile>()).Select(f => new OkfMigrationItem(f.Path, Migrate(f))).ToList());
+
+        /// <summary>
+        /// La migrazione completa di un file: ripara i metadati che YAML non legge (<see cref="Repair"/>), porta le chiavi di
+        /// MDE sotto <c>mde:</c> (<see cref="MoveUnderMde"/>) e aggiunge <c>type</c> a chi non lo ha, con i metadati se
+        /// mancano (<see cref="TypeFor"/>). <c>index.md</c> e <c>log.md</c> sono riservati da OKF e non si toccano: li
+        /// segnala la verifica. Alla fine il documento deve risultare conforme, altrimenti è rifiutato.
+        /// </summary>
+        public static OkfMigrationResult Migrate(OkfFile file)
+        {
+            var name = file.Path.Substring(file.Path.LastIndexOf('/') + 1);
+            if (OkfConformance.ReservedNames.Contains(name)) return OkfMigrationResult.Same();
+
+            var text = file.Text ?? string.Empty;
+            var repaired = Repair(text, out var repairedLines);
+            if (repaired == null)
+                return OkfMigrationResult.No(UiText.Say("i metadati non si leggono e non si riparano da soli: ", "the front matter cannot be read and cannot be repaired automatically: ")
+                                             + MdeFrontMatter.Read(text).Error);
+
+            var move = MoveUnderMde(repaired);
+            if (move.Outcome == OkfMigrationOutcome.Refused) return move;
+            var moved = move.NewText ?? repaired;
+
+            var front = MdeFrontMatter.Read(moved);
+            string added = null;
+            var typed = moved;
+            if (string.IsNullOrWhiteSpace(front.Scalar("type")))
+            {
+                added = TypeFor(file.Path, front);
+                typed = WithType(moved, front, added);
+            }
+
+            var check = OkfConformance.Check(new[] { new OkfFile(file.Path, typed) });
+            if (!check.IsConformant)
+                return OkfMigrationResult.No(UiText.Say("dopo la migrazione il documento non risulta conforme: ", "after the migration the document is not conformant: ")
+                                             + (check.Documents.FirstOrDefault()?.Detail ?? check.Findings.FirstOrDefault(f => !f.IsWarning)?.Message));
+            if (Body(typed, MdeFrontMatter.Read(typed)).TrimStart('\r', '\n') != Body(text, MdeFrontMatter.Read(text)).TrimStart('\uFEFF').TrimStart('\r', '\n'))
+                return OkfMigrationResult.No(UiText.Say("il testo dopo i metadati non è più lo stesso.", "the text after the front matter is no longer the same."));
+
+            return typed == text
+                ? OkfMigrationResult.Same()
+                : new OkfMigrationResult(OkfMigrationOutcome.Migrated, typed, null, move.MovedKeys) { RepairedLines = repairedLines, AddedType = added };
+        }
+
+        /// <summary>
+        /// Il <c>type</c> di un documento che non lo dice, dedotto da ciò che MDE sa già: una presentazione, un test e2e, un
+        /// documento del workflow o delle responsabilità; il valore di <c>kind</c> quando c'è (il wiki dei demo); altrimenti
+        /// <c>Document</c>.
+        /// </summary>
+        public static string TypeFor(string path, MdeFrontMatter front)
+        {
+            var mdeType = front.MdeScalar("mde_type")?.Trim().ToLowerInvariant();
+            if (mdeType == "ownership") return "Ownership";
+            if (mdeType == "workflow") return "Workflow";
+            var documentType = front.MdeScalar("document_type")?.Trim().ToLowerInvariant();
+            if (documentType is "slides" or "slide") return "Slide";
+            if (front.MdeNode("e2e") != null || path.EndsWith(".e2e.md", StringComparison.OrdinalIgnoreCase)) return "Test";
+            var kind = front.Scalar("kind")?.Trim();
+            if (!string.IsNullOrEmpty(kind) && Regex.IsMatch(kind, @"^[\w][\w -]*$")) return kind;
+            return "Document";
+        }
+
+        /// <summary><paramref name="text"/> con <c>type</c> come prima chiave dei metadati; i metadati si creano se mancano.</summary>
+        private static string WithType(string text, MdeFrontMatter front, string type)
+        {
+            var bom = text.StartsWith("\uFEFF", StringComparison.Ordinal) ? "\uFEFF" : string.Empty;
+            var rest = text.Substring(bom.Length);
+            var nl = rest.Contains("\r\n") ? "\r\n" : "\n";
+            if (!front.Present)
+                return bom + "---" + nl + "type: " + type + nl + "---" + nl + (rest.Length == 0 || rest.StartsWith("\n", StringComparison.Ordinal) || rest.StartsWith("\r", StringComparison.Ordinal) ? rest : nl + rest);
+
+            var lines = rest.Split('\n').ToList();
+            var cr = lines[0].EndsWith("\r", StringComparison.Ordinal) ? "\r" : string.Empty;
+            var empty = lines.FindIndex(1, front.BodyLine - 2, l => Regex.IsMatch(l, @"^type[ \t]*:[ \t]*(#.*)?\r?$"));
+            if (empty >= 0) lines[empty] = "type: " + type + cr;      // un «type:» vuoto
+            else lines.Insert(1, "type: " + type + cr);
+            return bom + string.Join("\n", lines);
+        }
+
+        private static readonly Regex OneLineValue = new(@"^(?<head>\s*(?:-[ \t]+)?[^\s:#'""\[{][^:]*:[ \t]+)(?<value>\S.*?)[ \t]*(?<cr>\r?)$", RegexOptions.Compiled);
+
+        /// <summary>
+        /// I metadati resi leggibili: dove YAML si ferma su una riga <c>chiave: valore</c>, il valore viene chiuso fra apici
+        /// senza cambiarne una lettera (<c>title: Piano: seconda parte</c>, <c>title: "Uno" — due</c>). Rende il testo com'è
+        /// quando si legge già o non ha metadati; null quando non basta (blocco non chiuso, errore di un altro tipo).
+        /// </summary>
+        public static string Repair(string text, out IReadOnlyList<int> repairedLines)
+        {
+            var done = new List<int>();
+            repairedLines = done;
+            var current = text ?? string.Empty;
+            for (var round = 0; round < 50; round++)
+            {
+                var front = MdeFrontMatter.Read(current);
+                if (!front.Present || front.Error == null) return current;
+                if (front.ErrorLine == null) return null;
+
+                string next = null;
+                foreach (var line in new[] { front.ErrorLine.Value, front.ErrorLine.Value - 1 })
+                {
+                    if (line < 2 || line >= front.BodyLine - 1 || done.Contains(line)) continue;
+                    var lines = current.Split('\n');
+                    var m = OneLineValue.Match(lines[line - 1]);
+                    if (!m.Success) continue;
+                    lines[line - 1] = m.Groups["head"].Value + "'" + m.Groups["value"].Value.Replace("'", "''") + "'" + m.Groups["cr"].Value;
+                    var candidate = string.Join("\n", lines);
+                    var after = MdeFrontMatter.Read(candidate);
+                    if (after.Error != null && (after.ErrorLine ?? 0) <= front.ErrorLine.Value) continue;
+                    next = candidate;
+                    done.Add(line);
+                    break;
+                }
+                if (next == null) return null;
+                current = next;
+            }
+            return null;
+        }
 
         private static readonly Regex Fence = new(@"^---[ \t]*\r?$", RegexOptions.Compiled);
 

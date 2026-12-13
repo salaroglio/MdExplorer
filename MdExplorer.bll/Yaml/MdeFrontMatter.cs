@@ -62,6 +62,9 @@ namespace MdExplorer.Features.Yaml
         /// <summary>Perché non si legge; null quando si legge o non c'è.</summary>
         public string Error { get; private init; }
 
+        /// <summary>La riga del file (da 1) dove YAML si ferma; null quando si legge, manca, o non si chiude.</summary>
+        public int? ErrorLine { get; private init; }
+
         /// <summary>Il testo YAML fra le due righe <c>---</c>; null quando il blocco manca o non si chiude.</summary>
         public string Yaml { get; private init; }
 
@@ -185,7 +188,7 @@ namespace MdExplorer.Features.Yaml
                 var reason = ex.InnerException?.Message ?? ex.Message;
                 return new MdeFrontMatter
                 {
-                    Present = true, Yaml = yaml, BodyLine = bodyLine,
+                    Present = true, Yaml = yaml, BodyLine = bodyLine, ErrorLine = (int)line,
                     Error = UiText.Say($"YAML non valido alla riga {line}: {reason}", $"invalid YAML at line {line}: {reason}"),
                 };
             }

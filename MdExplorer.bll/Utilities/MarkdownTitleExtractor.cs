@@ -44,7 +44,7 @@ namespace MdExplorer.Features.Utilities
                     var fmMatch = _frontMatterTitleRegex.Match(frontMatter);
                     if (fmMatch.Success)
                     {
-                        var normalized = Normalize(fmMatch.Groups["value"].Value.Trim().Trim('"', '\''));
+                        var normalized = Normalize(Unquote(fmMatch.Groups["value"].Value.Trim()));
                         if (normalized != null) return normalized;
                     }
                 }
@@ -59,6 +59,14 @@ namespace MdExplorer.Features.Utilities
             }
 
             return null;
+        }
+
+        /// <summary>The value of a YAML scalar on one line: a value between apostrophes has its doubled ones (<c>''</c>) read as one.</summary>
+        private static string Unquote(string value)
+        {
+            if (value.Length >= 2 && value[0] == '\'' && value[value.Length - 1] == '\'')
+                return value.Substring(1, value.Length - 2).Replace("''", "'");
+            return value.Trim('"', '\'');
         }
 
         private static string StripFencedCode(string markdown)

@@ -82,6 +82,9 @@ namespace MdExplorer.Features.Okf
     {
         public const string IndexFile = "index.md";
         public const string LogFile = "log.md";
+
+        /// <summary>I nomi di file che OKF riserva: non sono documenti e non portano <c>type</c>.</summary>
+        public static readonly IReadOnlyCollection<string> ReservedNames = new[] { IndexFile, LogFile };
         public const string VersionKey = "okf_version";
         public static readonly IReadOnlyList<string> StatusValues = new[] { "draft", "stable", "deprecated" };
 

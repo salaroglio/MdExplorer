@@ -23,6 +23,14 @@ namespace MdExplorer.Features.Tests.Utilities
         }
 
         [TestMethod]
+        public void Read_a_title_between_apostrophes_as_yaml_does()
+        {
+            Assert.AreEqual("Piano: l'idea", MarkdownTitleExtractor.ExtractTitle("---\ntitle: 'Piano: l''idea'\n---\n"));
+            Assert.AreEqual("\"Uno\" — due", MarkdownTitleExtractor.ExtractTitle("---\ntitle: '\"Uno\" — due'\n---\n"));
+            Assert.AreEqual("Piano", MarkdownTitleExtractor.ExtractTitle("---\ntitle: 'Piano'\n---\n"));
+        }
+
+        [TestMethod]
         public void Not_take_a_title_written_under_another_key()
         {
             Assert.AreEqual("Vero", MarkdownTitleExtractor.ExtractTitle("---\nmde:\n  title: Finto\n---\n# Vero\n"));
