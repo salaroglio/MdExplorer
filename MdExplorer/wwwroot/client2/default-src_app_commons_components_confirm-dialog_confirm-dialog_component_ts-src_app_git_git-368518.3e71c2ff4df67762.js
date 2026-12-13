@@ -5015,6 +5015,23 @@ class ProjectSettingsService {
       }
     });
   }
+  /** La prova a secco della migrazione a OKF: che cosa cambierebbe, senza scrivere nulla. */
+  previewOkfMigration(projectPath, max) {
+    return this.http.get('../api/okf/migration/preview', {
+      params: {
+        projectPath,
+        max: String(max)
+      }
+    });
+  }
+  /** La migrazione a OKF: scrive i documenti su un ramo nuovo, in una sola registrazione. */
+  applyOkfMigration(projectPath) {
+    return this.http.post('../api/okf/migration/apply', null, {
+      params: {
+        projectPath
+      }
+    });
+  }
   getAgentCards(projectPath) {
     return this.http.get('../api/MdProjects/AgentCards', {
       params: {
@@ -9562,4 +9579,4 @@ ClipboardModule.ɵinj = /* @__PURE__ */_angular_core__WEBPACK_IMPORTED_MODULE_0_
 /***/ })
 
 }]);
-//# sourceMappingURL=default-src_app_commons_components_confirm-dialog_confirm-dialog_component_ts-src_app_git_git-368518.d3fa40df0d4235a8.js.map
+//# sourceMappingURL=default-src_app_commons_components_confirm-dialog_confirm-dialog_component_ts-src_app_git_git-368518.3e71c2ff4df67762.js.map

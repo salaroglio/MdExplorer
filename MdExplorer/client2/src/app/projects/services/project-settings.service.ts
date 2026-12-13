@@ -381,6 +381,16 @@ export class ProjectSettingsService {
     return this.http.get<OkfCheckReport>('../api/okf/check', { params: { projectPath, max: String(max) } });
   }
 
+  /** La prova a secco della migrazione a OKF: che cosa cambierebbe, senza scrivere nulla. */
+  previewOkfMigration(projectPath: string, max: number): Observable<OkfMigrationPreview> {
+    return this.http.get<OkfMigrationPreview>('../api/okf/migration/preview', { params: { projectPath, max: String(max) } });
+  }
+
+  /** La migrazione a OKF: scrive i documenti su un ramo nuovo, in una sola registrazione. */
+  applyOkfMigration(projectPath: string): Observable<OkfMigrationResult> {
+    return this.http.post<OkfMigrationResult>('../api/okf/migration/apply', null, { params: { projectPath } });
+  }
+
   getAgentCards(projectPath: string): Observable<{ requireToolsAndRuntime: boolean }> {
     return this.http.get<{ requireToolsAndRuntime: boolean }>('../api/MdProjects/AgentCards', { params: { path: projectPath } });
   }
@@ -561,6 +571,32 @@ export class ProjectSettingsService {
 export interface OkfSettings {
   enabled: boolean;
   native: boolean;
+  migrated?: boolean;
+}
+
+export interface OkfMigrationPreview {
+  documents: number;
+  toMigrate: number;
+  unchanged: number;
+  repaired: number;
+  movedKeys: { key: string; documents: number }[];
+  addedTypes: { type: string; documents: number }[];
+  refused: { path: string; reason: string }[];
+  refusedTotal: number;
+}
+
+export interface OkfMigrationResult {
+  migrated: boolean;
+  nothingToDo: boolean;
+  error: string | null;
+  details: string[];
+  branch: string | null;
+  previousBranch: string | null;
+  commit: string | null;
+  documents: number;
+  repaired: number;
+  addedTypes: { type: string; documents: number }[];
+  outsideRepository: number;
 }
 
 export interface OkfCheckReport {

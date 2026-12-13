@@ -1473,6 +1473,67 @@
           </mat-card-content>
         </mat-card>
 
+        <mat-card class="settings-section" *ngIf="okfEnabled">
+          <mat-card-header>
+            <mat-card-title>{{ 'PROJECT_SETTINGS.OKF_MIGRATION_TITLE' | translate }}</mat-card-title>
+          </mat-card-header>
+          <mat-card-content>
+            <p class="setting-description">{{ 'PROJECT_SETTINGS.OKF_MIGRATION_DESC' | translate }}</p>
+            <p class="okf-summary okf-summary-ok" *ngIf="okfMigrated && !okfMigrationResult">{{ 'PROJECT_SETTINGS.OKF_MIGRATION_ALREADY' | translate }}</p>
+            <button mat-stroked-button color="primary" (click)="previewOkfMigration()" [disabled]="okfMigrationBusy">
+              {{ 'PROJECT_SETTINGS.OKF_MIGRATION_PREVIEW_BUTTON' | translate }}
+            </button>
+            <p class="setting-description setting-error" *ngIf="okfMigrationError">{{ okfMigrationError }}</p>
+
+            <div class="okf-report" *ngIf="okfMigrationPreview as preview">
+              <p class="okf-summary" *ngIf="preview.toMigrate === 0">{{ 'PROJECT_SETTINGS.OKF_MIGRATION_NOTHING' | translate }}</p>
+              <ng-container *ngIf="preview.toMigrate > 0">
+                <p class="okf-summary">{{ 'PROJECT_SETTINGS.OKF_MIGRATION_PREVIEW_SUMMARY' | translate:{ toMigrate: preview.toMigrate, documents: preview.documents } }}</p>
+                <table class="okf-table">
+                  <tr *ngFor="let added of preview.addedTypes">
+                    <td>{{ 'PROJECT_SETTINGS.OKF_MIGRATION_TYPE_ADDED' | translate:{ type: added.type } }}</td><td class="okf-number">{{ added.documents }}</td>
+                  </tr>
+                  <tr *ngFor="let moved of preview.movedKeys">
+                    <td>{{ 'PROJECT_SETTINGS.OKF_MIGRATION_KEY_MOVED' | translate:{ key: moved.key } }}</td><td class="okf-number">{{ moved.documents }}</td>
+                  </tr>
+                  <tr *ngIf="preview.repaired > 0">
+                    <td>{{ 'PROJECT_SETTINGS.OKF_MIGRATION_REPAIRED' | translate }}</td><td class="okf-number">{{ preview.repaired }}</td>
+                  </tr>
+                </table>
+              </ng-container>
+              <ng-container *ngIf="preview.refusedTotal > 0">
+                <h4>{{ 'PROJECT_SETTINGS.OKF_MIGRATION_REFUSED_TITLE' | translate:{ total: preview.refusedTotal } }}</h4>
+                <table class="okf-table okf-list">
+                  <tr *ngFor="let doc of preview.refused">
+                    <td class="okf-path">{{ doc.path }}</td>
+                    <td>{{ doc.reason }}</td>
+                  </tr>
+                </table>
+              </ng-container>
+              <ng-container *ngIf="preview.toMigrate > 0 && preview.refusedTotal === 0">
+                <p class="setting-description">{{ 'PROJECT_SETTINGS.OKF_MIGRATION_APPLY_DESC' | translate }}</p>
+                <button mat-flat-button color="primary" (click)="applyOkfMigration()" [disabled]="okfMigrationBusy">
+                  {{ (okfMigrationBusy ? 'PROJECT_SETTINGS.OKF_MIGRATION_RUNNING' : 'PROJECT_SETTINGS.OKF_MIGRATION_APPLY_BUTTON') | translate }}
+                </button>
+              </ng-container>
+            </div>
+
+            <div class="okf-report" *ngIf="okfMigrationResult as result">
+              <p class="okf-summary okf-summary-ok" *ngIf="result.migrated">
+                {{ 'PROJECT_SETTINGS.OKF_MIGRATION_DONE' | translate:{ documents: result.documents, branch: result.branch, commit: result.commit, previous: result.previousBranch } }}
+              </p>
+              <p class="okf-summary" *ngIf="result.nothingToDo">{{ 'PROJECT_SETTINGS.OKF_MIGRATION_NOTHING' | translate }}</p>
+              <p class="setting-description setting-error" *ngIf="result.error">{{ result.error }}</p>
+              <table class="okf-table okf-list" *ngIf="result.details?.length">
+                <tr *ngFor="let line of result.details"><td class="okf-path">{{ line }}</td></tr>
+              </table>
+              <p class="setting-description" *ngIf="result.outsideRepository > 0">
+                {{ 'PROJECT_SETTINGS.OKF_MIGRATION_OUTSIDE' | translate:{ documents: result.outsideRepository } }}
+              </p>
+            </div>
+          </mat-card-content>
+        </mat-card>
+
       </div>
     </mat-tab>
 

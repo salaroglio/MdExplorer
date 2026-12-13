@@ -280,6 +280,9 @@
           "enabled": {
             "kind": "flag"
           },
+          "migrated": {
+            "kind": "flag"
+          },
           "native": {
             "kind": "flag"
           }

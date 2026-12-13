@@ -37,6 +37,9 @@ namespace MdExplorer.Services
         /// <summary>Accende o spegne OKF per il progetto, per tutto il team (con git). <c>native</c> non si tocca.</summary>
         OkfConfig SetOkfEnabled(string projectPath, bool enabled);
 
+        /// <summary>Segna il progetto come migrato a OKF (e attivo): lo chiama la migrazione dopo aver scritto i documenti.</summary>
+        OkfConfig SetOkfMigrated(string projectPath);
+
         /// <summary>Le regole delle schede degli agenti (<c>agentCards:</c>); null se il file o la sezione non ci sono.</summary>
         AgentCardsConfig GetAgentCards(string projectPath);
 
@@ -264,6 +267,16 @@ namespace MdExplorer.Services
         }
 
         public OkfConfig SetOkfEnabled(string projectPath, bool enabled)
+            => WriteOkf(projectPath, old => new OkfConfig { Enabled = enabled, Native = old?.Native == true, Migrated = old?.Migrated == true },
+                enabled
+                    ? new MdExplorer.Utilities.MdeWhy("attivato OKF per il progetto", "OKF turned on for the project")
+                    : new MdExplorer.Utilities.MdeWhy("disattivato OKF per il progetto", "OKF turned off for the project"));
+
+        public OkfConfig SetOkfMigrated(string projectPath)
+            => WriteOkf(projectPath, old => new OkfConfig { Enabled = true, Native = old?.Native == true, Migrated = true },
+                new MdExplorer.Utilities.MdeWhy("progetto migrato a OKF", "project migrated to OKF"));
+
+        private OkfConfig WriteOkf(string projectPath, Func<OkfConfig, OkfConfig> change, MdExplorer.Utilities.MdeWhy why)
         {
             if (string.IsNullOrEmpty(projectPath)) throw new ArgumentException("projectPath is required", nameof(projectPath));
             if (!Directory.Exists(projectPath)) throw new DirectoryNotFoundException($"Project path does not exist: {projectPath}");
@@ -276,11 +289,8 @@ namespace MdExplorer.Services
                 var yaml = ReadConfigText(filePath);
                 if (!string.IsNullOrWhiteSpace(yaml)) root = deserializer.Deserialize<DevelopmentConfig>(yaml) ?? new DevelopmentConfig();
             }
-            root.Okf = new OkfConfig { Enabled = enabled, Native = root.Okf?.Native == true };
-            MdExplorer.Utilities.MdeRepoWriter.WriteDevelopmentConfig(filePath, root,
-                enabled
-                    ? new MdExplorer.Utilities.MdeWhy("attivato OKF per il progetto", "OKF turned on for the project")
-                    : new MdExplorer.Utilities.MdeWhy("disattivato OKF per il progetto", "OKF turned off for the project"));
+            root.Okf = change(root.Okf);
+            MdExplorer.Utilities.MdeRepoWriter.WriteDevelopmentConfig(filePath, root, why);
             return root.Okf;
         }
 

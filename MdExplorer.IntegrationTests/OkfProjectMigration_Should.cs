@@ -1,0 +1,140 @@
+using System;
+using System.IO;
+using System.Linq;
+using MdExplorer.Features.Okf;
+using MdExplorer.Services;
+using MdExplorer.Services.AgentRun;
+using MdExplorer.Services.Okf;
+using Microsoft.Extensions.Logging.Abstractions;
+using Microsoft.VisualStudio.TestTools.UnitTesting;
+
+namespace MdExplorer.IntegrationTests
+{
+    /// <summary>
+    /// La migrazione di un progetto a OKF (sprint 2026-12-13-Progetti-Conformi-A-OKF, F2c): scrive nei documenti, quindi su
+    /// un ramo nuovo, in una sola registrazione, solo senza modifiche in sospeso, e o tutti o nessuno.
+    /// </summary>
+    [TestClass]
+    public class OkfProjectMigration_Should
+    {
+        private string _dir;
+        private ProjectMetadataService _metadata;
+
+        [TestInitialize]
+        public void Init()
+        {
+            _dir = Path.Combine(Path.GetTempPath(), "okf-migra-" + Guid.NewGuid().ToString("N"));
+            Directory.CreateDirectory(Path.Combine(_dir, "docs"));
+            Directory.CreateDirectory(Path.Combine(_dir, ".hidden"));
+            _metadata = new ProjectMetadataService(NullLogger<ProjectMetadataService>.Instance);
+            Git("init", "-q", "-b", "main");
+            Git("config", "user.email", "prova@example.com");
+            Git("config", "user.name", "Prova");
+            Git("config", "commit.gpgsign", "false");
+            File.WriteAllText(Path.Combine(_dir, "README.md"), "# Progetto\n");
+            File.WriteAllBytes(Path.Combine(_dir, "docs", "piano.md"), new byte[] { 0xEF, 0xBB, 0xBF }.Concat(System.Text.Encoding.UTF8.GetBytes("---\r\ntitle: Piano: seconda parte\r\nauthor: Ada\r\n---\r\n# Piano\r\n")).ToArray());
+            File.WriteAllText(Path.Combine(_dir, "docs", "deck.md"), "---\ntitle: T\ndocument_type: slides\n---\n# Uno\n");
+            File.WriteAllText(Path.Combine(_dir, "docs", "index.md"), "# Indice\n");
+            File.WriteAllText(Path.Combine(_dir, ".hidden", "note.md"), "# fuori dal pacchetto\n");
+            Git("add", "-A");
+            Git("commit", "-q", "-m", "inizio");
+        }
+
+        [TestCleanup]
+        public void Cleanup()
+        {
+            try
+            {
+                foreach (var f in Directory.EnumerateFiles(_dir, "*", SearchOption.AllDirectories)) File.SetAttributes(f, FileAttributes.Normal);
+                Directory.Delete(_dir, true);
+            }
+            catch { }
+        }
+
+        private string Git(params string[] args)
+        {
+            var r = GitCli.Run(_dir, args);
+            Assert.AreEqual(0, r.Code, string.Join(" ", args) + ": " + r.Err);
+            return r.Out.Trim();
+        }
+
+        private OkfProjectMigrationResult Apply() => OkfProjectMigration.Apply(_dir, _ => false, _metadata, new DateTime(2026, 12, 13));
+
+        [TestMethod]
+        public void Migrate_on_a_new_branch_in_one_commit_and_leave_the_old_branch_as_it_was()
+        {
+            var result = Apply();
+
+            Assert.IsTrue(result.Migrated, result.Error);
+            Assert.AreEqual("chore/2026-12-13-migrazione-okf", result.Branch);
+            Assert.AreEqual("main", result.PreviousBranch);
+            Assert.AreEqual(3, result.Documents);
+            Assert.AreEqual(1, result.Repaired);
+            Assert.AreEqual(result.Branch, Git("rev-parse", "--abbrev-ref", "HEAD"));
+            Assert.AreEqual("1", Git("rev-list", "--count", "main..HEAD"), "una sola registrazione");
+            Assert.AreEqual(string.Empty, Git("status", "--porcelain"), "niente in sospeso");
+            Assert.AreEqual("# Progetto\n", Git("show", "main:README.md") + "\n", "il ramo di prima resta com'era");
+
+            var piano = File.ReadAllBytes(Path.Combine(_dir, "docs", "piano.md"));
+            CollectionAssert.AreEqual(new byte[] { 0xEF, 0xBB, 0xBF }, piano.Take(3).ToArray(), "il BOM resta");
+            Assert.AreEqual("---\r\ntype: Document\r\ntitle: 'Piano: seconda parte'\r\nmde:\r\n  author: Ada\r\n---\r\n# Piano\r\n", System.Text.Encoding.UTF8.GetString(piano, 3, piano.Length - 3));
+            Assert.AreEqual("---\ntype: Slide\ntitle: T\nmde:\n  document_type: slides\n---\n# Uno\n", File.ReadAllText(Path.Combine(_dir, "docs", "deck.md")));
+            Assert.AreEqual("# Indice\n", File.ReadAllText(Path.Combine(_dir, "docs", "index.md")), "index.md è riservato");
+            Assert.AreEqual("# fuori dal pacchetto\n", File.ReadAllText(Path.Combine(_dir, ".hidden", "note.md")));
+
+            var okf = _metadata.GetOkf(_dir);
+            Assert.IsTrue(okf.Migrated && okf.Enabled);
+            Assert.IsTrue(OkfConformance.Check(OkfConformance.BundleFiles(_dir, _ => false)).IsConformant);
+
+            Assert.IsTrue(Apply().NothingToDo, "una seconda volta non fa nulla");
+        }
+
+        [TestMethod]
+        public void Not_start_with_uncommitted_changes_except_mdes_own_configuration()
+        {
+            File.AppendAllText(Path.Combine(_dir, "README.md"), "modifica\n");
+            var refused = Apply();
+            Assert.IsFalse(refused.Migrated);
+            Assert.IsNotNull(refused.Error);
+            CollectionAssert.AreEqual(new[] { "README.md" }, refused.Details.ToList());
+            Assert.AreEqual("main", Git("rev-parse", "--abbrev-ref", "HEAD"), "nessun ramo creato");
+
+            Git("checkout", "--", "README.md");
+            _metadata.SetOkfEnabled(_dir, true);      // lascia .development.yml in sospeso
+            var result = Apply();
+            Assert.IsTrue(result.Migrated, result.Error);
+            Assert.AreEqual(string.Empty, Git("status", "--porcelain"));
+        }
+
+        [TestMethod]
+        public void Write_nothing_when_one_document_cannot_be_migrated()
+        {
+            File.WriteAllText(Path.Combine(_dir, "docs", "rotto.md"), "---\nauthor: Ada\n# non si chiude\n");
+            Git("add", "-A");
+            Git("commit", "-q", "-m", "un documento rotto");
+
+            var result = Apply();
+
+            Assert.IsFalse(result.Migrated);
+            StringAssert.StartsWith(result.Details.Single(), "docs/rotto.md: ");
+            Assert.AreEqual("main", Git("rev-parse", "--abbrev-ref", "HEAD"));
+            Assert.AreEqual(string.Empty, Git("status", "--porcelain"), "nemmeno un file scritto");
+        }
+
+        [TestMethod]
+        public void Refuse_a_folder_that_is_not_in_git()
+        {
+            var plain = Path.Combine(Path.GetTempPath(), "okf-nogit-" + Guid.NewGuid().ToString("N"));
+            Directory.CreateDirectory(plain);
+            try
+            {
+                File.WriteAllText(Path.Combine(plain, "a.md"), "# a\n");
+                var result = OkfProjectMigration.Apply(plain, _ => false, _metadata, DateTime.Now);
+                Assert.IsFalse(result.Migrated);
+                Assert.IsNotNull(result.Error);
+                Assert.AreEqual("# a\n", File.ReadAllText(Path.Combine(plain, "a.md")));
+            }
+            finally { Directory.Delete(plain, true); }
+        }
+    }
+}

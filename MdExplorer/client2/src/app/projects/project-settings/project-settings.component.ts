@@ -1,7 +1,7 @@
 import { Component, Inject, OnInit, OnDestroy } from '@angular/core';
 import { MAT_LEGACY_DIALOG_DATA as MAT_DIALOG_DATA, MatLegacyDialogRef as MatDialogRef, MatLegacyDialog as MatDialog } from '@angular/material/legacy-dialog';
 import { Subscription } from 'rxjs';
-import { HarnessTarget, MarkAgentEngineId, McpToolGroup, ProjectSettingsService, ProjectTemplateRow, OkfCheckReport } from '../services/project-settings.service';
+import { HarnessTarget, MarkAgentEngineId, McpToolGroup, ProjectSettingsService, ProjectTemplateRow, OkfCheckReport, OkfMigrationPreview, OkfMigrationResult } from '../services/project-settings.service';
 import { ConfirmDialogComponent, ConfirmDialogData } from '../../commons/components/confirm-dialog/confirm-dialog.component';
 import { CompatibilityModeService } from '../../services/compatibility-mode.service';
 import { IdeConfigurationService } from '../services/ide-configuration.service';
@@ -670,6 +670,11 @@ export class ProjectSettingsComponent implements OnInit, OnDestroy {
   /** OKF (Open Knowledge Format): attivo per il team (okf.enabled in .development.yml) e progetto nato OKF (okf.native). */
   okfEnabled = false;
   okfNative = false;
+  okfMigrated = false;
+  okfMigrationBusy = false;
+  okfMigrationPreview: OkfMigrationPreview | null = null;
+  okfMigrationResult: OkfMigrationResult | null = null;
+  okfMigrationError: string | null = null;
   okfError: string | null = null;
   okfChecking = false;
   okfReport: OkfCheckReport | null = null;
@@ -679,7 +684,7 @@ export class ProjectSettingsComponent implements OnInit, OnDestroy {
   loadOkf(): void {
     if (!this.projectPath) return;
     this.projectSettingsService.getOkfSettings(this.projectPath).subscribe({
-      next: (res) => { this.okfEnabled = !!res?.enabled; this.okfNative = !!res?.native; },
+      next: (res) => { this.okfEnabled = !!res?.enabled; this.okfNative = !!res?.native; this.okfMigrated = !!res?.migrated; },
       error: (err) => console.error('Error loading OKF settings:', err)
     });
   }
@@ -698,6 +703,43 @@ export class ProjectSettingsComponent implements OnInit, OnDestroy {
         this.okfError = err?.error?.message || err?.message || 'error';
         this.okfEnabled = !this.okfEnabled;
         this.saving = false;
+      }
+    });
+  }
+
+  /** La prova a secco della migrazione: che cosa cambierebbe. Non scrive nulla. */
+  previewOkfMigration(): void {
+    if (!this.projectPath || this.okfMigrationBusy) return;
+    this.okfMigrationBusy = true;
+    this.okfMigrationError = null;
+    this.okfMigrationResult = null;
+    this.projectSettingsService.previewOkfMigration(this.projectPath, this.okfListMax).subscribe({
+      next: (res) => { this.okfMigrationPreview = res; this.okfMigrationBusy = false; },
+      error: (err) => {
+        this.okfMigrationError = err?.error?.error || err?.error?.message || err?.message || 'error';
+        this.okfMigrationBusy = false;
+      }
+    });
+  }
+
+  /** La migrazione: i documenti cambiano su un ramo nuovo, in una sola registrazione. Si parte solo dopo l'anteprima. */
+  applyOkfMigration(): void {
+    if (!this.projectPath || this.okfMigrationBusy || !this.okfMigrationPreview) return;
+    this.okfMigrationBusy = true;
+    this.okfMigrationError = null;
+    this.projectSettingsService.applyOkfMigration(this.projectPath).subscribe({
+      next: (res) => {
+        this.okfMigrationResult = res;
+        this.okfMigrationPreview = null;
+        this.okfMigrationBusy = false;
+        this.okfReport = null;
+        if (res?.migrated) { this.okfMigrated = true; this.okfEnabled = true; }
+      },
+      error: (err) => {
+        // 409: non è partita o non è finita; il corpo dice perché e con quali file.
+        if (err?.error && typeof err.error === 'object' && 'migrated' in err.error) this.okfMigrationResult = err.error;
+        else this.okfMigrationError = err?.error?.error || err?.error?.message || err?.message || 'error';
+        this.okfMigrationBusy = false;
       }
     });
   }

@@ -231,6 +231,12 @@ namespace MdExplorer.Service.Models
         /// migrare e la scheda «OKF» è disabilitata. Lo scriverà la creazione del progetto (F3); oggi resta false.
         /// </summary>
         public bool Native { get; set; }
+
+        /// <summary>
+        /// Il progetto è stato migrato alla forma compatibile con OKF (<c>OkfProjectMigration</c>): i documenti tengono le
+        /// chiavi di MDE sotto <c>mde:</c> e hanno <c>type</c>. Lo scrive la migrazione, nella stessa registrazione.
+        /// </summary>
+        public bool Migrated { get; set; }
     }
 
     /// <summary>Sezione <c>agentCards:</c> di <c>.development.yml</c>.</summary>

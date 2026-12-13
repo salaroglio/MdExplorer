@@ -20,11 +20,14 @@ namespace MdExplorer.Controllers.Okf
     {
         private readonly FoldersIgnoreService _foldersIgnore;
         private readonly IProjectMetadataService _projectMetadata;
+        private readonly MdExplorer.Services.FileSystemWatcherManager.IFileSystemWatcherManager _watchers;
 
-        public OkfController(FoldersIgnoreService foldersIgnore, IProjectMetadataService projectMetadata)
+        public OkfController(FoldersIgnoreService foldersIgnore, IProjectMetadataService projectMetadata,
+            MdExplorer.Services.FileSystemWatcherManager.IFileSystemWatcherManager watchers = null)
         {
             _foldersIgnore = foldersIgnore;
             _projectMetadata = projectMetadata;
+            _watchers = watchers;
         }
 
         /// <summary>Il gruppo <c>okf:</c> di <c>.development.yml</c>: attivo per il team, e se il progetto è nato OKF.</summary>
@@ -34,7 +37,7 @@ namespace MdExplorer.Controllers.Okf
             if (string.IsNullOrWhiteSpace(projectPath))
                 return BadRequest(new { error = UiText.Say("projectPath è obbligatorio.", "projectPath is required.") });
             var okf = _projectMetadata.GetOkf(projectPath);
-            return Ok(new { enabled = okf?.Enabled == true, native = okf?.Native == true });
+            return Ok(new { enabled = okf?.Enabled == true, native = okf?.Native == true, migrated = okf?.Migrated == true });
         }
 
         [HttpPost("settings")]
@@ -45,7 +48,7 @@ namespace MdExplorer.Controllers.Okf
             try
             {
                 var saved = _projectMetadata.SetOkfEnabled(projectPath, request?.Enabled == true);
-                return Ok(new { enabled = saved.Enabled, native = saved.Native });
+                return Ok(new { enabled = saved.Enabled, native = saved.Native, migrated = saved.Migrated });
             }
             catch (Exception ex) when (ex is InvalidOperationException or IOException)
             {
@@ -83,11 +86,57 @@ namespace MdExplorer.Controllers.Okf
                 documents = plan.Items.Count,
                 toMigrate = toMigrate.Count,
                 unchanged = plan.Unchanged,
+                repaired = toMigrate.Count(i => i.Result.RepairedLines.Count > 0),
+                addedTypes = toMigrate.Where(i => i.Result.AddedType != null).GroupBy(i => i.Result.AddedType, StringComparer.Ordinal)
+                    .OrderByDescending(g => g.Count()).ThenBy(g => g.Key, StringComparer.Ordinal).Select(g => new { type = g.Key, documents = g.Count() }),
                 movedKeys = plan.MovedKeys.Select(k => new { key = k.Key, documents = k.Documents }),
                 files = (max > 0 ? toMigrate.Take(max) : toMigrate).Select(i => new { path = i.Path, keys = i.Result.MovedKeys }),
                 refused = (max > 0 ? refused.Take(max) : refused).Select(i => new { path = i.Path, reason = i.Result.Reason }),
                 refusedTotal = refused.Count,
             });
+        }
+
+        /// <summary>
+        /// La migrazione del progetto (F2c): scrive nei documenti, su un ramo nuovo e in una sola registrazione, solo se non
+        /// ci sono modifiche in sospeso. O tutti i documenti o nessuno. Non pubblica il ramo.
+        /// </summary>
+        [HttpPost("migration/apply")]
+        public IActionResult MigrationApply([FromQuery] string projectPath, [FromQuery] string connectionId = null)
+        {
+            if (string.IsNullOrWhiteSpace(projectPath))
+                return BadRequest(new { error = UiText.Say("projectPath è obbligatorio.", "projectPath is required.") });
+            var root = projectPath.Trim().TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
+            if (!Directory.Exists(root))
+                return BadRequest(new { error = UiText.Say($"La cartella «{root}» non esiste.", $"The folder «{root}» does not exist.") });
+
+            // Tanti file cambiano insieme: l'osservatore dei file resta fermo, come nel cambio di ramo.
+            var guarded = !string.IsNullOrEmpty(connectionId) && _watchers != null && _watchers.SetWatcherEnabled(connectionId, false);
+            MdExplorer.Services.Okf.OkfProjectMigrationResult result;
+            try
+            {
+                result = MdExplorer.Services.Okf.OkfProjectMigration.Apply(root,
+                    folder => _foldersIgnore.ShouldIgnoreFolderForProject(folder, root), _projectMetadata, DateTime.Now);
+            }
+            finally
+            {
+                if (guarded) _watchers.SetWatcherEnabled(connectionId, true);
+            }
+
+            var body = new
+            {
+                migrated = result.Migrated,
+                nothingToDo = result.NothingToDo,
+                error = result.Error,
+                details = result.Details,
+                branch = result.Branch,
+                previousBranch = result.PreviousBranch,
+                commit = result.Commit,
+                documents = result.Documents,
+                repaired = result.Repaired,
+                addedTypes = result.AddedTypes.Select(a => new { type = a.Type, documents = a.Documents }),
+                outsideRepository = result.OutsideRepository,
+            };
+            return result.Error != null ? Conflict(body) : Ok(body);
         }
 
         [HttpGet("check")]
