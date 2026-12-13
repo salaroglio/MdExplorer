@@ -4660,6 +4660,8 @@ class ProjectSettingsService {
     this.http = http;
     /** Chi mostra la fascia delle etichette sopra il documento la ricarica quando l'impostazione cambia. */
     this.documentLabelsChanged$ = new rxjs__WEBPACK_IMPORTED_MODULE_1__.Subject();
+    /** Chi mostra qualcosa solo con OKF acceso (il pulsante degli attributi nella barra) lo ricarica quando la scelta cambia. */
+    this.okfChanged$ = new rxjs__WEBPACK_IMPORTED_MODULE_1__.Subject();
   }
   getProjectSettings() {
     const url = '../api/ProjectSettings/GetProjectSettings';
@@ -5027,6 +5029,22 @@ class ProjectSettingsService {
       params: {
         projectPath
       }
+    }).pipe((0,rxjs_operators__WEBPACK_IMPORTED_MODULE_2__.tap)(() => this.okfChanged$.next()));
+  }
+  /** Gli attributi OKF di un documento e i tipi già usati nel progetto. */
+  getOkfDocument(projectPath, path) {
+    return this.http.get('../api/okf/document', {
+      params: {
+        projectPath,
+        path
+      }
+    });
+  }
+  saveOkfDocument(projectPath, request) {
+    return this.http.post('../api/okf/document', request, {
+      params: {
+        projectPath
+      }
     });
   }
   /** La verifica di conformità a OKF, di sola lettura; max = quante righe elencare. */
@@ -5053,7 +5071,7 @@ class ProjectSettingsService {
       params: {
         projectPath
       }
-    });
+    }).pipe((0,rxjs_operators__WEBPACK_IMPORTED_MODULE_2__.tap)(() => this.okfChanged$.next()));
   }
   getAgentCards(projectPath) {
     return this.http.get('../api/MdProjects/AgentCards', {
@@ -9602,4 +9620,4 @@ ClipboardModule.ɵinj = /* @__PURE__ */_angular_core__WEBPACK_IMPORTED_MODULE_0_
 /***/ })
 
 }]);
-//# sourceMappingURL=default-src_app_commons_components_confirm-dialog_confirm-dialog_component_ts-src_app_git_git-368518.cb07f200549fb786.js.map
+//# sourceMappingURL=default-src_app_commons_components_confirm-dialog_confirm-dialog_component_ts-src_app_git_git-368518.b1654803073dae81.js.map

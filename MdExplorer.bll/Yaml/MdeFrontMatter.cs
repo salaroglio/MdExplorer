@@ -103,6 +103,11 @@ namespace MdExplorer.Features.Yaml
         /// <summary>Il nodo di una chiave del primo livello; null se manca.</summary>
         public YamlNode Top(string key) => Child(Root, key);
 
+        /// <summary>Le chiavi del primo livello nell'ordine in cui sono scritte, con la riga del file (da 1) dove iniziano.</summary>
+        public IReadOnlyList<(string Name, int Line)> TopKeyLines()
+            => Root == null ? new List<(string, int)>()
+                : Root.Children.Keys.OfType<YamlScalarNode>().OrderBy(k => k.Start.Line).Select(k => (k.Value, (int)k.Start.Line + 1)).ToList();
+
         /// <summary>Il valore di una chiave del primo livello quando è un testo; null se manca o è una lista o una mappa.</summary>
         public string Scalar(string key) => (Top(key) as YamlScalarNode)?.Value;
 

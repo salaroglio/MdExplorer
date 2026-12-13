@@ -390,8 +390,21 @@ export class ProjectSettingsService {
     return this.http.get<OkfSettings>('../api/okf/settings', { params: { projectPath } });
   }
 
+  /** Chi mostra qualcosa solo con OKF acceso (il pulsante degli attributi nella barra) lo ricarica quando la scelta cambia. */
+  readonly okfChanged$ = new Subject<void>();
+
   setOkfEnabled(projectPath: string, enabled: boolean): Observable<OkfSettings> {
-    return this.http.post<OkfSettings>('../api/okf/settings', { enabled }, { params: { projectPath } });
+    return this.http.post<OkfSettings>('../api/okf/settings', { enabled }, { params: { projectPath } })
+      .pipe(tap(() => this.okfChanged$.next()));
+  }
+
+  /** Gli attributi OKF di un documento e i tipi già usati nel progetto. */
+  getOkfDocument(projectPath: string, path: string): Observable<OkfDocumentAttributes> {
+    return this.http.get<OkfDocumentAttributes>('../api/okf/document', { params: { projectPath, path } });
+  }
+
+  saveOkfDocument(projectPath: string, request: { path: string; type: string; status: string; description: string; tags: string[] }): Observable<{ changed: boolean }> {
+    return this.http.post<{ changed: boolean }>('../api/okf/document', request, { params: { projectPath } });
   }
 
   /** La verifica di conformità a OKF, di sola lettura; max = quante righe elencare. */
@@ -406,7 +419,8 @@ export class ProjectSettingsService {
 
   /** La migrazione a OKF: scrive i documenti su un ramo nuovo, in una sola registrazione. */
   applyOkfMigration(projectPath: string): Observable<OkfMigrationResult> {
-    return this.http.post<OkfMigrationResult>('../api/okf/migration/apply', null, { params: { projectPath } });
+    return this.http.post<OkfMigrationResult>('../api/okf/migration/apply', null, { params: { projectPath } })
+      .pipe(tap(() => this.okfChanged$.next()));
   }
 
   getAgentCards(projectPath: string): Observable<{ requireToolsAndRuntime: boolean }> {
@@ -590,6 +604,14 @@ export interface OkfSettings {
   enabled: boolean;
   native: boolean;
   migrated?: boolean;
+}
+
+export interface OkfDocumentAttributes {
+  type: string | null;
+  status: string | null;
+  description: string | null;
+  tags: string[];
+  types: string[];
 }
 
 export interface DocumentLabel {

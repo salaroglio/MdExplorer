@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using MdExplorer.Features.Okf;
@@ -195,6 +196,57 @@ namespace MdExplorer.Controllers.Okf
             if (!System.IO.File.Exists(full)) return Ok(new { labels = empty });
             var okfOn = _projectMetadata.GetOkf(root)?.Enabled == true;
             return Ok(new { labels = MdExplorer.Features.Okf.DocumentLabels.For(relative, System.IO.File.ReadAllText(full), okfOn, DateTimeOffset.Now) });
+        }
+
+        /// <summary>Gli attributi OKF del documento (type, status, description, tags) e i tipi già usati nel progetto, per proporli.</summary>
+        [HttpGet("document")]
+        public IActionResult Document([FromQuery] string projectPath, [FromQuery] string path)
+        {
+            if (!TryResolve(projectPath, path, out var root, out _, out var full) || !System.IO.File.Exists(full)) return BadRequest(new { error = "path" });
+            var attributes = MdExplorer.Features.Okf.OkfAttributesEditor.Read(System.IO.File.ReadAllText(full));
+            var types = OkfConformance.Check(OkfConformance.BundleFiles(root, folder => _foldersIgnore.ShouldIgnoreFolderForProject(folder, root)))
+                .Documents.Where(d => d.Type != null).GroupBy(d => d.Type).OrderByDescending(g => g.Count()).ThenBy(g => g.Key).Select(g => g.Key).ToList();
+            return Ok(new { type = attributes.Type, status = attributes.Status, description = attributes.Description, tags = attributes.Tags, types });
+        }
+
+        public sealed class OkfDocumentRequest
+        {
+            public string? Path { get; set; }
+            public string? Type { get; set; }
+            public string? Status { get; set; }
+            public string? Description { get; set; }
+            public List<string>? Tags { get; set; }
+        }
+
+        /// <summary>Scrive gli attributi OKF nel documento: solo le righe di quelle chiavi, su richiesta dalla barra degli strumenti.</summary>
+        [HttpPost("document")]
+        public IActionResult SaveDocument([FromQuery] string projectPath, [FromBody] OkfDocumentRequest request)
+        {
+            if (!TryResolve(projectPath, request?.Path, out _, out _, out var full) || !System.IO.File.Exists(full)) return BadRequest(new { error = "path" });
+            try
+            {
+                var bytes = System.IO.File.ReadAllBytes(full);
+                var bom = bytes.Length >= 3 && bytes[0] == 0xEF && bytes[1] == 0xBB && bytes[2] == 0xBF;
+                var text = new System.Text.UTF8Encoding(false, true).GetString(bytes, bom ? 3 : 0, bytes.Length - (bom ? 3 : 0));
+                var updated = MdExplorer.Features.Okf.OkfAttributesEditor.Write(text,
+                    new MdExplorer.Features.Okf.OkfAttributes(request.Type, request.Status, request.Description, request.Tags ?? new List<string>()));
+                if (updated != text) System.IO.File.WriteAllText(full, updated, new System.Text.UTF8Encoding(bom));
+                return Ok(new { changed = updated != text });
+            }
+            catch (InvalidOperationException ex) { return Conflict(new { error = ex.Message }); }
+            catch (System.Text.DecoderFallbackException) { return Conflict(new { error = MdExplorer.Features.Services.UiText.Say("Il documento non è in UTF-8.", "The document is not UTF-8.") }); }
+        }
+
+        // Il documento dentro il progetto: solo .md, mai fuori dalla cartella del progetto.
+        private static bool TryResolve(string projectPath, string path, out string root, out string relative, out string full)
+        {
+            root = relative = full = null;
+            if (string.IsNullOrWhiteSpace(projectPath) || !Directory.Exists(projectPath)) return false;
+            root = System.IO.Path.GetFullPath(projectPath);
+            relative = (path ?? string.Empty).Replace('\\', '/').TrimStart('/');
+            if (relative.Length == 0 || !relative.EndsWith(".md", StringComparison.OrdinalIgnoreCase)) return false;
+            full = System.IO.Path.GetFullPath(System.IO.Path.Combine(root, relative.Replace('/', System.IO.Path.DirectorySeparatorChar)));
+            return full.StartsWith(root.TrimEnd(System.IO.Path.DirectorySeparatorChar) + System.IO.Path.DirectorySeparatorChar, StringComparison.Ordinal);
         }
     }
 }

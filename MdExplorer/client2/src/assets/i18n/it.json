@@ -850,6 +850,20 @@
     "REMOTE_NOT_REACHABLE": "Il remoto non risponde",
     "LOGIN_HINT": "git non ha una credenziale per questo host. Su Windows: al primo push Git Credential Manager apre il login nel browser. Su Linux e Mac: fai un push dal terminale una volta, così il credential helper la salva."
   },
+  "OKF_DOCUMENT": {
+    "TITLE": "Attributi OKF del documento",
+    "INTRO": "Le chiavi che OKF definisce in testa al documento. Si cambiano solo le loro righe: il resto dei metadati e il testo restano come sono.",
+    "TYPE": "Tipo",
+    "TYPE_HINT": "Obbligatorio. Una parola libera: sono proposti i tipi già usati nel progetto.",
+    "STATUS": "Stato",
+    "STATUS_NONE": "Non indicato",
+    "STATUS_draft": "Bozza",
+    "STATUS_stable": "Stabile",
+    "STATUS_deprecated": "Ritirato",
+    "DESCRIPTION": "Descrizione",
+    "TAGS": "Tag",
+    "TAGS_HINT": "Separati da una virgola."
+  },
   "TOOLBAR": {
     "NOT_INSIDE_COPY": "Dentro una copia il ramo è quello della copia: per cambiare ramo, crearne uno nuovo o toccare remoti, submodule e template torna al progetto.",
     "BRANCH_AGENT_TIP": "Stai guardando il lavoro di {{agent}}, non il tuo ramo",
@@ -870,6 +884,7 @@
     "BOOKMARKS": "Segnalibri",
     "OPEN_REACT_EDITOR": "Apri Editor React",
     "DETACH_DOCUMENT": "Apri il documento in una finestra separata",
+    "OKF_DOCUMENT": "Attributi OKF del documento",
     "EXPORT_SLIDES_PDF": "Esporta le slide in PDF",
     "SLIDES_PDF_SAVED": "PDF delle slide salvato: {{path}}",
     "SLIDES_PDF_FAILED": "Esportazione PDF non riuscita: {{error}}",

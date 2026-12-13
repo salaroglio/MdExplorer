@@ -70,6 +70,7 @@ import { AgentLaunchDialogComponent } from './components/agent-launch-dialog/age
 import { AgentTurnDiaryDialogComponent } from './components/agent-turn-diary-dialog/agent-turn-diary-dialog.component';
 import { WorkflowSettingsDialogComponent } from './components/workflow-settings-dialog/workflow-settings-dialog.component';
 import { WorkflowStartDialogComponent } from './components/workflow-start-dialog/workflow-start-dialog.component';
+import { OkfDocumentDialogComponent } from './components/okf-document-dialog/okf-document-dialog.component';
 import { BranchPickerDialogComponent } from './components/branch-picker-dialog/branch-picker-dialog.component';
 import { RoundStructureDialogComponent } from './components/round-structure-dialog/round-structure-dialog.component';
 import { StructurePickComponent } from './components/structure-pick/structure-pick.component';
@@ -165,6 +166,7 @@ const routes: Routes = [
     AgentTurnDiaryDialogComponent,
     WorkflowSettingsDialogComponent,
     WorkflowStartDialogComponent,
+    OkfDocumentDialogComponent,
     BranchPickerDialogComponent,
     RoundStructureDialogComponent,
     StructurePickComponent,

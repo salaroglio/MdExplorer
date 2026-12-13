@@ -18,6 +18,9 @@
       <button mat-icon-button [matTooltip]="'TOOLBAR.OPEN_REACT_EDITOR' | translate" [disabled]="isTextFileShown()" (click)="openReactEditor()" class="toolbar-btn btn-editor">
         <mat-icon>article</mat-icon>
       </button>
+      <button *ngIf="okfOn" mat-icon-button [matTooltip]="'TOOLBAR.OKF_DOCUMENT' | translate" [disabled]="!relativePath || isTextFileShown()" (click)="openOkfDocument()" class="toolbar-btn btn-okf-document">
+        <mat-icon>sell</mat-icon>
+      </button>
       <button mat-icon-button [matTooltip]="'TOOLBAR.REFRESH_DOCUMENT' | translate" [disabled]="!relativePath" (click)="refreshDocument()" class="toolbar-btn btn-refresh">
         <mat-icon>refresh</mat-icon>
       </button>
