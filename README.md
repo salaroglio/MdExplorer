@@ -31,6 +31,7 @@ It runs on Windows and Linux. Your documents stay on your computer and in your g
 | [Git without the terminal](https://www.mdexplorer.net/features/git/) | What changed, who changed it, how to save it, for people who never opened a terminal. |
 | [Rules, skills and MCP](https://www.mdexplorer.net/features/rules-skills-mcp/) | Skills in the repository and an MCP server that gives the agent the project's knowledge. |
 | [Tests in plain language](https://www.mdexplorer.net/features/e2e-tests/) | The agent checks a web site on a real browser and leaves screenshots, a report and a script that replays without AI. |
+| [Open Knowledge Format](https://www.mdexplorer.net/features/okf/) | Projects in OKF, the open format proposed by Google Cloud for the knowledge AI agents read: conformance check, migration in one commit, type and status on the page. |
 | [Integrations](https://www.mdexplorer.net/features/integrations/) | Redmine, Jira and Confluence read and updated by the agent with your personal key; notices on a private Telegram channel. |
 
 ### The agent city
