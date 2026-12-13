@@ -42,20 +42,20 @@ namespace MdExplorer.IntegrationTests
         [TestMethod]
         public void Switch_the_city_off_for_an_mde_that_handles_a_lower_version()
         {
-            var newer = DevelopmentSchemaSnapshots.Current + 1;
+            var newer = DevelopmentSchemaSnapshots.FileNumber + 1;
             var check = DevelopmentSchemaCheck.Run($"# mde-schema: {newer}\n" + Body);
 
             Assert.IsTrue(check.IsOff("agentCity"), "la città resta spenta");
             Assert.IsFalse(check.IsOff("harness"), "il resto funziona");
             var notice = check.Describe((it, en) => it);
-            StringAssert.Contains(notice, $"Questo progetto usa la versione {newer} di .development.yml, il tuo MDE gestisce fino alla {DevelopmentSchemaSnapshots.Current}");
+            StringAssert.Contains(notice, $"Questo progetto usa la versione {newer} di .development.yml, il tuo MDE gestisce fino alla {DevelopmentSchemaSnapshots.FileNumber}");
             StringAssert.Contains(notice, "per lavorare nella città degli agenti aggiorna MDE all'ultima versione");
 
             File.WriteAllText(Yml, $"# mde-schema: {newer}\n" + Body);
             var metadata = new ProjectMetadataService(NullLogger<ProjectMetadataService>.Instance);
             Assert.ThrowsExactly<DevelopmentConfigOffException>(() => metadata.EnsureRoomSecret(_dir), "nemmeno la stanza della chat");
 
-            Assert.IsFalse(DevelopmentSchemaCheck.Run($"# mde-schema: {DevelopmentSchemaSnapshots.Current}\n" + Body).IsOff("agentCity"), "stessa versione: la città va");
+            Assert.IsFalse(DevelopmentSchemaCheck.Run($"# mde-schema: {DevelopmentSchemaSnapshots.FileNumber}\n" + Body).IsOff("agentCity"), "stessa versione: la città va");
         }
 
         [TestMethod]
@@ -63,12 +63,12 @@ namespace MdExplorer.IntegrationTests
         {
             File.WriteAllText(Yml, "# mde-schema: 1\n" + Body);
             Assert.IsTrue(DevelopmentConfigWriter.AlignForCity(Yml));
-            Assert.AreEqual($"# mde-schema: {DevelopmentSchemaSnapshots.Current}\n" + Body, File.ReadAllText(Yml), "solo il numero, il resto byte per byte");
+            Assert.AreEqual($"# mde-schema: {DevelopmentSchemaSnapshots.FileNumber}\n" + Body, File.ReadAllText(Yml), "solo il numero, il resto byte per byte");
             Assert.IsFalse(DevelopmentConfigWriter.AlignForCity(Yml), "già allineato");
 
             File.WriteAllText(Yml, Body);
             Assert.IsTrue(DevelopmentConfigWriter.AlignForCity(Yml), "senza numero = versione 1");
-            StringAssert.StartsWith(File.ReadAllText(Yml), $"# mde-schema: {DevelopmentSchemaSnapshots.Current}\n");
+            StringAssert.StartsWith(File.ReadAllText(Yml), $"# mde-schema: {DevelopmentSchemaSnapshots.FileNumber}\n");
 
             var off = Body.Replace("enabled: true", "enabled: false");
             File.WriteAllText(Yml, off);
@@ -79,9 +79,11 @@ namespace MdExplorer.IntegrationTests
         // ---- i formati condivisi della città ----
 
         /// <summary>
-        /// L'impronta dei formati che i computer della città si scambiano, per versione di .development.yml. Cambi la forma di uno di
-        /// questi tipi? Alza <c>DevelopmentSchemaSnapshots.Current</c> (con l'istantanea nuova, anche identica) e aggiungi qui l'impronta:
-        /// così chi è indietro ha la città spenta invece di bloccarsi su un giro o un messaggio che non capisce.
+        /// L'impronta dei formati che i computer della città si scambiano, per numero scritto in testa a .development.yml. Cambi la
+        /// forma di uno di questi tipi? Alza <c>DevelopmentSchemaSnapshots.Current</c> (con l'istantanea nuova, anche identica), porta
+        /// <c>DevelopmentSchemaSnapshots.FileNumber</c> allo stesso numero e aggiungi qui l'impronta: così chi è indietro ha la città
+        /// spenta invece di bloccarsi su un giro o un messaggio che non capisce. Un cambio che la città non la tocca alza solo
+        /// <c>Current</c>: il numero nel file resta fermo e la città di chi è indietro resta accesa (D12, 13/12/2026).
         /// </summary>
         private static readonly Dictionary<int, string> CityFormats = new()
         {
@@ -124,15 +126,22 @@ namespace MdExplorer.IntegrationTests
         }
 
         [TestMethod]
+        public void Never_write_a_number_higher_than_the_schema()
+        {
+            Assert.IsTrue(DevelopmentSchemaSnapshots.FileNumber <= DevelopmentSchemaSnapshots.Current,
+                "Il numero scritto nel file non può superare quello dello schema: non ci sarebbe l'istantanea per riconoscerlo.");
+        }
+
+        [TestMethod]
         public void Raise_the_version_when_a_shared_city_format_changes()
         {
             var now = Shape();
-            var current = DevelopmentSchemaSnapshots.Current;
+            var current = DevelopmentSchemaSnapshots.FileNumber;
             Assert.IsTrue(CityFormats.TryGetValue(current, out var known),
-                $"Manca l'impronta dei formati della città per la versione {current}: aggiungi [{current}] = \"{now}\" a CityFormats.");
+                $"Manca l'impronta dei formati della città per il numero {current}: aggiungi [{current}] = \"{now}\" a CityFormats.");
             Assert.AreEqual(known, now,
                 $"Un formato condiviso della città (registro dei giri, schede, messaggi fra i computer) è cambiato con la versione {current}: " +
-                $"alza DevelopmentSchemaSnapshots.Current, aggiungi l'istantanea e [{current + 1}] = \"{now}\" a CityFormats. " +
+                $"alza DevelopmentSchemaSnapshots.Current, aggiungi l'istantanea, porta FileNumber allo stesso numero e aggiungi la sua impronta \"{now}\" a CityFormats. " +
                 "Altrimenti un MDE indietro resta nella città e si blocca su ciò che non capisce.");
         }
     }

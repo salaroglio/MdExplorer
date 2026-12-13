@@ -29,8 +29,8 @@ namespace MdExplorer.Features.Configuration
     {
         public const string CityGroup = "agentCity";
 
-        /// <summary>La versione di .development.yml che questo MDE gestisce (la più alta delle sue istantanee).</summary>
-        public int Current { get; private set; } = DevelopmentSchemaSnapshots.Current;
+        /// <summary>Il numero in testa al file fino al quale questo MDE lo gestisce (<see cref="DevelopmentSchemaSnapshots.FileNumber"/>).</summary>
+        public int Current { get; private set; } = DevelopmentSchemaSnapshots.FileNumber;
 
         /// <summary>Il numero scritto nel file (<c># mde-schema: N</c>); 1 se non c'è (file scritti prima dello sprint).</summary>
         public int FileSchema { get; private set; } = 1;
@@ -94,7 +94,8 @@ namespace MdExplorer.Features.Configuration
                 StringComparer.Ordinal);
 
             var newestFirst = snapshots.OrderByDescending(x => x.Version).ToList();
-            var current = snapshots.Max(x => x.Version);
+            // Il numero del file che questo MDE gestisce sale solo con i formati della città, non con ogni istantanea (D12, 13/12/2026).
+            var current = Math.Min(snapshots.Max(x => x.Version), DevelopmentSchemaSnapshots.FileNumber);
             foreach (var (keyNode, value) in map.Children)
             {
                 var key = ((YamlScalarNode)keyNode).Value;

@@ -50,7 +50,7 @@ namespace MdExplorer.Utilities
         {
             if (!File.Exists(path)) return false;
             var text = File.ReadAllText(path);
-            var current = DevelopmentSchemaSnapshots.Current;
+            var current = DevelopmentSchemaSnapshots.FileNumber;
             if ((DevelopmentSchemaCheck.SchemaNumberOf(text) ?? 1) >= current) return false;
             var read = DevelopmentConfigFile.Read(path);
             if (read.IsOff(DevelopmentSchemaCheck.CityGroup) || read.Config.AgentCity?.Enabled != true) return false;
@@ -67,7 +67,7 @@ namespace MdExplorer.Utilities
 
         /// <summary>Il testo nuovo del file (fine riga LF): <paramref name="original"/> null = il file non c'è ancora.</summary>
         public static string Compose(string original, DevelopmentConfig config)
-            => Compose(original, config, DevelopmentSchemaSnapshots.All, DevelopmentSchemaSnapshots.Current);
+            => Compose(original, config, DevelopmentSchemaSnapshots.All, DevelopmentSchemaSnapshots.FileNumber);
 
         /// <summary>Con istantanee e numero dati: per i test.</summary>
         public static string Compose(string original, DevelopmentConfig config, IReadOnlyList<SchemaSnapshot> snapshots, int current)
@@ -333,8 +333,8 @@ namespace MdExplorer.Utilities
         private static DevelopmentConfigOffException Refuse(DevelopmentSchemaCheck check, string it, string en)
         {
             var why = check.AllGood
-                ? $"Il file è scritto da un MDE più nuovo (schema {check.FileSchema}, questo MDE ha il {DevelopmentSchemaSnapshots.Current}): aggiorna MDE. / " +
-                  $"The file is written by a newer MDE (schema {check.FileSchema}, this MDE has {DevelopmentSchemaSnapshots.Current}): update MDE."
+                ? $"Il file è scritto da un MDE più nuovo (schema {check.FileSchema}, questo MDE ha il {DevelopmentSchemaSnapshots.FileNumber}): aggiorna MDE. / " +
+                  $"The file is written by a newer MDE (schema {check.FileSchema}, this MDE has {DevelopmentSchemaSnapshots.FileNumber}): update MDE."
                 : check.Describe((i, e) => i + " / " + e);
             // Le due lingue insieme, senza UiText: si scrive anche dentro una transazione (03/11).
             return new(why + $" — MDE non scrive: {it}. / MDE does not write: {en}.");

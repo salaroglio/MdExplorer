@@ -30,6 +30,16 @@ namespace MdExplorer.Features.Configuration
         /// </summary>
         public const int Current = 8;
 
+        /// <summary>
+        /// Il numero che questo MDE scrive in testa al file (<c># mde-schema: N</c>) e fino al quale lo gestisce. Non è il numero
+        /// dello schema: sale solo per un cambio che chi è rimasto indietro non può ignorare, cioè un formato condiviso della città
+        /// degli agenti (l'impronta sta in <c>CityVersionAlignment_Should.CityFormats</c>). Un gruppo o una voce in più alzano
+        /// <see cref="Current"/> e lasciano fermo questo: un MDE già distribuito spegne la città appena legge un numero più alto
+        /// del suo, e non deve succedere per un cambio che con la città non c'entra (utente, 13/12/2026, sprint
+        /// docs-internal/Sprints/2026-12-13-Progetti-Conformi-A-OKF.md, D12). Mai più alto di <see cref="Current"/>.
+        /// </summary>
+        public const int FileNumber = 8;
+
         /// <summary>Le istantanee incorporate, dalla 1 a <see cref="Current"/>.</summary>
         public static IReadOnlyList<SchemaSnapshot> All => _all.Value;
 

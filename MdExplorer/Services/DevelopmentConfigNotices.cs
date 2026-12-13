@@ -49,7 +49,7 @@ namespace MdExplorer.Services
                     $"Il progetto ha skill di MDE più nuove di quelle del tuo MDE ({string.Join(", ", newer)}): aggiorna MDE all'ultima versione. Fino ad allora MDE non le tocca.",
                     $"The project has MDE skills newer than your MDE's ({string.Join(", ", newer)}): update MDE to the latest version. Until then MDE leaves them alone.");
             return new DevelopmentConfigState(projectPath, notice, check.SwitchedOff.Select(o => o.Path).ToArray(),
-                check.WrittenByNewerMde || newer.Count > 0, check.FileSchema, DevelopmentSchemaSnapshots.Current);
+                check.WrittenByNewerMde || newer.Count > 0, check.FileSchema, DevelopmentSchemaSnapshots.FileNumber);
         }
 
         /// <summary>
