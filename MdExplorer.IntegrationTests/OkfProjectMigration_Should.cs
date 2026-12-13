@@ -164,6 +164,45 @@ namespace MdExplorer.IntegrationTests
         }
 
         [TestMethod]
+        public void Give_the_skills_their_okf_part_only_while_okf_is_on_without_raising_their_version()
+        {
+            var layout = MdExplorer.Utilities.HarnessLayout.Claude;
+            MdExplorer.Utilities.MdeSkillUpdater.EnsureCatalogsInstalled(_dir, layout);
+            var doc = layout.SkillFullPath(_dir, "mde-doc");
+            var readme = layout.SkillFullPath(_dir, "mde-readme");
+            var baseDoc = File.ReadAllText(doc);
+            var baseReadme = File.ReadAllText(readme);
+            var version = MdExplorer.Utilities.MdeSkillUpdater.ExtractMdeMarker(baseDoc).Version;
+            Assert.IsFalse(baseDoc.Contains("OKF"), "senza OKF la skill non ne parla");
+
+            _metadata.SetOkfEnabled(_dir, true);
+            var okfDoc = File.ReadAllText(doc);
+            var marker = MdExplorer.Utilities.MdeSkillUpdater.ExtractMdeMarker(okfDoc);
+            Assert.IsTrue(marker.Okf);
+            Assert.AreEqual(version, marker.Version, "la versione non sale");
+            Assert.AreEqual("mdexplorer", marker.Origin);
+            StringAssert.Contains(okfDoc, "  okf: true\n---");
+            StringAssert.Contains(okfDoc, "## This project keeps its documents in OKF");
+            Assert.IsTrue(okfDoc.StartsWith(baseDoc.Substring(0, baseDoc.IndexOf("mde:"))), "il resto dei metadati non cambia");
+            Assert.IsTrue(MdExplorer.Utilities.MdeSkillUpdater.ExtractMdeMarker(File.ReadAllText(layout.SkillFullPath(_dir, "mde-slide"))).Okf);
+            Assert.IsTrue(MdExplorer.Utilities.MdeSkillUpdater.ExtractMdeMarker(File.ReadAllText(layout.SkillFullPath(_dir, "mde-e2e"))).Okf);
+            Assert.AreEqual(baseReadme, File.ReadAllText(readme), "le altre skill non si toccano");
+            Assert.IsFalse(Directory.Exists(Path.Combine(_dir, ".github", "skills")), "nessuna cartella di un altro motore");
+
+            MdExplorer.Utilities.MdeSkillUpdater.EnsureCatalogsInstalled(_dir, layout);
+            Assert.AreEqual(okfDoc, File.ReadAllText(doc), "una nuova apertura la lascia com'è");
+
+            // chi l'ha fatta sua (origin tolto) resta padrone anche con OKF acceso
+            var slide = layout.SkillFullPath(_dir, "mde-slide");
+            var mine = File.ReadAllText(slide).Replace("origin: mdexplorer", "origin: mio");
+            File.WriteAllText(slide, mine);
+
+            _metadata.SetOkfEnabled(_dir, false);
+            Assert.AreEqual(baseDoc, File.ReadAllText(doc), "spento OKF torna il testo base");
+            Assert.AreEqual(mine, File.ReadAllText(slide));
+        }
+
+        [TestMethod]
         public void Refuse_a_folder_that_is_not_in_git()
         {
             var plain = Path.Combine(Path.GetTempPath(), "okf-nogit-" + Guid.NewGuid().ToString("N"));

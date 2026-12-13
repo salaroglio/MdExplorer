@@ -119,8 +119,10 @@ namespace MdExplorer.Utilities
                 IReadOnlyDictionary<HarnessTarget, AssetSource> sources,
                 bool requiresFuseki = false,
                 bool requiresAgentCity = false,
-                IReadOnlyList<(string File, string Resource)> companions = null)
+                IReadOnlyList<(string File, string Resource)> companions = null,
+                bool okfVariant = false)
             {
+                OkfVariant = okfVariant;
                 Name = name;
                 _sources = sources;
                 RequiresFuseki = requiresFuseki;
@@ -129,6 +131,12 @@ namespace MdExplorer.Utilities
             }
 
             public string Name { get; }
+
+            /// <summary>
+            /// In un progetto con OKF acceso la skill porta in coda la parte OKF (<see cref="OkfSectionResource"/>), con la
+            /// STESSA versione e la riga <c>okf: true</c> nel blocco <c>mde:</c> (sprint 2026-12-13-Progetti-Conformi-A-OKF).
+            /// </summary>
+            public bool OkfVariant { get; }
 
             /// <summary>
             /// The files that sit next to a skill's <c>SKILL.md</c> and that the skill tells the agent to read for one phase
@@ -187,7 +195,7 @@ namespace MdExplorer.Utilities
         private static readonly CatalogEntry[] BuiltInSkills = new[]
         {
             new CatalogEntry("mde-readme", Shared("MdExplorer.Service.skills.mde_readme.SKILL.md")),
-            new CatalogEntry("mde-doc", Shared("MdExplorer.Service.skills.mde_doc.SKILL.md")),
+            new CatalogEntry("mde-doc", Shared("MdExplorer.Service.skills.mde_doc.SKILL.md"), okfVariant: true),
             new CatalogEntry("mde-features", Shared("MdExplorer.Service.skills.mde_features.SKILL.md")),
             new CatalogEntry("mde-tbox", Shared("MdExplorer.Service.skills.mde_tbox.SKILL.md"), requiresFuseki: true),
             new CatalogEntry("mde-abox", Shared("MdExplorer.Service.skills.mde_abox.SKILL.md"), requiresFuseki: true),
@@ -214,14 +222,14 @@ namespace MdExplorer.Utilities
                 ("contenuto.md", "MdExplorer.Service.skills.mde_slide.contenuto.md"),
                 ("aspetto.md", "MdExplorer.Service.skills.mde_slide.aspetto.md"),
                 ("struttura-ed-esportazione.md", "MdExplorer.Service.skills.mde_slide.struttura-ed-esportazione.md"),
-            }),
+            }, okfVariant: true),
             new CatalogEntry("mde-e2e", Shared("MdExplorer.Service.skills.mde_e2e.SKILL.md"), companions: new[]
             {
                 ("preparare.md", "MdExplorer.Service.skills.mde_e2e.preparare.md"),
                 ("mappa.md", "MdExplorer.Service.skills.mde_e2e.mappa.md"),
                 ("esecuzione.md", "MdExplorer.Service.skills.mde_e2e.esecuzione.md"),
                 ("rigioco-fallito.md", "MdExplorer.Service.skills.mde_e2e.rigioco-fallito.md"),
-            }),
+            }, okfVariant: true),
             new CatalogEntry("mde-e2e-signals", Shared("MdExplorer.Service.skills.mde_e2e_signals.SKILL.md")),
             // Sempre installata, anche senza cartelle program: il gruppo `code` si accende a caldo quando si scelgono i
             // linguaggi (D28) e la skill dice che cosa fare quando i tool code_* non ci sono (punto 4a del 14/10).
@@ -428,7 +436,8 @@ namespace MdExplorer.Utilities
                 {
                     var targetPath = targetPathFor(entry.Name);
                     Directory.CreateDirectory(Path.GetDirectoryName(targetPath));
-                    var outcome = EnsureFileInstalled(targetPath, entry.Name, entry.SourceFor(layout.Target), kind, layout);
+                    var outcome = EnsureFileInstalled(targetPath, entry.Name, entry.SourceFor(layout.Target), kind, layout,
+                        okf: entry.OkfVariant && OkfEnabled(projectPath));
                     EnsureCompanionsInstalled(Path.GetDirectoryName(targetPath), entry, outcome);
                 }
                 catch (Exception ex)
@@ -442,10 +451,56 @@ namespace MdExplorer.Utilities
         /// Installs or updates an MdE-managed file at the given absolute path. Uses the
         /// <c>mde:</c> frontmatter marker to detect user ownership and version.
         /// </summary>
-        private static InstallOutcome EnsureFileInstalled(string targetPath, string name, AssetSource source, string kind, HarnessLayout layout)
+        private const string OkfSectionResource = "MdExplorer.Service.skills.mde_okf.SECTION.md";
+
+        /// <summary>
+        /// La skill nella variante dei progetti con OKF acceso: la riga <c>okf: true</c> in coda al blocco <c>mde:</c> e la parte
+        /// OKF in coda al testo. La versione NON cambia: nei progetti senza OKF la skill resta identica e non viene riscritta.
+        /// </summary>
+        public static string WithOkfSection(string skill)
+        {
+            var section = ReadEmbeddedText(OkfSectionResource)
+                ?? throw new InvalidOperationException($"Embedded resource not found: {OkfSectionResource}");
+            var front = FrontmatterRegex.Match(skill);
+            var block = front.Success ? MdeBlockRegex.Match(front.Groups[1].Value) : Match.Empty;
+            if (!block.Success) throw new InvalidOperationException("The skill has no mde: block in its front matter: it cannot carry the OKF section.");
+            var end = front.Groups[1].Index + block.Groups[1].Index + block.Groups[1].Length;
+            var newline = skill.Contains("\r\n") ? "\r\n" : "\n";
+            var lead = skill[end - 1] == '\n' ? string.Empty : newline;
+            var marked = skill.Substring(0, end) + lead + "  okf: true" + (lead.Length == 0 ? newline : string.Empty) + skill.Substring(end);
+            return marked.TrimEnd('\r', '\n') + newline + section.Replace("\r\n", "\n").Replace("\n", newline);
+        }
+
+        /// <summary>OKF is on in the project's <c>.development.yml</c>; a file that cannot be read counts as off.</summary>
+        private static bool OkfEnabled(string projectPath)
+        {
+            var file = Path.Combine(projectPath, DevelopmentConfigCleanup.FileName);
+            if (!File.Exists(file)) return false;
+            try { return DevelopmentConfigFile.Config(file).Okf?.Enabled == true; }
+            catch (InvalidOperationException) { return false; }
+        }
+
+        /// <summary>
+        /// Riallinea le skill che hanno una variante OKF dopo che il progetto ha acceso o spento OKF, senza aspettare la
+        /// prossima apertura. Tocca solo le skill già installate, in qualunque motore: non crea cartelle di altri motori.
+        /// </summary>
+        public static void SyncOkfVariant(string projectPath)
+        {
+            if (string.IsNullOrWhiteSpace(projectPath) || !Directory.Exists(projectPath)) return;
+            var okfOn = OkfEnabled(projectPath);
+            foreach (var layout in new[] { HarnessLayout.Copilot, HarnessLayout.OpenCode, HarnessLayout.Claude, HarnessLayout.Codex })
+                foreach (var entry in BuiltInSkills.Where(e => e.OkfVariant))
+                {
+                    var target = layout.SkillFullPath(projectPath, entry.Name);
+                    if (File.Exists(target)) EnsureFileInstalled(target, entry.Name, entry.SourceFor(layout.Target), "skill", layout, okfOn);
+                }
+        }
+
+        private static InstallOutcome EnsureFileInstalled(string targetPath, string name, AssetSource source, string kind, HarnessLayout layout, bool okf = false)
         {
             var embeddedContent = source.Read();
             if (embeddedContent == null) return InstallOutcome.Missing;
+            if (okf) embeddedContent = WithOkfSection(embeddedContent);
             var embeddedMarker = ExtractMdeMarker(embeddedContent);
             var embeddedVersion = embeddedMarker.Version ?? 0;
 
@@ -476,7 +531,10 @@ namespace MdExplorer.Utilities
             }
 
             var existingVersion = existingMarker.Version ?? 0;
-            if (existingVersion >= embeddedVersion)
+            // Stessa versione ma variante diversa (OKF acceso o spento nel frattempo): si riscrive. Una versione più alta è di
+            // un MDE più nuovo e resta com'è; un MDE che non conosce le varianti vede la stessa versione e non la tocca.
+            var sameVariant = existingVersion != embeddedVersion || existingMarker.Okf == okf;
+            if (existingVersion >= embeddedVersion && sameVariant)
             {
                 // Up to date or newer than what we ship — nothing to do.
                 return InstallOutcome.UpToDate;
@@ -563,8 +621,11 @@ namespace MdExplorer.Utilities
             public string Origin { get; }
             public int? Version { get; }
             public string UpdatePolicy { get; }
-            public MdeMarker(string origin, int? version, string updatePolicy)
+            /// <summary>La variante installata è quella dei progetti con OKF acceso (<c>okf: true</c>).</summary>
+            public bool Okf { get; }
+            public MdeMarker(string origin, int? version, string updatePolicy, bool okf = false)
             {
+                Okf = okf;
                 Origin = origin;
                 Version = version;
                 UpdatePolicy = updatePolicy;
@@ -597,6 +658,7 @@ namespace MdExplorer.Utilities
             string origin = null;
             int? version = null;
             string updatePolicy = null;
+            var okf = false;
 
             foreach (Match kv in MdeKeyValueRegex.Matches(block))
             {
@@ -609,9 +671,10 @@ namespace MdExplorer.Utilities
                         if (int.TryParse(value, out var v)) version = v;
                         break;
                     case "updatePolicy": updatePolicy = value; break;
+                    case "okf": okf = string.Equals(value, "true", StringComparison.OrdinalIgnoreCase); break;
                 }
             }
-            return new MdeMarker(origin, version, updatePolicy);
+            return new MdeMarker(origin, version, updatePolicy, okf);
         }
 
         private static string StripQuotes(string s)

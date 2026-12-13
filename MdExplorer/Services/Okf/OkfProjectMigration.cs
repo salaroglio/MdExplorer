@@ -51,10 +51,10 @@ namespace MdExplorer.Services.Okf
 
             var status = GitCli.Run(root, "status", "--porcelain=v1", "--untracked-files=all");
             if (status.Code != 0) return No("git status: " + status.Err.Trim());
-            // .development.yml è di MDE e la migrazione lo registra comunque (okf.migrated): se è l'unica modifica in sospeso
-            // (OKF appena attivato, registrazione automatica rimandata) non blocca, ed entra nella stessa registrazione.
+            // .development.yml e le skill mde-* sono di MDE: accendere OKF li riscrive, e se la registrazione automatica non è
+            // ancora passata non bloccano la migrazione ed entrano nella stessa registrazione.
             var pending = status.Out.Split('\n', StringSplitOptions.RemoveEmptyEntries).Select(l => l.Length > 3 ? l.Substring(3).Trim('"') : l)
-                .Where(f => f != ".development.yml").ToList();
+                .Where(f => f != ".development.yml" && !IsMdeSkill(f)).ToList();
             if (pending.Count > 0)
                 return No(UiText.Say($"Ci sono {pending.Count} file con modifiche non registrate: registrale o annullale, poi riprova.",
                     $"There are {pending.Count} files with uncommitted changes: commit or discard them, then try again."), pending.Take(20));
@@ -133,5 +133,8 @@ namespace MdExplorer.Services.Okf
                             + (commit.Err.Trim().Length > 0 ? commit.Err.Trim() : commit.Out.Trim()), null);
             return Done(null, GitCli.Run(root, "rev-parse", "--short", "HEAD").Out.Trim());
         }
+
+        private static bool IsMdeSkill(string path)
+            => System.Text.RegularExpressions.Regex.IsMatch(path.Replace('\\', '/'), @"(^|/)skills/mde-[^/]+/SKILL\.md$");
     }
 }

@@ -301,6 +301,8 @@ namespace MdExplorer.Services
             }
             root.Okf = change(root.Okf);
             MdExplorer.Utilities.MdeRepoWriter.WriteDevelopmentConfig(filePath, root, why);
+            // Le skill che hanno una variante OKF seguono subito la scelta, senza aspettare la prossima apertura.
+            MdExplorer.Utilities.MdeSkillUpdater.SyncOkfVariant(projectPath);
             return root.Okf;
         }
 
