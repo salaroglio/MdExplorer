@@ -81,6 +81,12 @@ namespace MdExplorer.Service.Models
         public AgentCardsConfig AgentCards { get; set; }
 
         /// <summary>
+        /// Il progetto e OKF (Open Knowledge Format, sprint docs-internal/Sprints/2026-12-13-Progetti-Conformi-A-OKF.md, D10).
+        /// Null = il progetto non usa OKF. Schema 9; il numero in testa al file non sale (D12).
+        /// </summary>
+        public OkfConfig Okf { get; set; }
+
+        /// <summary>
         /// Le radici di codice ESTERNE alla radice del progetto (sprint 2026-10-12-Radici-Di-Codice-Esterne, R1): qui solo
         /// l'IDENTITÀ (alias, repository, sottocartella), su Git e uguale per il team; dove sta la cartella su ogni
         /// macchina lo dice lo UserDB (<c>CodeRootBinding</c>), mai questo file. Null/assente = nessuna radice esterna.
@@ -212,6 +218,25 @@ namespace MdExplorer.Service.Models
         /// scegliere altro nella sua scelta personale (UserDB), e la scheda di un agente altro ancora.
         /// </summary>
         public string Model { get; set; }
+    }
+
+    /// <summary>Sezione <c>okf:</c> di <c>.development.yml</c>.</summary>
+    public class OkfConfig
+    {
+        /// <summary>OKF è attivo per questo progetto, per tutto il team: la scheda «OKF» mostra la verifica di conformità.</summary>
+        public bool Enabled { get; set; }
+
+        /// <summary>
+        /// Il progetto è nato OKF: lo ha creato un MDE che scrive già nella forma compatibile, quindi non ha niente da
+        /// migrare e la scheda «OKF» è disabilitata. Lo scriverà la creazione del progetto (F3); oggi resta false.
+        /// </summary>
+        public bool Native { get; set; }
+
+        /// <summary>
+        /// Il progetto è stato migrato alla forma compatibile con OKF (<c>OkfProjectMigration</c>): i documenti tengono le
+        /// chiavi di MDE sotto <c>mde:</c> e hanno <c>type</c>. Lo scrive la migrazione, nella stessa registrazione.
+        /// </summary>
+        public bool Migrated { get; set; }
     }
 
     /// <summary>Sezione <c>agentCards:</c> di <c>.development.yml</c>.</summary>

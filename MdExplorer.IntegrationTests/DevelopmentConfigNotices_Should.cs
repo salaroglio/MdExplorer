@@ -21,13 +21,13 @@ namespace MdExplorer.IntegrationTests
             using var ctx = new AgentCityContext();
             var (_, path) = ctx.SeedProject("avviso-schema");
             var file = Path.Combine(path, ".development.yml");
-            File.WriteAllText(file, "# mde-schema: 9\nfolders: []\nharness:\n  target: codex\nredmine:\n  baseUrl: https://r\n  projects: []\n  effort: 1\n");
+            File.WriteAllText(file, $"# mde-schema: {MdExplorer.Features.Configuration.DevelopmentSchemaSnapshots.Current + 1}\nfolders: []\nharness:\n  target: codex\nredmine:\n  baseUrl: https://r\n  projects: []\n  effort: 1\n");
 
             var state = await ctx.Client.GetFromJsonAsync<DevelopmentConfigState>("/api/MdProjects/DevelopmentConfigState?path=" + System.Uri.EscapeDataString(path));
 
             CollectionAssert.AreEquivalent(new[] { "harness", "redmine" }, state.Off.ToList());
             Assert.IsTrue(state.WrittenByNewerMde);
-            Assert.AreEqual(9, state.FileSchema);
+            Assert.AreEqual(MdExplorer.Features.Configuration.DevelopmentSchemaSnapshots.Current + 1, state.FileSchema);
             StringAssert.Contains(state.Notice, "Redmine (redmine)");
             StringAssert.Contains(state.Notice, "9");
 

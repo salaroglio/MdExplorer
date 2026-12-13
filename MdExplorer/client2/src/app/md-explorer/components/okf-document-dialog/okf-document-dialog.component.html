@@ -1,0 +1,45 @@
+<h2 mat-dialog-title>{{ 'OKF_DOCUMENT.TITLE' | translate }}</h2>
+
+<mat-dialog-content class="okf-document">
+  <p class="okf-document-name">{{ data.name }}</p>
+  <p class="okf-document-intro">{{ 'OKF_DOCUMENT.INTRO' | translate }}</p>
+
+  <div class="okf-field">
+    <label for="okf-document-type">{{ 'OKF_DOCUMENT.TYPE' | translate }}</label>
+    <mat-form-field appearance="outline" class="okf-full">
+      <input matInput id="okf-document-type" name="okfType" list="okf-document-types" [(ngModel)]="type" [disabled]="loading || saving" autocomplete="off">
+    </mat-form-field>
+    <datalist id="okf-document-types"><option *ngFor="let known of types" [value]="known"></option></datalist>
+    <p class="okf-hint">{{ 'OKF_DOCUMENT.TYPE_HINT' | translate }}</p>
+  </div>
+
+  <div class="okf-field">
+    <label id="okf-document-status-label">{{ 'OKF_DOCUMENT.STATUS' | translate }}</label>
+    <mat-radio-group aria-labelledby="okf-document-status-label" name="okfStatus" [(ngModel)]="status" [disabled]="loading || saving" class="okf-status">
+      <mat-radio-button value="">{{ 'OKF_DOCUMENT.STATUS_NONE' | translate }}</mat-radio-button>
+      <mat-radio-button *ngFor="let s of statuses" [value]="s">{{ ('OKF_DOCUMENT.STATUS_' + s) | translate }}</mat-radio-button>
+    </mat-radio-group>
+  </div>
+
+  <div class="okf-field">
+    <label for="okf-document-description">{{ 'OKF_DOCUMENT.DESCRIPTION' | translate }}</label>
+    <mat-form-field appearance="outline" class="okf-full">
+      <textarea matInput id="okf-document-description" name="okfDescription" rows="2" [(ngModel)]="description" [disabled]="loading || saving"></textarea>
+    </mat-form-field>
+  </div>
+
+  <div class="okf-field">
+    <label for="okf-document-tags">{{ 'OKF_DOCUMENT.TAGS' | translate }}</label>
+    <mat-form-field appearance="outline" class="okf-full">
+      <input matInput id="okf-document-tags" name="okfTags" [(ngModel)]="tags" [disabled]="loading || saving" autocomplete="off">
+    </mat-form-field>
+    <p class="okf-hint">{{ 'OKF_DOCUMENT.TAGS_HINT' | translate }}</p>
+  </div>
+
+  <p class="okf-error" *ngIf="error">{{ error }}</p>
+</mat-dialog-content>
+
+<mat-dialog-actions align="end">
+  <button mat-button (click)="cancel()" [disabled]="saving">{{ 'COMMON.CANCEL' | translate }}</button>
+  <button mat-raised-button color="primary" class="btn-save-okf-document" (click)="save()" [disabled]="!canSave()">{{ 'COMMON.SAVE' | translate }}</button>
+</mat-dialog-actions>

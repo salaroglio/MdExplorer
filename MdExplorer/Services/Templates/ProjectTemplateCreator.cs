@@ -464,7 +464,7 @@ namespace MdExplorer.Services.Templates
                 if (before == null || added.Count > 0)
                 {
                     Directory.CreateDirectory(System.IO.Path.GetDirectoryName(ownershipFull));
-                    await File.WriteAllTextAsync(ownershipFull, text, ct);
+                    await File.WriteAllTextAsync(ownershipFull, MdExplorer.Services.Okf.OkfNewDocument.Shape(path, ownership, text), ct);
                     touched.Add(ownership);
                 }
                 if (string.IsNullOrWhiteSpace(config.AgentCity.OwnershipDoc))

@@ -63,12 +63,12 @@ namespace MdExplorer.IntegrationTests
         {
             File.WriteAllText(Yml, "# mde-schema: 1\n" + Body);
             Assert.IsTrue(DevelopmentConfigWriter.AlignForCity(Yml));
-            Assert.AreEqual($"# mde-schema: {DevelopmentSchemaSnapshots.Current}\n" + Body, File.ReadAllText(Yml), "solo il numero, il resto byte per byte");
+            Assert.AreEqual($"# mde-schema: {DevelopmentSchemaSnapshots.CityFileNumber}\n" + Body, File.ReadAllText(Yml), "solo il numero, il resto byte per byte");
             Assert.IsFalse(DevelopmentConfigWriter.AlignForCity(Yml), "già allineato");
 
             File.WriteAllText(Yml, Body);
             Assert.IsTrue(DevelopmentConfigWriter.AlignForCity(Yml), "senza numero = versione 1");
-            StringAssert.StartsWith(File.ReadAllText(Yml), $"# mde-schema: {DevelopmentSchemaSnapshots.Current}\n");
+            StringAssert.StartsWith(File.ReadAllText(Yml), $"# mde-schema: {DevelopmentSchemaSnapshots.CityFileNumber}\n");
 
             var off = Body.Replace("enabled: true", "enabled: false");
             File.WriteAllText(Yml, off);
@@ -76,12 +76,67 @@ namespace MdExplorer.IntegrationTests
             Assert.AreEqual(off, File.ReadAllText(Yml));
         }
 
+        // ---- il numero nel file è quello che il progetto richiede (D12 e D13, 13/12/2026) ----
+
+        private const string NoCity = "folders: []\nharness:\n  target: claude\n";
+
+        private static IReadOnlyList<SchemaSnapshot> Distributed => DevelopmentSchemaSnapshots.All.Where(s => s.Version <= 8).ToList();
+
+        [TestMethod]
+        public void Leave_the_number_alone_in_a_project_that_turns_nothing_new_on()
+        {
+            File.WriteAllText(Yml, $"# mde-schema: {DevelopmentSchemaSnapshots.BaseFileNumber}\n" + NoCity);
+            var metadata = new ProjectMetadataService(NullLogger<ProjectMetadataService>.Instance);
+
+            metadata.SetAgentCards(_dir, new MdExplorer.Service.Models.AgentCardsConfig { RequireToolsAndRuntime = true });
+
+            var text = File.ReadAllText(Yml);
+            StringAssert.StartsWith(text, $"# mde-schema: {DevelopmentSchemaSnapshots.BaseFileNumber}\n", "il MDE nuovo non alza il numero da solo");
+            Assert.IsTrue(DevelopmentSchemaCheck.Run(text, Distributed).AllGood, "un MDE già distribuito non si accorge di niente");
+        }
+
+        [TestMethod]
+        public void Raise_the_number_when_okf_is_turned_on_and_bring_it_back_when_it_is_turned_off()
+        {
+            File.WriteAllText(Yml, $"# mde-schema: {DevelopmentSchemaSnapshots.BaseFileNumber}\n" + NoCity);
+            var metadata = new ProjectMetadataService(NullLogger<ProjectMetadataService>.Instance);
+
+            var saved = metadata.SetOkfEnabled(_dir, true);
+
+            Assert.IsTrue(saved.Enabled);
+            Assert.IsFalse(saved.Native);
+            var on = File.ReadAllText(Yml);
+            StringAssert.StartsWith(on, $"# mde-schema: {DevelopmentSchemaSnapshots.OkfFileNumber}\n", "il progetto ora richiede il numero di OKF");
+            StringAssert.Contains(on, "okf:\n  enabled: true\n  native: false\n");
+            Assert.IsTrue(DevelopmentSchemaCheck.Run(on).AllGood, "il MDE di oggi lo gestisce");
+            Assert.IsTrue(metadata.GetOkf(_dir).Enabled);
+
+            metadata.SetOkfEnabled(_dir, false);
+            StringAssert.StartsWith(File.ReadAllText(Yml), $"# mde-schema: {DevelopmentSchemaSnapshots.BaseFileNumber}\n", "spento di nuovo: il numero torna quello di prima");
+        }
+
+        [TestMethod]
+        public void Ask_a_distributed_mde_to_update_only_in_a_project_with_okf_on()
+        {
+            File.WriteAllText(Yml, $"# mde-schema: {DevelopmentSchemaSnapshots.BaseFileNumber}\n" + NoCity);
+            new ProjectMetadataService(NullLogger<ProjectMetadataService>.Instance).SetOkfEnabled(_dir, true);
+
+            var check = DevelopmentSchemaCheck.Run(File.ReadAllText(Yml), Distributed);
+
+            Assert.IsTrue(check.WrittenByNewerMde);
+            Assert.IsTrue(check.IsOff("okf"), "spegne il gruppo che non conosce");
+            Assert.IsFalse(check.IsOff("harness"), "il resto funziona");
+            StringAssert.Contains(check.Describe((it, en) => it), "aggiorna MDE all'ultima versione");
+        }
+
         // ---- i formati condivisi della città ----
 
         /// <summary>
-        /// L'impronta dei formati che i computer della città si scambiano, per versione di .development.yml. Cambi la forma di uno di
-        /// questi tipi? Alza <c>DevelopmentSchemaSnapshots.Current</c> (con l'istantanea nuova, anche identica) e aggiungi qui l'impronta:
-        /// così chi è indietro ha la città spenta invece di bloccarsi su un giro o un messaggio che non capisce.
+        /// L'impronta dei formati che i computer della città si scambiano, per numero scritto in testa a .development.yml. Cambi la
+        /// forma di uno di questi tipi? Alza <c>DevelopmentSchemaSnapshots.Current</c> (con l'istantanea nuova, anche identica), porta
+        /// <c>DevelopmentSchemaSnapshots.CityFileNumber</c> allo stesso numero e aggiungi qui l'impronta: così chi è indietro ha la
+        /// città spenta invece di bloccarsi su un giro o un messaggio che non capisce. Un cambio che la città non la tocca alza
+        /// solo <c>Current</c>: il numero dei progetti con la città accesa resta fermo (D12, 13/12/2026).
         /// </summary>
         private static readonly Dictionary<int, string> CityFormats = new()
         {
@@ -92,6 +147,7 @@ namespace MdExplorer.IntegrationTests
             [6] = "a7b114d2b000c7de",   // schede con i valori calcolati (30/11) e «il workflow al centro» (01/12): variabili iniziali nel giro, entry point, prompt nella scheda
             [7] = "07c21a79390e6f78",   // il tipo delle variabili del workflow e dei parametri (testo, documento, cartella, più documenti), 01/12
             [8] = "07c21a79390e6f78",   // i tipi non cambiano: lo schema 8 aggiunge la voce «default» delle variabili del workflow, che un MDE indietro rifiuterebbe
+            [9] = "244d6ba7ec3505b4",   // ramo del workflow, «Torna a uno step precedente», forma vecchia tolta (04-11/12/2026): cambiati senza alzare il numero, registrati il 13/12
         };
 
         private static readonly Type[] Shared =
@@ -124,15 +180,23 @@ namespace MdExplorer.IntegrationTests
         }
 
         [TestMethod]
+        public void Never_write_a_number_higher_than_the_schema()
+        {
+            Assert.IsTrue(DevelopmentSchemaSnapshots.RequiredFileNumber(cityOn: true, okfOn: true) <= DevelopmentSchemaSnapshots.Current,
+                "Il numero scritto nel file non può superare quello dello schema: questo MDE spegnerebbe la città che ha appena scritto.");
+            Assert.AreEqual(DevelopmentSchemaSnapshots.BaseFileNumber, DevelopmentSchemaSnapshots.RequiredFileNumber(cityOn: false, okfOn: false));
+        }
+
+        [TestMethod]
         public void Raise_the_version_when_a_shared_city_format_changes()
         {
             var now = Shape();
-            var current = DevelopmentSchemaSnapshots.Current;
+            var current = DevelopmentSchemaSnapshots.CityFileNumber;
             Assert.IsTrue(CityFormats.TryGetValue(current, out var known),
-                $"Manca l'impronta dei formati della città per la versione {current}: aggiungi [{current}] = \"{now}\" a CityFormats.");
+                $"Manca l'impronta dei formati della città per il numero {current}: aggiungi [{current}] = \"{now}\" a CityFormats.");
             Assert.AreEqual(known, now,
                 $"Un formato condiviso della città (registro dei giri, schede, messaggi fra i computer) è cambiato con la versione {current}: " +
-                $"alza DevelopmentSchemaSnapshots.Current, aggiungi l'istantanea e [{current + 1}] = \"{now}\" a CityFormats. " +
+                $"alza DevelopmentSchemaSnapshots.Current, aggiungi l'istantanea, porta CityFileNumber allo stesso numero e aggiungi la sua impronta \"{now}\" a CityFormats. " +
                 "Altrimenti un MDE indietro resta nella città e si blocca su ciò che non capisce.");
         }
     }

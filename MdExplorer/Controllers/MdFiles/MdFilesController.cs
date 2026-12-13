@@ -168,6 +168,10 @@ namespace MdExplorer.Service.Controllers.MdFiles
 
                 var defaultYaml = _yamlDefaultGenerator.GenerateDefaultYaml(GetProjectPath());
                 var updatedContent = defaultYaml + text;
+                // F3 di OKF: in un progetto nato OKF o migrato anche questi metadati nascono nella forma nuova.
+                updatedContent = MdExplorer.Services.Okf.OkfNewDocument.Shape(
+                    HttpContext.RequestServices.GetService(typeof(MdExplorer.Services.IProjectMetadataService)) as MdExplorer.Services.IProjectMetadataService,
+                    GetProjectPath(), System.IO.Path.GetRelativePath(GetProjectPath(), fullPath), updatedContent);
 
                 // Disabilita FileSystemWatcher durante la scrittura
                 SetFileSystemWatcherEnabled(false);
@@ -2763,6 +2767,11 @@ namespace MdExplorer.Service.Controllers.MdFiles
             // write content
             var relativePath = fullPath.Replace(GetProjectPath(), string.Empty, StringComparison.OrdinalIgnoreCase);
             _logger.LogWarning("relativePath (after Replace): [{RelativePath}]", relativePath);
+
+            // F3 di OKF: in un progetto nato OKF o migrato il documento nasce già con type e con le chiavi di MDE sotto mde:.
+            templateContent = MdExplorer.Services.Okf.OkfNewDocument.Shape(
+                HttpContext.RequestServices.GetService(typeof(MdExplorer.Services.IProjectMetadataService)) as MdExplorer.Services.IProjectMetadataService,
+                GetProjectPath(), relativePath, templateContent);
 
             System.IO.File.WriteAllText(fullPath, templateContent);
 

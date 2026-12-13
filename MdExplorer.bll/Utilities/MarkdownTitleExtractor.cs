@@ -15,7 +15,9 @@ namespace MdExplorer.Features.Utilities
 
         // "title: My doc", "title: 'My doc'", "Title: "My doc"" inside the front matter block
         private static readonly Regex _frontMatterTitleRegex = new Regex(
-            @"^title\s*:\s*(?<value>.+?)\s*$",
+            // Spaces and tabs only: with \s an empty "title:" took the next line of the front matter as the title
+            // ("date: 17/10/2025" shown as the name of the document; found by the OKF migration probe, 13/12/2026).
+            @"^title[ \t]*:[ \t]*(?<value>[^\r\n]+?)[ \t]*\r?$",
             RegexOptions.Compiled | RegexOptions.IgnoreCase | RegexOptions.Multiline);
 
         private static readonly Regex _h1Regex = new Regex(
@@ -42,7 +44,7 @@ namespace MdExplorer.Features.Utilities
                     var fmMatch = _frontMatterTitleRegex.Match(frontMatter);
                     if (fmMatch.Success)
                     {
-                        var normalized = Normalize(fmMatch.Groups["value"].Value.Trim().Trim('"', '\''));
+                        var normalized = Normalize(Unquote(fmMatch.Groups["value"].Value.Trim()));
                         if (normalized != null) return normalized;
                     }
                 }
@@ -57,6 +59,14 @@ namespace MdExplorer.Features.Utilities
             }
 
             return null;
+        }
+
+        /// <summary>The value of a YAML scalar on one line: a value between apostrophes has its doubled ones (<c>''</c>) read as one.</summary>
+        private static string Unquote(string value)
+        {
+            if (value.Length >= 2 && value[0] == '\'' && value[value.Length - 1] == '\'')
+                return value.Substring(1, value.Length - 2).Replace("''", "'");
+            return value.Trim('"', '\'');
         }
 
         private static string StripFencedCode(string markdown)

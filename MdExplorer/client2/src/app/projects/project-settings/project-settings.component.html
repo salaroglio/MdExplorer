@@ -151,6 +151,17 @@
           <mat-card-content>
             <div class="setting-item" *ngIf="!loading">
               <mat-checkbox
+                [(ngModel)]="documentLabelsEnabled"
+                (change)="onDocumentLabelsChange()"
+                [disabled]="saving">
+                <span class="setting-label">{{ 'PROJECT_SETTINGS.DOCUMENT_LABELS' | translate }}</span>
+              </mat-checkbox>
+              <p class="setting-description">
+                {{ 'PROJECT_SETTINGS.DOCUMENT_LABELS_DESC' | translate }}
+              </p>
+            </div>
+            <div class="setting-item" *ngIf="!loading">
+              <mat-checkbox
                 [(ngModel)]="stickyScrollEnabled"
                 (change)="onStickyScrollChange()"
                 [disabled]="saving">
@@ -1392,6 +1403,145 @@
               <span class="kg-status-fail" *ngIf="rmTestMessage && !rmTestSuccess">{{ rmTestMessage }}</span>
             </div>
             <p class="kg-status-fail" *ngIf="rmSaveError">{{ rmSaveError }}</p>
+          </mat-card-content>
+        </mat-card>
+
+      </div>
+    </mat-tab>
+
+    <!-- Tab: OKF (Open Knowledge Format). Disabilitata per un progetto nato OKF: non ha niente da attivare né da migrare. -->
+    <mat-tab [label]="'PROJECT_SETTINGS.OKF_TAB' | translate" [disabled]="okfNative">
+      <div class="tab-content">
+
+        <mat-card class="settings-section">
+          <mat-card-header>
+            <mat-card-title>{{ 'PROJECT_SETTINGS.OKF_TITLE' | translate }}</mat-card-title>
+          </mat-card-header>
+          <mat-card-content>
+            <p class="setting-description">{{ 'PROJECT_SETTINGS.OKF_INTRO' | translate }}</p>
+            <div class="setting-item">
+              <mat-checkbox
+                [(ngModel)]="okfEnabled"
+                (change)="onOkfChange()"
+                [disabled]="saving">
+                <span class="setting-label">{{ 'PROJECT_SETTINGS.OKF_ENABLE' | translate }}</span>
+              </mat-checkbox>
+              <p class="setting-description">{{ 'PROJECT_SETTINGS.OKF_ENABLE_DESC' | translate }}</p>
+              <p class="setting-description setting-error" *ngIf="okfError">{{ okfError }}</p>
+            </div>
+          </mat-card-content>
+        </mat-card>
+
+        <mat-card class="settings-section" *ngIf="okfEnabled">
+          <mat-card-header>
+            <mat-card-title>{{ 'PROJECT_SETTINGS.OKF_CHECK_TITLE' | translate }}</mat-card-title>
+          </mat-card-header>
+          <mat-card-content>
+            <p class="setting-description">{{ 'PROJECT_SETTINGS.OKF_CHECK_DESC' | translate }}</p>
+            <button mat-stroked-button color="primary" (click)="runOkfCheck()" [disabled]="okfChecking">
+              {{ (okfChecking ? 'PROJECT_SETTINGS.OKF_CHECK_RUNNING' : 'PROJECT_SETTINGS.OKF_CHECK_BUTTON') | translate }}
+            </button>
+
+            <div class="okf-report" *ngIf="okfReport as report">
+              <p class="okf-summary" [class.okf-summary-ok]="report.conformant">
+                <ng-container *ngIf="report.conformant">{{ 'PROJECT_SETTINGS.OKF_RESULT_CONFORMANT' | translate:{ version: report.okfVersion, documents: report.documents } }}</ng-container>
+                <ng-container *ngIf="!report.conformant">{{ 'PROJECT_SETTINGS.OKF_RESULT_NOT_CONFORMANT' | translate:{ version: report.okfVersion, conformant: report.counts.conformant, documents: report.documents } }}</ng-container>
+              </p>
+
+              <table class="okf-table">
+                <tr><td>{{ 'PROJECT_SETTINGS.OKF_COUNT_CONFORMANT' | translate }}</td><td class="okf-number">{{ report.counts.conformant }}</td></tr>
+                <tr><td>{{ 'PROJECT_SETTINGS.OKF_STATE_MissingType' | translate }}</td><td class="okf-number">{{ report.counts.missingType }}</td></tr>
+                <tr><td>{{ 'PROJECT_SETTINGS.OKF_STATE_NoFrontMatter' | translate }}</td><td class="okf-number">{{ report.counts.noFrontMatter }}</td></tr>
+                <tr><td>{{ 'PROJECT_SETTINGS.OKF_STATE_UnreadableFrontMatter' | translate }}</td><td class="okf-number">{{ report.counts.unreadableFrontMatter }}</td></tr>
+              </table>
+
+              <ng-container *ngIf="report.findingsTotal > 0">
+                <h4>{{ 'PROJECT_SETTINGS.OKF_FINDINGS_TITLE' | translate }}</h4>
+                <table class="okf-table okf-list">
+                  <tr *ngFor="let finding of report.findings">
+                    <td class="okf-path">{{ finding.path }}</td>
+                    <td>{{ finding.message }}</td>
+                  </tr>
+                </table>
+                <p class="setting-description" *ngIf="report.findingsTotal > report.findings.length">
+                  {{ 'PROJECT_SETTINGS.OKF_LIST_CUT' | translate:{ shown: report.findings.length, total: report.findingsTotal } }}
+                </p>
+              </ng-container>
+
+              <ng-container *ngIf="report.notConformantTotal > 0">
+                <h4>{{ 'PROJECT_SETTINGS.OKF_DOCS_TITLE' | translate }}</h4>
+                <table class="okf-table okf-list">
+                  <tr *ngFor="let doc of report.notConformant">
+                    <td class="okf-path">{{ doc.path }}</td>
+                    <td>{{ ('PROJECT_SETTINGS.OKF_STATE_' + doc.state) | translate }}<span *ngIf="doc.detail">: {{ doc.detail }}</span></td>
+                  </tr>
+                </table>
+                <p class="setting-description" *ngIf="report.notConformantTotal > report.notConformant.length">
+                  {{ 'PROJECT_SETTINGS.OKF_LIST_CUT' | translate:{ shown: report.notConformant.length, total: report.notConformantTotal } }}
+                </p>
+              </ng-container>
+            </div>
+          </mat-card-content>
+        </mat-card>
+
+        <mat-card class="settings-section" *ngIf="okfEnabled">
+          <mat-card-header>
+            <mat-card-title>{{ 'PROJECT_SETTINGS.OKF_MIGRATION_TITLE' | translate }}</mat-card-title>
+          </mat-card-header>
+          <mat-card-content>
+            <p class="setting-description">{{ 'PROJECT_SETTINGS.OKF_MIGRATION_DESC' | translate }}</p>
+            <p class="okf-summary okf-summary-ok" *ngIf="okfMigrated && !okfMigrationResult">{{ 'PROJECT_SETTINGS.OKF_MIGRATION_ALREADY' | translate }}</p>
+            <button mat-stroked-button color="primary" (click)="previewOkfMigration()" [disabled]="okfMigrationBusy">
+              {{ 'PROJECT_SETTINGS.OKF_MIGRATION_PREVIEW_BUTTON' | translate }}
+            </button>
+            <p class="setting-description setting-error" *ngIf="okfMigrationError">{{ okfMigrationError }}</p>
+
+            <div class="okf-report" *ngIf="okfMigrationPreview as preview">
+              <p class="okf-summary" *ngIf="preview.toMigrate === 0">{{ 'PROJECT_SETTINGS.OKF_MIGRATION_NOTHING' | translate }}</p>
+              <ng-container *ngIf="preview.toMigrate > 0">
+                <p class="okf-summary">{{ 'PROJECT_SETTINGS.OKF_MIGRATION_PREVIEW_SUMMARY' | translate:{ toMigrate: preview.toMigrate, documents: preview.documents } }}</p>
+                <table class="okf-table">
+                  <tr *ngFor="let added of preview.addedTypes">
+                    <td>{{ 'PROJECT_SETTINGS.OKF_MIGRATION_TYPE_ADDED' | translate:{ type: added.type } }}</td><td class="okf-number">{{ added.documents }}</td>
+                  </tr>
+                  <tr *ngFor="let moved of preview.movedKeys">
+                    <td>{{ 'PROJECT_SETTINGS.OKF_MIGRATION_KEY_MOVED' | translate:{ key: moved.key } }}</td><td class="okf-number">{{ moved.documents }}</td>
+                  </tr>
+                  <tr *ngIf="preview.repaired > 0">
+                    <td>{{ 'PROJECT_SETTINGS.OKF_MIGRATION_REPAIRED' | translate }}</td><td class="okf-number">{{ preview.repaired }}</td>
+                  </tr>
+                </table>
+              </ng-container>
+              <ng-container *ngIf="preview.refusedTotal > 0">
+                <h4>{{ 'PROJECT_SETTINGS.OKF_MIGRATION_REFUSED_TITLE' | translate:{ total: preview.refusedTotal } }}</h4>
+                <table class="okf-table okf-list">
+                  <tr *ngFor="let doc of preview.refused">
+                    <td class="okf-path">{{ doc.path }}</td>
+                    <td>{{ doc.reason }}</td>
+                  </tr>
+                </table>
+              </ng-container>
+              <ng-container *ngIf="preview.toMigrate > 0 && preview.refusedTotal === 0">
+                <p class="setting-description">{{ 'PROJECT_SETTINGS.OKF_MIGRATION_APPLY_DESC' | translate }}</p>
+                <button mat-flat-button color="primary" (click)="applyOkfMigration()" [disabled]="okfMigrationBusy">
+                  {{ (okfMigrationBusy ? 'PROJECT_SETTINGS.OKF_MIGRATION_RUNNING' : 'PROJECT_SETTINGS.OKF_MIGRATION_APPLY_BUTTON') | translate }}
+                </button>
+              </ng-container>
+            </div>
+
+            <div class="okf-report" *ngIf="okfMigrationResult as result">
+              <p class="okf-summary okf-summary-ok" *ngIf="result.migrated">
+                {{ 'PROJECT_SETTINGS.OKF_MIGRATION_DONE' | translate:{ documents: result.documents, branch: result.branch, commit: result.commit, previous: result.previousBranch } }}
+              </p>
+              <p class="okf-summary" *ngIf="result.nothingToDo">{{ 'PROJECT_SETTINGS.OKF_MIGRATION_NOTHING' | translate }}</p>
+              <p class="setting-description setting-error" *ngIf="result.error">{{ result.error }}</p>
+              <table class="okf-table okf-list" *ngIf="result.details?.length">
+                <tr *ngFor="let line of result.details"><td class="okf-path">{{ line }}</td></tr>
+              </table>
+              <p class="setting-description" *ngIf="result.outsideRepository > 0">
+                {{ 'PROJECT_SETTINGS.OKF_MIGRATION_OUTSIDE' | translate:{ documents: result.outsideRepository } }}
+              </p>
+            </div>
           </mat-card-content>
         </mat-card>
 

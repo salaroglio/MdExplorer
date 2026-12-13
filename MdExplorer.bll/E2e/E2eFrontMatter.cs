@@ -66,7 +66,11 @@ namespace MdExplorer.Features.E2e
         {
             var file = Lines.Of(markdown);
             var block = FindBlock(file);
-            return block == null ? null : string.Join("\n", file.Items.Skip(block.Value.Start).Take(block.Value.End - block.Value.Start));
+            if (block == null) return null;
+            // Under mde: the block is indented: given back as if it were at the top level, so it reads the same.
+            var shift = Indentation(file.Items[block.Value.Start]);
+            return string.Join("\n", file.Items.Skip(block.Value.Start).Take(block.Value.End - block.Value.Start)
+                .Select(l => l.Length >= shift && l.Substring(0, shift).Trim().Length == 0 ? l.Substring(shift) : l.TrimStart()));
         }
 
         /// <summary>The <c>e2e:</c> block as a YAML mapping, or null when the file has none.</summary>
@@ -146,7 +150,7 @@ namespace MdExplorer.Features.E2e
             {
                 if (run.IsEmpty) return markdown;
                 var created = new List<string> { "---", "e2e:" };
-                created.AddRange(RunLines(run, "  "));
+                created.AddRange(RunLines(run, "  ", "  "));
                 created.Add("---");
                 file.Insert(0, created);
                 return Verified(file.Render(), run, fileName);
@@ -156,14 +160,30 @@ namespace MdExplorer.Features.E2e
             if (block == null)
             {
                 if (run.IsEmpty) return markdown;
+                // A document that keeps MdExplorer's keys under mde: (the OKF-compatible form) gets the block there.
+                var form = MdExplorer.Features.Yaml.MdeFrontMatter.Read(markdown).Form;
+                if (form is MdExplorer.Features.Yaml.MdeFrontMatterForm.Namespaced or MdExplorer.Features.Yaml.MdeFrontMatterForm.Mixed)
+                {
+                    var mde = FindMde(file) ?? throw new E2eFormatException(UiText.Say(
+                        $"{fileName}: scrivi 'mde:' in forma a blocchi (una chiave per riga, rientrate), non 'mde: {{ … }}'.",
+                        $"{fileName}: write 'mde:' in block form (one key per line, indented), not 'mde: {{ … }}'."));
+                    var mdeChild = ChildIndent(file.Items, mde.Start + 1, mde.End) ?? "  ";
+                    var nested = new List<string> { mdeChild + "e2e:" };
+                    nested.AddRange(RunLines(run, mdeChild + "  ", "  "));
+                    file.Insert(mde.End, nested);
+                    return Verified(file.Render(), run, fileName);
+                }
                 var inserted = new List<string> { "e2e:" };
-                inserted.AddRange(RunLines(run, "  "));
+                inserted.AddRange(RunLines(run, "  ", "  "));
                 file.Insert(file.Close, inserted);
                 return Verified(file.Render(), run, fileName);
             }
 
             var (start, end) = block.Value;
-            var indent = ChildIndent(file.Items, start + 1, end) ?? "  ";
+            // The block is at the top level or, indented, under mde:.
+            var baseIndent = new string(' ', Indentation(file.Items[start]));
+            var indent = ChildIndent(file.Items, start + 1, end) ?? baseIndent + "  ";
+            var unit = indent.Length > baseIndent.Length ? indent.Substring(baseIndent.Length) : "  ";
             var runStart = -1;
             for (var i = start + 1; i < end; i++)
             {
@@ -173,7 +193,7 @@ namespace MdExplorer.Features.E2e
                 if (Regex.IsMatch(file.Items[i], "^" + indent + @"run:\s*(#.*)?$")) { runStart = i; break; }
             }
 
-            var newRun = run.IsEmpty ? new List<string>() : RunLines(run, indent);
+            var newRun = run.IsEmpty ? new List<string>() : RunLines(run, indent, unit);
             if (runStart >= 0)
             {
                 var runEnd = runStart + 1;
@@ -250,16 +270,18 @@ namespace MdExplorer.Features.E2e
                 $"{fileName}: 'e2e.run.{key}' is '{value}': write true or false, or remove the line to inherit."));
         }
 
-        private static List<string> RunLines(E2eRunSettings run, string indent)
+        /// <param name="indent">The indentation of <c>run:</c>.</param>
+        /// <param name="unit">What one more level adds.</param>
+        private static List<string> RunLines(E2eRunSettings run, string indent, string unit)
         {
             var lines = new List<string> { indent + "run:" };
             void Add(string key, bool? value)
             {
-                if (value != null) lines.Add(indent + indent + key + ": " + (value.Value ? "true" : "false"));
+                if (value != null) lines.Add(indent + unit + key + ": " + (value.Value ? "true" : "false"));
             }
-            if (run.Engine != null) lines.Add(indent + indent + EngineKey + ": " + run.Engine);
+            if (run.Engine != null) lines.Add(indent + unit + EngineKey + ": " + run.Engine);
             // Quoted: a model id may hold ':' or '/' (anthropic/claude-sonnet-5).
-            if (run.Model != null) lines.Add(indent + indent + ModelKey + ": \"" + run.Model.Replace("\\", "\\\\").Replace("\"", "\\\"") + "\"");
+            if (run.Model != null) lines.Add(indent + unit + ModelKey + ": \"" + run.Model.Replace("\\", "\\\\").Replace("\"", "\\\"") + "\"");
             Add(CommitAfterRunKey, run.CommitAfterRun);
             Add(HeadlessKey, run.Headless);
             return lines;
@@ -278,6 +300,8 @@ namespace MdExplorer.Features.E2e
         private static (int Start, int End)? FindBlock(Lines file)
         {
             if (file.Open < 0) return null;
+            var underMde = FindUnderMde(file);
+            if (underMde != null) return underMde;
             for (var i = file.Open + 1; i < file.Close; i++)
             {
                 var line = file.Items[i];
@@ -297,6 +321,62 @@ namespace MdExplorer.Features.E2e
                     break;
                 }
                 while (end > i + 1 && (IsBlank(file.Items[end - 1]) || file.Items[end - 1].StartsWith("#", StringComparison.Ordinal))) end--;
+                return (i, end);
+            }
+            return null;
+        }
+
+        private static readonly Regex MdeStart = new(@"^mde:\s*(#.*)?$");
+
+        /// <summary>The <c>mde:</c> block written in block form at the top level of the front matter, or null.</summary>
+        private static (int Start, int End)? FindMde(Lines file)
+        {
+            if (file.Open < 0) return null;
+            for (var i = file.Open + 1; i < file.Close; i++)
+            {
+                if (!MdeStart.IsMatch(file.Items[i])) continue;
+                var end = i + 1;
+                while (end < file.Close)
+                {
+                    var current = file.Items[end];
+                    if (IsBlank(current) || char.IsWhiteSpace(current[0])) { end++; continue; }
+                    if (current.StartsWith("#", StringComparison.Ordinal) && IndentedLineFollows(file, end + 1)) { end++; continue; }
+                    break;
+                }
+                while (end > i + 1 && (IsBlank(file.Items[end - 1]) || file.Items[end - 1].StartsWith("#", StringComparison.Ordinal))) end--;
+                return (i, end);
+            }
+            return null;
+        }
+
+        /// <summary>
+        /// The <c>e2e:</c> block under <c>mde:</c>, where a document in the OKF-compatible form keeps MdExplorer's keys
+        /// (sprint 2026-12-13-Progetti-Conformi-A-OKF, F1): it comes first over one at the top level.
+        /// </summary>
+        private static (int Start, int End)? FindUnderMde(Lines file)
+        {
+            var mde = FindMde(file);
+            if (mde == null) return null;
+            var child = ChildIndent(file.Items, mde.Value.Start + 1, mde.Value.End);
+            if (string.IsNullOrEmpty(child)) return null;
+            for (var i = mde.Value.Start + 1; i < mde.Value.End; i++)
+            {
+                var line = file.Items[i];
+                if (Indentation(line) != child.Length || !line.StartsWith(child + "e2e:", StringComparison.Ordinal)) continue;
+                var rest = line.Substring(child.Length);
+                if (FlowStart.IsMatch(rest))
+                    throw new E2eFormatException(UiText.Say("Scrivi 'e2e:' in forma a blocchi (una chiave per riga, rientrate), non 'e2e: { … }'.",
+                        "Write 'e2e:' in block form (one key per line, indented), not 'e2e: { … }'."));
+                if (!BlockStart.IsMatch(rest)) continue;
+
+                var end = i + 1;
+                while (end < mde.Value.End)
+                {
+                    var current = file.Items[end];
+                    if (IsBlank(current) || current.TrimStart().StartsWith("#", StringComparison.Ordinal) || Indentation(current) > child.Length) { end++; continue; }
+                    break;
+                }
+                while (end > i + 1 && (IsBlank(file.Items[end - 1]) || file.Items[end - 1].TrimStart().StartsWith("#", StringComparison.Ordinal))) end--;
                 return (i, end);
             }
             return null;

@@ -50,10 +50,10 @@ namespace MdExplorer.Utilities
         {
             if (!File.Exists(path)) return false;
             var text = File.ReadAllText(path);
-            var current = DevelopmentSchemaSnapshots.Current;
-            if ((DevelopmentSchemaCheck.SchemaNumberOf(text) ?? 1) >= current) return false;
             var read = DevelopmentConfigFile.Read(path);
             if (read.IsOff(DevelopmentSchemaCheck.CityGroup) || read.Config.AgentCity?.Enabled != true) return false;
+            var current = RequiredFileNumber(read.Config);
+            if ((DevelopmentSchemaCheck.SchemaNumberOf(text) ?? 1) >= current) return false;
             var lf = text.Replace("\r\n", "\n");
             var aligned = Header(current) + "\n" + HeaderLine.Replace(lf, string.Empty, 1);
             return MdeRepoWriter.WriteIfChanged(path, aligned, new MdeWhy(
@@ -67,7 +67,14 @@ namespace MdExplorer.Utilities
 
         /// <summary>Il testo nuovo del file (fine riga LF): <paramref name="original"/> null = il file non c'è ancora.</summary>
         public static string Compose(string original, DevelopmentConfig config)
-            => Compose(original, config, DevelopmentSchemaSnapshots.All, DevelopmentSchemaSnapshots.Current);
+            => Compose(original, config, DevelopmentSchemaSnapshots.All, RequiredFileNumber(config));
+
+        /// <summary>
+        /// Il numero da scrivere in testa al file per questo progetto: quello che richiede ciò che è acceso (città, OKF), non il
+        /// numero dello schema. Vedi <see cref="DevelopmentSchemaSnapshots.RequiredFileNumber"/>.
+        /// </summary>
+        public static int RequiredFileNumber(DevelopmentConfig config)
+            => DevelopmentSchemaSnapshots.RequiredFileNumber(config?.AgentCity?.Enabled == true, config?.Okf?.Enabled == true);
 
         /// <summary>Con istantanee e numero dati: per i test.</summary>
         public static string Compose(string original, DevelopmentConfig config, IReadOnlyList<SchemaSnapshot> snapshots, int current)
@@ -129,7 +136,9 @@ namespace MdExplorer.Utilities
             }
 
             if (!changed) return original;   // niente da fare: nemmeno il numero in testa cambia (WriteIfChanged non scrive)
-            return Assemble(header, Math.Max(check.FileSchema, current), result);
+            // Il numero di un MDE più nuovo non si abbassa; altrimenti è quello che il progetto richiede adesso, anche se è più basso
+            // di prima (OKF spento di nuovo).
+            return Assemble(header, check.WrittenByNewerMde ? check.FileSchema : current, result);
         }
 
         /// <summary>Il modello in YAML con tutte le voci dei gruppi presenti (vuote se non compilate) e senza i gruppi assenti.</summary>

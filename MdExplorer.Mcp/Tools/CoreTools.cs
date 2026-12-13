@@ -46,6 +46,33 @@ public sealed class CoreTools : McpToolsBase
     }
 
     [McpServerTool, Description(
+        "Checks, read-only, whether a project conforms to the Open Knowledge Format (OKF v0.2): every markdown document " +
+        "(index.md and log.md apart) must open with readable YAML front matter that has a non-empty 'type'; index.md must " +
+        "have no front matter (only okf_version at the root) and log.md must use '## YYYY-MM-DD' headings. Folders starting " +
+        "with a dot and the folders the project ignores are outside the check. Returns JSON: conformant, documents, counts " +
+        "(conformant, missingType, unreadableFrontMatter, noFrontMatter), types[], notConformant[] (path, state, detail), " +
+        "findings[] (path, kind, warning, message) and the totals when the lists are cut by 'max'.")]
+    public async Task<string> okf_check(
+        [Description("MdExplorer project name. Use GetProjects first to discover available project names.")] string project,
+        [Description("How many not conformant documents and findings to list (default 50; 0 = all).")] int? max = null)
+    {
+        var client = _httpClientFactory.CreateClient("MdExplorer");
+        var projectPath = await ResolveProjectPathAsync(client, project);
+        if (projectPath == null) return $"Project '{project}' not found. Use GetProjects to see the available names.";
+        try
+        {
+            var resp = await client.GetAsync($"/api/okf/check?max={max ?? 50}&projectPath={Uri.EscapeDataString(projectPath)}");
+            var body = await resp.Content.ReadAsStringAsync();
+            await LogToolCall("okf_check", project, $"max={max ?? 50}", $"{(int)resp.StatusCode} {body.Length} chars");
+            return resp.IsSuccessStatusCode ? body : $"okf_check failed ({(int)resp.StatusCode}): {body} Nothing was checked.";
+        }
+        catch (Exception ex)
+        {
+            return $"okf_check failed: {ex.Message}. Nothing was checked.";
+        }
+    }
+
+    [McpServerTool, Description(
         "List all MdExplorer projects with their names and paths. " +
         "Use this FIRST to discover available projects before calling SearchDocuments. " +
         "The project name from the results must be passed to SearchDocuments via the 'project' parameter.")]

@@ -68,7 +68,7 @@ namespace MdExplorer.IntegrationTests
             var yml = File.ReadAllText(Path.Combine(path, ".development.yml"));
             StringAssert.Contains(yml, "agentCards:");
             StringAssert.Contains(yml, "requireToolsAndRuntime: true");
-            StringAssert.StartsWith(yml, $"# mde-schema: {MdExplorer.Features.Configuration.DevelopmentSchemaSnapshots.Current}\n");
+            StringAssert.StartsWith(yml, $"# mde-schema: {MdExplorer.Features.Configuration.DevelopmentSchemaSnapshots.BaseFileNumber}\n");
             Assert.IsTrue(ctx.Factory.Services.GetRequiredService<IProjectMetadataService>().GetAgentCards(path).RequireToolsAndRuntime);
 
             await Launch(ctx, path, bare);

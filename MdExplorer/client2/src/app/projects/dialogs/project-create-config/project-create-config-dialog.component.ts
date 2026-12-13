@@ -33,6 +33,7 @@ export class ProjectCreateConfigDialogComponent {
     this.config = {
       projectPath: data.projectPath,
       initializeGit: false, // Git not initialized by default
+      okf: true, // i progetti nuovi nascono OKF, salvo scelta diversa
       harness: 'copilot' // Copilot resta il default storico
     };
   }

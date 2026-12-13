@@ -385,6 +385,11 @@ namespace MdExplorer.Features.Tests.Agents
                     "---\nmde_type: workflow\ntitle: x\nworkflow: ./gara.workflow.json\n---\n# x\n");
                 Assert.AreEqual("gara/gara.workflow.json", WorkflowDocument.JsonPathOf(root, "gara/workflow.md"));
 
+                // La forma compatibile con OKF: le chiavi di MDE sotto mde: (sprint 2026-12-13, F1b).
+                File.WriteAllText(Path.Combine(folder, "nuovo.md"),
+                    "---\ntype: Workflow\ntitle: x\nmde:\n  mde_type: workflow\n  workflow: ./gara.workflow.json\n---\n# x\n");
+                Assert.AreEqual("gara/gara.workflow.json", WorkflowDocument.JsonPathOf(root, "gara/nuovo.md"));
+
                 File.WriteAllText(Path.Combine(folder, "altro.md"), "---\nmde_type: ownership\n---\n");
                 var ex = Assert.ThrowsExactly<System.InvalidOperationException>(() => WorkflowDocument.JsonPathOf(root, "gara/altro.md"));
                 StringAssert.Contains(ex.Message, "mde_type: workflow");

@@ -127,5 +127,69 @@ namespace MdExplorer.Features.Tests.E2e
             Assert.AreEqual(regenerated, E2eFrontMatter.CarryOverBlock(null, regenerated));
             Assert.AreEqual(regenerated, E2eFrontMatter.CarryOverBlock("---\r\nauthor: a\r\n---\r\n", regenerated));
         }
+
+        // ── The same test in the OKF-compatible form: MdExplorer's keys under mde: (sprint 2026-12-13, F1b) ──
+
+        private const string UnderMde =
+            "---\n" +
+            "type: Test\n" +
+            "title: Login # un commento che deve restare\n" +
+            "mde:\n" +
+            "  author: qualcuno\n" +
+            "  e2e:\n" +
+            "    baseUrl: https://example.org\n" +
+            "    run:\n" +
+            "      engine: claude\n" +
+            "      headless: true\n" +
+            "    artifacts: login.e2e/\n" +
+            "  document_type: Document\n" +
+            "status: draft\n" +
+            "---\n" +
+            "# Login\n";
+
+        [TestMethod]
+        public void Read_the_e2e_block_from_under_mde_as_the_one_at_the_top_level()
+        {
+            Assert.AreEqual(new E2eRunSettings("claude", null, null, true), E2eFrontMatter.ReadRunSettings(UnderMde, "t.e2e.md"));
+            Assert.AreEqual("e2e:\n  baseUrl: https://example.org\n  run:\n    engine: claude\n    headless: true\n  artifacts: login.e2e/", E2eFrontMatter.ReadBlock(UnderMde));
+            Assert.AreEqual("https://example.org", ((YamlDotNet.RepresentationModel.YamlScalarNode)E2eFrontMatter.ReadMapping(UnderMde, "t.e2e.md").Children[new YamlDotNet.RepresentationModel.YamlScalarNode("baseUrl")]).Value);
+        }
+
+        [TestMethod]
+        public void Replace_the_run_block_under_mde_and_touch_nothing_else()
+        {
+            var written = E2eFrontMatter.WriteRunSettings(UnderMde, new E2eRunSettings("codex", "m/1", false, null), "t.e2e.md");
+
+            Assert.AreEqual(UnderMde.Replace("      engine: claude\n      headless: true\n", "      engine: codex\n      model: \"m/1\"\n      commitAfterRun: false\n"), written);
+        }
+
+        [TestMethod]
+        public void Remove_run_and_then_the_e2e_block_under_mde_when_left_empty()
+        {
+            var noRun = E2eFrontMatter.WriteRunSettings(UnderMde, E2eRunSettings.None, "t.e2e.md");
+            Assert.AreEqual(UnderMde.Replace("    run:\n      engine: claude\n      headless: true\n", ""), noRun);
+
+            var only = "---\ntitle: T\nmde:\n  document_type: Document\n  e2e:\n    run:\n      headless: true\ntype: Test\n---\n# x\n";
+            Assert.AreEqual("---\ntitle: T\nmde:\n  document_type: Document\ntype: Test\n---\n# x\n", E2eFrontMatter.WriteRunSettings(only, E2eRunSettings.None, "t.e2e.md"));
+        }
+
+        [TestMethod]
+        public void Add_the_e2e_block_under_mde_to_a_document_that_keeps_its_keys_there()
+        {
+            var text = "---\r\ntype: Test\r\nmde:\r\n    document_type: Document\r\ntitle: T\r\n---\r\n# x\r\n";
+
+            var written = E2eFrontMatter.WriteRunSettings(text, new E2eRunSettings(null, null, true, null), "t.e2e.md");
+
+            Assert.AreEqual("---\r\ntype: Test\r\nmde:\r\n    document_type: Document\r\n    e2e:\r\n      run:\r\n        commitAfterRun: true\r\ntitle: T\r\n---\r\n# x\r\n", written);
+        }
+
+        [TestMethod]
+        public void Prefer_the_block_under_mde_and_refuse_its_flow_style()
+        {
+            var both = "---\ne2e:\n  run:\n    headless: false\nmde:\n  e2e:\n    run:\n      headless: true\n---\n";
+            Assert.AreEqual(true, E2eFrontMatter.ReadRunSettings(both, "t.e2e.md").Headless);
+
+            Assert.ThrowsExactly<E2eFormatException>(() => E2eFrontMatter.ReadRunSettings("---\nmde:\n  e2e: { run: { headless: true } }\n---\n", "t.e2e.md"));
+        }
     }
 }

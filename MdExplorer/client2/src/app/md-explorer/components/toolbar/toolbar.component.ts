@@ -16,6 +16,8 @@ import { IBranch } from '../../../git/models/branch';
 import { MatLegacyTabGroup as MatTabGroup } from '@angular/material/legacy-tabs';
 import { ITag } from '../../../git/models/Tag';
 import { ProjectsService } from '../../services/projects.service';
+import { ProjectSettingsService } from '../../../projects/services/project-settings.service';
+import { OkfDocumentDialogComponent } from '../okf-document-dialog/okf-document-dialog.component';
 import { AgentWorkspaceService } from '../../services/agent-workspace.service';
 import { ReviewContextService } from '../../services/review-context.service';
 import { ChangeKind, RepoActionResult, RepoChanges, SafePushResult, TemplateUpdateInfo, WorkingChange, WorkingChangesService, WorkingChangesView, UpstreamStatus } from '../../services/working-changes.service';
@@ -199,7 +201,8 @@ export class ToolbarComponent implements OnInit, OnDestroy {
     private agentCityState: AgentCityStateService,
     private agentActivity: AgentActivityService,
     private agentTurnDiaries: AgentTurnDiaryService,
-    private fileEvents: FileEventsService
+    private fileEvents: FileEventsService,
+    private projectSettingsForOkf: ProjectSettingsService
   ) {
     this.TitleToShow = "MdExplorer";
     this.connectionIsActive = true;
@@ -304,7 +307,30 @@ export class ToolbarComponent implements OnInit, OnDestroy {
     this.mailboxNotifications.open();
   }
 
+  /** OKF è acceso nel progetto aperto: solo allora la barra offre gli attributi OKF del documento. */
+  okfOn = false;
+
+  private loadOkfOn(): void {
+    const path = this.projectService.currentProjects$.value?.path;
+    if (!path) { this.okfOn = false; return; }
+    this.projectSettingsForOkf.getOkfSettings(path).subscribe({
+      next: (res) => { this.okfOn = !!res?.enabled; },
+      error: () => { this.okfOn = false; }
+    });
+  }
+
+  /** Gli attributi OKF del documento a schermo; dopo il salvataggio il documento si ricarica, e con lui le etichette. */
+  openOkfDocument(): void {
+    const projectPath = this.projectService.currentProjects$.value?.path;
+    if (!projectPath || !this.relativePath) return;
+    const path = this.relativePath.replace(/\\/g, '/').replace(/^\/+/, '');
+    this.dialog.open(OkfDocumentDialogComponent, { data: { projectPath, path, name: path }, autoFocus: false })
+      .afterClosed().subscribe(changed => { if (changed) this.refreshDocument(); });
+  }
+
   ngOnInit(): void {
+    this.projectService.currentProjects$.subscribe(() => this.loadOkfOn());
+    this.projectSettingsForOkf.okfChanged$.subscribe(() => this.loadOkfOn());
     this.mdeGitBusySub = this.mdeGitBusyService.busy$.subscribe(b => this.mdeGitBusy = b);
     this.citySubscriptions.add(this.gitQueue.waiting$.subscribe(w => this.gitWaiting = w));
     this.citySubscriptions.add(this.gitQueue.state$.subscribe(st => this.gitPending = st.running + st.queued));

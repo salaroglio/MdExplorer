@@ -145,6 +145,12 @@
     </div>
   </div>
 
+  <!-- Etichette del documento: lette dai suoi metadati, fuori dalla pagina resa (che resta com'è, export compresi). -->
+  <div class="document-labels" role="note" [attr.aria-label]="'PROJECT_SETTINGS.DOCUMENT_LABELS_ARIA' | translate"
+       *ngIf="documentLabels.length > 0 && !agentDocument && !diffRequest && !chatHistoryOpen && !rootReviewOpen && !_HideIFrame">
+    <span *ngFor="let label of documentLabels" class="document-label" [ngClass]="['dl-' + label.kind, 'dl-tone-' + label.tone]">{{ label.text }}</span>
+  </div>
+
   <!-- Main Iframe Content -->
   <iframe #iframe
           id="mdIframe"

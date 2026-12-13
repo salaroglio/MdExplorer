@@ -1,0 +1,9 @@
+.okf-document { min-width: 480px; max-width: 620px; }
+.okf-document-name { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 12px; opacity: 0.8; margin: 0 0 6px; }
+.okf-document-intro { margin: 0 0 14px; font-size: 13px; opacity: 0.85; }
+.okf-field { margin-bottom: 10px; }
+.okf-field > label { display: block; font-weight: 600; font-size: 13px; margin-bottom: 4px; }
+.okf-full { width: 100%; }
+.okf-hint { margin: -12px 0 0; font-size: 12px; opacity: 0.75; }
+.okf-status { display: flex; flex-wrap: wrap; gap: 4px 18px; }
+.okf-error { color: var(--mde-error-fg, #c5221f); font-size: 13px; }

@@ -1,6 +1,7 @@
 import { Injectable } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
-import { Observable } from 'rxjs';
+import { Observable, Subject } from 'rxjs';
+import { tap } from 'rxjs/operators';
 import { versionInfo } from '../../../environments/version';
 
 /** Da dove viene un valore risolto del relay (catena: progetto → .development.yml → globale). */
@@ -119,6 +120,23 @@ export class ProjectSettingsService {
   setRule1Setting(enabled: boolean): Observable<any> {
     const url = '../api/ProjectSettings/SetRule1Setting';
     return this.http.post<any>(url, { enabled });
+  }
+
+  /** Chi mostra la fascia delle etichette sopra il documento la ricarica quando l'impostazione cambia. */
+  readonly documentLabelsChanged$ = new Subject<boolean>();
+
+  getDocumentLabelsSetting(): Observable<{enabled: boolean}> {
+    return this.http.get<{enabled: boolean}>('../api/ProjectSettings/GetDocumentLabelsSetting');
+  }
+
+  setDocumentLabelsSetting(enabled: boolean): Observable<any> {
+    return this.http.post('../api/ProjectSettings/SetDocumentLabelsSetting', { enabled })
+      .pipe(tap(() => this.documentLabelsChanged$.next(enabled)));
+  }
+
+  /** Le etichette del documento aperto, già nella lingua dell'interfaccia (sola lettura dei metadati). */
+  getDocumentLabels(projectPath: string, path: string): Observable<{ labels: DocumentLabel[] }> {
+    return this.http.get<{ labels: DocumentLabel[] }>('../api/okf/labels', { params: { projectPath, path } });
   }
 
   getStickyScrollSetting(): Observable<{enabled: boolean}> {
@@ -367,6 +385,44 @@ export class ProjectSettingsService {
   }
 
   /** Le regole delle schede degli agenti, uguali per il team (.development.yml, agentCards). */
+  /** Il gruppo okf: di .development.yml: attivo per il team, e se il progetto è nato OKF. */
+  getOkfSettings(projectPath: string): Observable<OkfSettings> {
+    return this.http.get<OkfSettings>('../api/okf/settings', { params: { projectPath } });
+  }
+
+  /** Chi mostra qualcosa solo con OKF acceso (il pulsante degli attributi nella barra) lo ricarica quando la scelta cambia. */
+  readonly okfChanged$ = new Subject<void>();
+
+  setOkfEnabled(projectPath: string, enabled: boolean): Observable<OkfSettings> {
+    return this.http.post<OkfSettings>('../api/okf/settings', { enabled }, { params: { projectPath } })
+      .pipe(tap(() => this.okfChanged$.next()));
+  }
+
+  /** Gli attributi OKF di un documento e i tipi già usati nel progetto. */
+  getOkfDocument(projectPath: string, path: string): Observable<OkfDocumentAttributes> {
+    return this.http.get<OkfDocumentAttributes>('../api/okf/document', { params: { projectPath, path } });
+  }
+
+  saveOkfDocument(projectPath: string, request: { path: string; type: string; status: string; description: string; tags: string[] }): Observable<{ changed: boolean }> {
+    return this.http.post<{ changed: boolean }>('../api/okf/document', request, { params: { projectPath } });
+  }
+
+  /** La verifica di conformità a OKF, di sola lettura; max = quante righe elencare. */
+  checkOkf(projectPath: string, max: number): Observable<OkfCheckReport> {
+    return this.http.get<OkfCheckReport>('../api/okf/check', { params: { projectPath, max: String(max) } });
+  }
+
+  /** La prova a secco della migrazione a OKF: che cosa cambierebbe, senza scrivere nulla. */
+  previewOkfMigration(projectPath: string, max: number): Observable<OkfMigrationPreview> {
+    return this.http.get<OkfMigrationPreview>('../api/okf/migration/preview', { params: { projectPath, max: String(max) } });
+  }
+
+  /** La migrazione a OKF: scrive i documenti su un ramo nuovo, in una sola registrazione. */
+  applyOkfMigration(projectPath: string): Observable<OkfMigrationResult> {
+    return this.http.post<OkfMigrationResult>('../api/okf/migration/apply', null, { params: { projectPath } })
+      .pipe(tap(() => this.okfChanged$.next()));
+  }
+
   getAgentCards(projectPath: string): Observable<{ requireToolsAndRuntime: boolean }> {
     return this.http.get<{ requireToolsAndRuntime: boolean }>('../api/MdProjects/AgentCards', { params: { path: projectPath } });
   }
@@ -542,4 +598,61 @@ export class ProjectSettingsService {
   }): Observable<{ success: boolean; error?: string; user?: { name: string; login: string }; latencyMs: number }> {
     return this.http.post<any>('../api/redmine/test-connection', body);
   }
+}
+
+export interface OkfSettings {
+  enabled: boolean;
+  native: boolean;
+  migrated?: boolean;
+}
+
+export interface OkfDocumentAttributes {
+  type: string | null;
+  status: string | null;
+  description: string | null;
+  tags: string[];
+  types: string[];
+}
+
+export interface DocumentLabel {
+  kind: 'type' | 'author' | 'date' | 'status' | 'trust' | 'stale' | 'warning';
+  text: string;
+  tone: 'neutral' | 'ok' | 'warn';
+}
+
+export interface OkfMigrationPreview {
+  documents: number;
+  toMigrate: number;
+  unchanged: number;
+  repaired: number;
+  movedKeys: { key: string; documents: number }[];
+  addedTypes: { type: string; documents: number }[];
+  refused: { path: string; reason: string }[];
+  refusedTotal: number;
+}
+
+export interface OkfMigrationResult {
+  migrated: boolean;
+  nothingToDo: boolean;
+  error: string | null;
+  details: string[];
+  branch: string | null;
+  previousBranch: string | null;
+  commit: string | null;
+  documents: number;
+  repaired: number;
+  addedTypes: { type: string; documents: number }[];
+  outsideRepository: number;
+}
+
+export interface OkfCheckReport {
+  okfVersion: string;
+  conformant: boolean;
+  documents: number;
+  counts: { conformant: number; missingType: number; unreadableFrontMatter: number; noFrontMatter: number };
+  types: { type: string; documents: number }[];
+  notConformant: { path: string; state: string; detail: string | null }[];
+  notConformantTotal: number;
+  findings: { path: string; kind: string; warning: boolean; message: string }[];
+  findingsTotal: number;
 }

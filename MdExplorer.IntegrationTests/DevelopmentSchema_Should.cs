@@ -159,10 +159,10 @@ namespace MdExplorer.IntegrationTests
         [TestMethod]
         public void Tell_to_update_when_the_file_comes_from_a_newer_schema()
         {
-            var check = DevelopmentSchemaCheck.Run("# mde-schema: 9\n" + Today.Replace("  target: claude\n", "  target: claude\n  effort: high\n"));
-            Assert.AreEqual(9, check.FileSchema);
+            var check = DevelopmentSchemaCheck.Run($"# mde-schema: {DevelopmentSchemaSnapshots.Current + 1}\n" + Today.Replace("  target: claude\n", "  target: claude\n  effort: high\n"));
+            Assert.AreEqual(DevelopmentSchemaSnapshots.Current + 1, check.FileSchema);
             Assert.IsTrue(check.WrittenByNewerMde);
-            StringAssert.Contains(check.Describe(Say), "Questo progetto usa la versione 9 di .development.yml");
+            StringAssert.Contains(check.Describe(Say), $"Questo progetto usa la versione {DevelopmentSchemaSnapshots.Current + 1} di .development.yml");
             StringAssert.Contains(check.Describe(Say), "aggiorna MDE all'ultima versione");
 
             Assert.IsFalse(DevelopmentSchemaCheck.Run("# mde-schema: 1\n" + Today).WrittenByNewerMde);
@@ -224,6 +224,7 @@ namespace MdExplorer.IntegrationTests
             [6] = "885e7e006911ae8baaa679eca3e1b757b27daa42b57432180fa3f2a0f5a3fbed",   // agentCity.folder e le schede con i valori calcolati (sprint 2026-11-30-Metodo-Workflow-E-Variabili)
             [7] = "521d6d6a06233ed7a0dd69684768b7233874b623d7a659d324dc12177bf9062d",   // il tipo delle variabili del workflow (01/12/2026): il file non cambia, cambia un formato della città
             [8] = "f06e1309abd33de57b790e9dc32b6d56d7877ecf63506e94e3716ae1d9b70dea",   // il valore proposto delle variabili iniziali (01/12/2026): il file non cambia, cambia un formato della città
+            [9] = "7eb758d6b875a1bbff6dedda7c2104d7f9e5d704b3e8b0622c0fa07796202e6b",   // il gruppo okf (enabled, native, migrated; 13/12/2026): non ancora uscito in un pacchetto
         };
 
         private static string SnapshotText(int version)

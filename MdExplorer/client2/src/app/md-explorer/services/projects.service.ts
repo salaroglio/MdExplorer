@@ -271,6 +271,8 @@ export class ProjectsService {
     const request = {
       path: config.projectPath,
       initializeGit: config.initializeGit,
+      // Solo alla creazione, e non da template: il template porta i suoi documenti nella forma che ha.
+      okf: !config.template && !!config.okf,
       // La scelta dell'harness viaggia SOLO alla creazione. Alla riapertura non si manda:
       // decide il progetto, che se la porta scritta in .development.yml.
       harness: config.harness
