@@ -159,10 +159,10 @@ namespace MdExplorer.IntegrationTests
         [TestMethod]
         public void Tell_to_update_when_the_file_comes_from_a_newer_schema()
         {
-            var check = DevelopmentSchemaCheck.Run("# mde-schema: 9\n" + Today.Replace("  target: claude\n", "  target: claude\n  effort: high\n"));
-            Assert.AreEqual(9, check.FileSchema);
+            var check = DevelopmentSchemaCheck.Run($"# mde-schema: {DevelopmentSchemaSnapshots.Current + 1}\n" + Today.Replace("  target: claude\n", "  target: claude\n  effort: high\n"));
+            Assert.AreEqual(DevelopmentSchemaSnapshots.Current + 1, check.FileSchema);
             Assert.IsTrue(check.WrittenByNewerMde);
-            StringAssert.Contains(check.Describe(Say), "Questo progetto usa la versione 9 di .development.yml");
+            StringAssert.Contains(check.Describe(Say), $"Questo progetto usa la versione {DevelopmentSchemaSnapshots.Current + 1} di .development.yml");
             StringAssert.Contains(check.Describe(Say), "aggiorna MDE all'ultima versione");
 
             Assert.IsFalse(DevelopmentSchemaCheck.Run("# mde-schema: 1\n" + Today).WrittenByNewerMde);

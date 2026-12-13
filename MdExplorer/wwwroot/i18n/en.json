@@ -462,7 +462,7 @@
     "OKF_TITLE": "Open Knowledge Format (OKF)",
     "OKF_INTRO": "OKF is an open format for documentation read by people and by agents: a folder of markdown files with metadata at the top of each document. A conformant project can be read by any tool that knows OKF.",
     "OKF_ENABLE": "Turn OKF on for this project",
-    "OKF_ENABLE_DESC": "On: the conformance check is available below. No document is changed. It applies to the whole team: it is saved in .development.yml.",
+    "OKF_ENABLE_DESC": "On: the conformance check is available below. No document is changed. It applies to the whole team: it is saved in .development.yml. Team members with an older MDE are asked to update it.",
     "OKF_CHECK_TITLE": "Conformance check",
     "OKF_CHECK_DESC": "Without writing anything, every document is checked for metadata with «type», and index.md and log.md for their format. Folders starting with a dot and the folders the project excludes are left out.",
     "OKF_CHECK_BUTTON": "Check",

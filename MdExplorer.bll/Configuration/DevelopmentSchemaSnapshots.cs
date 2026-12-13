@@ -27,19 +27,31 @@ namespace MdExplorer.Features.Configuration
         /// 7 = il tipo delle variabili del workflow (<c>variables.&lt;nome&gt;.type</c>, 01/12/2026): stesse voci del file, ma
         /// un MDE con lo schema 6 rifiuterebbe il workflow per la voce che non conosce;
         /// 8 = il valore proposto delle variabili iniziali (<c>variables.&lt;nome&gt;.default</c>, 01/12/2026), per lo stesso motivo;
-        /// 9 = il gruppo <c>okf</c> (13/12/2026): la città non c'entra, quindi <see cref="FileNumber"/> resta 8.
+        /// 9 = il gruppo <c>okf</c> (13/12/2026): un progetto lo richiede solo se accende OKF o la città (<see cref="RequiredFileNumber"/>).
         /// </summary>
         public const int Current = 9;
 
         /// <summary>
-        /// Il numero che questo MDE scrive in testa al file (<c># mde-schema: N</c>) e fino al quale lo gestisce. Non è il numero
-        /// dello schema: sale solo per un cambio che chi è rimasto indietro non può ignorare, cioè un formato condiviso della città
-        /// degli agenti (l'impronta sta in <c>CityVersionAlignment_Should.CityFormats</c>). Un gruppo o una voce in più alzano
-        /// <see cref="Current"/> e lasciano fermo questo: un MDE già distribuito spegne la città appena legge un numero più alto
-        /// del suo, e non deve succedere per un cambio che con la città non c'entra (utente, 13/12/2026, sprint
-        /// docs-internal/Sprints/2026-12-13-Progetti-Conformi-A-OKF.md, D12). Mai più alto di <see cref="Current"/>.
+        /// Il numero in testa al file (<c># mde-schema: N</c>) è la versione minima di MDE che il progetto richiede, non il numero
+        /// dello schema: lo decide ciò che nel progetto è acceso (<see cref="RequiredFileNumber"/>). Un MDE già distribuito spegne la
+        /// città degli agenti appena legge un numero più alto del suo: non deve succedere a un progetto che non ha acceso niente
+        /// di nuovo (utente, 13/12/2026, sprint docs-internal/Sprints/2026-12-13-Progetti-Conformi-A-OKF.md, D12 e D13).
+        /// Questo è il numero di un progetto che non richiede altro.
         /// </summary>
-        public const int FileNumber = 8;
+        public const int BaseFileNumber = 8;
+
+        /// <summary>
+        /// Il numero che richiede un progetto con la città degli agenti accesa: quello in cui i formati condivisi della città sono
+        /// cambiati l'ultima volta (l'impronta sta in <c>CityVersionAlignment_Should.CityFormats</c>).
+        /// </summary>
+        public const int CityFileNumber = 9;
+
+        /// <summary>Il numero che richiede un progetto con OKF acceso (<c>okf.enabled</c>): il gruppo nasce con lo schema 9.</summary>
+        public const int OkfFileNumber = 9;
+
+        /// <summary>Il numero da scrivere in testa al file: il più alto fra quelli richiesti da ciò che è acceso.</summary>
+        public static int RequiredFileNumber(bool cityOn, bool okfOn)
+            => Math.Max(BaseFileNumber, Math.Max(cityOn ? CityFileNumber : 0, okfOn ? OkfFileNumber : 0));
 
         /// <summary>Le istantanee incorporate, dalla 1 a <see cref="Current"/>.</summary>
         public static IReadOnlyList<SchemaSnapshot> All => _all.Value;

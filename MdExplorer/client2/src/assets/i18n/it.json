@@ -462,7 +462,7 @@
     "OKF_TITLE": "Open Knowledge Format (OKF)",
     "OKF_INTRO": "OKF è un formato aperto per la documentazione letta da persone e da agenti: una cartella di markdown con i metadati in testa a ogni documento. Un progetto conforme si legge con qualunque strumento che conosce OKF.",
     "OKF_ENABLE": "Attiva OKF per questo progetto",
-    "OKF_ENABLE_DESC": "Acceso: qui sotto è disponibile la verifica di conformità. Nessun documento viene modificato. Vale per tutto il team: si salva in .development.yml.",
+    "OKF_ENABLE_DESC": "Acceso: qui sotto è disponibile la verifica di conformità. Nessun documento viene modificato. Vale per tutto il team: si salva in .development.yml. Chi nel team ha un MDE più vecchio viene invitato ad aggiornarlo.",
     "OKF_CHECK_TITLE": "Verifica di conformità",
     "OKF_CHECK_DESC": "Si controlla, senza scrivere nulla, che ogni documento abbia i metadati con «type» e che index.md e log.md seguano il loro formato. Restano fuori le cartelle che iniziano con un punto e quelle escluse dal progetto.",
     "OKF_CHECK_BUTTON": "Verifica",
