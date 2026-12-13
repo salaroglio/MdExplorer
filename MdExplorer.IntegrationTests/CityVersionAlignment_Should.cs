@@ -76,6 +76,42 @@ namespace MdExplorer.IntegrationTests
             Assert.AreEqual(off, File.ReadAllText(Yml));
         }
 
+        // ---- un gruppo in più non spegne la città a chi è indietro (D12, 13/12/2026) ----
+
+        [TestMethod]
+        public void Keep_the_number_in_the_file_when_a_group_that_is_not_the_city_is_added()
+        {
+            File.WriteAllText(Yml, $"# mde-schema: {DevelopmentSchemaSnapshots.FileNumber}\n" + Body);
+            var metadata = new ProjectMetadataService(NullLogger<ProjectMetadataService>.Instance);
+
+            var saved = metadata.SetOkfEnabled(_dir, true);
+
+            Assert.IsTrue(saved.Enabled);
+            Assert.IsFalse(saved.Native);
+            var text = File.ReadAllText(Yml);
+            StringAssert.StartsWith(text, $"# mde-schema: {DevelopmentSchemaSnapshots.FileNumber}\n", "il numero non sale: OKF non tocca la città");
+            StringAssert.Contains(text, "okf:\n  enabled: true\n  native: false\n");
+            Assert.IsTrue(DevelopmentSchemaCheck.Run(text).AllGood, "il MDE di oggi riconosce il gruppo");
+            Assert.IsTrue(metadata.GetOkf(_dir).Enabled);
+        }
+
+        [TestMethod]
+        public void Leave_the_city_on_for_an_mde_that_does_not_know_the_new_group()
+        {
+            File.WriteAllText(Yml, $"# mde-schema: {DevelopmentSchemaSnapshots.FileNumber}\n" + Body);
+            new ProjectMetadataService(NullLogger<ProjectMetadataService>.Instance).SetOkfEnabled(_dir, true);
+            var text = File.ReadAllText(Yml);
+
+            // Un MDE già distribuito: le istantanee fino alla 8, senza il gruppo okf.
+            var older = DevelopmentSchemaSnapshots.All.Where(s => s.Version <= 8).ToList();
+            var check = DevelopmentSchemaCheck.Run(text, older);
+
+            Assert.IsFalse(check.IsOff("agentCity"), "la città resta accesa");
+            Assert.IsFalse(check.IsOff("harness"), "il resto funziona");
+            Assert.IsTrue(check.IsOff("okf"), "spegne solo il gruppo che non conosce");
+            Assert.IsFalse(check.WrittenByNewerMde);
+        }
+
         // ---- i formati condivisi della città ----
 
         /// <summary>

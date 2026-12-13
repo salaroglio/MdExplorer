@@ -224,6 +224,7 @@ namespace MdExplorer.IntegrationTests
             [6] = "885e7e006911ae8baaa679eca3e1b757b27daa42b57432180fa3f2a0f5a3fbed",   // agentCity.folder e le schede con i valori calcolati (sprint 2026-11-30-Metodo-Workflow-E-Variabili)
             [7] = "521d6d6a06233ed7a0dd69684768b7233874b623d7a659d324dc12177bf9062d",   // il tipo delle variabili del workflow (01/12/2026): il file non cambia, cambia un formato della città
             [8] = "f06e1309abd33de57b790e9dc32b6d56d7877ecf63506e94e3716ae1d9b70dea",   // il valore proposto delle variabili iniziali (01/12/2026): il file non cambia, cambia un formato della città
+            [9] = "36887d1ad3df7bb518a7a9ca3fec2011866718b59375f924d4af2d50a9f7fdbe",   // il gruppo okf (13/12/2026): la città non c'entra, il numero in testa al file resta 8
         };
 
         private static string SnapshotText(int version)

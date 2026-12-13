@@ -4,6 +4,7 @@ using System.Linq;
 using MdExplorer.Features.Okf;
 using MdExplorer.Features.Services;
 using MdExplorer.Service.Services;
+using MdExplorer.Services;
 using Microsoft.AspNetCore.Mvc;
 
 namespace MdExplorer.Controllers.Okf
@@ -18,10 +19,44 @@ namespace MdExplorer.Controllers.Okf
     public class OkfController : ControllerBase
     {
         private readonly FoldersIgnoreService _foldersIgnore;
+        private readonly IProjectMetadataService _projectMetadata;
 
-        public OkfController(FoldersIgnoreService foldersIgnore)
+        public OkfController(FoldersIgnoreService foldersIgnore, IProjectMetadataService projectMetadata)
         {
             _foldersIgnore = foldersIgnore;
+            _projectMetadata = projectMetadata;
+        }
+
+        /// <summary>Il gruppo <c>okf:</c> di <c>.development.yml</c>: attivo per il team, e se il progetto è nato OKF.</summary>
+        [HttpGet("settings")]
+        public IActionResult Settings([FromQuery] string projectPath)
+        {
+            if (string.IsNullOrWhiteSpace(projectPath))
+                return BadRequest(new { error = UiText.Say("projectPath è obbligatorio.", "projectPath is required.") });
+            var okf = _projectMetadata.GetOkf(projectPath);
+            return Ok(new { enabled = okf?.Enabled == true, native = okf?.Native == true });
+        }
+
+        [HttpPost("settings")]
+        public IActionResult SetSettings([FromQuery] string projectPath, [FromBody] OkfSettingsRequest request)
+        {
+            if (string.IsNullOrWhiteSpace(projectPath))
+                return BadRequest(new { error = UiText.Say("projectPath è obbligatorio.", "projectPath is required.") });
+            try
+            {
+                var saved = _projectMetadata.SetOkfEnabled(projectPath, request?.Enabled == true);
+                return Ok(new { enabled = saved.Enabled, native = saved.Native });
+            }
+            catch (Exception ex) when (ex is InvalidOperationException or IOException)
+            {
+                // Anche il gruppo spento perché .development.yml è di un MDE più nuovo (DevelopmentConfigOffException).
+                return Conflict(new { message = ex.Message, error = ex.Message });
+            }
+        }
+
+        public class OkfSettingsRequest
+        {
+            public bool Enabled { get; set; }
         }
 
         /// <param name="projectPath">La cartella del progetto, percorso assoluto.</param>

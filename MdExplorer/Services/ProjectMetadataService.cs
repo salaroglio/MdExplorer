@@ -31,6 +31,12 @@ namespace MdExplorer.Services
         AgentCityConfig AgentCityFromText(string developmentYml);
         AgentCityConfig SetAgentCity(string projectPath, AgentCityConfig config);
 
+        /// <summary>Il gruppo <c>okf:</c>; null se il file o la sezione non ci sono (il progetto non usa OKF).</summary>
+        OkfConfig GetOkf(string projectPath);
+
+        /// <summary>Accende o spegne OKF per il progetto, per tutto il team (con git). <c>native</c> non si tocca.</summary>
+        OkfConfig SetOkfEnabled(string projectPath, bool enabled);
+
         /// <summary>Le regole delle schede degli agenti (<c>agentCards:</c>); null se il file o la sezione non ci sono.</summary>
         AgentCardsConfig GetAgentCards(string projectPath);
 
@@ -244,6 +250,38 @@ namespace MdExplorer.Services
 
             MdExplorer.Utilities.MdeRepoWriter.WriteDevelopmentConfig(filePath, config, new MdExplorer.Utilities.MdeWhy("aggiornati i partecipanti del progetto", "project participants updated"));
             _logger.LogInformation("Project participants updated in {FilePath} ({Count} entries)", filePath, normalized.Count);
+        }
+
+        public OkfConfig GetOkf(string projectPath)
+        {
+            if (string.IsNullOrEmpty(projectPath) || !Directory.Exists(projectPath)) return null;
+            var filePath = Path.Combine(projectPath, FileName);
+            if (!File.Exists(filePath)) return null;
+            var yaml = ReadConfigText(filePath);
+            if (string.IsNullOrWhiteSpace(yaml)) return null;
+            var deserializer = new DeserializerBuilder().WithNamingConvention(CamelCaseNamingConvention.Instance).IgnoreUnmatchedProperties().Build();
+            return deserializer.Deserialize<DevelopmentConfig>(yaml)?.Okf;
+        }
+
+        public OkfConfig SetOkfEnabled(string projectPath, bool enabled)
+        {
+            if (string.IsNullOrEmpty(projectPath)) throw new ArgumentException("projectPath is required", nameof(projectPath));
+            if (!Directory.Exists(projectPath)) throw new DirectoryNotFoundException($"Project path does not exist: {projectPath}");
+
+            var filePath = Path.Combine(projectPath, FileName);
+            var deserializer = new DeserializerBuilder().WithNamingConvention(CamelCaseNamingConvention.Instance).IgnoreUnmatchedProperties().Build();
+            DevelopmentConfig root = new DevelopmentConfig();
+            if (File.Exists(filePath))
+            {
+                var yaml = ReadConfigText(filePath);
+                if (!string.IsNullOrWhiteSpace(yaml)) root = deserializer.Deserialize<DevelopmentConfig>(yaml) ?? new DevelopmentConfig();
+            }
+            root.Okf = new OkfConfig { Enabled = enabled, Native = root.Okf?.Native == true };
+            MdExplorer.Utilities.MdeRepoWriter.WriteDevelopmentConfig(filePath, root,
+                enabled
+                    ? new MdExplorer.Utilities.MdeWhy("attivato OKF per il progetto", "OKF turned on for the project")
+                    : new MdExplorer.Utilities.MdeWhy("disattivato OKF per il progetto", "OKF turned off for the project"));
+            return root.Okf;
         }
 
         public AgentCardsConfig GetAgentCards(string projectPath)

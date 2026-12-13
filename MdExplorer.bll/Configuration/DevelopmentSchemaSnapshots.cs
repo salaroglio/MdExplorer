@@ -26,9 +26,10 @@ namespace MdExplorer.Features.Configuration
         /// schema 5 spegne la città e chiede di aggiornare invece di bloccarsi su schede che non capisce;
         /// 7 = il tipo delle variabili del workflow (<c>variables.&lt;nome&gt;.type</c>, 01/12/2026): stesse voci del file, ma
         /// un MDE con lo schema 6 rifiuterebbe il workflow per la voce che non conosce;
-        /// 8 = il valore proposto delle variabili iniziali (<c>variables.&lt;nome&gt;.default</c>, 01/12/2026), per lo stesso motivo.
+        /// 8 = il valore proposto delle variabili iniziali (<c>variables.&lt;nome&gt;.default</c>, 01/12/2026), per lo stesso motivo;
+        /// 9 = il gruppo <c>okf</c> (13/12/2026): la città non c'entra, quindi <see cref="FileNumber"/> resta 8.
         /// </summary>
-        public const int Current = 8;
+        public const int Current = 9;
 
         /// <summary>
         /// Il numero che questo MDE scrive in testa al file (<c># mde-schema: N</c>) e fino al quale lo gestisce. Non è il numero
