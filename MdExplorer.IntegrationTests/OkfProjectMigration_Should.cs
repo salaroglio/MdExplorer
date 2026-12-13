@@ -139,6 +139,31 @@ namespace MdExplorer.IntegrationTests
         }
 
         [TestMethod]
+        public void Shape_the_documents_mde_writes_by_itself_in_a_project_born_okf()
+        {
+            var ownership = MdExplorer.Features.Agents.OwnershipDocWriter.AddRow(null, "analista", "Ada", "ada@example.com");
+            var converted = Path.Combine(_dir, "docs", "convertito.md");
+            File.WriteAllText(converted, "# Convertito\n\ntesto\n");
+
+            Assert.AreEqual(ownership, OkfNewDocument.Shape(_dir, "chi-risponde.md", ownership), "progetto di prima");
+            OkfNewDocument.ShapeFile(_dir, converted);
+            Assert.AreEqual("# Convertito\n\ntesto\n", File.ReadAllText(converted), "progetto di prima");
+
+            _metadata.SetOkfNative(_dir);
+            var shaped = OkfNewDocument.Shape(_dir, "chi-risponde.md", ownership);
+            StringAssert.StartsWith(shaped, "---\ntype: Ownership\n");
+            StringAssert.Contains(shaped, "mde:\n  mde_type: ownership\n");
+            var table = MdExplorer.Features.Agents.OwnershipDocParser.Parse(shaped);
+            Assert.AreEqual(MdExplorer.Features.Agents.OwnershipDocParser.Parse(ownership).Entries.Count, table.Entries.Count, "la tabella si legge come prima");
+            Assert.IsTrue(table.IsOwnershipDoc && table.Entries.Count > 0);
+
+            OkfNewDocument.ShapeFile(_dir, converted);
+            Assert.AreEqual("---\ntype: Document\n---\n\n# Convertito\n\ntesto\n", File.ReadAllText(converted));
+            OkfNewDocument.ShapeFile(_dir, converted);
+            Assert.AreEqual("---\ntype: Document\n---\n\n# Convertito\n\ntesto\n", File.ReadAllText(converted), "una seconda volta non cambia");
+        }
+
+        [TestMethod]
         public void Refuse_a_folder_that_is_not_in_git()
         {
             var plain = Path.Combine(Path.GetTempPath(), "okf-nogit-" + Guid.NewGuid().ToString("N"));

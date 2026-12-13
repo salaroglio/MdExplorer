@@ -11,10 +11,21 @@ namespace MdExplorer.Services.Okf
     public static class OkfNewDocument
     {
         /// <summary>Il progetto scrive i documenti nuovi nella forma compatibile con OKF.</summary>
-        public static bool AppliesTo(IProjectMetadataService metadata, string projectRoot)
+        public static bool AppliesTo(IProjectMetadataService metadata, string projectRoot) => Applies(metadata.GetOkf(projectRoot));
+
+        private static bool Applies(MdExplorer.Service.Models.OkfConfig okf) => okf != null && (okf.Native || okf.Migrated);
+
+        /// <summary>Come <see cref="Shape(IProjectMetadataService,string,string,string)"/>, per chi ha solo la cartella del progetto.</summary>
+        public static string Shape(string projectRoot, string relativePath, string text)
+            => Applies(ProjectMetadataService.ReadOkf(projectRoot)) ? ShapeText(relativePath, text) : text;
+
+        /// <summary>Porta alla forma del progetto un documento che MDE ha appena scritto su disco (le conversioni).</summary>
+        public static void ShapeFile(string projectRoot, string fullPath)
         {
-            var okf = metadata.GetOkf(projectRoot);
-            return okf != null && (okf.Native || okf.Migrated);
+            if (!Applies(ProjectMetadataService.ReadOkf(projectRoot)) || !System.IO.File.Exists(fullPath)) return;
+            var text = System.IO.File.ReadAllText(fullPath);
+            var shaped = ShapeText(System.IO.Path.GetRelativePath(projectRoot, fullPath), text);
+            if (!ReferenceEquals(shaped, text) && shaped != text) System.IO.File.WriteAllText(fullPath, shaped);
         }
 
         /// <summary>
@@ -24,7 +35,11 @@ namespace MdExplorer.Services.Okf
         /// </summary>
         public static string Shape(IProjectMetadataService metadata, string projectRoot, string relativePath, string text)
         {
-            if (!AppliesTo(metadata, projectRoot)) return text;
+            return AppliesTo(metadata, projectRoot) ? ShapeText(relativePath, text) : text;
+        }
+
+        private static string ShapeText(string relativePath, string text)
+        {
             var result = OkfMigration.Migrate(new OkfFile((relativePath ?? string.Empty).Replace('\\', '/').TrimStart('/'), text));
             if (result.Outcome == OkfMigrationOutcome.Refused)
                 throw new System.InvalidOperationException(UiText.Say(

@@ -100,7 +100,7 @@ namespace MdExplorer.Services.Templates
             var text = MdExplorer.Features.Agents.OwnershipDocWriter.AddOpenRoles(before,
                 new[] { (starter.Role, starter.RoleDescription, (IReadOnlyList<string>)new[] { starter.Agent }) }, out _, starter.Language);
             Directory.CreateDirectory(System.IO.Path.GetDirectoryName(ownershipFull));
-            await File.WriteAllTextAsync(ownershipFull, text, ct);
+            await File.WriteAllTextAsync(ownershipFull, MdExplorer.Services.Okf.OkfNewDocument.Shape(path, ownership, text), ct);
             touched.Add(ownership);
 
             MdExplorer.Features.Agents.Workflow.WorkflowDocument.LoadAll(path, config.AgentCity.WorkflowDocs, ownership, out var problem);
@@ -216,7 +216,7 @@ namespace MdExplorer.Services.Templates
                 var before = File.Exists(full) ? await File.ReadAllTextAsync(full, ct) : null;
                 var text = MdExplorer.Features.Agents.OwnershipDocWriter.AddOpenRoles(before, roles, out var added, row.Language);
                 Directory.CreateDirectory(System.IO.Path.GetDirectoryName(full));
-                await File.WriteAllTextAsync(full, text, ct);
+                await File.WriteAllTextAsync(full, MdExplorer.Services.Okf.OkfNewDocument.Shape(path, ownership, text), ct);
                 touched.Add(ownership);
                 if (added.Count > 0)
                     notes.Add(UiText.Say($"Ruoli aperti di «{manifest.Title}» in {ownership}: {string.Join(", ", added)}.",

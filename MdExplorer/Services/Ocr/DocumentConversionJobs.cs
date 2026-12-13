@@ -232,6 +232,7 @@ namespace MdExplorer.Service.Services.Ocr
                     job.Warnings = tree.Warnings;
                     job.AttachmentDocuments = tree.WordDocuments.Select(path => ProjectLink(request.ProjectPath, path)).ToList();
                     attachedPdfs = tree.Pdfs;
+                    foreach (var sheet in tree.ExcelDocuments) MdExplorer.Services.Okf.OkfNewDocument.ShapeFile(request.ProjectPath, sheet);
                 }
                 else
                 {
@@ -245,6 +246,10 @@ namespace MdExplorer.Service.Services.Ocr
                 }
 
                 File.WriteAllText(outputPath, markdown);
+                // F3 di OKF: in un progetto nato OKF o migrato il documento convertito e i suoi allegati nascono con type.
+                MdExplorer.Services.Okf.OkfNewDocument.ShapeFile(request.ProjectPath, outputPath);
+                foreach (var attached in job.AttachmentDocuments ?? new System.Collections.Generic.List<string>())
+                    MdExplorer.Services.Okf.OkfNewDocument.ShapeFile(request.ProjectPath, Path.Combine(request.ProjectPath, attached.TrimStart('/', '\\').Replace('/', Path.DirectorySeparatorChar)));
                 job.OutputRelativePath = ProjectLink(request.ProjectPath, outputPath);
                 if (request.MdDocumentFullPath != null)
                     AppendLink(request.MdDocumentFullPath, Path.GetFileName(outputPath), job.OutputRelativePath);
@@ -337,6 +342,7 @@ namespace MdExplorer.Service.Services.Ocr
                     job.Pages = pages;
                 }, CancellationToken.None);
                 File.WriteAllText(attachment.MarkdownFullPath, heading + pdf.Markdown);
+                MdExplorer.Services.Okf.OkfNewDocument.ShapeFile(projectPath, attachment.MarkdownFullPath);
                 job.TruncatedPages = pdf.TruncatedPages;
                 job.OutputRelativePath = ProjectLink(projectPath, attachment.MarkdownFullPath);
                 job.Status = "done";

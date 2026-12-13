@@ -132,7 +132,7 @@ namespace MdExplorer.Services.AgentRun
                 // Written aside and moved into place: the document is watched, and a file rewritten in place
                 // is announced twice (emptied, then filled) to every view that follows it.
                 var aside = path + ".scrittura";
-                File.WriteAllText(aside, document);
+                File.WriteAllText(aside, MdExplorer.Services.Okf.OkfNewDocument.Shape(projectPath, relative, document));
                 File.Move(aside, path, overwrite: true);
                 if (string.IsNullOrWhiteSpace(city.OwnershipDoc))
                 {

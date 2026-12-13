@@ -258,7 +258,10 @@ namespace MdExplorer.Services
             _logger.LogInformation("Project participants updated in {FilePath} ({Count} entries)", filePath, normalized.Count);
         }
 
-        public OkfConfig GetOkf(string projectPath)
+        public OkfConfig GetOkf(string projectPath) => ReadOkf(projectPath);
+
+        /// <summary>Il gruppo <c>okf:</c> letto dal file, per chi non ha il servizio a portata di mano (chi scrive un documento nuovo).</summary>
+        public static OkfConfig ReadOkf(string projectPath)
         {
             if (string.IsNullOrEmpty(projectPath) || !Directory.Exists(projectPath)) return null;
             var filePath = Path.Combine(projectPath, FileName);
