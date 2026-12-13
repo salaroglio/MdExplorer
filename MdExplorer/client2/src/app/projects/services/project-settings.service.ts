@@ -367,6 +367,20 @@ export class ProjectSettingsService {
   }
 
   /** Le regole delle schede degli agenti, uguali per il team (.development.yml, agentCards). */
+  /** Il gruppo okf: di .development.yml: attivo per il team, e se il progetto è nato OKF. */
+  getOkfSettings(projectPath: string): Observable<OkfSettings> {
+    return this.http.get<OkfSettings>('../api/okf/settings', { params: { projectPath } });
+  }
+
+  setOkfEnabled(projectPath: string, enabled: boolean): Observable<OkfSettings> {
+    return this.http.post<OkfSettings>('../api/okf/settings', { enabled }, { params: { projectPath } });
+  }
+
+  /** La verifica di conformità a OKF, di sola lettura; max = quante righe elencare. */
+  checkOkf(projectPath: string, max: number): Observable<OkfCheckReport> {
+    return this.http.get<OkfCheckReport>('../api/okf/check', { params: { projectPath, max: String(max) } });
+  }
+
   getAgentCards(projectPath: string): Observable<{ requireToolsAndRuntime: boolean }> {
     return this.http.get<{ requireToolsAndRuntime: boolean }>('../api/MdProjects/AgentCards', { params: { path: projectPath } });
   }
@@ -542,4 +556,21 @@ export class ProjectSettingsService {
   }): Observable<{ success: boolean; error?: string; user?: { name: string; login: string }; latencyMs: number }> {
     return this.http.post<any>('../api/redmine/test-connection', body);
   }
+}
+
+export interface OkfSettings {
+  enabled: boolean;
+  native: boolean;
+}
+
+export interface OkfCheckReport {
+  okfVersion: string;
+  conformant: boolean;
+  documents: number;
+  counts: { conformant: number; missingType: number; unreadableFrontMatter: number; noFrontMatter: number };
+  types: { type: string; documents: number }[];
+  notConformant: { path: string; state: string; detail: string | null }[];
+  notConformantTotal: number;
+  findings: { path: string; kind: string; warning: boolean; message: string }[];
+  findingsTotal: number;
 }

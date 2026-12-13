@@ -548,3 +548,47 @@
   mat-checkbox + .code-auto-scan-hint { margin-bottom: 10px; }
   .code-auto-scan-scope { margin: 0; font-style: italic; }
 }
+
+// Scheda OKF: il resoconto della verifica di conformità.
+.okf-report {
+  margin-top: 16px;
+
+  h4 {
+    margin: 16px 0 4px;
+  }
+}
+
+.okf-summary {
+  font-weight: 500;
+}
+
+.okf-table {
+  border-collapse: collapse;
+  width: 100%;
+
+  td {
+    padding: 2px 12px 2px 0;
+    vertical-align: top;
+  }
+}
+
+.okf-number {
+  text-align: right;
+  width: 1%;
+  white-space: nowrap;
+}
+
+// Gli elenchi (segnalazioni, documenti): colonne a larghezza fissa, il percorso va a capo invece di spingere fuori il resto.
+.okf-list {
+  table-layout: fixed;
+
+  td {
+    border-top: 1px solid rgba(128, 128, 128, 0.2);
+  }
+}
+
+.okf-path {
+  font-family: monospace;
+  width: 55%;
+  overflow-wrap: anywhere;
+}

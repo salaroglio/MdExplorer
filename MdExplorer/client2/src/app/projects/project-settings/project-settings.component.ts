@@ -1,7 +1,7 @@
 import { Component, Inject, OnInit, OnDestroy } from '@angular/core';
 import { MAT_LEGACY_DIALOG_DATA as MAT_DIALOG_DATA, MatLegacyDialogRef as MatDialogRef, MatLegacyDialog as MatDialog } from '@angular/material/legacy-dialog';
 import { Subscription } from 'rxjs';
-import { HarnessTarget, MarkAgentEngineId, McpToolGroup, ProjectSettingsService, ProjectTemplateRow } from '../services/project-settings.service';
+import { HarnessTarget, MarkAgentEngineId, McpToolGroup, ProjectSettingsService, ProjectTemplateRow, OkfCheckReport } from '../services/project-settings.service';
 import { ConfirmDialogComponent, ConfirmDialogData } from '../../commons/components/confirm-dialog/confirm-dialog.component';
 import { CompatibilityModeService } from '../../services/compatibility-mode.service';
 import { IdeConfigurationService } from '../services/ide-configuration.service';
@@ -664,6 +664,54 @@ export class ProjectSettingsComponent implements OnInit, OnDestroy {
     this.loadAgentWorktrees();
     this.loadCodeGraphAutoScan();
     this.loadAgentCards();
+    this.loadOkf();
+  }
+
+  /** OKF (Open Knowledge Format): attivo per il team (okf.enabled in .development.yml) e progetto nato OKF (okf.native). */
+  okfEnabled = false;
+  okfNative = false;
+  okfError: string | null = null;
+  okfChecking = false;
+  okfReport: OkfCheckReport | null = null;
+  /** Quante righe la verifica elenca: i totali dicono quante ne restano fuori. */
+  readonly okfListMax = 200;
+
+  loadOkf(): void {
+    if (!this.projectPath) return;
+    this.projectSettingsService.getOkfSettings(this.projectPath).subscribe({
+      next: (res) => { this.okfEnabled = !!res?.enabled; this.okfNative = !!res?.native; },
+      error: (err) => console.error('Error loading OKF settings:', err)
+    });
+  }
+
+  onOkfChange(): void {
+    this.saving = true;
+    this.okfError = null;
+    this.projectSettingsService.setOkfEnabled(this.projectPath, this.okfEnabled).subscribe({
+      next: (res) => {
+        this.okfEnabled = !!res?.enabled;
+        this.okfNative = !!res?.native;
+        if (!this.okfEnabled) this.okfReport = null;
+        this.saving = false;
+      },
+      error: (err) => {
+        this.okfError = err?.error?.message || err?.message || 'error';
+        this.okfEnabled = !this.okfEnabled;
+        this.saving = false;
+      }
+    });
+  }
+
+  runOkfCheck(): void {
+    this.okfChecking = true;
+    this.okfError = null;
+    this.projectSettingsService.checkOkf(this.projectPath, this.okfListMax).subscribe({
+      next: (res) => { this.okfReport = res; this.okfChecking = false; },
+      error: (err) => {
+        this.okfError = err?.error?.error || err?.error?.message || err?.message || 'error';
+        this.okfChecking = false;
+      }
+    });
   }
 
   loadAgentCards(): void {
