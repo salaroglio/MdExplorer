@@ -15,7 +15,9 @@ namespace MdExplorer.Features.Utilities
 
         // "title: My doc", "title: 'My doc'", "Title: "My doc"" inside the front matter block
         private static readonly Regex _frontMatterTitleRegex = new Regex(
-            @"^title\s*:\s*(?<value>.+?)\s*$",
+            // Spaces and tabs only: with \s an empty "title:" took the next line of the front matter as the title
+            // ("date: 17/10/2025" shown as the name of the document; found by the OKF migration probe, 13/12/2026).
+            @"^title[ \t]*:[ \t]*(?<value>[^\r\n]+?)[ \t]*\r?$",
             RegexOptions.Compiled | RegexOptions.IgnoreCase | RegexOptions.Multiline);
 
         private static readonly Regex _h1Regex = new Regex(
