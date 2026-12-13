@@ -8,6 +8,8 @@ using System.Text.RegularExpressions;
 using YamlDotNet.Core;
 using YamlDotNet.RepresentationModel;
 
+using MdExplorer.Features.Yaml;
+
 namespace MdExplorer.Features.Okf
 {
     /// <summary>Lo stato di un documento rispetto a OKF: uno solo per documento.</summary>
@@ -31,6 +33,8 @@ namespace MdExplorer.Features.Okf
         LogOutOfFormat,
         /// <summary>Avviso: <c>status</c> con un valore diverso da draft, stable, deprecated. Non toglie la conformità.</summary>
         StatusOutsideVocabulary,
+        /// <summary>Avviso: una chiave di MDE scritta sia sotto <c>mde:</c> sia al primo livello. Vale quella sotto <c>mde:</c>.</summary>
+        MdeKeyInBothPlaces,
     }
 
     /// <summary>Un file dentro il confine del pacchetto: percorso dalla radice con '/' e testo.</summary>
@@ -52,7 +56,7 @@ namespace MdExplorer.Features.Okf
         public OkfFindingKind Kind { get; init; }
         public string Message { get; init; }
         /// <summary>Un avviso non toglie la conformità.</summary>
-        public bool IsWarning => Kind == OkfFindingKind.StatusOutsideVocabulary;
+        public bool IsWarning => Kind is OkfFindingKind.StatusOutsideVocabulary or OkfFindingKind.MdeKeyInBothPlaces;
     }
 
     public sealed class OkfConformanceReport
@@ -120,7 +124,7 @@ namespace MdExplorer.Features.Okf
             foreach (var file in files.Where(f => f.Path.EndsWith(".md", StringComparison.OrdinalIgnoreCase)))
             {
                 var name = file.Path.Substring(file.Path.LastIndexOf('/') + 1);
-                var front = FrontMatter.Read(file.Text);
+                var front = MdeFrontMatter.Read(file.Text);
 
                 if (name.Equals(IndexFile, StringComparison.OrdinalIgnoreCase))
                     CheckIndex(file.Path, front, findings);
@@ -133,7 +137,7 @@ namespace MdExplorer.Features.Okf
             return new OkfConformanceReport { Documents = documents, Findings = findings };
         }
 
-        private static OkfDocumentResult CheckDocument(string path, FrontMatter front, List<OkfFinding> findings)
+        private static OkfDocumentResult CheckDocument(string path, MdeFrontMatter front, List<OkfFinding> findings)
         {
             if (!front.Present)
                 return new OkfDocumentResult { Path = path, State = OkfDocumentState.NoFrontMatter };
@@ -150,13 +154,22 @@ namespace MdExplorer.Features.Okf
                         $"'status' is «{status}»: OKF expects draft, stable or deprecated."),
                 });
 
+            foreach (var key in front.Duplicates)
+                findings.Add(new OkfFinding
+                {
+                    Path = path,
+                    Kind = OkfFindingKind.MdeKeyInBothPlaces,
+                    Message = UiText.Say($"'{key}' è scritta sia sotto 'mde:' sia al primo livello: vale quella sotto 'mde:'.",
+                        $"'{key}' is written both under 'mde:' and at the top level: the one under 'mde:' counts."),
+                });
+
             var type = front.Scalar("type");
             return string.IsNullOrWhiteSpace(type)
                 ? new OkfDocumentResult { Path = path, State = OkfDocumentState.MissingType }
                 : new OkfDocumentResult { Path = path, State = OkfDocumentState.Conformant, Type = type.Trim() };
         }
 
-        private static void CheckIndex(string path, FrontMatter front, List<OkfFinding> findings)
+        private static void CheckIndex(string path, MdeFrontMatter front, List<OkfFinding> findings)
         {
             if (!front.Present) return;
             var atRoot = !path.Contains('/');
@@ -174,7 +187,7 @@ namespace MdExplorer.Features.Okf
             });
         }
 
-        private static void CheckLog(OkfFile file, FrontMatter front, List<OkfFinding> findings)
+        private static void CheckLog(OkfFile file, MdeFrontMatter front, List<OkfFinding> findings)
         {
             if (front.Present)
             {
@@ -197,73 +210,6 @@ namespace MdExplorer.Features.Okf
                     Message = UiText.Say("log.md non ha titoli di data nella forma '## AAAA-MM-GG'.",
                         "log.md has no date headings in the form '## YYYY-MM-DD'."),
                 });
-        }
-
-        /// <summary>
-        /// Il blocco di metadati come lo definisce OKF (§4): <c>---</c> da solo sulla prima riga, chiuso da un altro
-        /// <c>---</c> da solo su una riga.
-        /// </summary>
-        private sealed class FrontMatter
-        {
-            private static readonly Regex Fence = new(@"^---[ \t]*$", RegexOptions.Compiled);
-
-            public bool Present { get; private init; }
-            /// <summary>Perché non si legge; null quando si legge.</summary>
-            public string Error { get; private init; }
-            private YamlMappingNode Root { get; init; }
-
-            public IEnumerable<string> Keys =>
-                Root?.Children.Keys.OfType<YamlScalarNode>().Select(k => k.Value) ?? Enumerable.Empty<string>();
-
-            public bool Has(string key) => Keys.Contains(key);
-
-            /// <summary>Il valore di una chiave quando è un testo; null se manca o è una lista o una mappa.</summary>
-            public string Scalar(string key) =>
-                Root != null && Root.Children.TryGetValue(new YamlScalarNode(key), out var node) && node is YamlScalarNode scalar
-                    ? scalar.Value
-                    : null;
-
-            public static FrontMatter Read(string text)
-            {
-                var lines = (text ?? string.Empty).TrimStart('﻿').Replace("\r\n", "\n").Split('\n');
-                if (!Fence.IsMatch(lines[0]))
-                    return new FrontMatter { Present = false };
-
-                var close = Array.FindIndex(lines, 1, l => Fence.IsMatch(l));
-                if (close < 0)
-                    return new FrontMatter
-                    {
-                        Present = true,
-                        Error = UiText.Say("il blocco dei metadati non si chiude con '---'.", "the front matter block is not closed by '---'."),
-                    };
-
-                var yaml = string.Join("\n", lines.Skip(1).Take(close - 1));
-                try
-                {
-                    var stream = new YamlStream();
-                    stream.Load(new StringReader(yaml));
-                    if (stream.Documents.Count == 0)
-                        return new FrontMatter { Present = true };
-                    if (stream.Documents[0].RootNode is YamlMappingNode mapping)
-                        return new FrontMatter { Present = true, Root = mapping };
-                    return new FrontMatter
-                    {
-                        Present = true,
-                        Error = UiText.Say("i metadati non sono un elenco di chiavi e valori.", "the front matter is not a set of keys and values."),
-                    };
-                }
-                catch (YamlException ex)
-                {
-                    // La riga è contata nel file: il blocco inizia alla riga 2.
-                    var line = ex.Start.Line + 1;
-                    var reason = ex.InnerException?.Message ?? ex.Message;
-                    return new FrontMatter
-                    {
-                        Present = true,
-                        Error = UiText.Say($"YAML non valido alla riga {line}: {reason}", $"invalid YAML at line {line}: {reason}"),
-                    };
-                }
-            }
         }
     }
 }

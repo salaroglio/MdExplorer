@@ -37,6 +37,17 @@ namespace MdExplorer.Features.Tests.Okf
         }
 
         [TestMethod]
+        public void Warn_about_an_mde_key_written_in_both_places_without_removing_conformance()
+        {
+            var report = Check(("docs/a.md", "---\ntype: Slide\ndocument_type: Document\nmde:\n  document_type: slides\n---\ntesto\n"));
+            Assert.IsTrue(report.IsConformant);
+            var finding = report.Findings.Single();
+            Assert.AreEqual(OkfFindingKind.MdeKeyInBothPlaces, finding.Kind);
+            Assert.IsTrue(finding.IsWarning);
+            StringAssert.Contains(finding.Message, "document_type");
+        }
+
+        [TestMethod]
         public void Report_a_document_without_front_matter()
         {
             Assert.AreEqual(OkfDocumentState.NoFrontMatter, One("# Titolo\n\ntesto\n").State);
