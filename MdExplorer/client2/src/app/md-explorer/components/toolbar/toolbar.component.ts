@@ -50,6 +50,7 @@ import { FileNameAndAuthor } from '../../../git/models/DataToPull';
 import { TocGenerationService } from '../../services/toc-generation.service';
 import { TocProgressService } from '../../services/toc-progress.service';
 import { ThemeService } from '../../../services/theme.service';
+import { DetachedWindowsService } from '../../services/detached-windows.service';
 import { ConfirmDialogComponent, ConfirmDialogData } from '../../../commons/components/confirm-dialog/confirm-dialog.component';
 import { TranslateService } from '@ngx-translate/core';
 import _ from 'lodash';
@@ -202,7 +203,8 @@ export class ToolbarComponent implements OnInit, OnDestroy {
     private agentActivity: AgentActivityService,
     private agentTurnDiaries: AgentTurnDiaryService,
     private fileEvents: FileEventsService,
-    private projectSettingsForOkf: ProjectSettingsService
+    private projectSettingsForOkf: ProjectSettingsService,
+    private detachedWindows: DetachedWindowsService
   ) {
     this.TitleToShow = "MdExplorer";
     this.connectionIsActive = true;
@@ -834,20 +836,7 @@ export class ToolbarComponent implements OnInit, OnDestroy {
       this._snackBar.open(this.translate.instant('TOOLBAR.SELECT_DOC_FIRST'), 'OK', { duration: 3000, verticalPosition: 'top' });
       return;
     }
-    const cleanPath = this.relativePath.replace(/^[\/\\]+/, '');
-    const time = new Date().getTime() / 1000;
-    const theme = this.themeService.getResolvedTheme();
-    const connectionId = this.connectionId ?? this.monitorMDService.connectionId ?? '';
-    const url = `${window.location.origin}/api/mdexplorer/${cleanPath}?time=${time}&ConnectionId=${connectionId}&source=detached&theme=${theme}&detached=true`;
-
-    const electronAPI = (window as any).electronAPI;
-    if (electronAPI?.detachDocument) {
-      // Desktop: spawn a bare Electron window reusing the running backend.
-      electronAPI.detachDocument(url);
-    } else {
-      // Web fallback: a new browser window/tab.
-      window.open(url, '_blank');
-    }
+    this.detachedWindows.open(this.relativePath);
   }
 
   /**

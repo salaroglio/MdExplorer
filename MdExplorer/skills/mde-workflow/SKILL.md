@@ -3,7 +3,7 @@ name: mde-workflow
 description: Plan and change an agents' workflow for MdExplorer's agent city - the `*.workflow.json` that MdExplorer executes as a scheduler (which steps there are, which agent job or which person does each one, what starts it, what it receives, which values the round carries and where each comes from, who approves it, which steps repeat), together with the interfaces of the agent cards it connects (inputs, reads, outputs, computed values, buttons) and the markdown document that draws it. It follows MdExplorer's method - the workflow first, then the agents - and guides the user through it. Use when the user asks to design, describe, review, change or fix how the people and the agents of a project work together, to create the agents of a process, to add, remove or rewire an input, an output or a value of an agent, or when CheckWorkflow reports problems.
 mde:
   origin: mdexplorer
-  version: 17
+  version: 18
   updatePolicy: replace
 ---
 
@@ -219,7 +219,7 @@ an outcome of a person's step.
 - **One variable, one origin.** Two origins are two variables, with two names.
 - A value reaches only the steps **after** its origin (following the triggers); a button's value, the steps that start
   from it and those after them. A step that uses a value before it arrives is an error.
-- A variable no step uses is a warning: remove it.
+- **A variable that is new, renamed or with a new origin: stop and tell the user before going on** — a variable written in the workflow alone does nothing. Ask, one question at a time and without guessing: (1) *where does its value come from?* whoever starts the round → `"launch"` (with `"type"`, `"default"`); an agent works it out → `"<step>"` **and that agent's card gains** `a2a.values: - { id, description }` and says how to compute it; a person or an agent chooses it with a button → `"<step>.<button>"`, listed in that outcome's or reply's `values`; (2) *which steps after its origin must receive it?* an agent through **a parameter of its prompt with the same name** (`# @param NAME — …`, `<name>` in the task), a person as `{name}` in the `task`; (3) *does every one of them come after the origin?* Then check, read the findings on that variable to the user and list **the cards you changed: their agents must be trusted again**. A variable no step uses is a warning: remove it only if the answer to (2) is "nobody".
 
 Keys are English, values are free. **Every key that is not listed here is an error.**
 
@@ -317,7 +317,7 @@ Every change follows these steps, in this order. Do not skip the check.
 1. **Say where the change belongs.** What a job *receives, reads, computes or delivers* → the card's interface. *Where a
    value comes from, what starts a step, who approves, who decides* → the workflow. A card never names a colleague; a
    workflow never says how to do a job.
-2. **If it touches a variable, start from phase 2**: its `from`, then who uses it.
+2. **If it touches a variable, start from phase 2**: its `from`, then who uses it — and warn the user, as said there.
 3. **Change the interface**, if it changes: add, rename or remove the `inputs` / `values` / `reads` / `outputs` /
    `replies` of the job. Keep the card's body (sections 2, 3 and 4 of `mde-agent`) consistent with it.
 4. **Then every step that uses that job**: each input gets its value (by name, or written); each computed value fills a

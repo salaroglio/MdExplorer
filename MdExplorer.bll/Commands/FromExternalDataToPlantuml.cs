@@ -200,6 +200,10 @@ namespace MdExplorer.Features.Commands
             if (string.IsNullOrWhiteSpace(root))
                 return ErrorBlock(match, MdExplorer.Features.Services.UiText.Say("il workflow si disegna dentro un progetto: servono le schede degli agenti", "the workflow is drawn inside a project: it needs the agents' cards"));
             var parsed = WorkflowFile.ReadBound(root, fileContent);
+            // The diagram is drawn from the workflow, from the agents' cards and from the responsibilities
+            // document: a change to any of them must draw this document again (IncludedFilesRegistry). Noted
+            // before the validity check, so that correcting a card redraws a diagram that showed the error.
+            NoteWhatTheWorkflowIsDrawnFrom(parsed, root, requestInfo);
             if (!parsed.IsValid)
             {
                 var errors = parsed.Issues.Where(i => i.Severity == WorkflowSeverity.Error).Select(i => "• " + i).ToList();
@@ -227,6 +231,21 @@ namespace MdExplorer.Features.Commands
 
             _logger.LogInformation("[FromExternalDataToPlantuml] @workflow expanded from {Path}", absolutePath);
             return "\n\n```plantuml\n" + diagram + "```\n\n";
+        }
+
+        private void NoteWhatTheWorkflowIsDrawnFrom(WorkflowCheckResult parsed, string root, RequestInfo requestInfo)
+        {
+            var cards = parsed?.Descriptor?.Cards?.Agents;
+            if (cards != null)
+            {
+                foreach (var card in cards.Values)
+                {
+                    if (string.IsNullOrWhiteSpace(card?.Path)) continue;
+                    requestInfo.IncludedFiles.Add(Path.GetFullPath(Path.Combine(root, card.Path.Replace('/', Path.DirectorySeparatorChar))));
+                }
+            }
+            var ownershipDoc = _ownership?.GetOwnershipDocFullPath(root);
+            if (ownershipDoc != null) requestInfo.IncludedFiles.Add(ownershipDoc);
         }
 
         /// <summary>Tre backtick di fila: per <see cref="PlantumlFence"/> sono la chiusura.</summary>

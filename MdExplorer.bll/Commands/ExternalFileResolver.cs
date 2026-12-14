@@ -79,6 +79,10 @@ namespace MdExplorer.Features.Commands
             var absolutePath = ResolveInsideProject(declaredPath, requestInfo, out error);
             if (absolutePath == null) return null;
 
+            // Noted before the checks below: a file that is missing or too large today must still draw the
+            // document again the day it is fixed (IncludedFilesRegistry).
+            requestInfo?.IncludedFiles.Add(absolutePath);
+
             if (!File.Exists(absolutePath))
             {
                 error = MdExplorer.Features.Services.UiText.Say($"file non trovato — cercato in {absolutePath}", $"file not found — looked in {absolutePath}");

@@ -454,16 +454,9 @@ llama-cpp-b8255/
 # Development settings with secrets
 **/appsettings.Development.json
 
-# MDE per-install artifacts — managed by MdExplorer, do not commit
-# (skill/prompt/agent files generated under .github vary by the installed
 #  MDE version, and the MCP config is instance-specific)
-.github/**/mde-*
 .vscode/mcp.json
 # MDE Mark Search temporary answer documents — wiped on every project open
 .md/mark-search/
 # MDE — posti di lavoro degli agenti: aree di lavoro, non contenuto
 .worktrees/
-# MDE per-install artifacts — managed by MdExplorer, do not commit
-# (skill/prompt/agent files generated under .claude vary by the
-#  installed MDE version, and the MCP config is instance-specific)
-.claude/**/mde-*

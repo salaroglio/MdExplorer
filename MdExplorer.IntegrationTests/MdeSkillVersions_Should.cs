@@ -30,7 +30,7 @@ namespace MdExplorer.IntegrationTests
             ["prompt/mde-mark-folder-synthesis"] = (2, "1bc0f5b264683526"),
             ["prompt/mde-mark-summarize"] = (2, "39bb16f575d46cbe"),
             ["skill/mde-abox"] = (6, "705b7e05759872ef"),
-            ["skill/mde-agent"] = (14, "69bd3045da7128c9"),
+            ["skill/mde-agent"] = (15, "19005e5cf65e4704"),
             ["skill/mde-code"] = (50, "6c7b231f822071c2"),
             ["skill/mde-code-check"] = (9, "caeeb8ee6635805b"),
             ["skill/mde-doc"] = (9, "e9b11ecab1facc82"),
@@ -45,7 +45,7 @@ namespace MdExplorer.IntegrationTests
             ["skill/mde-slide"] = (19, "53342ea8a7bebe44"),
             ["skill/mde-tbox"] = (6, "46ef99cf31ad221f"),
             ["skill/mde-template"] = (7, "7d947b0d4c90862b"),
-            ["skill/mde-workflow"] = (17, "c6110288f47022c6"),
+            ["skill/mde-workflow"] = (18, "95e58fb21c28584e"),
         };
 
         private static Dictionary<string, (int Version, string Hash)> Current()

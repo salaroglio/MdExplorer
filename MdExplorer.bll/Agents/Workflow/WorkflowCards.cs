@@ -170,6 +170,8 @@ namespace MdExplorer.Features.Agents.Workflow
                     if (wf.Variables.ContainsKey(input.Id))
                     {
                         step.Inputs[input.Id] = new WorkflowInput { Text = "{" + input.Id + "}", Implicit = true };
+                        var mismatch = TypeMismatch(wf, input, step.Agent, path);
+                        if (mismatch != null) issues.Add(mismatch);
                         issues.Add(Info($"{path}.inputs", UiText.Say($"l'ingresso '{input.Id}' del lavoro '{skill.Id}' riceve la variabile {{{input.Id}}}: stesso nome.", $"the input '{input.Id}' of job '{skill.Id}' receives the variable {{{input.Id}}}: same name.")));
                         continue;
                     }
@@ -320,6 +322,40 @@ namespace MdExplorer.Features.Agents.Workflow
                 for (var j = 1; j <= b.Length; j++)
                     d[i, j] = Math.Min(Math.Min(d[i - 1, j] + 1, d[i, j - 1] + 1), d[i - 1, j - 1] + (a[i - 1] == b[j - 1] ? 0 : 1));
             return d[a.Length, b.Length];
+        }
+
+        /// <summary>
+        /// La variabile dice un tipo (<c>"type"</c> nel workflow) e il parametro dell'agente che la riceve per nome ne dice
+        /// un altro (<c>type:</c> nel suo prompt): la finestra di avvio chiederebbe una cosa e l'agente ne aspetterebbe
+        /// un'altra (un testo dove serve una cartella, una cartella dove serve un file). Senza tipo dichiarato nel
+        /// workflow vale quello del parametro (<see cref="WorkflowVariableSources.TypeOf"/>), e non c'è niente da dire;
+        /// un parametro senza tipo è un testo e riceve qualunque cosa.
+        /// </summary>
+        private static WorkflowIssue TypeMismatch(WorkflowDescriptor wf, AgentCardInput input, string agent, string path)
+        {
+            if (!wf.VariableTypes.TryGetValue(input.Id, out var declared)) return null;
+            var wanted = input.Type == "dir" ? "dir" : input.Type == "file" || input.Type == "out-file" ? "file" : null;
+            if (wanted == null) return null;
+            var agrees = wanted == "dir" ? declared == "dir" : declared == "file" || declared == "files";
+            if (agrees) return null;
+            string Name(string type) => type switch
+            {
+                "dir" => UiText.Say("una cartella", "a folder"),
+                "file" => UiText.Say("un file", "a file"),
+                "files" => UiText.Say("più file", "several files"),
+                _ => UiText.Say("un testo", "a text"),
+            };
+            return new WorkflowIssue
+            {
+                Severity = WorkflowSeverity.Warning,
+                Path = $"variables.{input.Id}",
+                Message = UiText.Say(
+                    $"{{{input.Id}}} nel workflow è {Name(declared)} (\"type\": \"{declared}\"), ma il parametro di '{agent}' che la riceve aspetta {Name(wanted)} (type: {input.Type}): all'avvio si chiederebbe una cosa e l'agente ne aspetterebbe un'altra.",
+                    $"{{{input.Id}}} in the workflow is {Name(declared)} (\"type\": \"{declared}\"), but the parameter of '{agent}' that receives it expects {Name(wanted)} (type: {input.Type}): the launch would ask for one thing and the agent would expect another."),
+                Fix = UiText.Say(
+                    $"metti \"type\": \"{wanted}\" nella variabile (o togli \"type\": vale quello del parametro), oppure correggi «type: {input.Type}» nel prompt di '{agent}' — step {path}",
+                    $"write \"type\": \"{wanted}\" in the variable (or remove \"type\": the parameter's one applies), or correct «type: {input.Type}» in the prompt of '{agent}' — step {path}"),
+            };
         }
 
         private static WorkflowIssue Error(string path, string message, string fix = null) =>

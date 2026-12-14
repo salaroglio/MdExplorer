@@ -16,5 +16,11 @@ namespace MdExplorer.Features.Agents
         /// per sapere quali ruoli esistono e di quali agenti sono, come nel diagramma del workflow. Null come sopra.
         /// </summary>
         IReadOnlyList<OwnershipEntry> GetRoleRows(string projectPath);
+
+        /// <summary>
+        /// Where the responsibilities document of the project is (full path), or null if the project declares none.
+        /// Whoever draws something from it (the diagram of a workflow) says so, and is drawn again when it changes.
+        /// </summary>
+        string GetOwnershipDocFullPath(string projectPath);
     }
 }

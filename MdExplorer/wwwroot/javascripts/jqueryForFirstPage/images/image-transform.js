@@ -412,6 +412,19 @@ function showImageToolbar(referenceId) {
         }
     }
 
+    // «Stacca il diagramma»: solo sui diagrammi PlantUML e solo dentro l'app, che è chi apre la finestra
+    // (diagram-detach.js). Il tooltip si riscrive a ogni comparsa: la lingua può essere cambiata.
+    if (!$element.data('detach-added') && typeof mdeCanDetachDiagram === 'function' && mdeCanDetachDiagram()
+        && $element.next().hasClass('mdePlantuml')) {
+        $element.append('<button alt="detach diagram" class="mde-diagram-detach" onclick="detachDiagram(this)">' +
+            '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" ' +
+            'stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
+            '<path d="M14 4h6v6"/><path d="M20 4l-9 9"/><path d="M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></svg>' +
+            '</button>');
+        $element.data('detach-added', true);
+    }
+    $element.find('.mde-diagram-detach').attr('title', _toolbarText('detach'));
+
     // Il tooltip della lampadina si riscrive a ogni comparsa: la lingua può essere cambiata.
     var $bulb = $element.find('button[alt="light mode"]');
     var bulbSvg = $bulb.length ? _svgOfToolbar($element) : null;

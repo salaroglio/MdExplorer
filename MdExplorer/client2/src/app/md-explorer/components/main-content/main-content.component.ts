@@ -25,6 +25,7 @@ import { ReviewContextService } from '../../services/review-context.service';
 import { AgentWorkspaceService } from '../../services/agent-workspace.service';
 import { WorkingChangesService } from '../../services/working-changes.service';
 import { ThemeService } from '../../../services/theme.service';
+import { DetachedWindowsService } from '../../services/detached-windows.service';
 import { AiSelectionDialogComponent } from '../dialogs/ai-selection-dialog/ai-selection-dialog.component';
 
 // Content state interface for managing loading, error, and success states
@@ -245,7 +246,8 @@ export class MainContentComponent implements OnInit, AfterViewInit, OnDestroy {
     private reviewContext: ReviewContextService,
     private agentWorkspace: AgentWorkspaceService,
     private takeOverGuide: AgentTakeOverGuideService,
-    private projectSettingsService: ProjectSettingsService
+    private projectSettingsService: ProjectSettingsService,
+    private detachedWindows: DetachedWindowsService
   ) {
     
     // Initialize observables from state
@@ -745,6 +747,9 @@ export class MainContentComponent implements OnInit, AfterViewInit, OnDestroy {
         return;
       }
 
+      // The windows detached from the app follow their document too, whatever is on screen here.
+      objectThis.detachedWindows.documentChanged(relativePath);
+
       // The server's event does not know which pages of a deck the link asked for: the file that
       // changed is the one on screen, so it comes back with its own pages (a deck opened with
       // ?pages=2- must not turn into the whole deck when a list item is moved, or a save).
@@ -1077,6 +1082,14 @@ export class MainContentComponent implements OnInit, AfterViewInit, OnDestroy {
         case 'md-navigate':
           this.handleMdNavigate(event.data);
           break;
+        // «Stacca il diagramma», dalla barra di un diagramma PlantUML (diagram-detach.js): quel diagramma da solo,
+        // in una finestra che segue le modifiche del documento.
+        case 'mde-detach-diagram': {
+          const path = this.contentState$.value.currentPath;
+          if (path && Number.isInteger(event.data.index)) this.detachedWindows.open(path, event.data.index);
+          else console.error('[MainContent] mde-detach-diagram without a document on screen or a diagram position:', event.data);
+          break;
+        }
         case 'mde-ai-selection':
           this.handleAiSelection(event.data);
           break;

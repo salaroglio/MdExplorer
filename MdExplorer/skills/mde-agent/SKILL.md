@@ -3,7 +3,7 @@ name: mde-agent
 description: Author a `.agent.md` agent card for MdExplorer's agent city. Use when the user asks to create, review or fix an agent - name, role, summary, tools, its one job with its prompt and parameters, what it reads, computes and delivers, the buttons it offers, and the instructions it follows. The card is what the person reads before trusting the agent, so the summary and the tools must agree. How the work passes between agents and people is the `mde-workflow` skill's.
 mde:
   origin: mdexplorer
-  version: 14
+  version: 15
   updatePolicy: replace
 ---
 
@@ -107,6 +107,7 @@ Write the economic sheet of tender <code> from the document <tender>: amounts, p
 - **The parameters are the agent's inputs**, declared once, here. In a workflow each one is known by its name in lower
   case with `_` (`@param SOURCE_DOC` → `source_doc`): **give a parameter the name of the workflow's variable it
   receives** (`INIZIATIVA` for `{iniziativa}`) and the link is made by itself.
+- **A parameter or a value you add, rename or remove changes the round's variables**, when the agent works in a workflow: do not settle it alone, **tell the user** and follow "Variables" in `mde-workflow` (where the value comes from, which agents receive it).
 - When a workflow starts the agent, the assignment **is this prompt with the parameters filled** (then what to deliver,
   the values to compute, round and step). Without its prompt an agent cannot be a step of a workflow: `CheckWorkflow`
   refuses it and says so.
