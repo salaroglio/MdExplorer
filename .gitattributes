@@ -61,3 +61,11 @@
 #*.PDF   diff=astextplain
 #*.rtf   diff=astextplain
 #*.RTF   diff=astextplain
+
+# MDE — skill, agenti e prompt di MDE: file generati, GitHub li comprime nelle pull request
+.claude/skills/mde-* linguist-generated=true
+.claude/skills/mde-*/** linguist-generated=true
+.claude/agents/mde-* linguist-generated=true
+.claude/agents/mde-*/** linguist-generated=true
+.claude/commands/mde-* linguist-generated=true
+.claude/commands/mde-*/** linguist-generated=true
