@@ -1345,28 +1345,56 @@ namespace MdExplorer.Features.Services.CodeGraph
 
         // ------------------------------------------------------------------ la pagina del visualizzatore e il report
 
-        public async Task<CodeGraphViewModel> BuildViewAsync(string projectPath, string folderPrefix, IReadOnlyCollection<string> expandedFiles, IReadOnlyCollection<string> openedSymbols, IReadOnlyCollection<string> hiddenSymbols, string focusSymbolId, CancellationToken ct = default)
+        /// <summary>
+        /// Quanti file mostra la vista (14/12/2026, deciso con l'utente dopo il 500 di un cliente su un grafo grande): oltre,
+        /// la vista lo dice (<see cref="CodeGraphViewModel.Truncated"/>) e offre la ricerca di un file per nome.
+        /// </summary>
+        public const int MaxViewFiles = 50;
+        /// <summary>Fin dove si cercano i file collegati a quello di partenza: ogni livello costa due query.</summary>
+        internal const int MaxViewDistance = 4;
+
+        public Task<CodeGraphViewModel> BuildViewAsync(string projectPath, string folderPrefix, IReadOnlyCollection<string> expandedFiles, IReadOnlyCollection<string> openedSymbols, IReadOnlyCollection<string> hiddenSymbols, string focusSymbolId, CancellationToken ct = default)
+            => BuildViewAsync(projectPath, folderPrefix, expandedFiles, openedSymbols, hiddenSymbols, focusSymbolId, null, ct);
+
+        public async Task<CodeGraphViewModel> BuildViewAsync(string projectPath, string folderPrefix, IReadOnlyCollection<string> expandedFiles, IReadOnlyCollection<string> openedSymbols, IReadOnlyCollection<string> hiddenSymbols, string focusSymbolId, string fromFile, CancellationToken ct)
         {
             var g = GraphsOf(projectPath);
             var prefix = string.IsNullOrEmpty(folderPrefix) ? string.Empty : folderPrefix.TrimEnd('/') + "/";
-            var input = new CodeGraphViewInput { FolderPrefix = folderPrefix, Focus = focusSymbolId };
+            fromFile = string.IsNullOrWhiteSpace(fromFile) ? null : fromFile.Replace('\\', '/').Trim();
+            var input = new CodeGraphViewInput { FolderPrefix = folderPrefix, Focus = focusSymbolId, FromFile = fromFile };
 
-            // pacchetto 2 (20/11/2026): per una cartella piccola i suoi file per elenco esatto, poi simboli e archi da lì (indice)
-            var scope = await ScopeAsync(g, prefix, "?p", ct);
-            var x = scope.Exact;
-            foreach (var r in await RowsAsync($"SELECT ?p ?n WHERE {{ GRAPH {g.DataIri} {{ " +
-                (x ? $"{scope.Values}?f code:path ?p ; a code:File ; code:symbolCount ?n . " : $"?f a code:File ; code:path ?p ; code:symbolCount ?n . {scope.Filter}") + "} } ORDER BY ?p LIMIT 400", ct))
-                input.Files.Add((Str(r, "p"), Count(r, "n")));
-
-            // La vista mostra al più i file letti qui sopra (LIMIT 400): simboli, archi e descrizioni si chiedono per QUEI
-            // file, per elenco esatto. Senza cartella, o con una cartella oltre MaxExactPaths file, si chiedevano quelli di
-            // tutto l'ambito, senza limite: su un grafo grande la risposta (337.000 righe dal cliente, 14/12/2026) non
-            // finiva nei 15 secondi e la vista non si apriva. Ciò che sta fuori dai file mostrati la vista non lo disegna.
-            if (!x)
+            if (fromFile != null)
             {
-                scope = new PathScope($"VALUES ?p {{ {string.Join(" ", input.Files.Select(f => Lit(f.Path)))} }} ", string.Empty);
-                x = true;
+                // a partire da un file: lui e i file collegati, i più vicini prima; la cartella qui non restringe
+                var (near, more) = await FilesAroundAsync(g, fromFile, ct);
+                var counts = (await RowsAsync($"SELECT ?p ?n WHERE {{ GRAPH {g.DataIri} {{ VALUES ?p {{ {string.Join(" ", near.Select(Lit))} }} ?f code:path ?p ; a code:File ; code:symbolCount ?n }} }}", ct))
+                    .GroupBy(r => Str(r, "p"), StringComparer.Ordinal).ToDictionary(x => x.Key, x => Count(x.First(), "n"), StringComparer.Ordinal);
+                foreach (var path in near)
+                    if (counts.TryGetValue(path, out var n)) input.Files.Add((path, n));
+                input.Truncated = more;
+                input.Expanded.Add(fromFile);
             }
+            else
+            {
+                // pacchetto 2 (20/11/2026): per una cartella piccola i suoi file per elenco esatto (indice)
+                var folderScope = await ScopeAsync(g, prefix, "?p", ct);
+                var files = folderScope.Exact ? $"{folderScope.Values}?f code:path ?p ; a code:File ; code:symbolCount ?n . " : $"?f a code:File ; code:path ?p ; code:symbolCount ?n . {folderScope.Filter}";
+                var rows = await RowsAsync($"SELECT ?p ?n WHERE {{ GRAPH {g.DataIri} {{ {files}}} }} ORDER BY ?p LIMIT {MaxViewFiles + 1}", ct);
+                foreach (var r in rows.Take(MaxViewFiles))
+                    input.Files.Add((Str(r, "p"), Count(r, "n")));
+                if (rows.Count > MaxViewFiles)
+                {
+                    input.Truncated = true;
+                    input.TotalFiles = Count((await RowsAsync($"SELECT (COUNT(?f) AS ?n) WHERE {{ GRAPH {g.DataIri} {{ {files}}} }}", ct)).FirstOrDefault() ?? new(), "n");
+                }
+            }
+            if (input.Files.Count == 0) return CodeGraphViewData.Build(input);
+
+            // Simboli, archi e descrizioni si chiedono per i file MOSTRATI, per elenco esatto. Chiesti per tutto l'ambito, senza
+            // limite, su un grafo grande la risposta (337.000 righe dal cliente, 14/12/2026) non finiva nei 15 secondi e la vista
+            // non si apriva. Ciò che sta fuori dai file mostrati la vista non lo disegna.
+            var scope = new PathScope($"VALUES ?p {{ {string.Join(" ", input.Files.Select(f => Lit(f.Path)))} }} ", string.Empty);
+            const bool x = true;
             foreach (var r in await RowsAsync($"SELECT ?s ?p WHERE {{ GRAPH {g.DataIri} {{ " +
                 (x ? $"{scope.Values}?s code:path ?p ; a code:Symbol . " : $"?s a code:Symbol ; code:path ?p . {scope.Filter}") + "} }", ct))
                 input.SymbolFiles[SymbolId(r["s"])] = Str(r, "p");
@@ -1397,6 +1425,52 @@ namespace MdExplorer.Features.Services.CodeGraph
                 input.Outlines[path] = await OutlineAsync(projectPath, path, ct);
 
             return CodeGraphViewData.Build(input);
+        }
+
+        /// <summary>
+        /// Il file di partenza e i file collegati da una relazione (in entrata o in uscita, «contains» escluso), per distanza
+        /// crescente e poi per percorso, al più <see cref="MaxViewFiles"/>. <c>More</c>: a una distanza c'erano più file di
+        /// quelli che entravano.
+        /// </summary>
+        private async Task<(List<string> Paths, bool More)> FilesAroundAsync(ProjectGraphs g, string start, CancellationToken ct)
+        {
+            if ((await RowsAsync($"SELECT ?p WHERE {{ GRAPH {g.DataIri} {{ VALUES ?p {{ {Lit(start)} }} ?f code:path ?p ; a code:File }} }} LIMIT 1", ct)).Count == 0)
+                throw new ArgumentException(UiText.Say($"Il file «{start}» non è nel grafo del codice.", $"The file «{start}» is not in the code graph."));
+            var found = new List<string> { start };
+            var seen = new HashSet<string>(found, StringComparer.Ordinal);
+            var frontier = new List<string> { start };
+            for (var distance = 1; distance <= MaxViewDistance && frontier.Count > 0 && found.Count < MaxViewFiles; distance++)
+            {
+                var values = $"VALUES ?p {{ {string.Join(" ", frontier.Select(Lit))} }} ";
+                var limit = MaxViewFiles + seen.Count + 1;   // quelli già visti possono occupare le prime righe
+                var next = new SortedSet<string>(StringComparer.Ordinal);
+                foreach (var r in await RowsAsync(
+                    $"SELECT DISTINCT ?q WHERE {{ GRAPH {g.DataIri} {{ {values}?e code:path ?p ; a code:Edge ; code:target ?b ; code:relation ?rel . FILTER(?rel != \"contains\") ?b code:path ?q . ?qf code:path ?q ; a code:File }} }} ORDER BY ?q LIMIT {limit}", ct))
+                    if (!seen.Contains(r["q"])) next.Add(r["q"]);
+                foreach (var r in await RowsAsync(
+                    $"SELECT DISTINCT ?q WHERE {{ GRAPH {g.DataIri} {{ {values}?b code:path ?p ; a code:Symbol . ?e code:target ?b ; a code:Edge ; code:relation ?rel ; code:path ?q . FILTER(?rel != \"contains\") ?qf code:path ?q ; a code:File }} }} ORDER BY ?q LIMIT {limit}", ct))
+                    if (!seen.Contains(r["q"])) next.Add(r["q"]);
+                var room = MaxViewFiles - found.Count;
+                if (next.Count > room) { found.AddRange(next.Take(room)); return (found, true); }
+                frontier = next.ToList();
+                found.AddRange(frontier);
+                seen.UnionWith(frontier);
+            }
+            return (found, false);
+        }
+
+        public async Task<List<(string Path, int Symbols)>> SearchFilesAsync(string projectPath, string query, int limit = 20, CancellationToken ct = default)
+        {
+            var text = (query ?? string.Empty).Trim();
+            if (text.Length < 2)
+                throw new ArgumentException(UiText.Say("La ricerca richiede almeno 2 caratteri.", "The search needs at least 2 characters."), nameof(query));
+            var g = GraphsOf(projectPath);
+            limit = Math.Clamp(limit, 1, 100);
+            // il nome è ciò che segue l'ultima barra; i nomi più corti (più vicini a ciò che si è scritto) per primi
+            var rows = await RowsAsync(
+                $"SELECT ?p ?n WHERE {{ GRAPH {g.DataIri} {{ ?f a code:File ; code:path ?p ; code:symbolCount ?n . BIND(LCASE(REPLACE(?p, \"^.*/\", \"\")) AS ?name) " +
+                $"FILTER(CONTAINS(?name, {Lit(text.ToLowerInvariant())})) }} }} ORDER BY STRLEN(?name) ?p LIMIT {limit}", ct);
+            return rows.Select(r => (Str(r, "p"), Count(r, "n"))).ToList();
         }
 
         public async Task<CodeReportData> GetReportDataAsync(string projectPath, CancellationToken ct = default)

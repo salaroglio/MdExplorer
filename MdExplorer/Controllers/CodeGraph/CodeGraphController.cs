@@ -1407,19 +1407,39 @@ namespace MdExplorer.Controllers.CodeGraph
         /// <c>hide</c> i simboli tolti dal disegno col tasto destro (D26).
         /// </summary>
         [HttpGet("graph")]
-        public Task<IActionResult> Graph([FromQuery] string projectPath, [FromQuery] string folder = "", [FromQuery] string expand = null, [FromQuery] string open = null, [FromQuery] string hide = null, [FromQuery] string symbol = null, CancellationToken ct = default) => Guarded(async () =>
+        public Task<IActionResult> Graph([FromQuery] string projectPath, [FromQuery] string folder = "", [FromQuery] string expand = null, [FromQuery] string open = null, [FromQuery] string hide = null, [FromQuery] string symbol = null, [FromQuery] string from = null, CancellationToken ct = default) => Guarded(async () =>
         {
             var bad = ValidateProject(projectPath); if (bad != null) return bad;
             var expanded = (expand ?? string.Empty).Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
             var opened = (open ?? string.Empty).Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
             var hidden = (hide ?? string.Empty).Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
-            var model = await _store.BuildViewAsync(projectPath, (folder ?? string.Empty).Replace('\\', '/').Trim('/'), expanded, opened, hidden, string.IsNullOrWhiteSpace(symbol) ? null : symbol, ct);
+            CodeGraphViewModel model;
+            try { model = await _store.BuildViewAsync(projectPath, (folder ?? string.Empty).Replace('\\', '/').Trim('/'), expanded, opened, hidden, string.IsNullOrWhiteSpace(symbol) ? null : symbol, from, ct); }
+            catch (ArgumentException ex) { return BadRequest(new { error = ex.Message }); }
             return Ok(new
             {
                 folder = model.Folder, folders = model.Folders,
+                // oltre il limite la vista lo dice e offre la ricerca di un file per nome (14/12/2026)
+                from = model.FromFile, truncated = model.Truncated, total = model.TotalFiles, limit = CodeGraphStore.MaxViewFiles,
                 nodes = model.Nodes.Select(n => new { n.Id, n.Kind, n.Name, n.QualifiedName, n.Path, n.Folder, n.Line, n.Signature, n.Summary, n.ParentId, n.Hidden, n.Expanded, n.External, n.Uncalled, n.Externals, n.HiddenCalls, n.Depth }),
                 links = model.Links.Select(l => new { l.Source, l.Target, l.Relation, l.Confidence, l.Count }),
             });
+        });
+
+        /// <summary>
+        /// GET /api/codegraph/files/search?projectPath&amp;q — i file del grafo il cui nome contiene <c>q</c>, in tutto il
+        /// progetto: da uno di questi la vista costruisce il grafo (<c>graph?from=</c>) quando l'ambito ha troppi file.
+        /// </summary>
+        [HttpGet("files/search")]
+        public Task<IActionResult> SearchFiles([FromQuery] string projectPath, [FromQuery] string q, CancellationToken ct = default) => Guarded(async () =>
+        {
+            var bad = ValidateProject(projectPath); if (bad != null) return bad;
+            try
+            {
+                var files = await _store.SearchFilesAsync(projectPath, q, 20, ct);
+                return Ok(new { files = files.Select(f => new { path = f.Path, name = f.Path.Substring(f.Path.LastIndexOf('/') + 1), symbols = f.Symbols }) });
+            }
+            catch (ArgumentException ex) { return BadRequest(new { error = ex.Message }); }
         });
 
         /// <summary>

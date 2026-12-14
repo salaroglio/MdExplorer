@@ -8,6 +8,12 @@ namespace MdExplorer.Features.Services.CodeGraph
     public sealed class CodeGraphViewModel
     {
         public string Folder { get; set; }
+        /// <summary>Il file da cui la vista è costruita (ricerca per nome), o null: i file della cartella.</summary>
+        public string FromFile { get; set; }
+        /// <summary>True quando i file dell'ambito (o quelli collegati a <see cref="FromFile"/>) sono più di quelli mostrati.</summary>
+        public bool Truncated { get; set; }
+        /// <summary>Quanti file ha l'ambito, quando è tagliato e si sa (vista per cartella).</summary>
+        public int? TotalFiles { get; set; }
         public List<ViewNode> Nodes { get; } = new();
         public List<ViewLink> Links { get; } = new();
         public List<string> Folders { get; } = new();
@@ -63,6 +69,9 @@ namespace MdExplorer.Features.Services.CodeGraph
     public sealed class CodeGraphViewInput
     {
         public string FolderPrefix { get; set; }
+        public string FromFile { get; set; }
+        public bool Truncated { get; set; }
+        public int? TotalFiles { get; set; }
         public List<(string Path, int Count)> Files { get; } = new();
         /// <summary>Ogni simbolo nel perimetro → il suo file.</summary>
         public Dictionary<string, string> SymbolFiles { get; } = new(StringComparer.Ordinal);
@@ -102,7 +111,7 @@ namespace MdExplorer.Features.Services.CodeGraph
 
         public static CodeGraphViewModel Build(CodeGraphViewInput input)
         {
-            var model = new CodeGraphViewModel { Folder = input.FolderPrefix };
+            var model = new CodeGraphViewModel { Folder = input.FolderPrefix, FromFile = input.FromFile, Truncated = input.Truncated, TotalFiles = input.TotalFiles };
 
             // 1) i file della cartella
             var fileIds = new Dictionary<string, string>(StringComparer.Ordinal);

@@ -216,6 +216,10 @@ namespace MdExplorer.Features.Services.CodeGraph
         /// </summary>
         Task<CodeGraphMapPartLinks> MapPartLinksBlockAsync(string projectPath, string folder, string part, int block, IReadOnlyList<string> programs, CancellationToken ct = default);
         Task<CodeGraphViewModel> BuildViewAsync(string projectPath, string folderPrefix, IReadOnlyCollection<string> expandedFiles, IReadOnlyCollection<string> openedSymbols, IReadOnlyCollection<string> hiddenSymbols, string focusSymbolId, CancellationToken ct = default);
+        /// <summary>La vista a partire da un file (<paramref name="fromFile"/>): quel file e i file collegati, i più vicini prima, fino a <see cref="CodeGraphStore.MaxViewFiles"/>.</summary>
+        Task<CodeGraphViewModel> BuildViewAsync(string projectPath, string folderPrefix, IReadOnlyCollection<string> expandedFiles, IReadOnlyCollection<string> openedSymbols, IReadOnlyCollection<string> hiddenSymbols, string focusSymbolId, string fromFile, CancellationToken ct);
+        /// <summary>I file del grafo il cui NOME contiene il testo (senza distinguere maiuscole), in tutto il progetto.</summary>
+        Task<List<(string Path, int Symbols)>> SearchFilesAsync(string projectPath, string query, int limit = 20, CancellationToken ct = default);
         Task<CodeReportData> GetReportDataAsync(string projectPath, CancellationToken ct = default);
     }
 
