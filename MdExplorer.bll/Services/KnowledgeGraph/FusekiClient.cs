@@ -137,6 +137,7 @@ namespace MdExplorer.Features.Services.KnowledgeGraph
             var body = await resp.Content.ReadAsStringAsync();
             if (!resp.IsSuccessStatusCode)
                 throw new FusekiRequestException("query", (int)resp.StatusCode, body);
+            ThrowIfCutShort(body);
             return body;
         }
 
@@ -157,7 +158,36 @@ namespace MdExplorer.Features.Services.KnowledgeGraph
             var body = await resp.Content.ReadAsStringAsync(ct);
             if (!resp.IsSuccessStatusCode)
                 throw new FusekiRequestException("query", (int)resp.StatusCode, body);
+            ThrowIfCutShort(body);
             return body;
+        }
+
+        /// <summary>What Fuseki writes at the end of a result it had to cut (ResponseResultSet, Jena 4 and 5).</summary>
+        internal const string CutShortMark = "Query cancelled due to timeout during execution";
+
+        /// <summary>
+        /// Fuseki streams a result: when its time limit (<c>?timeout=</c>) expires AFTER the first rows have left, the
+        /// 200 is already gone and it can only stop and append two comment lines to the body
+        /// («##  Query cancelled due to timeout during execution   ##», «##  ****  Incomplete results  ****  ##»).
+        /// That body is not the answer: read as JSON it failed with «'#' is invalid after a value» and the caller saw
+        /// a bare 500 (14/12/2026, a customer's code graph: 337,000 lines of result, cut at the 15th second).
+        /// It is the same event Fuseki reports with 503 when the limit expires before the first row, so it is reported
+        /// the same way: whoever handles a query that took too long handles this one too.
+        /// </summary>
+        internal static void ThrowIfCutShort(string body)
+        {
+            if (!IsCutShort(body)) return;
+            throw new FusekiRequestException("query", 503,
+                CutShortMark + ": Fuseki stopped at its time limit after it had started sending the results, which are incomplete");
+        }
+
+        /// <summary>True for a result body that ends with Fuseki's «query cancelled» comment instead of its last bracket.</summary>
+        public static bool IsCutShort(string body)
+        {
+            if (string.IsNullOrEmpty(body)) return false;
+            var tail = body.Length > 400 ? body.Substring(body.Length - 400) : body;
+            // a complete result ends with a bracket (JSON), a tag (XML) or a row (CSV/TSV), never with a ## line
+            return tail.TrimEnd().EndsWith("##", StringComparison.Ordinal) && tail.Contains(CutShortMark, StringComparison.Ordinal);
         }
 
         public async Task UpdateAsync(string baseUri, string dataset, string sparqlUpdate, string username, string passwordPlain)

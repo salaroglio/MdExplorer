@@ -1357,6 +1357,16 @@ namespace MdExplorer.Features.Services.CodeGraph
             foreach (var r in await RowsAsync($"SELECT ?p ?n WHERE {{ GRAPH {g.DataIri} {{ " +
                 (x ? $"{scope.Values}?f code:path ?p ; a code:File ; code:symbolCount ?n . " : $"?f a code:File ; code:path ?p ; code:symbolCount ?n . {scope.Filter}") + "} } ORDER BY ?p LIMIT 400", ct))
                 input.Files.Add((Str(r, "p"), Count(r, "n")));
+
+            // La vista mostra al più i file letti qui sopra (LIMIT 400): simboli, archi e descrizioni si chiedono per QUEI
+            // file, per elenco esatto. Senza cartella, o con una cartella oltre MaxExactPaths file, si chiedevano quelli di
+            // tutto l'ambito, senza limite: su un grafo grande la risposta (337.000 righe dal cliente, 14/12/2026) non
+            // finiva nei 15 secondi e la vista non si apriva. Ciò che sta fuori dai file mostrati la vista non lo disegna.
+            if (!x)
+            {
+                scope = new PathScope($"VALUES ?p {{ {string.Join(" ", input.Files.Select(f => Lit(f.Path)))} }} ", string.Empty);
+                x = true;
+            }
             foreach (var r in await RowsAsync($"SELECT ?s ?p WHERE {{ GRAPH {g.DataIri} {{ " +
                 (x ? $"{scope.Values}?s code:path ?p ; a code:Symbol . " : $"?s a code:Symbol ; code:path ?p . {scope.Filter}") + "} }", ct))
                 input.SymbolFiles[SymbolId(r["s"])] = Str(r, "p");
