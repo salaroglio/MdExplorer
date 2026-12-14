@@ -48,6 +48,8 @@ namespace MdExplorer.Features.Services.CodeGraph
         /// <summary>Compatta il dataset del grafo del codice (TDB2 copy-on-write): alla fine di un giro che ha caricato a lotti senza compattare.</summary>
         /// <param name="progress">Passo (<see cref="CodeGraphStore.StepCompact"/> con i MB scritti e quelli di partenza, poi <see cref="CodeGraphStore.StepCompactCleanup"/>).</param>
         Task CompactAsync(CancellationToken ct = default, Action<string, int, int> progress = null);
+        /// <summary>La compattazione automatica a fine lavoro: solo se il database è cresciuto oltre la soglia. Dice se è partita.</summary>
+        Task<bool> CompactIfGrownAsync(CancellationToken ct = default, Action<string, int, int> progress = null);
         /// <summary>
         /// Carica SOLO gli script dati, a lotti, saltando quelli con l'impronta già caricata (10/12/2026). Non guarda il resto del
         /// progetto: niente rimozioni, niente ricollegamento dell'SQL, niente compattazione. È il caricamento di chi sa che cosa
@@ -610,11 +612,10 @@ namespace MdExplorer.Features.Services.CodeGraph
         _logger?.LogInformation("[CodeGraph] '{Project}': {Loaded} caricati, {Skipped} invariati, {Removed} tolti, {Failed} falliti in {Seconds:0.0} s",
             projectPath, outcome.Loaded, outcome.Skipped, outcome.Removed, outcome.Failed, alignStarted.Elapsed.TotalSeconds);
         // TDB2 è copy-on-write: dopo un carico grosso i blocchi vecchi restano su disco finché non si compatta.
+        // Due condizioni insieme (14/12/2026): il caricamento è finito, e il database è cresciuto oltre la soglia. La
+        // compattazione è una copia integrale: a ogni caricamento costava più del caricamento stesso.
         if (compact && outcome.Loaded + outcome.Removed >= CompactAfterScripts)
-        {
-            progress?.Invoke(StepCompact, 0, 0);
-            await _fuseki.CompactAsync(CodeOntology.Dataset, ct, CompactSteps(progress));
-        }
+            await CompactIfGrownAsync(ct, progress);
         }
 
         // ------------------------------------------------------------------ ricollegamento dell'SQL
@@ -936,6 +937,9 @@ namespace MdExplorer.Features.Services.CodeGraph
                 $"FILTER(STRSTARTS(?sc, {prefix})) FILTER NOT EXISTS {{ ?a code:fromScript ?sa . FILTER(STRSTARTS(?sa, {prefix})) }} BIND(CONCAT(STR(?a), \" \", STR(?p), \" \", STR(?b)) AS ?k) }} }}", CodeGraphTimeouts.WholeGraph, ct);
             return N(nodes) + N(edges);
         }
+
+        public Task<bool> CompactIfGrownAsync(CancellationToken ct = default, Action<string, int, int> progress = null)
+            => _fuseki.CompactIfGrownAsync(CodeOntology.Dataset, ct, CompactSteps(progress));
 
         public Task CompactAsync(CancellationToken ct = default, Action<string, int, int> progress = null) => _fuseki.CompactAsync(CodeOntology.Dataset, ct, CompactSteps(progress));
 

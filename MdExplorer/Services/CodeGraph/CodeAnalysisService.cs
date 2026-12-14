@@ -199,6 +199,8 @@ namespace MdExplorer.Services.CodeGraph
         public long DatabaseMbAfterReload { get; set; }
         /// <summary>Dopo la compattazione: quello che resta davvero.</summary>
         public long DatabaseMbAfterCompact { get; set; }
+        /// <summary>La compattazione è partita: il database era cresciuto oltre la soglia. Se no, i MB «dopo» sono quelli della ricarica.</summary>
+        public bool Compacted { get; set; }
     }
 
     public sealed class CodeScanInProgress
@@ -505,13 +507,13 @@ namespace MdExplorer.Services.CodeGraph
                 entered = true;
                 outcome.DatabaseMbBefore = CodeDatabaseMb();
                 Step(progress, CodeGraphStore.StepRemove);
-                // la compattazione la fa questo comando, sempre e dopo aver misurato: non quella a soglia del caricamento
+                // la compattazione la decide questo comando dopo aver misurato, non il caricamento: a soglia sulla crescita
+                // del database, come tutte quelle automatiche (14/12/2026)
                 load = await _aligner.ReloadFolderAsync(projectPath, folderRelative, ct, (step, done, total) => Step(progress, step, null, done, total), compact: false);
                 outcome.Loaded = load.Loaded; outcome.Failed = load.Failed; outcome.FirstError = load.FirstError;
                 outcome.DatabaseMbAfterReload = CodeDatabaseMb();
                 await CodeSqlRelinkNotice.SendAsync(_hub, projectPath, load);
-                Step(progress, CodeGraphStore.StepCompact);
-                await _store.CompactAsync(ct, (step, done, total) => Step(progress, step, null, done, total));
+                outcome.Compacted = await _store.CompactIfGrownAsync(ct, (step, done, total) => Step(progress, step, null, done, total));
                 outcome.DatabaseMbAfterCompact = CodeDatabaseMb();
                 _logger.LogInformation("[CodeGraph] '{Project}': cartella '{Folder}' ricaricata da capo dagli script: {Loaded} caricati, {Failed} falliti; database {Before} → {Reloaded} → {Compacted} MB",
                     projectPath, folderRelative, load.Loaded, load.Failed, outcome.DatabaseMbBefore, outcome.DatabaseMbAfterReload, outcome.DatabaseMbAfterCompact);

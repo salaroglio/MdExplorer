@@ -455,7 +455,7 @@
               {{ rp.label || (('BACKGROUND_WORK.SCAN_PHASE.' + rp.phase) | translate) }}<ng-container *ngIf="rp.total > 0">: {{ rp.done }} / {{ rp.total }}</ng-container>
             </div>
             <div *ngIf="folderReloadDone as d">
-              {{ 'DEV_ENV.FOLDER_RELOAD_DONE' | translate: { loaded: d.loaded, failed: d.failed, before: d.databaseMbBefore, reloaded: d.databaseMbAfterReload, compacted: d.databaseMbAfterCompact } }}
+              {{ (d.compacted === false ? 'DEV_ENV.FOLDER_RELOAD_DONE_NOT_COMPACTED' : 'DEV_ENV.FOLDER_RELOAD_DONE') | translate: { loaded: d.loaded, failed: d.failed, before: d.databaseMbBefore, reloaded: d.databaseMbAfterReload, compacted: d.databaseMbAfterCompact } }}
               <span *ngIf="folderTriplesBeforeReload !== null && folderTriplesNow !== null">{{ 'DEV_ENV.FOLDER_RELOAD_TRIPLES' | translate: { before: folderTriplesBeforeReload, after: folderTriplesNow } }}</span>
             </div>
           </div>
