@@ -1350,6 +1350,30 @@ namespace MdExplorer.Controllers.CodeGraph
             catch (MdExplorer.Services.CodeGraph.CodeQueryException ex) { return BadRequest(new { error = ex.Message }); }
         });
 
+        /// <summary>
+        /// 14/12/2026, dal cliente: MarkAgent ha cercato chi chiama «scaninit», il sorgente (un linguaggio che non distingue le
+        /// maiuscole) dice SCANINIT, la query non ha dato righe e la conclusione è stata «il grafo non lo sa». In SPARQL il
+        /// nome si confronta esatto: se un testo fra virgolette della query non è il nome di nessun simbolo ma lo è a meno delle
+        /// maiuscole, la risposta vuota lo dice.
+        /// </summary>
+        private async Task<string> OtherSpellingHintAsync(string projectPath, string query, CancellationToken ct)
+        {
+            var words = System.Text.RegularExpressions.Regex.Matches(query ?? string.Empty, "\"([A-Za-z_][A-Za-z0-9_.$]{1,80})\"")
+                .Select(m => m.Groups[1].Value).Distinct(StringComparer.Ordinal)
+                .Where(w => !CodeScriptParser.Relations.Contains(w)).Take(5).ToList();
+            var found = new List<string>();
+            foreach (var word in words)
+            {
+                var (symbols, ignoringCase) = await _store.SymbolsNamedAsync(projectPath, word, ct);
+                if (!ignoringCase) continue;
+                found.Add($"«{word}» → {string.Join(", ", symbols.Select(x => x.Name).Distinct(StringComparer.Ordinal).Take(5).Select(n => "«" + n + "»"))}");
+            }
+            if (found.Count == 0) return null;
+            return UiText.Say(
+                $"nessuna riga, ma nel grafo il nome è scritto con altre maiuscole: {string.Join("; ", found)}. In SPARQL i nomi si confrontano esatti: riscrivere la query con quel nome, o usare code_query used-by (chi usa un simbolo, a meno delle maiuscole).",
+                $"no rows, but the graph has the name with another spelling: {string.Join("; ", found)}. SPARQL compares names exactly: write the query again with that spelling, or use code_query used-by (who uses a symbol, ignoring case).");
+        }
+
         public class SparqlRequest { public string? ProjectPath { get; set; } public string? Query { get; set; } public int Limit { get; set; } }
 
         /// <summary>
@@ -1365,9 +1389,12 @@ namespace MdExplorer.Controllers.CodeGraph
             {
                 var r = await _store.SparqlAsync(request.ProjectPath, request.Query, request.Limit, ct);
                 _logger.LogInformation("[CodeGraph] SPARQL di MarkAgent su '{Project}': {Rows} righe{Truncated}", request.ProjectPath, r.Boolean.HasValue ? (r.Boolean.Value ? "ASK sì" : "ASK no") : r.RowCount.ToString(), r.Truncated ? $" (date {r.Rows.Count})" : "");
-                return Ok(r.Boolean.HasValue
-                    ? new { boolean = r.Boolean.Value } as object
-                    : new { columns = r.Columns, rows = r.Rows, rowCount = r.RowCount, truncated = r.Truncated });
+                if (r.Boolean.HasValue) return Ok(new { boolean = r.Boolean.Value });
+                // nessuna riga: prima di concludere «non c'è», si guarda se un nome della query esiste scritto con altre maiuscole
+                var hint = r.RowCount == 0 ? await OtherSpellingHintAsync(request.ProjectPath, request.Query, ct) : null;
+                return Ok(hint == null
+                    ? new { columns = r.Columns, rows = r.Rows, rowCount = r.RowCount, truncated = r.Truncated } as object
+                    : new { columns = r.Columns, rows = r.Rows, rowCount = r.RowCount, truncated = r.Truncated, hint });
             }
             catch (CodeSparqlException ex) { return BadRequest(new { error = ex.Message }); }
         });

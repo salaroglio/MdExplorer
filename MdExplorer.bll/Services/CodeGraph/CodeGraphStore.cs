@@ -184,6 +184,13 @@ namespace MdExplorer.Features.Services.CodeGraph
         Task<List<CodeSymbolView>> OutlineAsync(string projectPath, string path, CancellationToken ct = default);
         /// <summary>A che cosa serve il file (code:FileDescription); null se non è ancora descritto.</summary>
         Task<string> FileSummaryAsync(string projectPath, string path, CancellationToken ct = default);
+        /// <summary>
+        /// I simboli che si chiamano così: per id, poi per nome o nome qualificato ESATTO (anche quelli noti solo per nome,
+        /// kind «external»), poi — se non ce n'è nessuno — senza distinguere maiuscole e minuscole (<c>IgnoringCase</c>).
+        /// </summary>
+        Task<(List<CodeSymbolView> Symbols, bool IgnoringCase)> SymbolsNamedAsync(string projectPath, string idOrName, CancellationToken ct = default);
+        /// <summary>TUTTI i file che usano uno di questi simboli, un rigo per file e relazione: mai tagliato a N chiamanti.</summary>
+        Task<List<CodeUsedByRow>> UsedByAsync(string projectPath, IReadOnlyCollection<string> symbolIds, string relation, CancellationToken ct = default);
         Task<List<CodeEdgeView>> NeighborsAsync(string projectPath, string symbolId, string relation, string direction, int depth, int limit, CancellationToken ct = default);
         Task<List<CodeEdgeView>> ImpactAsync(string projectPath, string symbolId, int depth, int limit, CancellationToken ct = default);
         Task<List<CodeEdgeView>> ShortestPathAsync(string projectPath, string fromId, string toId, CancellationToken ct = default);

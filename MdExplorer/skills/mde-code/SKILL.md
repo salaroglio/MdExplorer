@@ -3,7 +3,7 @@ name: mde-code
 description: Answer questions about the project's source code through MdExplorer's code graph (the `code_*` tools). Use when the user asks what programs or files are in the graph, how far the analysis or the description got, where a class/method/function is, who calls it, what breaks if it changes, how two pieces of code are connected, what a file is for, or to fix a description. Use it to check whether a document (design, analysis, specification) matches the code. Use it also BEFORE changing code or writing the analysis of a change — which files and methods to touch and what depends on them — including the external code roots `@alias/…`, instead of searching the files by hand. Triggers on "grafo del codice", "code graph", "programma", "analisi del codice", "analizza il codice", "analyse the code", "scansione", "scan", "chi chiama", "who calls", "impatto", "impact", "cosa c'è nel grafo", "quali file modificare", "analisi della modifica", "verifica il documento", "document driven", "@alias", "rilevazione", "che cosa manca a MdExplorer", "findings for MdExplorer".
 mde:
   origin: mdexplorer
-  version: 50
+  version: 51
   updatePolicy: replace
 ---
 
@@ -157,7 +157,8 @@ check that no `code_*` tool and no `code_query` query gives the answer — they 
 | Plan a change or write its analysis: which files and methods to touch, what else must change | `code_find_symbol` → `code_impact` (and `code_neighbors`), then read the source at `absolutePath` |
 | Signature, parameters and description of one symbol | `code_describe` |
 | What a file is for and what it contains | `code_outline` |
-| What X calls / what calls X (one or a few hops) | `code_neighbors` |
+| What X calls / what calls X (one or a few hops) | `code_neighbors` — at most `limit` rows; when it answers `truncated` the rows are NOT all the callers |
+| Which FILES use X — in a folder or everywhere, complete; the name in any case (a language that does not distinguish case), library functions known only by name included | `code_query` `used-by` (`symbol`, `folder`) — never `code_sparql` by name, never the first rows of `code_neighbors` |
 | What breaks if X changes | `code_impact` |
 | How A reaches B | `code_path` |
 | Where the code is on this machine (external roots `@alias/…`) | `code_roots` |

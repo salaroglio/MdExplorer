@@ -996,6 +996,54 @@ namespace MdExplorer.Features.Services.CodeGraph
             return list;
         }
 
+        /// <summary>Quanti simboli con lo stesso nome si sommano in una domanda: oltre, il nome va ristretto.</summary>
+        public const int MaxSymbolsNamed = 200;
+
+        /// <summary>
+        /// 14/12/2026, dal cliente: «quali file usano scaninit?» non ha avuto risposta. Nel sorgente (un linguaggio che non
+        /// distingue le maiuscole) la funzione è SCANINIT, e il nome nel grafo è quello scritto: cercato esatto non c'era.
+        /// Qui il nome esatto vince; solo se non c'è si prende quello uguale a meno delle maiuscole, e chi chiede lo sa.
+        /// </summary>
+        public async Task<(List<CodeSymbolView> Symbols, bool IgnoringCase)> SymbolsNamedAsync(string projectPath, string idOrName, CancellationToken ct = default)
+        {
+            var text = (idOrName ?? string.Empty).Trim();
+            if (text.Length == 0) return (new List<CodeSymbolView>(), false);
+            var g = GraphsOf(projectPath);
+            var lit = Lit(text);
+            var wheres = new List<string>();
+            if (System.Text.RegularExpressions.Regex.IsMatch(text, "^[A-Za-z0-9._:~-]+$")) wheres.Add($"BIND({Iri(Symbol(text))} AS ?s)");
+            wheres.Add($"{{ ?s code:name {lit} }} UNION {{ ?s code:qualifiedName {lit} }}");
+            foreach (var where in wheres)
+            {
+                var exact = await SymbolsWhereAsync(g, where, $"LIMIT {MaxSymbolsNamed + 1}", ct);
+                if (exact.Count > 0) return (exact, false);
+            }
+            if (text.Length < 2) return (new List<CodeSymbolView>(), false);
+            // l'indice del testo non distingue le maiuscole e trova per prefisso: si tengono i nomi UGUALI a meno delle maiuscole
+            var same = (await SearchSymbolsAsync(projectPath, text, 200, ct))
+                .Where(h => string.Equals(h.Name, text, StringComparison.OrdinalIgnoreCase) || string.Equals(h.QualifiedName, text, StringComparison.OrdinalIgnoreCase))
+                .Select(h => h.Id).Distinct(StringComparer.Ordinal).ToList();
+            if (same.Count == 0) return (new List<CodeSymbolView>(), false);
+            var byId = await SymbolsByIdsAsync(g, same, ct);
+            return (same.Where(byId.ContainsKey).Select(id => byId[id]).ToList(), true);
+        }
+
+        public async Task<List<CodeUsedByRow>> UsedByAsync(string projectPath, IReadOnlyCollection<string> symbolIds, string relation, CancellationToken ct = default)
+        {
+            var ids = (symbolIds ?? Array.Empty<string>()).Distinct(StringComparer.Ordinal).ToList();
+            if (ids.Count == 0) return new List<CodeUsedByRow>();
+            if (ids.Count > MaxSymbolsNamed)
+                throw new ArgumentException(UiText.Say($"I simboli sono {ids.Count}: al più {MaxSymbolsNamed} per domanda.", $"{ids.Count} symbols: at most {MaxSymbolsNamed} per question."));
+            var g = GraphsOf(projectPath);
+            // si parte dai simboli usati (indice sul bersaglio dell'arco): il costo è quello dei loro archi, non del grafo
+            var rows = await RowsAsync(
+                $"SELECT ?p ?rel (COUNT(?e) AS ?n) (COUNT(DISTINCT ?a) AS ?callers) (MIN(?l) AS ?first) WHERE {{ GRAPH {g.DataIri} {{ VALUES ?t {{ {string.Join(" ", ids.Select(id => Iri(Symbol(id))))} }} " +
+                "?e code:target ?t ; a code:Edge ; code:relation ?rel ; code:source ?a ; code:path ?p . OPTIONAL { ?e code:line ?l } FILTER(?rel != \"contains\") " +
+                (string.IsNullOrWhiteSpace(relation) ? string.Empty : $"FILTER(?rel = {Lit(relation.Trim())}) ") +
+                "FILTER NOT EXISTS { ?rejectedBy code:rejects ?e } } } GROUP BY ?p ?rel ORDER BY ?p ?rel", CodeGraphTimeouts.Broad, ct);
+            return rows.Where(r => Str(r, "p") != null).Select(r => new CodeUsedByRow { Path = Str(r, "p"), Relation = Str(r, "rel"), Points = Count(r, "n"), Callers = Count(r, "callers"), FirstLine = Int(r, "first") }).ToList();
+        }
+
         public async Task<List<CodeEdgeView>> NeighborsAsync(string projectPath, string symbolId, string relation, string direction, int depth, int limit, CancellationToken ct = default)
         {
             var g = GraphsOf(projectPath);

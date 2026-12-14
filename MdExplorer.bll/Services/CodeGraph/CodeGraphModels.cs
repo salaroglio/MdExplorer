@@ -106,6 +106,16 @@ namespace MdExplorer.Features.Services.CodeGraph
         public string Graph { get; set; }
     }
 
+    /// <summary>Un file che usa un simbolo, per relazione: quanti punti, da quanti simboli, la prima riga (<c>used-by</c>).</summary>
+    public sealed class CodeUsedByRow
+    {
+        public string Path { get; set; }
+        public string Relation { get; set; }
+        public int Points { get; set; }
+        public int Callers { get; set; }
+        public int? FirstLine { get; set; }
+    }
+
     public sealed class CodeSymbolHit
     {
         public string Id { get; set; }

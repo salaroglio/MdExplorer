@@ -76,6 +76,7 @@ namespace MdExplorer.Services.CodeGraph
                 CodeQueryCatalog.Hotspots => (await _store.HotspotsAsync(projectPath, prefix, Int("limit", 1, 200, 20), ct))
                     .Select(x => new { symbol = Brief(x.Symbol), incoming = x.Incoming, fromSymbols = x.Sources }),
                 CodeQueryCatalog.CrossProgram => await CrossProgramAsync(projectPath, ct),
+                CodeQueryCatalog.UsedBy => await UsedByAsync(projectPath, P("symbol") ?? throw Required("symbol"), prefix, P("relation"), Int("limit", 1, 2000, 200), ct),
                 CodeQueryCatalog.Cycles => await CyclesAsync(projectPath, prefix, Int("limit", 1, 100, 20), ct),
                 CodeQueryCatalog.Unused => new
                 {
@@ -104,6 +105,45 @@ namespace MdExplorer.Services.CodeGraph
             => new(UiText.Say($"manca «{key}», richiesto da questa query.", $"«{key}» is missing: this query requires it."));
 
         /// <summary>Un simbolo in breve: quello che serve per citarlo e capirlo, senza le impronte.</summary>
+        /// <summary>
+        /// «Quali file usano X?» (14/12/2026, dal cliente: MarkAgent non ha saputo rispondere su una funzione chiamata in tutta
+        /// una cartella). Completa — tutti i file, contati nel grafo — e col nome preso anche a meno delle maiuscole.
+        /// </summary>
+        private async Task<object> UsedByAsync(string projectPath, string symbol, string prefix, string relation, int limit, CancellationToken ct)
+        {
+            if (relation != null && !CodeScriptParser.Relations.Contains(relation))
+                throw new CodeQueryException(UiText.Say($"«relation» vale «{relation}»: dev'essere una fra {string.Join(", ", CodeScriptParser.Relations)}.", $"«relation» is «{relation}»: it must be one of {string.Join(", ", CodeScriptParser.Relations)}."));
+            var (targets, ignoringCase) = await _store.SymbolsNamedAsync(projectPath, symbol, ct);
+            if (targets.Count == 0)
+                return new
+                {
+                    symbol, targets = Array.Empty<object>(), filesTotal = 0, files = Array.Empty<object>(),
+                    note = UiText.Say($"nel grafo nessun simbolo si chiama «{symbol}», neanche a meno delle maiuscole: non è una risposta «nessuno la usa». Il codice che la usa può non essere stato analizzato (code_query not-analyzed), o il nome è un pezzo di un altro (code_find_symbol)",
+                        $"no symbol in the graph is named «{symbol}», not even ignoring case: this is NOT «nobody uses it». The code that uses it may not have been analyzed (code_query not-analyzed), or the name is a part of another one (code_find_symbol)"),
+                };
+            if (targets.Count > CodeGraphStore.MaxSymbolsNamed)
+                throw new CodeQueryException(UiText.Say($"più di {CodeGraphStore.MaxSymbolsNamed} simboli si chiamano «{symbol}»: passare un nome qualificato o un id (code_find_symbol con folder).", $"more than {CodeGraphStore.MaxSymbolsNamed} symbols are named «{symbol}»: pass a qualified name or an id (code_find_symbol with folder)."));
+            var rows = await _store.UsedByAsync(projectPath, targets.Select(t => t.Id).ToList(), relation, ct);
+            var all = rows.GroupBy(r => r.Path, StringComparer.Ordinal)
+                // il grafo ha UN arco per coppia (chi usa, simbolo usato) e relazione: si contano i simboli del file che lo usano, non le righe
+                .Select(g => new { path = g.Key, fromSymbols = g.Max(r => r.Callers), firstLine = g.Min(r => r.FirstLine), relations = g.ToDictionary(r => r.Relation, r => r.Callers, StringComparer.Ordinal) })
+                .OrderBy(f => f.path, StringComparer.Ordinal).ToList();
+            var inFolder = prefix == null ? all : all.Where(f => f.path.StartsWith(prefix, StringComparison.Ordinal)).ToList();
+            return new
+            {
+                symbol,
+                matchedIgnoringCase = ignoringCase ? targets.Select(t => t.Name).Distinct(StringComparer.Ordinal).ToList() : null,
+                targets = targets.Select(Brief),
+                folder = prefix,
+                filesTotal = inFolder.Count,
+                outsideFolder = prefix == null ? (int?)null : all.Count - inFolder.Count,
+                files = inFolder.Take(limit),
+                filesListed = Math.Min(limit, inFolder.Count),
+                note = UiText.Say("completo: tutti i file che nel grafo hanno una relazione verso il simbolo. Un file analizzato che non è nell'elenco non lo usa; un file NON analizzato non si sa",
+                    "complete: every file with a relation to the symbol in the graph. An analyzed file that is not listed does not use it; for a file that was NOT analyzed nothing is known"),
+            };
+        }
+
         private static object Brief(CodeSymbolView s)
             => new { s.Id, s.Kind, s.QualifiedName, at = s.Path == null ? null : $"{s.Path}:{s.LineStart}", s.Summary };
 
