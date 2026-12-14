@@ -93,6 +93,13 @@ namespace MdExplorer.Features.Services.Fuseki
         /// <param name="progress">A che punto è: i MB scritti nella copia nuova contro quelli della generazione di partenza.</param>
         Task CompactAsync(string dataset, CancellationToken ct = default, Action<FusekiCompactProgress> progress = null);
 
+        /// <summary>
+        /// La compattazione AUTOMATICA, a fine lavoro: parte solo se il database è cresciuto di più di
+        /// <see cref="FusekiProcessManager.CompactGrowthMb"/> dall'ultima compattazione, e dice se è partita. Quella a comando
+        /// («Compatta adesso») resta <see cref="CompactAsync"/>, senza soglia.
+        /// </summary>
+        Task<bool> CompactIfGrownAsync(string dataset, CancellationToken ct = default, Action<FusekiCompactProgress> progress = null);
+
         /// <summary>Quanto occupa su disco la cartella dei dati di Fuseki, per dataset e generazione (22/10/2026: un database arrivato a 35 GB senza che nessuno lo vedesse).</summary>
         FusekiStorage Storage();
     }
@@ -425,6 +432,39 @@ namespace MdExplorer.Features.Services.Fuseki
                     { _logger.LogWarning("[Fuseki] generazione vecchia {Dir} ({Mb} MB) non cancellata: {Why}", old.FullName, mb, ex.Message); }
                 }
             }
+        }
+
+        /// <summary>
+        /// Di quanti MB deve essere cresciuto il database dall'ultima compattazione perché quella automatica parta.
+        /// 14/12/2026, dal cliente: dopo ogni caricamento da 100 script in su partiva una compattazione, che è una copia
+        /// integrale del database: 34 minuti per passare da 17,3 a 16,6 GB, 17 minuti da 19,1 a 16,8.
+        /// </summary>
+        public const long CompactGrowthMb = 10 * 1024;
+
+        /// <summary>
+        /// Quanto è cresciuto il database dall'ultima compattazione. Senza un segno di quella generazione (mai compattata,
+        /// o segno di prima che portasse i MB) tutto quello che c'è conta come crescita.
+        /// </summary>
+        internal static long GrowthSinceCompactionMb(long nowMb, string currentGeneration, string compactedGeneration, long? compactedMb)
+            => compactedMb is long was && string.Equals(currentGeneration, compactedGeneration, StringComparison.OrdinalIgnoreCase) ? Math.Max(0, nowMb - was) : nowMb;
+
+        public async Task<bool> CompactIfGrownAsync(string dataset, CancellationToken ct = default, Action<FusekiCompactProgress> progress = null)
+        {
+            var directory = DatasetDirectory(dataset);
+            var current = Generations(directory).LastOrDefault();
+            var nowMb = current == null ? 0 : SizeMb(current);
+            var compactedMb = ReadCompactedDetails(directory).Mb;
+            var growth = GrowthSinceCompactionMb(nowMb, current?.Name, ReadCompactedMarker(directory), compactedMb);
+            if (growth <= CompactGrowthMb)
+            {
+                _logger.LogInformation("[Fuseki] dataset '{Dataset}' non compattato: {Now} MB, cresciuto di {Growth} MB dall'ultima compattazione ({Was}), sotto la soglia di {Threshold} MB",
+                    dataset, nowMb, growth, compactedMb is long m ? m + " MB" : "mai compattato", CompactGrowthMb);
+                return false;
+            }
+            _logger.LogInformation("[Fuseki] dataset '{Dataset}' da compattare: {Now} MB, cresciuto di {Growth} MB dall'ultima compattazione, sopra la soglia di {Threshold} MB",
+                dataset, nowMb, growth, CompactGrowthMb);
+            await CompactAsync(dataset, ct, progress);
+            return true;
         }
 
         public async Task CompactAsync(string dataset, CancellationToken ct = default, Action<FusekiCompactProgress> progress = null)

@@ -390,8 +390,8 @@ namespace MdExplorer.Services.CodeGraph
                         // a fine giro, una compattazione sola per tutto quello che il giro ha caricato
                         if (compact && loadedInRun >= CodeGraphStore.CompactAfterScripts)
                         {
-                            _logger.LogInformation("[CodeDoc] '{Folder}': compattazione del grafo dopo {Loaded} script caricati nel giro", folderRelative, loadedInRun);
-                            await _store.CompactAsync(ct);
+                            var compacted = await _store.CompactIfGrownAsync(ct);
+                            _logger.LogInformation("[CodeDoc] '{Folder}': {Loaded} script caricati nel giro, grafo {Compacted}", folderRelative, loadedInRun, compacted ? "compattato" : "non compattato (cresciuto sotto la soglia)");
                         }
                     }
                     finally { writeGate.Release(); }

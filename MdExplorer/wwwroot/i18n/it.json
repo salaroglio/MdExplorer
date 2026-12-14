@@ -1280,6 +1280,7 @@
     "FOLDER_RELOAD_ASK": "La cartella viene rimossa dal database del grafo e ricaricata dai suoi {{files}} file analizzati, poi il database viene compattato: fino al termine, il grafo di questa cartella è incompleto. ",
     "FOLDER_RELOAD_YES": "Ricarica",
     "FOLDER_RELOAD_RUNNING": "Ricarica della cartella nel database del grafo in corso… l'avanzamento è nelle attività in background.",
+    "FOLDER_RELOAD_DONE_NOT_COMPACTED": "Cartella ricaricata nel database del grafo: {{loaded}} file del grafo caricati, {{failed}} falliti. Database: {{before}} MB prima, {{reloaded}} MB dopo la ricarica. Compattazione non necessaria: il database è cresciuto meno di 10 GB dall'ultima.",
     "FOLDER_RELOAD_DONE": "Cartella ricaricata nel database del grafo: {{loaded}} file del grafo caricati, {{failed}} falliti. Database: {{before}} MB prima, {{reloaded}} MB dopo la ricarica, {{compacted}} MB dopo la compattazione.",
     "FOLDER_RELOAD_TRIPLES": " Triple della cartella nel database: {{before}} prima, {{after}} adesso.",
     "RELOAD_FROM_FILES_HINT": "Carica nel database del grafo (Fuseki) i file del grafo già presenti in .mde-code, per tutto il progetto. Non rilegge i sorgenti e non usa l'LLM.",

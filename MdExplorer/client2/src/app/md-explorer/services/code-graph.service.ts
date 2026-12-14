@@ -224,6 +224,8 @@ export interface FolderReloadOutcome {
   databaseMbBefore: number;
   databaseMbAfterReload: number;
   databaseMbAfterCompact: number;
+  /** La compattazione è partita (database cresciuto oltre la soglia). */
+  compacted?: boolean;
 }
 
 /** L'esito di una ricarica del grafo dagli script. */
