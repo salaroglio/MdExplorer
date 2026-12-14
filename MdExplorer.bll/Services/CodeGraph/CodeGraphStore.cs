@@ -323,12 +323,24 @@ namespace MdExplorer.Features.Services.CodeGraph
             var timeout = CodeQueryBudget.Clamp(wanted);
             try { return await _client.QueryAsync(baseUri, CodeOntology.Dataset, CodeOntology.SparqlPrefixes + sparql, timeout, ct, accept); }
             // Fuseki fermato dal suo limite risponde 503; la scadenza del client HTTP arriva come un annullamento
-            catch (MdExplorer.Features.Services.KnowledgeGraph.FusekiRequestException ex) when (ex.StatusCode == 503) { throw TooSlow(timeout, ex); }
-            catch (TaskCanceledException ex) when (!ct.IsCancellationRequested) { throw TooSlow(timeout, ex); }
+            catch (MdExplorer.Features.Services.KnowledgeGraph.FusekiRequestException ex) when (ex.StatusCode == 503) { throw Expired(timeout, ex, sparql); }
+            catch (TaskCanceledException ex) when (!ct.IsCancellationRequested) { throw Expired(timeout, ex, sparql); }
+        }
+
+        /// <summary>
+        /// 14/12/2026: quale query è scaduta resta nel log. Dal cliente la finestra mostrava il tempo scaduto e nella diagnostica
+        /// non c'era modo di sapere di quale lettura.
+        /// </summary>
+        private CodeGraphTimeoutException Expired(TimeSpan timeout, Exception inner, string sparql)
+        {
+            var head = System.Text.RegularExpressions.Regex.Replace(sparql ?? string.Empty, @"\s+", " ").Trim();
+            if (head.Length > 400) head = head.Substring(0, 400) + "…";
+            _logger?.LogWarning("[CodeGraph] tempo scaduto dopo {Seconds} s: {Query}", timeout.TotalSeconds, head);
+            return TooSlow(timeout, inner);
         }
 
         /// <summary>Che cosa è scaduto e come restringere davvero: con valori esatti, non con un filtro sul testo del percorso.</summary>
-        internal static TimeoutException TooSlow(TimeSpan timeout, Exception inner) => new(UiText.Say(
+        internal static CodeGraphTimeoutException TooSlow(TimeSpan timeout, Exception inner) => new(timeout, UiText.Say(
             $"Il grafo del codice non ha risposto in {timeout.TotalSeconds:0} secondi a questa query: il grafo è troppo grande per eseguirla in questa forma, oppure Fuseki è occupato (un caricamento in corso?). " +
             "La query va ristretta: a una cartella o a un file (parametro folder, dove previsto), a un simbolo preciso; in code_sparql partire da valori esatti, per esempio VALUES ?path { \"…\" } con i percorsi dei file, " +
             "non da FILTER/STRSTARTS sul percorso, che legge comunque tutto il grafo.",
@@ -1273,10 +1285,11 @@ namespace MdExplorer.Features.Services.CodeGraph
             var status = new CodeGraphStatus { Endpoint = baseUri + "/" + CodeOntology.Dataset, Graph = g.Data };
 
             var counts = (await RowsAsync(
+                // conta tutto il grafo del progetto: è una lettura dell'intero grafo, a richiesta, con il suo tempo (dal cliente scadeva a 15 s)
                 $"SELECT (COUNT(DISTINCT ?f) AS ?files) (COUNT(DISTINCT ?sym) AS ?symbols) (COUNT(DISTINCT ?ext) AS ?externals) " +
                 $"(COUNT(DISTINCT ?p) AS ?parameters) (COUNT(DISTINCT ?e) AS ?edges) (COUNT(DISTINCT ?d) AS ?described) WHERE {{ GRAPH {g.DataIri} {{ " +
                 "{ ?f a code:File } UNION { ?sym a code:Symbol ; code:kind ?k . FILTER(?k != \"external\") } UNION { ?ext a code:Symbol ; code:kind \"external\" } " +
-                "UNION { ?p a code:Parameter } UNION { ?e a code:Edge } UNION { ?d a code:Description } } }", ct)).FirstOrDefault();
+                "UNION { ?p a code:Parameter } UNION { ?e a code:Edge } UNION { ?d a code:Description } } }", CodeGraphTimeouts.WholeGraph, ct)).FirstOrDefault();
             if (counts != null)
             {
                 status.Files = SparqlResults.Count(counts, "files");

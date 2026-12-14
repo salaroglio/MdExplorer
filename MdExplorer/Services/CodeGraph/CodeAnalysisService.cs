@@ -1300,7 +1300,7 @@ namespace MdExplorer.Services.CodeGraph
             catch (Exception ex)
             {
                 _logger.LogError(ex, "[CodeGraph] analisi fallita per '{Folder}'", folderRelative);
-                outcome.Error = ex.Message;
+                outcome.Error = ex is CodeGraphTimeoutException slow ? slow.OperatorMessage : ex.Message;
                 return outcome;
             }
             finally

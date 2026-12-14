@@ -205,14 +205,33 @@ namespace MdExplorer.Features.Tests.CodeGraph
             Assert.IsTrue(_client.QueryTimeouts.All(t => t <= TimeSpan.FromSeconds(4)), string.Join(", ", _client.QueryTimeouts));
         }
 
+        /// <summary>
+        /// 14/12/2026, dal cliente: i conteggi di tutto il grafo, chiesti in coda a un'analisi riuscita, scadevano a 15 secondi e
+        /// la finestra mostrava un errore. Sono una lettura dell'intero grafo: hanno il suo tempo.
+        /// </summary>
+        [TestMethod]
+        public async Task Give_the_counts_of_the_whole_graph_the_time_of_a_whole_graph_read()
+        {
+            await LoadedAsync();
+            _client.QueryTimeouts.Clear(); _client.Queries.Clear();
+            var status = await _store.GetStatusAsync(_project);
+            Assert.IsTrue(status.Symbols > 0);
+            var counts = _client.Queries.FindIndex(q => q.Contains("COUNT(DISTINCT ?sym)"));
+            Assert.IsTrue(counts >= 0, "la query dei conteggi è partita con un tempo");
+            Assert.AreEqual(CodeGraphTimeouts.WholeGraph, _client.QueryTimeouts[counts]);
+        }
+
         [TestMethod]
         public async Task Say_how_to_narrow_a_question_fuseki_stopped()
         {
             await LoadedAsync();
             _client.QueriesExpire = true;
-            var ex = await Assert.ThrowsExactlyAsync<TimeoutException>(() => _store.ParserProfilesAsync(_project));
+            var ex = await Assert.ThrowsExactlyAsync<CodeGraphTimeoutException>(() => _store.ParserProfilesAsync(_project));
             StringAssert.Contains(ex.Message, "VALUES ?path", "il modo che usa l'indice");
             StringAssert.Contains(ex.Message, "STRSTARTS", "e quello da non usare, detto come tale");
+            // 14/12/2026: a chi ha premuto un pulsante della finestra non si chiede di restringere una query
+            Assert.IsFalse(ex.OperatorMessage.Contains("code_sparql") || ex.OperatorMessage.Contains("VALUES"), ex.OperatorMessage);
+            StringAssert.Contains(ex.OperatorMessage, ex.Timeout.TotalSeconds.ToString("0"));
 
             var sparql = await Assert.ThrowsExactlyAsync<CodeSparqlException>(() => _store.SparqlAsync(_project, "SELECT ?s WHERE { ?s ?p ?o }", 10));
             StringAssert.Contains(sparql.Message, "VALUES ?path");

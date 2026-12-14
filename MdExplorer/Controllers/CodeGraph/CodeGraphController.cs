@@ -892,12 +892,14 @@ namespace MdExplorer.Controllers.CodeGraph
             if (string.IsNullOrWhiteSpace(request.FolderPath))
             {
                 var all = await _analysis.AnalyzeProjectAsync(request.ProjectPath, includeExtractorChanges: true, ct);
-                return Ok(new { folders = all, status = await _store.GetStatusAsync(request.ProjectPath, ct) });
+                // 14/12/2026: senza i conteggi di tutto il grafo in coda. Nessuno li leggeva, e dal cliente la loro query
+                // scadeva DOPO un'analisi riuscita, che così arrivava alla finestra come errore. Chi li vuole: GET status.
+                return Ok(new { folders = all });
             }
             var rel = ToRelative(request.ProjectPath, request.FolderPath);
             if (rel == null) return BadRequest(new { error = UiText.Say("folderPath deve stare dentro il progetto", "folderPath must be inside the project") });
             var outcome = await _analysis.AnalyzeFolderAsync(request.ProjectPath, rel, includeExtractorChanges: true, ct);
-            return Ok(new { folder = outcome, status = await _store.GetStatusAsync(request.ProjectPath, ct) });
+            return Ok(new { folder = outcome });
         });
 
         /// <summary>
@@ -1753,9 +1755,20 @@ namespace MdExplorer.Controllers.CodeGraph
             catch (TimeoutException ex)
             {
                 _logger.LogWarning("[CodeGraph] {Path}: {Why}", HttpContext.Request.Path, ex.Message);
-                return StatusCode(503, new { error = ex.Message });
+                // un lavoro della finestra (analisi, ricarica, compattazione, i suoi numeri): il consiglio su come restringere
+                // una query è per chi la scrive, non per chi ha premuto un pulsante
+                var forWindow = ex is MdExplorer.Features.Services.CodeGraph.CodeGraphTimeoutException t && IsWindowJob(HttpContext.Request.Path) ? t.OperatorMessage : ex.Message;
+                return StatusCode(503, new { error = forWindow });
             }
         }
+
+        private static readonly string[] WindowJobs =
+        {
+            "/analyze", "/generate", "/compact", "/reload-folder", "/remove-unknown-project", "/storage", "/folder-weight", "/database-health",
+            "/status", "/outdated", "/outdated/upgrade", "/describe/preview", "/languages", "/source-control", "/background", "/seeds/analyze",
+        };
+
+        internal static bool IsWindowJob(string path) => WindowJobs.Any(j => (path ?? string.Empty).EndsWith("/codegraph" + j, StringComparison.OrdinalIgnoreCase));
 
         private IActionResult ValidateProject(string projectPath)
         {

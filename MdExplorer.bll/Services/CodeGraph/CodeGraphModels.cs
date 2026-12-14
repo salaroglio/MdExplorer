@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using System.Linq;
 
@@ -51,6 +52,20 @@ namespace MdExplorer.Features.Services.CodeGraph
         /// <summary>I nodi esterni a cui non arrivava più niente, tolti dal grafo in questo giro.</summary>
         public int ExternalsRemoved { get; set; }
         public List<string> SqlRelinkedScripts { get; } = new();
+    }
+
+    /// <summary>
+    /// Il grafo non ha risposto nel tempo dato. <see cref="Exception.Message"/> dice come restringere la query, per chi la
+    /// scrive (MarkAgent); <see cref="OperatorMessage"/> è per chi stava facendo un lavoro dalla finestra (analisi, ricarica,
+    /// compattazione), a cui di restringere una query non si può chiedere niente.
+    /// </summary>
+    public sealed class CodeGraphTimeoutException : TimeoutException
+    {
+        public CodeGraphTimeoutException(TimeSpan timeout, string message, Exception inner) : base(message, inner) { Timeout = timeout; }
+        public TimeSpan Timeout { get; }
+        public string OperatorMessage => UiText.Say(
+            $"Il database del grafo non ha risposto in {Timeout.TotalSeconds:0} secondi: è occupato da un altro lavoro, oppure il grafo è molto grande. Riprovare tra poco; se si ripete, inviare la diagnostica.",
+            $"The graph database did not answer within {Timeout.TotalSeconds:0} seconds: it is busy with another job, or the graph is very large. Try again shortly; if it happens again, send the diagnostics.");
     }
 
     /// <summary>
