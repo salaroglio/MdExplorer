@@ -604,11 +604,11 @@ namespace MdExplorer.Services.CodeGraph
         /// I file più le pagine scritte dentro altri file (template inline), se un linguaggio scelto le legge. Per una radice
         /// remota i testi dei file che possono contenerle si leggono prima dal server.
         /// </summary>
-        private static async Task<List<CodeSourceFile>> WithInlinePagesAsync(CodeLanguageCatalog catalog, IEnumerable<string> languages, CodeScanResult scan, Scope scope, RemoteCodeScan remote, CancellationToken ct)
+        private static async Task<List<CodeSourceFile>> WithInlinePagesAsync(CodeLanguageCatalog catalog, IEnumerable<string> languages, CodeScanResult scan, Scope scope, RemoteCodeScan remote, CancellationToken ct, Action<int, int> progress = null)
         {
             if (!languages.Any(id => catalog.ById(id)?.Definition?.Template?.Inline != null)) return scan.AllFiles.ToList();
             if (remote == null) return CodeInlinePages.Expand(catalog, scan.AllFiles, scope.Encodings);
-            await remote.LoadAsync(scan.AllFiles.Where(f => catalog.InlineFor(Path.GetExtension(f.LogicalPath)) != null), ct);
+            await remote.LoadAsync(scan.AllFiles.Where(f => catalog.InlineFor(Path.GetExtension(f.LogicalPath)) != null), ct, progress);
             return CodeInlinePages.Expand(catalog, scan.AllFiles, remote.Sources);
         }
 
@@ -992,7 +992,8 @@ namespace MdExplorer.Services.CodeGraph
             {
                 // Script di uno schema ritirato: via dal disco e via lo stato dello scanner, PRIMA di leggerlo, così questa
                 // analisi è completa (il commit ricordato direbbe «niente di cambiato» e il grafo resterebbe vuoto).
-                outcome.ScriptsRetired = await _store.RetireOldScriptsAsync(projectPath, ct);
+                // solo gli script di questa cartella: guardarli tutti a ogni analisi costava quanto il progetto, non quanto la cartella
+                outcome.ScriptsRetired = await _store.RetireOldScriptsAsync(projectPath, folderRelative, ct);
                 var scope = await ScopeOfAsync(projectPath, folderRelative, ct);
                 var languages = scope.Languages;
                 outcome.Languages = languages.ToList();
@@ -1006,7 +1007,11 @@ namespace MdExplorer.Services.CodeGraph
                 // 1) Scanner: che cosa guardare. Una radice remota: le impronte dei file sul server al posto del commit (G-D3).
                 var previous = await _store.GetScanStateAsync(projectPath, folderRelative, ct);
                 var catalog = CodeLanguageCatalog.ForProject(projectPath);
+                // 14/12/2026: sotto «Ricerca dei file cambiati» stavano, senza dirlo, l'elenco dei file sul server e il loro
+                // scaricamento uno alla volta. Ora ogni lavoro ha il suo step, e lo scaricamento i suoi numeri.
+                if (scope.Remote != null) Step(progress, "listing");
                 var (scan, remote) = await ScanScopeAsync(projectPath, scope, previous?.AnalyzedCommit, previous?.RemoteStamps, catalog, ct);
+                void Downloading(string language, int n, int total) => Step(progress, "downloading", language, n, total);
                 // i testi: dal disco, o dalla memoria per una radice remota (letti dal server prima di ogni passo che li usa)
                 var sources = (ICodeSources)remote?.Sources ?? new LocalCodeSources(scope.Encodings);
                 outcome.Mode = scan.Mode; outcome.Reason = scan.Reason;
@@ -1014,13 +1019,14 @@ namespace MdExplorer.Services.CodeGraph
                 var chosen = new HashSet<string>(languages, StringComparer.OrdinalIgnoreCase);
                 // le pagine scritte dentro altri file (template inline) sono file in più, del dialetto che le legge: cambiano
                 // quando cambia il file che le contiene
-                var allFiles = await WithInlinePagesAsync(catalog, languages, scan, scope, remote, ct);
+                var allFiles = await WithInlinePagesAsync(catalog, languages, scan, scope, remote, ct, (n, total) => Downloading(null, n, total));
                 var inPerimeter = allFiles.Where(f => chosen.Contains(catalog.LanguageOf(f) ?? string.Empty)).ToList();
                 outcome.FilesInPerimeter = inPerimeter.Count;
                 var changed = new HashSet<string>(scan.Candidates.Select(f => f.AbsolutePath), StringComparer.Ordinal);
                 var candidates = scan.Candidates.Where(f => chosen.Contains(catalog.LanguageOf(f) ?? string.Empty))
                     .Concat(inPerimeter.Where(f => CodeInlinePages.IsInline(f.LogicalPath) && changed.Contains(f.AbsolutePath))).ToList();
                 outcome.Candidates = candidates.Count;
+                Step(progress, "scanning", label: UiText.Say($"File della cartella: {inPerimeter.Count}, cambiati dall'ultima analisi: {candidates.Count}", $"Files of the folder: {inPerimeter.Count}, changed since the last analysis: {candidates.Count}"));
 
                 // 1b) I ponti del build (punto 3b): i programmi da cui questo dipende entrano fra i file da risolvere, e gli
                 // archi verso di loro vanno ai loro simboli. Se i ponti sono cambiati, tutto il programma si riscrive.
@@ -1053,7 +1059,7 @@ namespace MdExplorer.Services.CodeGraph
                     var files = inPerimeter.Where(f => catalog.LanguageOf(f) == l.Id).ToList();
                     var resolveWith = bridgeSet.Files.TryGetValue(l.Id, out var bridged) ? files.Concat(bridged).ToList() : files;
                     // G4: l'estrattore legge tutti i file del programma; per una radice remota arrivano ora dal server
-                    if (remote != null) await remote.LoadAsync(files, ct);
+                    if (remote != null) await remote.LoadAsync(files, ct, (n, total) => Downloading(l.DisplayName, n, total));
                     // G4 (27/10/2026): l'id di un simbolo viene dal file che lo dichiara, quindi l'estrattore emette TUTTI i file
                     // (del programma e dei ponti) per sapere chi dichiara che cosa; su disco va solo ciò che è cambiato.
                     var result = x.Extract(new CodeExtractionRequest
@@ -1086,7 +1092,7 @@ namespace MdExplorer.Services.CodeGraph
                     var outdated = all.Where(f => !candidatePaths.Contains(f.AbsolutePath) && ScriptFromOtherExtractor(projectPath, f, extractor)).ToList();
                     if (!includeExtractorChanges) outcome.OutdatedScripts += outdated.Count;
                     var toCheck = all.Where(f => candidatePaths.Contains(f.AbsolutePath) || (includeExtractorChanges && outdated.Contains(f))).ToList();
-                    if (remote != null && !bridgesChanged) await remote.LoadAsync(toCheck, ct);   // l'hash conferma: serve il testo
+                    if (remote != null && !bridgesChanged) await remote.LoadAsync(toCheck, ct, (n, total) => Downloading(lang.DisplayName, n, total));   // l'hash conferma: serve il testo
                     var toEmit = bridgesChanged
                         ? all
                         : toCheck.Where(f => NeedsReparse(projectPath, f, extractor, sources)).ToList();

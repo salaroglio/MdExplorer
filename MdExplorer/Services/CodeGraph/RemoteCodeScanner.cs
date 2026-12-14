@@ -52,18 +52,23 @@ namespace MdExplorer.Services.CodeGraph
         /// Legge dal server i testi che mancano, uno alla volta (MDE Remote serve una richiesta alla volta). Le codifiche
         /// per estensione le applica MDE Remote (G-D5): il testo è quello che leggerebbe chi ha il codice in locale.
         /// </summary>
-        public async Task LoadAsync(IEnumerable<CodeSourceFile> files, CancellationToken ct)
+        /// <param name="progress">(letti, da leggere) dopo ogni file: solo quelli che mancano, non quelli già in memoria.</param>
+        public async Task LoadAsync(IEnumerable<CodeSourceFile> files, CancellationToken ct, Action<int, int> progress = null)
         {
-            foreach (var file in files)
+            var missing = files.Where(f => !Sources.Has(f)).ToList();
+            var read = 0;
+            foreach (var file in missing)
             {
                 ct.ThrowIfCancellationRequested();
-                if (Sources.Has(file)) continue;
+                progress?.Invoke(read++, missing.Count);
+                if (Sources.Has(file)) continue;   // lo stesso file due volte nell'elenco
                 var host = CodeInlinePages.HostOf(file.LogicalPath);
                 if (!_relative.TryGetValue(host, out var relative))
                     throw new InvalidOperationException(UiText.Say($"{file.LogicalPath}: non è un file della radice remota analizzata", $"{file.LogicalPath}: not a file of the analysed remote root"));
                 try { Sources.Add(file, (await _files.ReadAsync(_root, relative, ct)).Text ?? string.Empty); }
                 catch (RemoteOperationException ex) { Sources.Fail(file, $"{ex.Code}: {ex.Message}"); }
             }
+            if (missing.Count > 0) progress?.Invoke(missing.Count, missing.Count);
         }
 
         private static Dictionary<string, string> ParseStamps(string text)

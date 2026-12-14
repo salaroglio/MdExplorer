@@ -3516,6 +3516,8 @@
     "SCAN_PHASE": {
       "queued": "Queued: waiting for another analysis to finish",
       "scanning": "Looking for changed files",
+      "listing": "Listing the files on the server",
+      "downloading": "Downloading the files from the server",
       "reading": "Reading the files",
       "extracting": "Analysing the code",
       "writing": "Writing the graph files",
@@ -3533,6 +3535,8 @@
       "registrations": "Registrations: linking interfaces to their registered implementations",
       "report": "Writing the analysis warnings and report"
     },
+    "ELAPSED_S": "for {{n}} s",
+    "ELAPSED_MIN": "for {{n}} min",
     "SCAN_DONE": "Completed: {{files}} files, {{reparsed}} re-analysed",
     "RELOAD_DONE": "Completed: {{loaded}} graph files loaded into the database",
     "COMPACT_DONE": "Completed: graph database from {{before}} to {{after}} MB",

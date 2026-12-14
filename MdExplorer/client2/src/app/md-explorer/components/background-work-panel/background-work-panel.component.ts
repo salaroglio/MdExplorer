@@ -22,6 +22,8 @@ export class BackgroundWorkPanelComponent implements OnDestroy {
   busy = new Set<string>();
   private alerted = new Set<string>();
   private destroy$ = new Subject<void>();
+  /** Uno step senza numeri non manda eventi: il tempo trascorso si aggiorna da qui, una volta al secondo. */
+  private clock: any = null;
 
   constructor(private work: BackgroundWorkService, private snackBar: MatSnackBar, private translate: TranslateService, private cdr: ChangeDetectorRef) {
     this.rows$ = this.work.rows$;
@@ -34,10 +36,13 @@ export class BackgroundWorkPanelComponent implements OnDestroy {
           this.cdr.markForCheck();
         }
       }
+      const waiting = rows.some(r => !!this.elapsedSince(r));
+      if (waiting && !this.clock) { this.clock = setInterval(() => this.cdr.markForCheck(), 1000); }
+      if (!waiting && this.clock) { clearInterval(this.clock); this.clock = null; }
     });
   }
 
-  ngOnDestroy(): void { this.destroy$.next(); this.destroy$.complete(); }
+  ngOnDestroy(): void { this.destroy$.next(); this.destroy$.complete(); if (this.clock) { clearInterval(this.clock); } }
 
   trackRow(_: number, r: BackgroundRow): string { return r.id; }
 
@@ -57,6 +62,20 @@ export class BackgroundWorkPanelComponent implements OnDestroy {
     if (min < 60) { return `~${min} min`; }
     const h = Math.floor(min / 60);
     return `~${h} h ${min % 60} min`;
+  }
+
+  /** Da quando dura lo step, solo per un'analisi in corso su uno step senza numeri (barra indeterminata). */
+  private elapsedSince(r: BackgroundRow): string | null {
+    return r.kind === 'scan' && r.state === 'running' && !r.total && r.phase !== 'queued' && r.phaseStartedAt ? r.phaseStartedAt : null;
+  }
+
+  /** «da 40 s», «da 3 min»: vuoto nei primi secondi, per non far lampeggiare gli step brevi. */
+  elapsed(r: BackgroundRow): string {
+    const since = this.elapsedSince(r);
+    if (!since) { return ''; }
+    const s = Math.floor((Date.now() - new Date(since).getTime()) / 1000);
+    if (!(s >= 3)) { return ''; }
+    return s < 120 ? this.translate.instant('BACKGROUND_WORK.ELAPSED_S', { n: s }) : this.translate.instant('BACKGROUND_WORK.ELAPSED_MIN', { n: Math.floor(s / 60) });
   }
 
   when(iso?: string): string { return iso ? new Date(iso).toLocaleString() : ''; }

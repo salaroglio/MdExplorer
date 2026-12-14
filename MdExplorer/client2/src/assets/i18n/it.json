@@ -3516,6 +3516,8 @@
     "SCAN_PHASE": {
       "queued": "In coda: in attesa del termine di un'altra analisi",
       "scanning": "Ricerca dei file cambiati",
+      "listing": "Elenco dei file sul server",
+      "downloading": "Scaricamento dei file dal server",
       "reading": "Lettura dei file",
       "extracting": "Analisi del codice",
       "writing": "Scrittura dei file del grafo",
@@ -3533,6 +3535,8 @@
       "registrations": "Registrazioni: collegamento delle interfacce alle implementazioni registrate",
       "report": "Scrittura degli avvisi e del report dell'analisi"
     },
+    "ELAPSED_S": "da {{n}} s",
+    "ELAPSED_MIN": "da {{n}} min",
     "SCAN_DONE": "Completata: {{files}} file, {{reparsed}} rianalizzati",
     "RELOAD_DONE": "Completata: {{loaded}} file del grafo caricati nel database",
     "COMPACT_DONE": "Completata: database del grafo da {{before}} a {{after}} MB",

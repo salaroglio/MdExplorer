@@ -294,6 +294,27 @@ namespace MdExplorer.Features.Tests.CodeGraph
             Assert.AreEqual((SourceControlInfo.Svn, (string)null, 0, "svnversion non installato"), (sc.Kind, sc.Revision, sc.LocalChanges, sc.Note), "la revisione vecchia non resta appesa");
         }
 
+        /// <summary>14/12/2026: l'analisi di una cartella guarda gli script di QUELLA cartella, non di tutto il progetto.</summary>
+        [TestMethod]
+        public async Task Retire_only_the_old_scripts_of_the_folder_being_analysed()
+        {
+            string Old(string folder)
+            {
+                var path = Path.Combine(_project, ".mde-code", folder, "Old.cs.ast.ttl");
+                Directory.CreateDirectory(Path.GetDirectoryName(path));
+                File.WriteAllText(path, Ttl(AstHeader + "\n" + AstBody).Replace($"\"schema\":{CodeScriptParser.CurrentSchema}", "\"schema\":2"));
+                return path;
+            }
+            var here = Old("src");
+            var elsewhere = Old("other");
+
+            Assert.AreEqual(1, await _store.RetireOldScriptsAsync(_project, "src"));
+            Assert.IsFalse(File.Exists(here));
+            Assert.IsTrue(File.Exists(elsewhere), "un'altra cartella: lo toglie la sua analisi, o il caricamento del progetto");
+            Assert.AreEqual(0, await _store.RetireOldScriptsAsync(_project, "nowhere"), "una cartella senza script");
+            Assert.AreEqual(1, await _store.RetireOldScriptsAsync(_project), "tutto il progetto: quello rimasto");
+        }
+
         [TestMethod]
         public async Task Keep_scripts_of_a_newer_schema_on_retirement()
         {

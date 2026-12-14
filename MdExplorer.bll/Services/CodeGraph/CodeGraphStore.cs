@@ -167,6 +167,8 @@ namespace MdExplorer.Features.Services.CodeGraph
         /// quanti script ha tolto.
         /// </summary>
         Task<int> RetireOldScriptsAsync(string projectPath, CancellationToken ct = default);
+        /// <summary>Come sopra, ma guardando solo gli script di una cartella (l'analisi di una cartella non apre gli script di tutto il progetto).</summary>
+        Task<int> RetireOldScriptsAsync(string projectPath, string folder, CancellationToken ct = default);
         /// <summary>La traccia dell'ultima descrizione di ogni cartella program (punto 2c del 14/10).</summary>
         Task<List<CodeDescriptionRun>> GetDescriptionRunsAsync(string projectPath, CancellationToken ct = default);
         Task UpsertDescriptionRunAsync(string projectPath, CodeDescriptionRun run, CancellationToken ct = default);
@@ -1369,14 +1371,29 @@ namespace MdExplorer.Features.Services.CodeGraph
         }
 
         /// <summary>
+        /// 14/12/2026: l'analisi di UNA cartella apriva l'intestazione di tutti gli script del progetto (20.670 da un cliente,
+        /// per una cartella di poche decine di file), sotto la scritta «Ricerca dei file cambiati». Ora guarda i suoi. Gli
+        /// script vecchi delle altre cartelle li toglie la loro analisi, o il caricamento del progetto.
+        /// </summary>
+        public async Task<int> RetireOldScriptsAsync(string projectPath, string folder, CancellationToken ct = default)
+        {
+            if (string.IsNullOrWhiteSpace(folder)) return await RetireOldScriptsAsync(projectPath, ct);
+            var g = GraphsOf(projectPath);
+            var gate = GateFor(projectPath);
+            await gate.WaitAsync(ct);
+            try { return await RetireOldScriptsCoreAsync(projectPath, g, ct, Path.Combine(CodeGraphPaths.GetScriptsRoot(projectPath), folder.Replace('/', Path.DirectorySeparatorChar))); }
+            finally { gate.Release(); }
+        }
+
+        /// <summary>
         /// Schema 3 (14/10/2026): il programma era nell'id di ogni simbolo (dal 27/10 è il file, <see cref="CodeFileScope"/>). Gli script di
         /// prima hanno gli id vecchi e non si convertono: gli AST si rifanno dal sorgente, le descrizioni si rifanno con
         /// l'LLM (deciso dall'utente: niente migrazione). Lo stato dello scanner va via con loro, sennò il commit ricordato
         /// direbbe «niente di cambiato».
         /// </summary>
-        private async Task<int> RetireOldScriptsCoreAsync(string projectPath, ProjectGraphs g, CancellationToken ct)
+        private async Task<int> RetireOldScriptsCoreAsync(string projectPath, ProjectGraphs g, CancellationToken ct, string onlyUnder = null)
         {
-            var root = CodeGraphPaths.GetScriptsRoot(projectPath);
+            var root = onlyUnder ?? CodeGraphPaths.GetScriptsRoot(projectPath);
             if (!Directory.Exists(root)) return 0;
             var retired = 0;
             foreach (var f in Directory.EnumerateFiles(root, "*", SearchOption.AllDirectories).ToList())
