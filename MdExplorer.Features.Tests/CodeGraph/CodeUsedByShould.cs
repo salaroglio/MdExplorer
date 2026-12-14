@@ -69,6 +69,21 @@ namespace MdExplorer.Features.Tests.CodeGraph
             Assert.AreEqual(0, (await _store.SymbolsNamedAsync(_project, "nowhere")).Symbols.Count);
         }
 
+        /// <summary>Tutti gli strumenti partono da qui: la catena delle chiamate (chi chiama, impatto, who-reaches) non parte se il nome non si risolve.</summary>
+        [TestMethod]
+        public async Task Resolve_the_name_in_another_case_before_taking_it_as_a_piece_of_a_name()
+        {
+            var lower = await _store.ResolveAsync(_project, "scaninit");
+            Assert.AreEqual("lib/Scan.toy:SCANINIT", lower.Single().QualifiedName);
+
+            // «run» è il nome intero di quattro funzioni e un pezzo di nessun'altra: restano quelle, anche solo sotto una cartella
+            Assert.AreEqual(4, (await _store.ResolveAsync(_project, "run")).Count);
+            Assert.AreEqual(3, (await _store.ResolveAsync(_project, "run", "so/", null)).Count);
+
+            // un pezzo di nome resta un pezzo di nome, come prima
+            CollectionAssert.Contains((await _store.ResolveAsync(_project, "scanin")).Select(x => x.Name).ToArray(), "SCANINIT");
+        }
+
         [TestMethod]
         public async Task List_every_file_that_uses_the_symbol_where_the_callers_tool_shows_one()
         {

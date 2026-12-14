@@ -118,6 +118,16 @@ namespace MdExplorer.Features.Services.CodeGraph
                 var w = where;
                 if (w == null)
                 {
+                    // prima del «pezzo del nome»: lo stesso nome a meno delle maiuscole (14/12/2026, dal cliente: un linguaggio che
+                    // non le distingue scrive SCANINIT, chi chiede scrive «scaninit»). Senza questo step «scaninit» diventava un
+                    // pezzo di nome — «più di un simbolo» con SCANINITX accanto — o «non è nel grafo» per una funzione di libreria
+                    // nota solo per nome, e la catena delle chiamate non partiva.
+                    var same = await SameNameIgnoringCaseAsync(projectPath, idOrName, pathPrefix, kind, limit, ct);
+                    if (same.Count > 0)
+                    {
+                        foreach (var s in same) await FillParametersAsync(g, s, ct);
+                        return same;
+                    }
                     // un pezzo del nome: nessun indice lo trova, si guardano i nomi. Con una cartella piccola solo quelli dei suoi
                     // file, con l'elenco esatto (20/11/2026: stesso risultato, senza leggere tutti i nomi del progetto)
                     var scope = string.IsNullOrWhiteSpace(pathPrefix) ? new PathScope(string.Empty, string.Empty) : await ScopeAsync(g, pathPrefix.Trim(), "?fp0", ct);
@@ -133,6 +143,24 @@ namespace MdExplorer.Features.Services.CodeGraph
                 }
             }
             return new List<CodeSymbolView>();
+        }
+
+        /// <summary>I simboli col nome (o nome qualificato) uguale a meno delle maiuscole; quelli noti solo per nome (external) solo se non ce ne sono altri.</summary>
+        private async Task<List<CodeSymbolView>> SameNameIgnoringCaseAsync(string projectPath, string name, string pathPrefix, string kind, int limit, CancellationToken ct)
+        {
+            var text = (name ?? string.Empty).Trim();
+            if (text.Length < 2) return new List<CodeSymbolView>();
+            var ids = (await SearchSymbolsAsync(projectPath, text, 200, ct))
+                .Where(h => string.Equals(h.Name, text, StringComparison.OrdinalIgnoreCase) || string.Equals(h.QualifiedName, text, StringComparison.OrdinalIgnoreCase))
+                .Select(h => h.Id).Distinct(StringComparer.Ordinal).ToList();
+            if (ids.Count == 0) return new List<CodeSymbolView>();
+            var byId = await SymbolsByIdsAsync(GraphsOf(projectPath), ids, ct);
+            var found = ids.Where(byId.ContainsKey).Select(id => byId[id])
+                .Where(x => string.IsNullOrWhiteSpace(kind) || string.Equals(x.Kind, kind.Trim(), StringComparison.Ordinal))
+                .Where(x => string.IsNullOrWhiteSpace(pathPrefix) || (x.Path != null && x.Path.StartsWith(pathPrefix.Trim(), StringComparison.Ordinal)))
+                .OrderBy(x => x.QualifiedName, StringComparer.Ordinal).ToList();
+            var declared = found.Where(x => x.Kind != "external").ToList();
+            return (declared.Count > 0 ? declared : found).Take(limit).ToList();
         }
 
         public async Task<CodeSymbolView> DescribeAsync(string projectPath, string symbolId, CancellationToken ct = default)
