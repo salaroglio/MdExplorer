@@ -388,13 +388,37 @@ namespace MdExplorer.Features.Services.CodeGraph
         /// </summary>
         private Task UpdateAsync(string sparqlUpdate, CancellationToken ct) => UpdateAsync(sparqlUpdate, CodeGraphTimeouts.Write, ct);
 
+        /// <summary>Da quanti secondi una scrittura si segna nel log con la sua misura.</summary>
+        internal const double SlowWriteSeconds = 5;
+
+        /// <summary>Il primo comando di un update, senza i PREFIX: per riconoscere nel log di che scrittura si tratta.</summary>
+        internal static string HeadOfUpdate(string sparqlUpdate)
+        {
+            var text = sparqlUpdate ?? string.Empty;
+            var at = 0;
+            while (at < text.Length)
+            {
+                var end = text.IndexOf('\n', at);
+                var line = (end < 0 ? text.Substring(at) : text.Substring(at, end - at)).Trim();
+                if (line.Length > 0 && !line.StartsWith("PREFIX", StringComparison.Ordinal)) return line.Length > 160 ? line.Substring(0, 160) + "…" : line;
+                if (end < 0) break;
+                at = end + 1;
+            }
+            return string.Empty;
+        }
+
         private async Task UpdateAsync(string sparqlUpdate, TimeSpan timeout, CancellationToken ct)
         {
             var graphs = DataGraphInText.Matches(sparqlUpdate).Select(m => m.Value).Distinct(StringComparer.Ordinal).ToList();
             foreach (var d in graphs) _navigationWriting.AddOrUpdate(d, 1, (_, n) => n + 1);
+            var writing = System.Diagnostics.Stopwatch.StartNew();
             try { await UpdateCoreAsync(sparqlUpdate, timeout, ct); }
             finally
             {
+                // 14/12/2026, misure: dal cliente le scritture duravano 40 secondi l'una e dal log non si capiva quali
+                if (writing.Elapsed.TotalSeconds >= SlowWriteSeconds)
+                    _logger?.LogInformation("[CodeGraph] misura — scrittura di {Chars} caratteri in {Seconds:0.0} s ({Rate:0} KB/s), comincia con: {Head}",
+                        sparqlUpdate.Length, writing.Elapsed.TotalSeconds, sparqlUpdate.Length / 1024.0 / writing.Elapsed.TotalSeconds, HeadOfUpdate(sparqlUpdate));
                 foreach (var d in graphs)
                 {
                     _navigationVersion.AddOrUpdate(d, 1, (_, n) => n + 1);
@@ -507,6 +531,16 @@ namespace MdExplorer.Features.Services.CodeGraph
         // tenuto fermo il progetto per sette minuti (diagnostica di un cliente, 10/12/2026).
         _logger?.LogInformation("[CodeGraph] '{Project}': allineamento — {ToLoad} script da caricare, {Gone} da togliere, {Unchanged} invariati",
             projectPath, toLoad.Count, goneScripts.Count, unchanged.Count);
+        // 14/12/2026, misure: da dove vengono gli script da caricare (mai entrati nel database di questa macchina, o cambiati),
+        // e in quale database vanno. Il grafo è legato al percorso del progetto: un progetto spostato ha un altro hash.
+        var neverLoaded = toLoad.Count(t => !known.ContainsKey(t.Rel));
+        if (toLoad.Count > 0)
+            _logger?.LogInformation("[CodeGraph] misura — progetto {Hash}: da caricare {New} mai entrati in questo database e {Changed} cambiati; preparazione fino a qui {Seconds:0.0} s",
+            g.Hash, neverLoaded, toLoad.Count - neverLoaded, alignStarted.Elapsed.TotalSeconds);
+        var phase = System.Diagnostics.Stopwatch.StartNew();
+        double removeSeconds, prepareSeconds = 0, writeSeconds = 0, relinkSeconds = 0, externalsSeconds = 0;
+        long charsWritten = 0;
+        var batches = 0;
         var goneDone = 0;
         foreach (var chunk in goneScripts.Chunk(BatchScripts))
         {
@@ -515,9 +549,27 @@ namespace MdExplorer.Features.Services.CodeGraph
             progress?.Invoke(StepRemove, goneDone, goneScripts.Count);
             outcome.Results.AddRange(await RemoveBatchAsync(g, chunk, ct));
         }
+        removeSeconds = phase.Elapsed.TotalSeconds;
         outcome.Results.AddRange(unchanged);
         var batch = new List<(CodeScriptResult Result, string Update)>();
         var passed = 0;
+        // un blocco: quanti script, quanti caratteri, quanto a prepararlo (leggere lo script e scrivere le triple) e quanto a Fuseki
+        async Task MeasuredFlushAsync()
+        {
+            if (batch.Count == 0) return;
+            var (scripts, chars) = (batch.Count, batch.Sum(b => (long)b.Update.Length));
+            prepareSeconds += phase.Elapsed.TotalSeconds;
+            var prepared = phase.Elapsed.TotalSeconds;
+            phase.Restart();
+            await FlushBatchAsync(g, batch, outcome, ct);
+            var wrote = phase.Elapsed.TotalSeconds;
+            writeSeconds += wrote; charsWritten += chars; batches++;
+            _logger?.LogInformation("[CodeGraph] misura — blocco {Batch}: {Scripts} script, {Chars} caratteri; preparato in {Prepared:0.0} s, scritto in {Wrote:0.0} s ({Rate:0} KB/s); " +
+                "avanzamento {Passed}/{Total}; memoria del servizio {Managed} MB gestiti",
+                batches, scripts, chars, prepared, wrote, wrote > 0 ? chars / 1024.0 / wrote : 0, passed, toLoad.Count, GC.GetTotalMemory(false) / (1024 * 1024));
+            phase.Restart();
+        }
+        phase.Restart();
         foreach (var (file, rel) in toLoad)
         {
             ct.ThrowIfCancellationRequested();
@@ -526,9 +578,10 @@ namespace MdExplorer.Features.Services.CodeGraph
             if (update == null) { outcome.Results.Add(result); continue; }
             batch.Add((result, update));
             if (batch.Count >= BatchScripts || batch.Sum(b => b.Update.Length) >= BatchChars)
-                await FlushBatchAsync(g, batch, outcome, ct);
+                await MeasuredFlushAsync();
         }
-        await FlushBatchAsync(g, batch, outcome, ct);
+        await MeasuredFlushAsync();
+        prepareSeconds += phase.Elapsed.TotalSeconds;
 
         // Qualcosa è cambiato: le frecce dell'SQL del codice si riallineano ai simboli dei linguaggi database (12/11/2026).
         // Dopo un pull che porta il PL/SQL analizzato da un collega, o dopo l'estrazione del VB quando il PL/SQL c'è già.
@@ -537,14 +590,22 @@ namespace MdExplorer.Features.Services.CodeGraph
         if (somethingChanged || relink.Full || relink.Pending)
         {
             progress?.Invoke(StepRelinkSql, 0, 0);
+            phase.Restart();
             await RelinkSqlCoreAsync(projectPath, g, known, outcome, relink, ct);
+            relinkSeconds = phase.Elapsed.TotalSeconds;
         }
         if (somethingChanged)
         {
             progress?.Invoke(StepOrphanExternals, 0, 0);
+            phase.Restart();
             outcome.ExternalsRemoved = await RemoveOrphanExternalsCoreAsync(g, ct);
             await OneSpellingPerExternalCoreAsync(g, ct);
+            externalsSeconds = phase.Elapsed.TotalSeconds;
         }
+        if (toLoad.Count + goneScripts.Count > 0 || relinkSeconds > 0)
+            _logger?.LogInformation("[CodeGraph] misura — tempi dell'allineamento: togliere {Remove:0.0} s, preparare {Prepare:0.0} s, scrivere {Write:0.0} s in {Batches} blocchi ({Chars} caratteri, {Rate:0} KB/s), " +
+            "ricollegare l'SQL {Relink:0.0} s, simboli esterni {Externals:0.0} s",
+            removeSeconds, prepareSeconds, writeSeconds, batches, charsWritten, writeSeconds > 0 ? charsWritten / 1024.0 / writeSeconds : 0, relinkSeconds, externalsSeconds);
 
         _logger?.LogInformation("[CodeGraph] '{Project}': {Loaded} caricati, {Skipped} invariati, {Removed} tolti, {Failed} falliti in {Seconds:0.0} s",
             projectPath, outcome.Loaded, outcome.Skipped, outcome.Removed, outcome.Failed, alignStarted.Elapsed.TotalSeconds);
