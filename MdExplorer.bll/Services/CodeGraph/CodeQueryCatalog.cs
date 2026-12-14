@@ -37,6 +37,7 @@ namespace MdExplorer.Features.Services.CodeGraph
         public const string CheckClaims = "check-claims";
         public const string UnreachedCode = "unreached-code";
         public const string UnitMap = "unit-map";
+        public const string UsedBy = "used-by";
 
         private static readonly Dictionary<string, string> FolderParam = new() { ["folder"] = "optional: a program folder or path prefix (program/, @core/app); empty = the whole graph" };
 
@@ -170,6 +171,20 @@ namespace MdExplorer.Features.Services.CodeGraph
                     ["sample"] = "optional, with `pair`: how many edges, 0-50, default 10",
                     ["seed"] = "optional: any text; the same seed gives the same sample (default 1)",
                     ["limit"] = "optional: how many rows, units and cycles are listed, 1-500, default 50 (`rowCount`, `unitCount`, `cycleCount` say how many there are)",
+                },
+            },
+            new CodeQueryInfo
+            {
+                Name = UsedBy,
+                Question = "Which FILES use a symbol (call it, reference it, instantiate it, inherit from it…)? COMPLETE: one row per file with how many of its symbols use it (by relation) and the first line, never cut at N callers — use it for «which files use X», «who calls X in folder F». " +
+                           "`symbol` is an id, a qualified name or a simple name: the exact name wins; if there is none, the name is matched ignoring case (a language that does not distinguish case stores the name as the source writes it) and `matchedIgnoringCase` says so. " +
+                           "Symbols the graph knows only by name (kind external: a library function not analyzed) count too; several symbols with that name are summed and listed in `targets`.",
+                Parameters = new Dictionary<string, string>
+                {
+                    ["symbol"] = "required: id, qualified name or simple name of the symbol that is used",
+                    ["folder"] = "optional: only the files under this folder (as in the paths the tools return); `outsideFolder` counts the files that use it elsewhere",
+                    ["relation"] = "optional: one relation (calls, references, instantiates, inherits, implements, imports…); empty = all but contains",
+                    ["limit"] = "optional: how many files to list (1-2000, default 200); `filesTotal` is always the complete number",
                 },
             },
             new CodeQueryInfo

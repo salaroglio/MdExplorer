@@ -118,6 +118,16 @@ namespace MdExplorer.Features.Services.CodeGraph
                 var w = where;
                 if (w == null)
                 {
+                    // prima del «pezzo del nome»: lo stesso nome a meno delle maiuscole (14/12/2026, dal cliente: un linguaggio che
+                    // non le distingue scrive SCANINIT, chi chiede scrive «scaninit»). Senza questo step «scaninit» diventava un
+                    // pezzo di nome — «più di un simbolo» con SCANINITX accanto — o «non è nel grafo» per una funzione di libreria
+                    // nota solo per nome, e la catena delle chiamate non partiva.
+                    var same = await SameNameIgnoringCaseAsync(projectPath, idOrName, pathPrefix, kind, limit, ct);
+                    if (same.Count > 0)
+                    {
+                        foreach (var s in same) await FillParametersAsync(g, s, ct);
+                        return same;
+                    }
                     // un pezzo del nome: nessun indice lo trova, si guardano i nomi. Con una cartella piccola solo quelli dei suoi
                     // file, con l'elenco esatto (20/11/2026: stesso risultato, senza leggere tutti i nomi del progetto)
                     var scope = string.IsNullOrWhiteSpace(pathPrefix) ? new PathScope(string.Empty, string.Empty) : await ScopeAsync(g, pathPrefix.Trim(), "?fp0", ct);
@@ -133,6 +143,24 @@ namespace MdExplorer.Features.Services.CodeGraph
                 }
             }
             return new List<CodeSymbolView>();
+        }
+
+        /// <summary>I simboli col nome (o nome qualificato) uguale a meno delle maiuscole; quelli noti solo per nome (external) solo se non ce ne sono altri.</summary>
+        private async Task<List<CodeSymbolView>> SameNameIgnoringCaseAsync(string projectPath, string name, string pathPrefix, string kind, int limit, CancellationToken ct)
+        {
+            var text = (name ?? string.Empty).Trim();
+            if (text.Length < 2) return new List<CodeSymbolView>();
+            var ids = (await SearchSymbolsAsync(projectPath, text, 200, ct))
+                .Where(h => string.Equals(h.Name, text, StringComparison.OrdinalIgnoreCase) || string.Equals(h.QualifiedName, text, StringComparison.OrdinalIgnoreCase))
+                .Select(h => h.Id).Distinct(StringComparer.Ordinal).ToList();
+            if (ids.Count == 0) return new List<CodeSymbolView>();
+            var byId = await SymbolsByIdsAsync(GraphsOf(projectPath), ids, ct);
+            var found = ids.Where(byId.ContainsKey).Select(id => byId[id])
+                .Where(x => string.IsNullOrWhiteSpace(kind) || string.Equals(x.Kind, kind.Trim(), StringComparison.Ordinal))
+                .Where(x => string.IsNullOrWhiteSpace(pathPrefix) || (x.Path != null && x.Path.StartsWith(pathPrefix.Trim(), StringComparison.Ordinal)))
+                .OrderBy(x => x.QualifiedName, StringComparer.Ordinal).ToList();
+            var declared = found.Where(x => x.Kind != "external").ToList();
+            return (declared.Count > 0 ? declared : found).Take(limit).ToList();
         }
 
         public async Task<CodeSymbolView> DescribeAsync(string projectPath, string symbolId, CancellationToken ct = default)
@@ -996,6 +1024,54 @@ namespace MdExplorer.Features.Services.CodeGraph
             return list;
         }
 
+        /// <summary>Quanti simboli con lo stesso nome si sommano in una domanda: oltre, il nome va ristretto.</summary>
+        public const int MaxSymbolsNamed = 200;
+
+        /// <summary>
+        /// 14/12/2026, dal cliente: «quali file usano scaninit?» non ha avuto risposta. Nel sorgente (un linguaggio che non
+        /// distingue le maiuscole) la funzione è SCANINIT, e il nome nel grafo è quello scritto: cercato esatto non c'era.
+        /// Qui il nome esatto vince; solo se non c'è si prende quello uguale a meno delle maiuscole, e chi chiede lo sa.
+        /// </summary>
+        public async Task<(List<CodeSymbolView> Symbols, bool IgnoringCase)> SymbolsNamedAsync(string projectPath, string idOrName, CancellationToken ct = default)
+        {
+            var text = (idOrName ?? string.Empty).Trim();
+            if (text.Length == 0) return (new List<CodeSymbolView>(), false);
+            var g = GraphsOf(projectPath);
+            var lit = Lit(text);
+            var wheres = new List<string>();
+            if (System.Text.RegularExpressions.Regex.IsMatch(text, "^[A-Za-z0-9._:~-]+$")) wheres.Add($"BIND({Iri(Symbol(text))} AS ?s)");
+            wheres.Add($"{{ ?s code:name {lit} }} UNION {{ ?s code:qualifiedName {lit} }}");
+            foreach (var where in wheres)
+            {
+                var exact = await SymbolsWhereAsync(g, where, $"LIMIT {MaxSymbolsNamed + 1}", ct);
+                if (exact.Count > 0) return (exact, false);
+            }
+            if (text.Length < 2) return (new List<CodeSymbolView>(), false);
+            // l'indice del testo non distingue le maiuscole e trova per prefisso: si tengono i nomi UGUALI a meno delle maiuscole
+            var same = (await SearchSymbolsAsync(projectPath, text, 200, ct))
+                .Where(h => string.Equals(h.Name, text, StringComparison.OrdinalIgnoreCase) || string.Equals(h.QualifiedName, text, StringComparison.OrdinalIgnoreCase))
+                .Select(h => h.Id).Distinct(StringComparer.Ordinal).ToList();
+            if (same.Count == 0) return (new List<CodeSymbolView>(), false);
+            var byId = await SymbolsByIdsAsync(g, same, ct);
+            return (same.Where(byId.ContainsKey).Select(id => byId[id]).ToList(), true);
+        }
+
+        public async Task<List<CodeUsedByRow>> UsedByAsync(string projectPath, IReadOnlyCollection<string> symbolIds, string relation, CancellationToken ct = default)
+        {
+            var ids = (symbolIds ?? Array.Empty<string>()).Distinct(StringComparer.Ordinal).ToList();
+            if (ids.Count == 0) return new List<CodeUsedByRow>();
+            if (ids.Count > MaxSymbolsNamed)
+                throw new ArgumentException(UiText.Say($"I simboli sono {ids.Count}: al più {MaxSymbolsNamed} per domanda.", $"{ids.Count} symbols: at most {MaxSymbolsNamed} per question."));
+            var g = GraphsOf(projectPath);
+            // si parte dai simboli usati (indice sul bersaglio dell'arco): il costo è quello dei loro archi, non del grafo
+            var rows = await RowsAsync(
+                $"SELECT ?p ?rel (COUNT(?e) AS ?n) (COUNT(DISTINCT ?a) AS ?callers) (MIN(?l) AS ?first) WHERE {{ GRAPH {g.DataIri} {{ VALUES ?t {{ {string.Join(" ", ids.Select(id => Iri(Symbol(id))))} }} " +
+                "?e code:target ?t ; a code:Edge ; code:relation ?rel ; code:source ?a ; code:path ?p . OPTIONAL { ?e code:line ?l } FILTER(?rel != \"contains\") " +
+                (string.IsNullOrWhiteSpace(relation) ? string.Empty : $"FILTER(?rel = {Lit(relation.Trim())}) ") +
+                "FILTER NOT EXISTS { ?rejectedBy code:rejects ?e } } } GROUP BY ?p ?rel ORDER BY ?p ?rel", CodeGraphTimeouts.Broad, ct);
+            return rows.Where(r => Str(r, "p") != null).Select(r => new CodeUsedByRow { Path = Str(r, "p"), Relation = Str(r, "rel"), Points = Count(r, "n"), Callers = Count(r, "callers"), FirstLine = Int(r, "first") }).ToList();
+        }
+
         public async Task<List<CodeEdgeView>> NeighborsAsync(string projectPath, string symbolId, string relation, string direction, int depth, int limit, CancellationToken ct = default)
         {
             var g = GraphsOf(projectPath);
@@ -1345,18 +1421,56 @@ namespace MdExplorer.Features.Services.CodeGraph
 
         // ------------------------------------------------------------------ la pagina del visualizzatore e il report
 
-        public async Task<CodeGraphViewModel> BuildViewAsync(string projectPath, string folderPrefix, IReadOnlyCollection<string> expandedFiles, IReadOnlyCollection<string> openedSymbols, IReadOnlyCollection<string> hiddenSymbols, string focusSymbolId, CancellationToken ct = default)
+        /// <summary>
+        /// Quanti file mostra la vista (14/12/2026, deciso con l'utente dopo il 500 di un cliente su un grafo grande): oltre,
+        /// la vista lo dice (<see cref="CodeGraphViewModel.Truncated"/>) e offre la ricerca di un file per nome.
+        /// </summary>
+        public const int MaxViewFiles = 50;
+        /// <summary>Fin dove si cercano i file collegati a quello di partenza: ogni livello costa due query.</summary>
+        internal const int MaxViewDistance = 4;
+
+        public Task<CodeGraphViewModel> BuildViewAsync(string projectPath, string folderPrefix, IReadOnlyCollection<string> expandedFiles, IReadOnlyCollection<string> openedSymbols, IReadOnlyCollection<string> hiddenSymbols, string focusSymbolId, CancellationToken ct = default)
+            => BuildViewAsync(projectPath, folderPrefix, expandedFiles, openedSymbols, hiddenSymbols, focusSymbolId, null, ct);
+
+        public async Task<CodeGraphViewModel> BuildViewAsync(string projectPath, string folderPrefix, IReadOnlyCollection<string> expandedFiles, IReadOnlyCollection<string> openedSymbols, IReadOnlyCollection<string> hiddenSymbols, string focusSymbolId, string fromFile, CancellationToken ct)
         {
             var g = GraphsOf(projectPath);
             var prefix = string.IsNullOrEmpty(folderPrefix) ? string.Empty : folderPrefix.TrimEnd('/') + "/";
-            var input = new CodeGraphViewInput { FolderPrefix = folderPrefix, Focus = focusSymbolId };
+            fromFile = string.IsNullOrWhiteSpace(fromFile) ? null : fromFile.Replace('\\', '/').Trim();
+            var input = new CodeGraphViewInput { FolderPrefix = folderPrefix, Focus = focusSymbolId, FromFile = fromFile };
 
-            // pacchetto 2 (20/11/2026): per una cartella piccola i suoi file per elenco esatto, poi simboli e archi da lì (indice)
-            var scope = await ScopeAsync(g, prefix, "?p", ct);
-            var x = scope.Exact;
-            foreach (var r in await RowsAsync($"SELECT ?p ?n WHERE {{ GRAPH {g.DataIri} {{ " +
-                (x ? $"{scope.Values}?f code:path ?p ; a code:File ; code:symbolCount ?n . " : $"?f a code:File ; code:path ?p ; code:symbolCount ?n . {scope.Filter}") + "} } ORDER BY ?p LIMIT 400", ct))
-                input.Files.Add((Str(r, "p"), Count(r, "n")));
+            if (fromFile != null)
+            {
+                // a partire da un file: lui e i file collegati, i più vicini prima; la cartella qui non restringe
+                var (near, more) = await FilesAroundAsync(g, fromFile, ct);
+                var counts = (await RowsAsync($"SELECT ?p ?n WHERE {{ GRAPH {g.DataIri} {{ VALUES ?p {{ {string.Join(" ", near.Select(Lit))} }} ?f code:path ?p ; a code:File ; code:symbolCount ?n }} }}", ct))
+                    .GroupBy(r => Str(r, "p"), StringComparer.Ordinal).ToDictionary(x => x.Key, x => Count(x.First(), "n"), StringComparer.Ordinal);
+                foreach (var path in near)
+                    if (counts.TryGetValue(path, out var n)) input.Files.Add((path, n));
+                input.Truncated = more;
+                input.Expanded.Add(fromFile);
+            }
+            else
+            {
+                // pacchetto 2 (20/11/2026): per una cartella piccola i suoi file per elenco esatto (indice)
+                var folderScope = await ScopeAsync(g, prefix, "?p", ct);
+                var files = folderScope.Exact ? $"{folderScope.Values}?f code:path ?p ; a code:File ; code:symbolCount ?n . " : $"?f a code:File ; code:path ?p ; code:symbolCount ?n . {folderScope.Filter}";
+                var rows = await RowsAsync($"SELECT ?p ?n WHERE {{ GRAPH {g.DataIri} {{ {files}}} }} ORDER BY ?p LIMIT {MaxViewFiles + 1}", ct);
+                foreach (var r in rows.Take(MaxViewFiles))
+                    input.Files.Add((Str(r, "p"), Count(r, "n")));
+                if (rows.Count > MaxViewFiles)
+                {
+                    input.Truncated = true;
+                    input.TotalFiles = Count((await RowsAsync($"SELECT (COUNT(?f) AS ?n) WHERE {{ GRAPH {g.DataIri} {{ {files}}} }}", ct)).FirstOrDefault() ?? new(), "n");
+                }
+            }
+            if (input.Files.Count == 0) return CodeGraphViewData.Build(input);
+
+            // Simboli, archi e descrizioni si chiedono per i file MOSTRATI, per elenco esatto. Chiesti per tutto l'ambito, senza
+            // limite, su un grafo grande la risposta (337.000 righe dal cliente, 14/12/2026) non finiva nei 15 secondi e la vista
+            // non si apriva. Ciò che sta fuori dai file mostrati la vista non lo disegna.
+            var scope = new PathScope($"VALUES ?p {{ {string.Join(" ", input.Files.Select(f => Lit(f.Path)))} }} ", string.Empty);
+            const bool x = true;
             foreach (var r in await RowsAsync($"SELECT ?s ?p WHERE {{ GRAPH {g.DataIri} {{ " +
                 (x ? $"{scope.Values}?s code:path ?p ; a code:Symbol . " : $"?s a code:Symbol ; code:path ?p . {scope.Filter}") + "} }", ct))
                 input.SymbolFiles[SymbolId(r["s"])] = Str(r, "p");
@@ -1387,6 +1501,52 @@ namespace MdExplorer.Features.Services.CodeGraph
                 input.Outlines[path] = await OutlineAsync(projectPath, path, ct);
 
             return CodeGraphViewData.Build(input);
+        }
+
+        /// <summary>
+        /// Il file di partenza e i file collegati da una relazione (in entrata o in uscita, «contains» escluso), per distanza
+        /// crescente e poi per percorso, al più <see cref="MaxViewFiles"/>. <c>More</c>: a una distanza c'erano più file di
+        /// quelli che entravano.
+        /// </summary>
+        private async Task<(List<string> Paths, bool More)> FilesAroundAsync(ProjectGraphs g, string start, CancellationToken ct)
+        {
+            if ((await RowsAsync($"SELECT ?p WHERE {{ GRAPH {g.DataIri} {{ VALUES ?p {{ {Lit(start)} }} ?f code:path ?p ; a code:File }} }} LIMIT 1", ct)).Count == 0)
+                throw new ArgumentException(UiText.Say($"Il file «{start}» non è nel grafo del codice.", $"The file «{start}» is not in the code graph."));
+            var found = new List<string> { start };
+            var seen = new HashSet<string>(found, StringComparer.Ordinal);
+            var frontier = new List<string> { start };
+            for (var distance = 1; distance <= MaxViewDistance && frontier.Count > 0 && found.Count < MaxViewFiles; distance++)
+            {
+                var values = $"VALUES ?p {{ {string.Join(" ", frontier.Select(Lit))} }} ";
+                var limit = MaxViewFiles + seen.Count + 1;   // quelli già visti possono occupare le prime righe
+                var next = new SortedSet<string>(StringComparer.Ordinal);
+                foreach (var r in await RowsAsync(
+                    $"SELECT DISTINCT ?q WHERE {{ GRAPH {g.DataIri} {{ {values}?e code:path ?p ; a code:Edge ; code:target ?b ; code:relation ?rel . FILTER(?rel != \"contains\") ?b code:path ?q . ?qf code:path ?q ; a code:File }} }} ORDER BY ?q LIMIT {limit}", ct))
+                    if (!seen.Contains(r["q"])) next.Add(r["q"]);
+                foreach (var r in await RowsAsync(
+                    $"SELECT DISTINCT ?q WHERE {{ GRAPH {g.DataIri} {{ {values}?b code:path ?p ; a code:Symbol . ?e code:target ?b ; a code:Edge ; code:relation ?rel ; code:path ?q . FILTER(?rel != \"contains\") ?qf code:path ?q ; a code:File }} }} ORDER BY ?q LIMIT {limit}", ct))
+                    if (!seen.Contains(r["q"])) next.Add(r["q"]);
+                var room = MaxViewFiles - found.Count;
+                if (next.Count > room) { found.AddRange(next.Take(room)); return (found, true); }
+                frontier = next.ToList();
+                found.AddRange(frontier);
+                seen.UnionWith(frontier);
+            }
+            return (found, false);
+        }
+
+        public async Task<List<(string Path, int Symbols)>> SearchFilesAsync(string projectPath, string query, int limit = 20, CancellationToken ct = default)
+        {
+            var text = (query ?? string.Empty).Trim();
+            if (text.Length < 2)
+                throw new ArgumentException(UiText.Say("La ricerca richiede almeno 2 caratteri.", "The search needs at least 2 characters."), nameof(query));
+            var g = GraphsOf(projectPath);
+            limit = Math.Clamp(limit, 1, 100);
+            // il nome è ciò che segue l'ultima barra; i nomi più corti (più vicini a ciò che si è scritto) per primi
+            var rows = await RowsAsync(
+                $"SELECT ?p ?n WHERE {{ GRAPH {g.DataIri} {{ ?f a code:File ; code:path ?p ; code:symbolCount ?n . BIND(LCASE(REPLACE(?p, \"^.*/\", \"\")) AS ?name) " +
+                $"FILTER(CONTAINS(?name, {Lit(text.ToLowerInvariant())})) }} }} ORDER BY STRLEN(?name) ?p LIMIT {limit}", ct);
+            return rows.Select(r => (Str(r, "p"), Count(r, "n"))).ToList();
         }
 
         public async Task<CodeReportData> GetReportDataAsync(string projectPath, CancellationToken ct = default)

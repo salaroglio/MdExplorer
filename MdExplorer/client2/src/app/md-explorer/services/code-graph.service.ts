@@ -491,7 +491,7 @@ export class CodeGraphService {
     return this.http.post('../api/codegraph/languages', { projectPath, folderPath, languages, describe: describe ?? null });
   }
 
-  analyze(projectPath: string, folderPath?: string): Observable<{ folder?: CodeFolderAnalysisOutcome; folders?: CodeFolderAnalysisOutcome[]; status: CodeGraphStatus }> {
+  analyze(projectPath: string, folderPath?: string): Observable<{ folder?: CodeFolderAnalysisOutcome; folders?: CodeFolderAnalysisOutcome[] }> {
     return this.http.post<any>('../api/codegraph/analyze', { projectPath, folderPath });
   }
 

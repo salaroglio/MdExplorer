@@ -167,6 +167,8 @@ namespace MdExplorer.Features.Services.CodeGraph
         /// quanti script ha tolto.
         /// </summary>
         Task<int> RetireOldScriptsAsync(string projectPath, CancellationToken ct = default);
+        /// <summary>Come sopra, ma guardando solo gli script di una cartella (l'analisi di una cartella non apre gli script di tutto il progetto).</summary>
+        Task<int> RetireOldScriptsAsync(string projectPath, string folder, CancellationToken ct = default);
         /// <summary>La traccia dell'ultima descrizione di ogni cartella program (punto 2c del 14/10).</summary>
         Task<List<CodeDescriptionRun>> GetDescriptionRunsAsync(string projectPath, CancellationToken ct = default);
         Task UpsertDescriptionRunAsync(string projectPath, CodeDescriptionRun run, CancellationToken ct = default);
@@ -184,6 +186,13 @@ namespace MdExplorer.Features.Services.CodeGraph
         Task<List<CodeSymbolView>> OutlineAsync(string projectPath, string path, CancellationToken ct = default);
         /// <summary>A che cosa serve il file (code:FileDescription); null se non è ancora descritto.</summary>
         Task<string> FileSummaryAsync(string projectPath, string path, CancellationToken ct = default);
+        /// <summary>
+        /// I simboli che si chiamano così: per id, poi per nome o nome qualificato ESATTO (anche quelli noti solo per nome,
+        /// kind «external»), poi — se non ce n'è nessuno — senza distinguere maiuscole e minuscole (<c>IgnoringCase</c>).
+        /// </summary>
+        Task<(List<CodeSymbolView> Symbols, bool IgnoringCase)> SymbolsNamedAsync(string projectPath, string idOrName, CancellationToken ct = default);
+        /// <summary>TUTTI i file che usano uno di questi simboli, un rigo per file e relazione: mai tagliato a N chiamanti.</summary>
+        Task<List<CodeUsedByRow>> UsedByAsync(string projectPath, IReadOnlyCollection<string> symbolIds, string relation, CancellationToken ct = default);
         Task<List<CodeEdgeView>> NeighborsAsync(string projectPath, string symbolId, string relation, string direction, int depth, int limit, CancellationToken ct = default);
         Task<List<CodeEdgeView>> ImpactAsync(string projectPath, string symbolId, int depth, int limit, CancellationToken ct = default);
         Task<List<CodeEdgeView>> ShortestPathAsync(string projectPath, string fromId, string toId, CancellationToken ct = default);
@@ -216,6 +225,10 @@ namespace MdExplorer.Features.Services.CodeGraph
         /// </summary>
         Task<CodeGraphMapPartLinks> MapPartLinksBlockAsync(string projectPath, string folder, string part, int block, IReadOnlyList<string> programs, CancellationToken ct = default);
         Task<CodeGraphViewModel> BuildViewAsync(string projectPath, string folderPrefix, IReadOnlyCollection<string> expandedFiles, IReadOnlyCollection<string> openedSymbols, IReadOnlyCollection<string> hiddenSymbols, string focusSymbolId, CancellationToken ct = default);
+        /// <summary>La vista a partire da un file (<paramref name="fromFile"/>): quel file e i file collegati, i più vicini prima, fino a <see cref="CodeGraphStore.MaxViewFiles"/>.</summary>
+        Task<CodeGraphViewModel> BuildViewAsync(string projectPath, string folderPrefix, IReadOnlyCollection<string> expandedFiles, IReadOnlyCollection<string> openedSymbols, IReadOnlyCollection<string> hiddenSymbols, string focusSymbolId, string fromFile, CancellationToken ct);
+        /// <summary>I file del grafo il cui NOME contiene il testo (senza distinguere maiuscole), in tutto il progetto.</summary>
+        Task<List<(string Path, int Symbols)>> SearchFilesAsync(string projectPath, string query, int limit = 20, CancellationToken ct = default);
         Task<CodeReportData> GetReportDataAsync(string projectPath, CancellationToken ct = default);
     }
 
@@ -310,12 +323,24 @@ namespace MdExplorer.Features.Services.CodeGraph
             var timeout = CodeQueryBudget.Clamp(wanted);
             try { return await _client.QueryAsync(baseUri, CodeOntology.Dataset, CodeOntology.SparqlPrefixes + sparql, timeout, ct, accept); }
             // Fuseki fermato dal suo limite risponde 503; la scadenza del client HTTP arriva come un annullamento
-            catch (MdExplorer.Features.Services.KnowledgeGraph.FusekiRequestException ex) when (ex.StatusCode == 503) { throw TooSlow(timeout, ex); }
-            catch (TaskCanceledException ex) when (!ct.IsCancellationRequested) { throw TooSlow(timeout, ex); }
+            catch (MdExplorer.Features.Services.KnowledgeGraph.FusekiRequestException ex) when (ex.StatusCode == 503) { throw Expired(timeout, ex, sparql); }
+            catch (TaskCanceledException ex) when (!ct.IsCancellationRequested) { throw Expired(timeout, ex, sparql); }
+        }
+
+        /// <summary>
+        /// 14/12/2026: quale query è scaduta resta nel log. Dal cliente la finestra mostrava il tempo scaduto e nella diagnostica
+        /// non c'era modo di sapere di quale lettura.
+        /// </summary>
+        private CodeGraphTimeoutException Expired(TimeSpan timeout, Exception inner, string sparql)
+        {
+            var head = System.Text.RegularExpressions.Regex.Replace(sparql ?? string.Empty, @"\s+", " ").Trim();
+            if (head.Length > 400) head = head.Substring(0, 400) + "…";
+            _logger?.LogWarning("[CodeGraph] tempo scaduto dopo {Seconds} s: {Query}", timeout.TotalSeconds, head);
+            return TooSlow(timeout, inner);
         }
 
         /// <summary>Che cosa è scaduto e come restringere davvero: con valori esatti, non con un filtro sul testo del percorso.</summary>
-        internal static TimeoutException TooSlow(TimeSpan timeout, Exception inner) => new(UiText.Say(
+        internal static CodeGraphTimeoutException TooSlow(TimeSpan timeout, Exception inner) => new(timeout, UiText.Say(
             $"Il grafo del codice non ha risposto in {timeout.TotalSeconds:0} secondi a questa query: il grafo è troppo grande per eseguirla in questa forma, oppure Fuseki è occupato (un caricamento in corso?). " +
             "La query va ristretta: a una cartella o a un file (parametro folder, dove previsto), a un simbolo preciso; in code_sparql partire da valori esatti, per esempio VALUES ?path { \"…\" } con i percorsi dei file, " +
             "non da FILTER/STRSTARTS sul percorso, che legge comunque tutto il grafo.",
@@ -363,13 +388,37 @@ namespace MdExplorer.Features.Services.CodeGraph
         /// </summary>
         private Task UpdateAsync(string sparqlUpdate, CancellationToken ct) => UpdateAsync(sparqlUpdate, CodeGraphTimeouts.Write, ct);
 
+        /// <summary>Da quanti secondi una scrittura si segna nel log con la sua misura.</summary>
+        internal const double SlowWriteSeconds = 5;
+
+        /// <summary>Il primo comando di un update, senza i PREFIX: per riconoscere nel log di che scrittura si tratta.</summary>
+        internal static string HeadOfUpdate(string sparqlUpdate)
+        {
+            var text = sparqlUpdate ?? string.Empty;
+            var at = 0;
+            while (at < text.Length)
+            {
+                var end = text.IndexOf('\n', at);
+                var line = (end < 0 ? text.Substring(at) : text.Substring(at, end - at)).Trim();
+                if (line.Length > 0 && !line.StartsWith("PREFIX", StringComparison.Ordinal)) return line.Length > 160 ? line.Substring(0, 160) + "…" : line;
+                if (end < 0) break;
+                at = end + 1;
+            }
+            return string.Empty;
+        }
+
         private async Task UpdateAsync(string sparqlUpdate, TimeSpan timeout, CancellationToken ct)
         {
             var graphs = DataGraphInText.Matches(sparqlUpdate).Select(m => m.Value).Distinct(StringComparer.Ordinal).ToList();
             foreach (var d in graphs) _navigationWriting.AddOrUpdate(d, 1, (_, n) => n + 1);
+            var writing = System.Diagnostics.Stopwatch.StartNew();
             try { await UpdateCoreAsync(sparqlUpdate, timeout, ct); }
             finally
             {
+                // 14/12/2026, misure: dal cliente le scritture duravano 40 secondi l'una e dal log non si capiva quali
+                if (writing.Elapsed.TotalSeconds >= SlowWriteSeconds)
+                    _logger?.LogInformation("[CodeGraph] misura — scrittura di {Chars} caratteri in {Seconds:0.0} s ({Rate:0} KB/s), comincia con: {Head}",
+                        sparqlUpdate.Length, writing.Elapsed.TotalSeconds, sparqlUpdate.Length / 1024.0 / writing.Elapsed.TotalSeconds, HeadOfUpdate(sparqlUpdate));
                 foreach (var d in graphs)
                 {
                     _navigationVersion.AddOrUpdate(d, 1, (_, n) => n + 1);
@@ -482,6 +531,16 @@ namespace MdExplorer.Features.Services.CodeGraph
         // tenuto fermo il progetto per sette minuti (diagnostica di un cliente, 10/12/2026).
         _logger?.LogInformation("[CodeGraph] '{Project}': allineamento — {ToLoad} script da caricare, {Gone} da togliere, {Unchanged} invariati",
             projectPath, toLoad.Count, goneScripts.Count, unchanged.Count);
+        // 14/12/2026, misure: da dove vengono gli script da caricare (mai entrati nel database di questa macchina, o cambiati),
+        // e in quale database vanno. Il grafo è legato al percorso del progetto: un progetto spostato ha un altro hash.
+        var neverLoaded = toLoad.Count(t => !known.ContainsKey(t.Rel));
+        if (toLoad.Count > 0)
+            _logger?.LogInformation("[CodeGraph] misura — progetto {Hash}: da caricare {New} mai entrati in questo database e {Changed} cambiati; preparazione fino a qui {Seconds:0.0} s",
+            g.Hash, neverLoaded, toLoad.Count - neverLoaded, alignStarted.Elapsed.TotalSeconds);
+        var phase = System.Diagnostics.Stopwatch.StartNew();
+        double removeSeconds, prepareSeconds = 0, writeSeconds = 0, relinkSeconds = 0, externalsSeconds = 0;
+        long charsWritten = 0;
+        var batches = 0;
         var goneDone = 0;
         foreach (var chunk in goneScripts.Chunk(BatchScripts))
         {
@@ -490,9 +549,27 @@ namespace MdExplorer.Features.Services.CodeGraph
             progress?.Invoke(StepRemove, goneDone, goneScripts.Count);
             outcome.Results.AddRange(await RemoveBatchAsync(g, chunk, ct));
         }
+        removeSeconds = phase.Elapsed.TotalSeconds;
         outcome.Results.AddRange(unchanged);
         var batch = new List<(CodeScriptResult Result, string Update)>();
         var passed = 0;
+        // un blocco: quanti script, quanti caratteri, quanto a prepararlo (leggere lo script e scrivere le triple) e quanto a Fuseki
+        async Task MeasuredFlushAsync()
+        {
+            if (batch.Count == 0) return;
+            var (scripts, chars) = (batch.Count, batch.Sum(b => (long)b.Update.Length));
+            prepareSeconds += phase.Elapsed.TotalSeconds;
+            var prepared = phase.Elapsed.TotalSeconds;
+            phase.Restart();
+            await FlushBatchAsync(g, batch, outcome, ct);
+            var wrote = phase.Elapsed.TotalSeconds;
+            writeSeconds += wrote; charsWritten += chars; batches++;
+            _logger?.LogInformation("[CodeGraph] misura — blocco {Batch}: {Scripts} script, {Chars} caratteri; preparato in {Prepared:0.0} s, scritto in {Wrote:0.0} s ({Rate:0} KB/s); " +
+                "avanzamento {Passed}/{Total}; memoria del servizio {Managed} MB gestiti",
+                batches, scripts, chars, prepared, wrote, wrote > 0 ? chars / 1024.0 / wrote : 0, passed, toLoad.Count, GC.GetTotalMemory(false) / (1024 * 1024));
+            phase.Restart();
+        }
+        phase.Restart();
         foreach (var (file, rel) in toLoad)
         {
             ct.ThrowIfCancellationRequested();
@@ -501,9 +578,10 @@ namespace MdExplorer.Features.Services.CodeGraph
             if (update == null) { outcome.Results.Add(result); continue; }
             batch.Add((result, update));
             if (batch.Count >= BatchScripts || batch.Sum(b => b.Update.Length) >= BatchChars)
-                await FlushBatchAsync(g, batch, outcome, ct);
+                await MeasuredFlushAsync();
         }
-        await FlushBatchAsync(g, batch, outcome, ct);
+        await MeasuredFlushAsync();
+        prepareSeconds += phase.Elapsed.TotalSeconds;
 
         // Qualcosa è cambiato: le frecce dell'SQL del codice si riallineano ai simboli dei linguaggi database (12/11/2026).
         // Dopo un pull che porta il PL/SQL analizzato da un collega, o dopo l'estrazione del VB quando il PL/SQL c'è già.
@@ -512,14 +590,22 @@ namespace MdExplorer.Features.Services.CodeGraph
         if (somethingChanged || relink.Full || relink.Pending)
         {
             progress?.Invoke(StepRelinkSql, 0, 0);
+            phase.Restart();
             await RelinkSqlCoreAsync(projectPath, g, known, outcome, relink, ct);
+            relinkSeconds = phase.Elapsed.TotalSeconds;
         }
         if (somethingChanged)
         {
             progress?.Invoke(StepOrphanExternals, 0, 0);
+            phase.Restart();
             outcome.ExternalsRemoved = await RemoveOrphanExternalsCoreAsync(g, ct);
             await OneSpellingPerExternalCoreAsync(g, ct);
+            externalsSeconds = phase.Elapsed.TotalSeconds;
         }
+        if (toLoad.Count + goneScripts.Count > 0 || relinkSeconds > 0)
+            _logger?.LogInformation("[CodeGraph] misura — tempi dell'allineamento: togliere {Remove:0.0} s, preparare {Prepare:0.0} s, scrivere {Write:0.0} s in {Batches} blocchi ({Chars} caratteri, {Rate:0} KB/s), " +
+            "ricollegare l'SQL {Relink:0.0} s, simboli esterni {Externals:0.0} s",
+            removeSeconds, prepareSeconds, writeSeconds, batches, charsWritten, writeSeconds > 0 ? charsWritten / 1024.0 / writeSeconds : 0, relinkSeconds, externalsSeconds);
 
         _logger?.LogInformation("[CodeGraph] '{Project}': {Loaded} caricati, {Skipped} invariati, {Removed} tolti, {Failed} falliti in {Seconds:0.0} s",
             projectPath, outcome.Loaded, outcome.Skipped, outcome.Removed, outcome.Failed, alignStarted.Elapsed.TotalSeconds);
@@ -1260,10 +1346,11 @@ namespace MdExplorer.Features.Services.CodeGraph
             var status = new CodeGraphStatus { Endpoint = baseUri + "/" + CodeOntology.Dataset, Graph = g.Data };
 
             var counts = (await RowsAsync(
+                // conta tutto il grafo del progetto: è una lettura dell'intero grafo, a richiesta, con il suo tempo (dal cliente scadeva a 15 s)
                 $"SELECT (COUNT(DISTINCT ?f) AS ?files) (COUNT(DISTINCT ?sym) AS ?symbols) (COUNT(DISTINCT ?ext) AS ?externals) " +
                 $"(COUNT(DISTINCT ?p) AS ?parameters) (COUNT(DISTINCT ?e) AS ?edges) (COUNT(DISTINCT ?d) AS ?described) WHERE {{ GRAPH {g.DataIri} {{ " +
                 "{ ?f a code:File } UNION { ?sym a code:Symbol ; code:kind ?k . FILTER(?k != \"external\") } UNION { ?ext a code:Symbol ; code:kind \"external\" } " +
-                "UNION { ?p a code:Parameter } UNION { ?e a code:Edge } UNION { ?d a code:Description } } }", ct)).FirstOrDefault();
+                "UNION { ?p a code:Parameter } UNION { ?e a code:Edge } UNION { ?d a code:Description } } }", CodeGraphTimeouts.WholeGraph, ct)).FirstOrDefault();
             if (counts != null)
             {
                 status.Files = SparqlResults.Count(counts, "files");
@@ -1358,14 +1445,29 @@ namespace MdExplorer.Features.Services.CodeGraph
         }
 
         /// <summary>
+        /// 14/12/2026: l'analisi di UNA cartella apriva l'intestazione di tutti gli script del progetto (20.670 da un cliente,
+        /// per una cartella di poche decine di file), sotto la scritta «Ricerca dei file cambiati». Ora guarda i suoi. Gli
+        /// script vecchi delle altre cartelle li toglie la loro analisi, o il caricamento del progetto.
+        /// </summary>
+        public async Task<int> RetireOldScriptsAsync(string projectPath, string folder, CancellationToken ct = default)
+        {
+            if (string.IsNullOrWhiteSpace(folder)) return await RetireOldScriptsAsync(projectPath, ct);
+            var g = GraphsOf(projectPath);
+            var gate = GateFor(projectPath);
+            await gate.WaitAsync(ct);
+            try { return await RetireOldScriptsCoreAsync(projectPath, g, ct, Path.Combine(CodeGraphPaths.GetScriptsRoot(projectPath), folder.Replace('/', Path.DirectorySeparatorChar))); }
+            finally { gate.Release(); }
+        }
+
+        /// <summary>
         /// Schema 3 (14/10/2026): il programma era nell'id di ogni simbolo (dal 27/10 è il file, <see cref="CodeFileScope"/>). Gli script di
         /// prima hanno gli id vecchi e non si convertono: gli AST si rifanno dal sorgente, le descrizioni si rifanno con
         /// l'LLM (deciso dall'utente: niente migrazione). Lo stato dello scanner va via con loro, sennò il commit ricordato
         /// direbbe «niente di cambiato».
         /// </summary>
-        private async Task<int> RetireOldScriptsCoreAsync(string projectPath, ProjectGraphs g, CancellationToken ct)
+        private async Task<int> RetireOldScriptsCoreAsync(string projectPath, ProjectGraphs g, CancellationToken ct, string onlyUnder = null)
         {
-            var root = CodeGraphPaths.GetScriptsRoot(projectPath);
+            var root = onlyUnder ?? CodeGraphPaths.GetScriptsRoot(projectPath);
             if (!Directory.Exists(root)) return 0;
             var retired = 0;
             foreach (var f in Directory.EnumerateFiles(root, "*", SearchOption.AllDirectories).ToList())

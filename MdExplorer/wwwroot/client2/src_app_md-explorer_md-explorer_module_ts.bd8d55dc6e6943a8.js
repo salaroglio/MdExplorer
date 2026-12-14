@@ -24262,9 +24262,9 @@ function BackgroundWorkPanelComponent_ng_container_0_ng_container_1_section_2_di
   }
   if (rf & 2) {
     const r_r13 = _angular_core__WEBPACK_IMPORTED_MODULE_1__["ɵɵnextContext"](3).$implicit;
-    const ctx_r53 = _angular_core__WEBPACK_IMPORTED_MODULE_1__["ɵɵnextContext"](4);
+    const ctx_r54 = _angular_core__WEBPACK_IMPORTED_MODULE_1__["ɵɵnextContext"](4);
     _angular_core__WEBPACK_IMPORTED_MODULE_1__["ɵɵadvance"](1);
-    _angular_core__WEBPACK_IMPORTED_MODULE_1__["ɵɵtextInterpolate1"](" \u00B7 ", ctx_r53.eta(r_r13.etaMs), "");
+    _angular_core__WEBPACK_IMPORTED_MODULE_1__["ɵɵtextInterpolate1"](" \u00B7 ", ctx_r54.eta(r_r13.etaMs), "");
   }
 }
 function BackgroundWorkPanelComponent_ng_container_0_ng_container_1_section_2_div_12_div_14_ng_container_4_Template(rf, ctx) {
@@ -24283,6 +24283,18 @@ function BackgroundWorkPanelComponent_ng_container_0_ng_container_1_section_2_di
     _angular_core__WEBPACK_IMPORTED_MODULE_1__["ɵɵproperty"]("ngIf", ctx_r51.eta(r_r13.etaMs));
   }
 }
+function BackgroundWorkPanelComponent_ng_container_0_ng_container_1_section_2_div_12_div_14_ng_container_5_Template(rf, ctx) {
+  if (rf & 1) {
+    _angular_core__WEBPACK_IMPORTED_MODULE_1__["ɵɵelementContainerStart"](0);
+    _angular_core__WEBPACK_IMPORTED_MODULE_1__["ɵɵtext"](1);
+    _angular_core__WEBPACK_IMPORTED_MODULE_1__["ɵɵelementContainerEnd"]();
+  }
+  if (rf & 2) {
+    const since_r57 = ctx.ngIf;
+    _angular_core__WEBPACK_IMPORTED_MODULE_1__["ɵɵadvance"](1);
+    _angular_core__WEBPACK_IMPORTED_MODULE_1__["ɵɵtextInterpolate1"](" \u00B7 ", since_r57, "");
+  }
+}
 function BackgroundWorkPanelComponent_ng_container_0_ng_container_1_section_2_div_12_div_14_Template(rf, ctx) {
   if (rf & 1) {
     _angular_core__WEBPACK_IMPORTED_MODULE_1__["ɵɵelementStart"](0, "div", 28);
@@ -24290,16 +24302,20 @@ function BackgroundWorkPanelComponent_ng_container_0_ng_container_1_section_2_di
     _angular_core__WEBPACK_IMPORTED_MODULE_1__["ɵɵpipe"](2, "translate");
     _angular_core__WEBPACK_IMPORTED_MODULE_1__["ɵɵtemplate"](3, BackgroundWorkPanelComponent_ng_container_0_ng_container_1_section_2_div_12_div_14_ng_container_3_Template, 2, 1, "ng-container", 0);
     _angular_core__WEBPACK_IMPORTED_MODULE_1__["ɵɵtemplate"](4, BackgroundWorkPanelComponent_ng_container_0_ng_container_1_section_2_div_12_div_14_ng_container_4_Template, 3, 3, "ng-container", 0);
+    _angular_core__WEBPACK_IMPORTED_MODULE_1__["ɵɵtemplate"](5, BackgroundWorkPanelComponent_ng_container_0_ng_container_1_section_2_div_12_div_14_ng_container_5_Template, 2, 1, "ng-container", 0);
     _angular_core__WEBPACK_IMPORTED_MODULE_1__["ɵɵelementEnd"]();
   }
   if (rf & 2) {
     const r_r13 = _angular_core__WEBPACK_IMPORTED_MODULE_1__["ɵɵnextContext"]().$implicit;
+    const ctx_r23 = _angular_core__WEBPACK_IMPORTED_MODULE_1__["ɵɵnextContext"](4);
     _angular_core__WEBPACK_IMPORTED_MODULE_1__["ɵɵadvance"](1);
-    _angular_core__WEBPACK_IMPORTED_MODULE_1__["ɵɵtextInterpolate1"](" ", r_r13.label || _angular_core__WEBPACK_IMPORTED_MODULE_1__["ɵɵpipeBind1"](2, 3, "BACKGROUND_WORK.SCAN_PHASE." + (r_r13.phase || "scanning")), "");
+    _angular_core__WEBPACK_IMPORTED_MODULE_1__["ɵɵtextInterpolate1"](" ", r_r13.label || _angular_core__WEBPACK_IMPORTED_MODULE_1__["ɵɵpipeBind1"](2, 4, "BACKGROUND_WORK.SCAN_PHASE." + (r_r13.phase || "scanning")), "");
     _angular_core__WEBPACK_IMPORTED_MODULE_1__["ɵɵadvance"](2);
     _angular_core__WEBPACK_IMPORTED_MODULE_1__["ɵɵproperty"]("ngIf", r_r13.language);
     _angular_core__WEBPACK_IMPORTED_MODULE_1__["ɵɵadvance"](1);
     _angular_core__WEBPACK_IMPORTED_MODULE_1__["ɵɵproperty"]("ngIf", r_r13.total);
+    _angular_core__WEBPACK_IMPORTED_MODULE_1__["ɵɵadvance"](1);
+    _angular_core__WEBPACK_IMPORTED_MODULE_1__["ɵɵproperty"]("ngIf", ctx_r23.elapsed(r_r13));
   }
 }
 const _c2 = function (a0, a1) {
@@ -24387,9 +24403,9 @@ function BackgroundWorkPanelComponent_ng_container_0_ng_container_1_section_2_di
     _angular_core__WEBPACK_IMPORTED_MODULE_1__["ɵɵelementEnd"]();
   }
   if (rf & 2) {
-    const c_r62 = ctx.$implicit;
+    const c_r64 = ctx.$implicit;
     _angular_core__WEBPACK_IMPORTED_MODULE_1__["ɵɵadvance"](1);
-    _angular_core__WEBPACK_IMPORTED_MODULE_1__["ɵɵtextInterpolate4"]("", c_r62.language, ": ", c_r62.from, " \u2192 ", c_r62.to, " (", c_r62.files, ")");
+    _angular_core__WEBPACK_IMPORTED_MODULE_1__["ɵɵtextInterpolate4"]("", c_r64.language, ": ", c_r64.from, " \u2192 ", c_r64.to, " (", c_r64.files, ")");
   }
 }
 const _c6 = function (a0) {
@@ -24479,13 +24495,13 @@ function BackgroundWorkPanelComponent_ng_container_0_ng_container_1_section_2_di
 }
 function BackgroundWorkPanelComponent_ng_container_0_ng_container_1_section_2_div_12_button_24_Template(rf, ctx) {
   if (rf & 1) {
-    const _r69 = _angular_core__WEBPACK_IMPORTED_MODULE_1__["ɵɵgetCurrentView"]();
+    const _r71 = _angular_core__WEBPACK_IMPORTED_MODULE_1__["ɵɵgetCurrentView"]();
     _angular_core__WEBPACK_IMPORTED_MODULE_1__["ɵɵelementStart"](0, "button", 34);
     _angular_core__WEBPACK_IMPORTED_MODULE_1__["ɵɵlistener"]("click", function BackgroundWorkPanelComponent_ng_container_0_ng_container_1_section_2_div_12_button_24_Template_button_click_0_listener() {
-      _angular_core__WEBPACK_IMPORTED_MODULE_1__["ɵɵrestoreView"](_r69);
+      _angular_core__WEBPACK_IMPORTED_MODULE_1__["ɵɵrestoreView"](_r71);
       const r_r13 = _angular_core__WEBPACK_IMPORTED_MODULE_1__["ɵɵnextContext"]().$implicit;
-      const ctx_r67 = _angular_core__WEBPACK_IMPORTED_MODULE_1__["ɵɵnextContext"](4);
-      return _angular_core__WEBPACK_IMPORTED_MODULE_1__["ɵɵresetView"](ctx_r67.stop(r_r13));
+      const ctx_r69 = _angular_core__WEBPACK_IMPORTED_MODULE_1__["ɵɵnextContext"](4);
+      return _angular_core__WEBPACK_IMPORTED_MODULE_1__["ɵɵresetView"](ctx_r69.stop(r_r13));
     });
     _angular_core__WEBPACK_IMPORTED_MODULE_1__["ɵɵtext"](1);
     _angular_core__WEBPACK_IMPORTED_MODULE_1__["ɵɵpipe"](2, "translate");
@@ -24501,24 +24517,24 @@ function BackgroundWorkPanelComponent_ng_container_0_ng_container_1_section_2_di
 }
 function BackgroundWorkPanelComponent_ng_container_0_ng_container_1_section_2_div_12_ng_container_25_Template(rf, ctx) {
   if (rf & 1) {
-    const _r73 = _angular_core__WEBPACK_IMPORTED_MODULE_1__["ɵɵgetCurrentView"]();
+    const _r75 = _angular_core__WEBPACK_IMPORTED_MODULE_1__["ɵɵgetCurrentView"]();
     _angular_core__WEBPACK_IMPORTED_MODULE_1__["ɵɵelementContainerStart"](0);
     _angular_core__WEBPACK_IMPORTED_MODULE_1__["ɵɵelementStart"](1, "button", 34);
     _angular_core__WEBPACK_IMPORTED_MODULE_1__["ɵɵlistener"]("click", function BackgroundWorkPanelComponent_ng_container_0_ng_container_1_section_2_div_12_ng_container_25_Template_button_click_1_listener() {
-      _angular_core__WEBPACK_IMPORTED_MODULE_1__["ɵɵrestoreView"](_r73);
+      _angular_core__WEBPACK_IMPORTED_MODULE_1__["ɵɵrestoreView"](_r75);
       const r_r13 = _angular_core__WEBPACK_IMPORTED_MODULE_1__["ɵɵnextContext"]().$implicit;
-      const ctx_r71 = _angular_core__WEBPACK_IMPORTED_MODULE_1__["ɵɵnextContext"](4);
-      return _angular_core__WEBPACK_IMPORTED_MODULE_1__["ɵɵresetView"](ctx_r71.dismiss(r_r13));
+      const ctx_r73 = _angular_core__WEBPACK_IMPORTED_MODULE_1__["ɵɵnextContext"](4);
+      return _angular_core__WEBPACK_IMPORTED_MODULE_1__["ɵɵresetView"](ctx_r73.dismiss(r_r13));
     });
     _angular_core__WEBPACK_IMPORTED_MODULE_1__["ɵɵtext"](2);
     _angular_core__WEBPACK_IMPORTED_MODULE_1__["ɵɵpipe"](3, "translate");
     _angular_core__WEBPACK_IMPORTED_MODULE_1__["ɵɵelementEnd"]();
     _angular_core__WEBPACK_IMPORTED_MODULE_1__["ɵɵelementStart"](4, "button", 35);
     _angular_core__WEBPACK_IMPORTED_MODULE_1__["ɵɵlistener"]("click", function BackgroundWorkPanelComponent_ng_container_0_ng_container_1_section_2_div_12_ng_container_25_Template_button_click_4_listener() {
-      _angular_core__WEBPACK_IMPORTED_MODULE_1__["ɵɵrestoreView"](_r73);
+      _angular_core__WEBPACK_IMPORTED_MODULE_1__["ɵɵrestoreView"](_r75);
       const r_r13 = _angular_core__WEBPACK_IMPORTED_MODULE_1__["ɵɵnextContext"]().$implicit;
-      const ctx_r74 = _angular_core__WEBPACK_IMPORTED_MODULE_1__["ɵɵnextContext"](4);
-      return _angular_core__WEBPACK_IMPORTED_MODULE_1__["ɵɵresetView"](ctx_r74.resume(r_r13));
+      const ctx_r76 = _angular_core__WEBPACK_IMPORTED_MODULE_1__["ɵɵnextContext"](4);
+      return _angular_core__WEBPACK_IMPORTED_MODULE_1__["ɵɵresetView"](ctx_r76.resume(r_r13));
     });
     _angular_core__WEBPACK_IMPORTED_MODULE_1__["ɵɵtext"](5);
     _angular_core__WEBPACK_IMPORTED_MODULE_1__["ɵɵpipe"](6, "translate");
@@ -24540,13 +24556,13 @@ function BackgroundWorkPanelComponent_ng_container_0_ng_container_1_section_2_di
 }
 function BackgroundWorkPanelComponent_ng_container_0_ng_container_1_section_2_div_12_button_26_Template(rf, ctx) {
   if (rf & 1) {
-    const _r79 = _angular_core__WEBPACK_IMPORTED_MODULE_1__["ɵɵgetCurrentView"]();
+    const _r81 = _angular_core__WEBPACK_IMPORTED_MODULE_1__["ɵɵgetCurrentView"]();
     _angular_core__WEBPACK_IMPORTED_MODULE_1__["ɵɵelementStart"](0, "button", 36);
     _angular_core__WEBPACK_IMPORTED_MODULE_1__["ɵɵlistener"]("click", function BackgroundWorkPanelComponent_ng_container_0_ng_container_1_section_2_div_12_button_26_Template_button_click_0_listener() {
-      _angular_core__WEBPACK_IMPORTED_MODULE_1__["ɵɵrestoreView"](_r79);
+      _angular_core__WEBPACK_IMPORTED_MODULE_1__["ɵɵrestoreView"](_r81);
       const r_r13 = _angular_core__WEBPACK_IMPORTED_MODULE_1__["ɵɵnextContext"]().$implicit;
-      const ctx_r77 = _angular_core__WEBPACK_IMPORTED_MODULE_1__["ɵɵnextContext"](4);
-      return _angular_core__WEBPACK_IMPORTED_MODULE_1__["ɵɵresetView"](ctx_r77.close(r_r13));
+      const ctx_r79 = _angular_core__WEBPACK_IMPORTED_MODULE_1__["ɵɵnextContext"](4);
+      return _angular_core__WEBPACK_IMPORTED_MODULE_1__["ɵɵresetView"](ctx_r79.close(r_r13));
     });
     _angular_core__WEBPACK_IMPORTED_MODULE_1__["ɵɵtext"](1);
     _angular_core__WEBPACK_IMPORTED_MODULE_1__["ɵɵpipe"](2, "translate");
@@ -24559,24 +24575,24 @@ function BackgroundWorkPanelComponent_ng_container_0_ng_container_1_section_2_di
 }
 function BackgroundWorkPanelComponent_ng_container_0_ng_container_1_section_2_div_12_ng_container_27_Template(rf, ctx) {
   if (rf & 1) {
-    const _r82 = _angular_core__WEBPACK_IMPORTED_MODULE_1__["ɵɵgetCurrentView"]();
+    const _r84 = _angular_core__WEBPACK_IMPORTED_MODULE_1__["ɵɵgetCurrentView"]();
     _angular_core__WEBPACK_IMPORTED_MODULE_1__["ɵɵelementContainerStart"](0);
     _angular_core__WEBPACK_IMPORTED_MODULE_1__["ɵɵelementStart"](1, "button", 34);
     _angular_core__WEBPACK_IMPORTED_MODULE_1__["ɵɵlistener"]("click", function BackgroundWorkPanelComponent_ng_container_0_ng_container_1_section_2_div_12_ng_container_27_Template_button_click_1_listener() {
-      _angular_core__WEBPACK_IMPORTED_MODULE_1__["ɵɵrestoreView"](_r82);
+      _angular_core__WEBPACK_IMPORTED_MODULE_1__["ɵɵrestoreView"](_r84);
       const r_r13 = _angular_core__WEBPACK_IMPORTED_MODULE_1__["ɵɵnextContext"]().$implicit;
-      const ctx_r80 = _angular_core__WEBPACK_IMPORTED_MODULE_1__["ɵɵnextContext"](4);
-      return _angular_core__WEBPACK_IMPORTED_MODULE_1__["ɵɵresetView"](ctx_r80.close(r_r13));
+      const ctx_r82 = _angular_core__WEBPACK_IMPORTED_MODULE_1__["ɵɵnextContext"](4);
+      return _angular_core__WEBPACK_IMPORTED_MODULE_1__["ɵɵresetView"](ctx_r82.close(r_r13));
     });
     _angular_core__WEBPACK_IMPORTED_MODULE_1__["ɵɵtext"](2);
     _angular_core__WEBPACK_IMPORTED_MODULE_1__["ɵɵpipe"](3, "translate");
     _angular_core__WEBPACK_IMPORTED_MODULE_1__["ɵɵelementEnd"]();
     _angular_core__WEBPACK_IMPORTED_MODULE_1__["ɵɵelementStart"](4, "button", 35);
     _angular_core__WEBPACK_IMPORTED_MODULE_1__["ɵɵlistener"]("click", function BackgroundWorkPanelComponent_ng_container_0_ng_container_1_section_2_div_12_ng_container_27_Template_button_click_4_listener() {
-      _angular_core__WEBPACK_IMPORTED_MODULE_1__["ɵɵrestoreView"](_r82);
+      _angular_core__WEBPACK_IMPORTED_MODULE_1__["ɵɵrestoreView"](_r84);
       const r_r13 = _angular_core__WEBPACK_IMPORTED_MODULE_1__["ɵɵnextContext"]().$implicit;
-      const ctx_r83 = _angular_core__WEBPACK_IMPORTED_MODULE_1__["ɵɵnextContext"](4);
-      return _angular_core__WEBPACK_IMPORTED_MODULE_1__["ɵɵresetView"](ctx_r83.upgrade(r_r13));
+      const ctx_r85 = _angular_core__WEBPACK_IMPORTED_MODULE_1__["ɵɵnextContext"](4);
+      return _angular_core__WEBPACK_IMPORTED_MODULE_1__["ɵɵresetView"](ctx_r85.upgrade(r_r13));
     });
     _angular_core__WEBPACK_IMPORTED_MODULE_1__["ɵɵtext"](5);
     _angular_core__WEBPACK_IMPORTED_MODULE_1__["ɵɵpipe"](6, "translate");
@@ -24612,7 +24628,7 @@ function BackgroundWorkPanelComponent_ng_container_0_ng_container_1_section_2_di
     _angular_core__WEBPACK_IMPORTED_MODULE_1__["ɵɵtemplate"](11, BackgroundWorkPanelComponent_ng_container_0_ng_container_1_section_2_div_12_div_11_Template, 3, 7, "div", 18);
     _angular_core__WEBPACK_IMPORTED_MODULE_1__["ɵɵtemplate"](12, BackgroundWorkPanelComponent_ng_container_0_ng_container_1_section_2_div_12_div_12_Template, 3, 3, "div", 18);
     _angular_core__WEBPACK_IMPORTED_MODULE_1__["ɵɵtemplate"](13, BackgroundWorkPanelComponent_ng_container_0_ng_container_1_section_2_div_12_div_13_Template, 2, 2, "div", 19);
-    _angular_core__WEBPACK_IMPORTED_MODULE_1__["ɵɵtemplate"](14, BackgroundWorkPanelComponent_ng_container_0_ng_container_1_section_2_div_12_div_14_Template, 5, 5, "div", 18);
+    _angular_core__WEBPACK_IMPORTED_MODULE_1__["ɵɵtemplate"](14, BackgroundWorkPanelComponent_ng_container_0_ng_container_1_section_2_div_12_div_14_Template, 6, 6, "div", 18);
     _angular_core__WEBPACK_IMPORTED_MODULE_1__["ɵɵtemplate"](15, BackgroundWorkPanelComponent_ng_container_0_ng_container_1_section_2_div_12_div_15_Template, 3, 7, "div", 18);
     _angular_core__WEBPACK_IMPORTED_MODULE_1__["ɵɵtemplate"](16, BackgroundWorkPanelComponent_ng_container_0_ng_container_1_section_2_div_12_div_16_Template, 3, 7, "div", 18);
     _angular_core__WEBPACK_IMPORTED_MODULE_1__["ɵɵtemplate"](17, BackgroundWorkPanelComponent_ng_container_0_ng_container_1_section_2_div_12_div_17_Template, 3, 7, "div", 18);
@@ -24682,7 +24698,7 @@ function BackgroundWorkPanelComponent_ng_container_0_ng_container_1_section_2_di
 }
 function BackgroundWorkPanelComponent_ng_container_0_ng_container_1_section_2_Template(rf, ctx) {
   if (rf & 1) {
-    const _r87 = _angular_core__WEBPACK_IMPORTED_MODULE_1__["ɵɵgetCurrentView"]();
+    const _r89 = _angular_core__WEBPACK_IMPORTED_MODULE_1__["ɵɵgetCurrentView"]();
     _angular_core__WEBPACK_IMPORTED_MODULE_1__["ɵɵelementStart"](0, "section", 6)(1, "header", 7)(2, "mat-icon", 8);
     _angular_core__WEBPACK_IMPORTED_MODULE_1__["ɵɵtext"](3, "auto_awesome");
     _angular_core__WEBPACK_IMPORTED_MODULE_1__["ɵɵelementEnd"]();
@@ -24692,9 +24708,9 @@ function BackgroundWorkPanelComponent_ng_container_0_ng_container_1_section_2_Te
     _angular_core__WEBPACK_IMPORTED_MODULE_1__["ɵɵelementEnd"]();
     _angular_core__WEBPACK_IMPORTED_MODULE_1__["ɵɵelementStart"](7, "button", 10);
     _angular_core__WEBPACK_IMPORTED_MODULE_1__["ɵɵlistener"]("click", function BackgroundWorkPanelComponent_ng_container_0_ng_container_1_section_2_Template_button_click_7_listener() {
-      _angular_core__WEBPACK_IMPORTED_MODULE_1__["ɵɵrestoreView"](_r87);
-      const ctx_r86 = _angular_core__WEBPACK_IMPORTED_MODULE_1__["ɵɵnextContext"](3);
-      return _angular_core__WEBPACK_IMPORTED_MODULE_1__["ɵɵresetView"](ctx_r86.collapsed = true);
+      _angular_core__WEBPACK_IMPORTED_MODULE_1__["ɵɵrestoreView"](_r89);
+      const ctx_r88 = _angular_core__WEBPACK_IMPORTED_MODULE_1__["ɵɵnextContext"](3);
+      return _angular_core__WEBPACK_IMPORTED_MODULE_1__["ɵɵresetView"](ctx_r88.collapsed = true);
     });
     _angular_core__WEBPACK_IMPORTED_MODULE_1__["ɵɵpipe"](8, "translate");
     _angular_core__WEBPACK_IMPORTED_MODULE_1__["ɵɵpipe"](9, "translate");
@@ -24758,6 +24774,8 @@ class BackgroundWorkPanelComponent {
     this.busy = new Set();
     this.alerted = new Set();
     this.destroy$ = new rxjs__WEBPACK_IMPORTED_MODULE_2__.Subject();
+    /** Uno step senza numeri non manda eventi: il tempo trascorso si aggiorna da qui, una volta al secondo. */
+    this.clock = null;
     this.rows$ = this.work.rows$;
     this.work.rows$.pipe((0,rxjs_operators__WEBPACK_IMPORTED_MODULE_3__.takeUntil)(this.destroy$)).subscribe(rows => {
       // una riga che chiede una decisione apre il pannello, una volta per riga
@@ -24768,11 +24786,22 @@ class BackgroundWorkPanelComponent {
           this.cdr.markForCheck();
         }
       }
+      const waiting = rows.some(r => !!this.elapsedSince(r));
+      if (waiting && !this.clock) {
+        this.clock = setInterval(() => this.cdr.markForCheck(), 1000);
+      }
+      if (!waiting && this.clock) {
+        clearInterval(this.clock);
+        this.clock = null;
+      }
     });
   }
   ngOnDestroy() {
     this.destroy$.next();
     this.destroy$.complete();
+    if (this.clock) {
+      clearInterval(this.clock);
+    }
   }
   trackRow(_, r) {
     return r.id;
@@ -24797,6 +24826,26 @@ class BackgroundWorkPanelComponent {
     }
     const h = Math.floor(min / 60);
     return `~${h} h ${min % 60} min`;
+  }
+  /** Da quando dura lo step, solo per un'analisi in corso su uno step senza numeri (barra indeterminata). */
+  elapsedSince(r) {
+    return r.kind === 'scan' && r.state === 'running' && !r.total && r.phase !== 'queued' && r.phaseStartedAt ? r.phaseStartedAt : null;
+  }
+  /** «da 40 s», «da 3 min»: vuoto nei primi secondi, per non far lampeggiare gli step brevi. */
+  elapsed(r) {
+    const since = this.elapsedSince(r);
+    if (!since) {
+      return '';
+    }
+    const s = Math.floor((Date.now() - new Date(since).getTime()) / 1000);
+    if (!(s >= 3)) {
+      return '';
+    }
+    return s < 120 ? this.translate.instant('BACKGROUND_WORK.ELAPSED_S', {
+      n: s
+    }) : this.translate.instant('BACKGROUND_WORK.ELAPSED_MIN', {
+      n: Math.floor(s / 60)
+    });
   }
   when(iso) {
     return iso ? new Date(iso).toLocaleString() : '';
@@ -65347,6 +65396,7 @@ class BackgroundWorkService {
       total,
       etaMs,
       phase: p.phase ?? 'scanning',
+      phaseStartedAt: p.phaseStartedAt,
       language: p.language,
       label: p.label
     };
@@ -73362,4 +73412,4 @@ DragDropModule.ɵinj = /* @__PURE__ */_angular_core__WEBPACK_IMPORTED_MODULE_10_
 /***/ })
 
 }]);
-//# sourceMappingURL=src_app_md-explorer_md-explorer_module_ts.af0911d573e4c794.js.map
+//# sourceMappingURL=src_app_md-explorer_md-explorer_module_ts.bd8d55dc6e6943a8.js.map

@@ -69,6 +69,8 @@ namespace MdExplorer.Features.Tests.CodeGraph
         {
             private readonly IFusekiClient _inner = FusekiFixture.NewClient();
             public List<TimeSpan> QueryTimeouts { get; } = new();
+            /// <summary>Il testo delle query con un tempo, nell'ordine in cui partono.</summary>
+            public List<string> Queries { get; } = new();
             public int UntimedQueries { get; private set; }
             /// <summary>Fuseki fermato dal suo limite: 503.</summary>
             public bool QueriesExpire { get; set; }
@@ -86,7 +88,7 @@ namespace MdExplorer.Features.Tests.CodeGraph
             }
             public async Task<string> QueryAsync(string baseUri, string dataset, string sparql, TimeSpan timeout, CancellationToken ct, string accept = null)
             {
-                lock (QueryTimeouts) QueryTimeouts.Add(timeout);
+                lock (QueryTimeouts) { QueryTimeouts.Add(timeout); Queries.Add(sparql); }
                 if (QueriesExpire) throw new FusekiRequestException("query", 503, "Query timed out");
                 if (sparql.Contains("VALUES ?rel", StringComparison.Ordinal))
                 {
@@ -130,6 +132,56 @@ namespace MdExplorer.Features.Tests.CodeGraph
             if (_root != null) try { Directory.Delete(_root, true); } catch { /* best effort */ }
         }
 
+        /// <summary>
+        /// 14/12/2026, dal cliente: Fuseki, scaduto il suo tempo dopo aver cominciato a rispondere, non può più dire 503 e
+        /// chiude il risultato con una riga di commento. Letta come JSON dava «'#' is invalid after a value» e un 500.
+        /// </summary>
+        [TestMethod]
+        public async Task Report_as_expired_a_result_fuseki_cut_short_after_its_200()
+        {
+            await LoadedAsync();
+            var baseUri = await FusekiFixture.ManagerOrInconclusive().EnsureRunningAsync(CancellationToken.None);
+            var numbers = string.Join(" ", Enumerable.Range(1, 300));
+            var endless = $"SELECT * WHERE {{ VALUES ?a {{ {numbers} }} VALUES ?b {{ {numbers} }} VALUES ?c {{ {numbers} }} }}";   // 27 milioni di righe
+
+            var refused = await Assert.ThrowsExactlyAsync<FusekiRequestException>(() =>
+                FusekiFixture.NewClient().QueryAsync(baseUri, CodeOntology.Dataset, endless, TimeSpan.FromSeconds(1), CancellationToken.None));
+
+            Assert.AreEqual(503, refused.StatusCode, "come il tempo scaduto prima della prima riga: chi lo gestisce gestisce anche questo");
+            StringAssert.Contains(refused.Message, "Query cancelled due to timeout");
+        }
+
+        [TestMethod]
+        public void Tell_a_cut_result_from_a_complete_one()
+        {
+            const string complete = "{ \"head\": { \"vars\": [ \"a\" ] } , \"results\": { \"bindings\": [ { \"a\": { \"type\": \"literal\" , \"value\": \"## Query cancelled due to timeout during execution ##\" } } ] } }\n";
+            const string cut = "{ \"head\": { \"vars\": [ \"a\" ] } , \"results\": { \"bindings\": [ { \"a\": { \"type\": \"literal\" , \"value\": \"1\" } }\n##  Query cancelled due to timeout during execution   ##\n##  ****          Incomplete results           ****   ##\n";
+            Assert.IsFalse(FusekiClient.IsCutShort(complete), "il testo dentro un valore non è la chiusura di Fuseki");
+            Assert.IsTrue(FusekiClient.IsCutShort(cut));
+            Assert.IsFalse(FusekiClient.IsCutShort(""));
+        }
+
+        /// <summary>
+        /// 14/12/2026: la vista senza cartella chiedeva simboli e archi di tutto il grafo, senza limite. Ora li chiede per i file
+        /// che mostra, per elenco esatto, e disegna le stesse cose.
+        /// </summary>
+        [TestMethod]
+        public async Task Ask_the_view_symbols_and_edges_for_the_files_it_shows_only()
+        {
+            await LoadedAsync();
+            lock (_client.QueryTimeouts) _client.Queries.Clear();
+
+            var view = await _store.BuildViewAsync(_project, "", new[] { "src/Foo.toy" }, null, null, null);
+
+            List<string> asked;
+            lock (_client.QueryTimeouts) asked = _client.Queries.ToList();
+            var unbounded = asked.Where(q => (q.Contains("a code:Symbol ; code:path ?p") || q.Contains("?e a code:Edge ; code:source ?a")) && !q.Contains("VALUES ?p")).ToList();
+            Assert.AreEqual(0, unbounded.Count, "senza elenco dei file:\n" + string.Join("\n", unbounded));
+            Assert.IsTrue(asked.Any(q => q.Contains("VALUES ?p { \"src/Foo.toy\" }") && q.Contains("a code:Edge")), "gli archi dei file mostrati");
+            Assert.AreEqual(1, view.Nodes.Count(n => n.Kind == "file"));
+            Assert.IsTrue(view.Nodes.Any(n => n.Name == "MAIN"), "il file aperto mostra i suoi simboli, come prima");
+        }
+
         [TestMethod]
         public async Task Send_every_short_read_with_its_time_so_fuseki_stops_too()
         {
@@ -153,14 +205,33 @@ namespace MdExplorer.Features.Tests.CodeGraph
             Assert.IsTrue(_client.QueryTimeouts.All(t => t <= TimeSpan.FromSeconds(4)), string.Join(", ", _client.QueryTimeouts));
         }
 
+        /// <summary>
+        /// 14/12/2026, dal cliente: i conteggi di tutto il grafo, chiesti in coda a un'analisi riuscita, scadevano a 15 secondi e
+        /// la finestra mostrava un errore. Sono una lettura dell'intero grafo: hanno il suo tempo.
+        /// </summary>
+        [TestMethod]
+        public async Task Give_the_counts_of_the_whole_graph_the_time_of_a_whole_graph_read()
+        {
+            await LoadedAsync();
+            _client.QueryTimeouts.Clear(); _client.Queries.Clear();
+            var status = await _store.GetStatusAsync(_project);
+            Assert.IsTrue(status.Symbols > 0);
+            var counts = _client.Queries.FindIndex(q => q.Contains("COUNT(DISTINCT ?sym)"));
+            Assert.IsTrue(counts >= 0, "la query dei conteggi è partita con un tempo");
+            Assert.AreEqual(CodeGraphTimeouts.WholeGraph, _client.QueryTimeouts[counts]);
+        }
+
         [TestMethod]
         public async Task Say_how_to_narrow_a_question_fuseki_stopped()
         {
             await LoadedAsync();
             _client.QueriesExpire = true;
-            var ex = await Assert.ThrowsExactlyAsync<TimeoutException>(() => _store.ParserProfilesAsync(_project));
+            var ex = await Assert.ThrowsExactlyAsync<CodeGraphTimeoutException>(() => _store.ParserProfilesAsync(_project));
             StringAssert.Contains(ex.Message, "VALUES ?path", "il modo che usa l'indice");
             StringAssert.Contains(ex.Message, "STRSTARTS", "e quello da non usare, detto come tale");
+            // 14/12/2026: a chi ha premuto un pulsante della finestra non si chiede di restringere una query
+            Assert.IsFalse(ex.OperatorMessage.Contains("code_sparql") || ex.OperatorMessage.Contains("VALUES"), ex.OperatorMessage);
+            StringAssert.Contains(ex.OperatorMessage, ex.Timeout.TotalSeconds.ToString("0"));
 
             var sparql = await Assert.ThrowsExactlyAsync<CodeSparqlException>(() => _store.SparqlAsync(_project, "SELECT ?s WHERE { ?s ?p ?o }", 10));
             StringAssert.Contains(sparql.Message, "VALUES ?path");

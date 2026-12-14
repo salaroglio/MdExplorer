@@ -39,6 +39,13 @@ const CG_TEXTS = {
         noSymbols: 'Nessun simbolo per «{folder}»: aprire «Ambiente di sviluppo» sulla cartella ed eseguire «Analizza il codice».',
         wholeProject: 'tutto il progetto',
         statusFiles: '{n} file',
+        limited: 'Mostrati {n} file su {total}.',
+        aroundFile: 'Mostrati «{name}» e i file collegati ({n}).',
+        aroundMore: ' Altri file collegati non sono mostrati.',
+        searchFile: 'Cerca un file per nome',
+        searchNone: 'Nessun file con questo nome.',
+        searchSymbols: '{n} simboli',
+        backToFolder: 'Torna ai file della cartella',
         statusFilesUndescribed: ' ({n} senza descrizione)',
         statusCounts: ', {symbols} simboli mostrati, {links} relazioni',
         statusUncalled: ' · {n} senza chiamanti',
@@ -124,6 +131,13 @@ const CG_TEXTS = {
         noSymbols: 'No symbols for «{folder}»: open «Development environment» on the folder and run «Analyse the code».',
         wholeProject: 'the whole project',
         statusFiles: '{n} files',
+        limited: 'Showing {n} files of {total}.',
+        aroundFile: 'Showing «{name}» and the files linked to it ({n}).',
+        aroundMore: ' Other linked files are not shown.',
+        searchFile: 'Search a file by name',
+        searchNone: 'No file with this name.',
+        searchSymbols: '{n} symbols',
+        backToFolder: 'Back to the files of the folder',
         statusFilesUndescribed: ' ({n} without a description)',
         statusCounts: ', {symbols} symbols shown, {links} relations',
         statusUncalled: ' · {n} that nobody calls',
@@ -216,6 +230,7 @@ const CG_TEXTS = {
     const projectPath = qs.get('projectPath') || '';
     const folder = qs.get('folder') || '';
     const focus = qs.get('symbol') || '';
+    let from = qs.get('from') || '';   // il file da cui la vista è costruita (ricerca per nome), o vuoto: i file della cartella
     let isDark = false;   // si legge quando il body esiste (lo script sta nell'head)
     const expanded = new Set((qs.get('expand') || '').split(',').filter(Boolean));
     const opened = new Set((qs.get('open') || '').split(',').filter(Boolean));
@@ -256,6 +271,7 @@ const CG_TEXTS = {
         u.searchParams.set('projectPath', projectPath);
         u.searchParams.set('folder', folder);
         if (focus) u.searchParams.set('symbol', focus);
+        if (from) u.searchParams.set('from', from);
         if (expanded.size) u.searchParams.set('expand', Array.from(expanded).join(','));
         if (opened.size) u.searchParams.set('open', Array.from(opened).join(','));
         if (hidden.size) u.searchParams.set('hide', Array.from(hidden.keys()).join(','));
@@ -268,8 +284,10 @@ const CG_TEXTS = {
         status.textContent = T('loading');
         let res;
         try { res = await fetch(apiUrl()); } catch (e) { status.textContent = T('noAnswer', { detail: e.message }); return; }
-        if (!res.ok) { status.textContent = T('error', { status: res.status }) + ': ' + (await res.text()); return; }
+        // il file di partenza non c'è più (indirizzo vecchio): resta la riga, per cercarne un altro o tornare alla cartella
+        if (!res.ok) { status.textContent = T('error', { status: res.status }) + ': ' + (await res.text()); if (from) renderLimit(true); return; }
         data = await res.json();
+        renderLimit();
         if (!data.nodes.length) {
             status.textContent = T('noSymbols', { folder: folder || T('wholeProject') });
             return;
@@ -704,6 +722,72 @@ const CG_TEXTS = {
         document.getElementById('cg-hidden-btn').onclick = () => document.getElementById('cg-hidden-list').classList.toggle('hidden');
         chip.querySelectorAll('button[data-id]').forEach(b => b.onclick = () => { hidden.delete(b.dataset.id); saveHidden(); load(); });
         document.getElementById('cg-hidden-all').onclick = () => { hidden.clear(); saveHidden(); load(); };
+    }
+
+    /**
+     * Oltre il limite di file (data.limit) la vista lo dice e offre la ricerca di un file per nome: scelto il file, il grafo
+     * si costruisce da lì (lui e i file collegati, sempre entro il limite). La riga resta finché si guarda a partire da un file.
+     */
+    function renderLimit(failed) {
+        const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+        let bar = document.getElementById('cg-limit');
+        if (!bar) {
+            bar = document.createElement('span'); bar.id = 'cg-limit';
+            bar.innerHTML = '<span id="cg-limit-text"></span><button id="cg-limit-back" class="cg-chip hidden"></button>' +
+                '<input id="cg-search" type="search" autocomplete="off" spellcheck="false"><div id="cg-search-list" class="hidden"></div>';
+            document.getElementById('cg-status').after(bar);
+            const input = document.getElementById('cg-search'), list = document.getElementById('cg-search-list');
+            input.placeholder = T('searchFile'); input.setAttribute('aria-label', T('searchFile'));
+            document.getElementById('cg-limit-back').textContent = '✕ ' + T('backToFolder');
+            document.getElementById('cg-limit-back').onclick = () => startFrom('');
+            let timer = null, asked = 0;
+            input.oninput = () => {
+                clearTimeout(timer);
+                const q = input.value.trim();
+                if (q.length < 2) { list.classList.add('hidden'); return; }
+                timer = setTimeout(async () => {
+                    const mine = ++asked;
+                    const u = new URL('/api/codegraph/files/search', location.origin);
+                    u.searchParams.set('projectPath', projectPath); u.searchParams.set('q', q);
+                    let html;
+                    try {
+                        const res = await fetch(u);
+                        if (!res.ok) throw new Error(T('error', { status: res.status }) + ': ' + await res.text());
+                        const files = (await res.json()).files;
+                        html = files.length
+                            ? files.map(f => '<button data-path="' + esc(f.path) + '" title="' + esc(f.path) + '"><strong>' + esc(f.name) + '</strong><span>' + esc(f.path.slice(0, f.path.length - f.name.length)) + ' · ' + esc(T('searchSymbols', { n: f.symbols })) + '</span></button>').join('')
+                            : '<div class="cg-search-none">' + esc(T('searchNone')) + '</div>';
+                    } catch (e) { html = '<div class="cg-search-none">' + esc(T('noAnswer', { detail: e.message })) + '</div>'; }
+                    if (mine !== asked) return;   // nel frattempo si è scritto altro
+                    list.innerHTML = html; list.classList.remove('hidden');
+                    list.querySelectorAll('button[data-path]').forEach(b => b.onclick = () => { input.value = ''; list.classList.add('hidden'); startFrom(b.dataset.path); });
+                }, 250);
+            };
+            input.onkeydown = e => { if (e.key === 'Escape') { input.value = ''; list.classList.add('hidden'); } };
+            document.addEventListener('click', e => { if (!bar.contains(e.target)) list.classList.add('hidden'); });
+        }
+        if (failed) {
+            bar.classList.remove('hidden'); document.getElementById('cg-limit-back').classList.remove('hidden');
+            document.getElementById('cg-limit-text').textContent = '';
+            return;
+        }
+        const files = data.nodes.filter(n => n.kind === 'file').length;
+        bar.classList.toggle('hidden', !data.truncated && !data.from);
+        document.getElementById('cg-limit-back').classList.toggle('hidden', !data.from);
+        document.getElementById('cg-limit-text').textContent = data.from
+            ? T('aroundFile', { name: data.from.slice(data.from.lastIndexOf('/') + 1), n: files }) + (data.truncated ? T('aroundMore') : '')
+            : T('limited', { n: files, total: data.total });
+    }
+
+    /** Costruisce la vista a partire da un file (percorso), o torna ai file della cartella (vuoto). */
+    function startFrom(path) {
+        from = path;
+        expanded.clear(); opened.clear(); dragged.clear(); firstFit = true; selected = null;
+        const u = new URL(location.href);
+        if (from) u.searchParams.set('from', from); else u.searchParams.delete('from');
+        u.searchParams.delete('expand'); u.searchParams.delete('open');
+        history.replaceState(null, '', u.toString());
+        load();
     }
 
     function roundRect(ctx, x, y, w, h, r) {

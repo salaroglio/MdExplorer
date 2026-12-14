@@ -134,6 +134,12 @@ namespace MdExplorer.IntegrationTests
             Assert.ThrowsExactly<InvalidOperationException>(() => first.Sources.Read(foo), "un testo mai chiesto al server è un errore, non un testo vuoto");
             await first.LoadAsync(new[] { foo }, default);
             Assert.AreEqual("class Foo {}", first.Sources.Read(foo));
+            // 14/12/2026: lo scaricamento dice a che punto è, contando i file che mancano e non quelli già letti
+            var steps = new System.Collections.Generic.List<(int, int)>();
+            await first.LoadAsync(first.Scan.AllFiles, default, (n, total) => steps.Add((n, total)));
+            CollectionAssert.AreEqual(new[] { (0, 1), (1, 1) }, steps, "Foo c'era già: da leggere resta Bar");
+            await first.LoadAsync(first.Scan.AllFiles, default, (n, total) => steps.Add((n, total)));
+            Assert.AreEqual(2, steps.Count, "niente da leggere: nessuno step");
             Assert.IsTrue(first.Sources.Exists(new CodeSourceFile("x", "@legacy/README.txt")), "esistono anche i file fuori dal perimetro");
             Assert.AreEqual(0, Directory.GetFiles(_project, "*.cs", SearchOption.AllDirectories).Length, "niente sorgenti copiati nel progetto");
 

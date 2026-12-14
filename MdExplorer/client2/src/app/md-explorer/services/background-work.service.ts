@@ -38,6 +38,8 @@ export interface BackgroundRow {
   durationMs?: number;
   /** Scansione: la fase (ScanProgress.phase) e il linguaggio che sta leggendo. */
   phase?: string;
+  /** Quando è cominciato lo step in corso: per uno step senza numeri il pannello mostra da quanto dura. */
+  phaseStartedAt?: string;
   language?: string;
   /** La frase del passo scritta dal pacchetto: al posto del testo di MdExplorer. */
   label?: string;
@@ -239,7 +241,7 @@ export class BackgroundWorkService {
     return {
       id: p.compact ? 'compact' : p.reload ? 'reload:' + (p.folder ?? '') : 'scan:' + p.folder, kind: 'scan', folder: p.folder, reload: !!p.reload, compact: !!p.compact, state: 'running',
       percent: total > 0 ? Math.round(done * 100 / total) : null,
-      index: done, total, etaMs, phase: p.phase ?? 'scanning', language: p.language, label: p.label,
+      index: done, total, etaMs, phase: p.phase ?? 'scanning', phaseStartedAt: p.phaseStartedAt, language: p.language, label: p.label,
     };
   }
 

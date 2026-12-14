@@ -119,7 +119,9 @@ public sealed class CodeTools : McpToolsBase
         "e.g. an interface call to its implementations), llm-resolved (several candidates, the LLM that described the code chose this one: a deduction, not the parser), " +
         "ambiguous (several candidates), rule (added by an approved enrichment rule: dispatches, resolvesTo). An edge of a rule with a `describe` " +
         "question may carry `description`: the answer for that point (e.g. qualifier and scope of a binding). " +
-        "Answers 'who calls X', 'which classes implement I', 'which implementation is registered for I', 'what does X depend on'.")]
+        "Answers 'who calls X', 'which classes implement I', 'which implementation is registered for I', 'what does X depend on'. " +
+        "At most `limit` rows: when there are more the answer says so (`truncated`) — then the rows are NOT all the callers. " +
+        "For «which FILES use X» (in a folder or everywhere) call code_query used-by instead: complete, one row per file.")]
     public async Task<string> code_neighbors(
         [Description("Project name.")] string project,
         [Description("Symbol id (or exact qualified name).")] string symbol,
@@ -132,9 +134,34 @@ public sealed class CodeTools : McpToolsBase
         if (error != null) return error;
         var id = await ResolveSingleIdAsync(client, path, symbol);
         if (id.Error != null) return id.Error;
-        var url = Q(path, $"neighbors?id={Uri.EscapeDataString(id.Id)}&direction={Uri.EscapeDataString(direction ?? "out")}&depth={depth ?? 1}&limit={limit ?? 50}" +
+        var wanted = Math.Clamp(limit ?? 50, 1, 499);   // una riga in più del richiesto dice se la risposta è tagliata (lo store ne dà al più 500)
+        var url = Q(path, $"neighbors?id={Uri.EscapeDataString(id.Id)}&direction={Uri.EscapeDataString(direction ?? "out")}&depth={depth ?? 1}&limit={wanted + 1}" +
                            (string.IsNullOrWhiteSpace(relation) ? string.Empty : $"&relation={Uri.EscapeDataString(relation)}"));
-        return await GetAsync(client, url, "code_neighbors", project, $"{symbol} {direction} {relation} d={depth}");
+        return CutNote(await GetAsync(client, url, "code_neighbors", project, $"{symbol} {direction} {relation} d={depth}"), wanted);
+    }
+
+    /// <summary>
+    /// 14/12/2026: chiesti 50 vicini, ne arrivavano 50 senza dire che ce n'erano altri — e 50 chiamanti di una funzione usata in
+    /// tutta una cartella stavano tutti nello stesso file. Si chiede una riga in più: se arriva, la risposta dice che è tagliata.
+    /// </summary>
+    internal static string CutNote(string body, int wanted)
+    {
+        if (!body.TrimStart().StartsWith("[")) return body;
+        try
+        {
+            using var doc = JsonDocument.Parse(body);
+            var rows = doc.RootElement.EnumerateArray().ToList();
+            if (rows.Count <= wanted) return body;
+            return JsonSerializer.Serialize(new
+            {
+                truncated = true,
+                shown = wanted,
+                note = $"There are MORE than {wanted} rows: these are only the first {wanted} (ordered by depth, relation and name, so they may all be in one file). " +
+                       "Do not answer «who uses it» from them alone. For the files that use the symbol call code_query used-by (complete); to see more rows raise `limit` (max 500).",
+                edges = rows.Take(wanted),
+            });
+        }
+        catch (JsonException) { return body; }
     }
 
     [McpServerTool, Description(
@@ -258,6 +285,8 @@ public sealed class CodeTools : McpToolsBase
         "units with the edges (the ambiguous ones apart), the edges inside each unit, the tables and the unresolved names each unit touches, the cycles between units; " +
         "it only adds up the graph, it names no layers. `pair` (`A -> B`) + `sample` opens the edges of one row. " +
         "hotspots, cross-program, cycles, unused (candidates), uncertain. " +
+        "WHO USES A SYMBOL — used-by (symbol, folder, relation): the FILES that use it, complete (never cut at N callers), the name matched ignoring case " +
+        "when the exact one is not in the graph, library functions known only by name included. Use it for «which files use X», not code_neighbors and not code_sparql. " +
         "Use them to state the LIMITS of an analysis honestly, and to answer «what would you have needed in the graph?».")]
     public async Task<string> code_query(
         [Description("Project name.")] string project,
@@ -280,7 +309,9 @@ public sealed class CodeTools : McpToolsBase
         "its files and put the path pattern first: `VALUES ?path { \"folder/A.java\" \"folder/B.java\" } ?e code:path ?path ; a code:Edge ; …` — Fuseki " +
         "then uses its index. A FILTER or STRSTARTS on code:path does NOT narrow the reading: it still reads the whole graph and times out on a large " +
         "project (the file paths come from code_query program-outline or code_outline). A refused or timed-out query answers with the reason; fix it, " +
-        "do not fall back to guessing. Say in the answer that the number comes from a query you wrote.")]
+        "do not fall back to guessing. Say in the answer that the number comes from a query you wrote. " +
+        "NAMES are compared EXACTLY, as the source writes them: in a language that does not distinguish case `code:name \"scaninit\"` finds nothing when the " +
+        "source says SCANINIT. Take the spelling from code_find_symbol first; a query with no rows may carry `hint` with the spelling that exists.")]
     public async Task<string> code_sparql(
         [Description("Project name.")] string project,
         [Description("The SELECT or ASK query, without PREFIX for code:/text:/rdf:/rdfs:/owl:/xsd: and without GRAPH.")] string query,

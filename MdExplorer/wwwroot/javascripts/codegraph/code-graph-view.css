@@ -46,6 +46,19 @@ body.dark-theme #cg-banner { background: #431407; color: #fed7aa; border-color: 
 body.dark-theme #cg-menu { background: #111827; border-color: rgba(255,255,255,0.18); }
 #cg-menu button { text-align: left; border: 0; background: transparent; color: inherit; padding: 7px 10px; border-radius: 6px; font-size: 13px; cursor: pointer; }
 #cg-menu button:hover { background: rgba(37,99,235,0.12); }
+/* Oltre il limite di file: avviso e ricerca di un file per nome (14/12/2026) */
+#cg-limit { position: relative; display: flex; align-items: center; gap: 8px; font-size: 12px; }
+#cg-limit.hidden, #cg-limit-back.hidden, #cg-search-list.hidden { display: none; }
+#cg-limit-text { font-weight: 600; }
+#cg-limit-back { white-space: nowrap; flex-shrink: 0; }
+#cg-search { width: 220px; padding: 3px 8px; font-size: 12px; color: inherit; background: transparent; border: 1px solid rgba(100,116,139,0.5); border-radius: 6px; }
+#cg-search-list { position: absolute; right: 0; top: 28px; z-index: 6; width: 380px; max-height: 60vh; overflow: auto; padding: 4px; border-radius: 8px;
+  background: #fff; border: 1px solid rgba(15,23,42,0.18); box-shadow: 0 8px 24px rgba(15,23,42,0.18); }
+body.dark-theme #cg-search-list { background: #111827; border-color: rgba(255,255,255,0.18); }
+#cg-search-list button { display: block; width: 100%; text-align: left; padding: 5px 8px; border: 0; border-radius: 6px; background: transparent; color: inherit; font-size: 13px; cursor: pointer; }
+#cg-search-list button:hover, #cg-search-list button:focus { background: rgba(100,116,139,0.18); }
+#cg-search-list button span { display: block; font-size: 11px; opacity: 0.7; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cg-search-none { padding: 6px 8px; font-size: 12px; opacity: 0.8; }
 #cg-hidden { position: relative; margin-left: auto; }
 .cg-chip { border: 1px solid rgba(100,116,139,0.4); background: transparent; color: inherit; border-radius: 999px; padding: 3px 10px; font-size: 12px; cursor: pointer; }
 #cg-hidden-list { position: absolute; right: 0; top: 28px; z-index: 5; min-width: 240px; padding: 8px 10px; border-radius: 8px; font-size: 13px;
