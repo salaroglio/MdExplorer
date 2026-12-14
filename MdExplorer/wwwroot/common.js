@@ -152,6 +152,8 @@ if (window.commonJsLoaded) {
         // Testi IT/EN della barra e memoria della legenda, usati da image-transform.js (e dalle slide).
         loadScriptOnce('/javascripts/jqueryForFirstPage/images/toolbar-shared.js');
         loadScriptOnce('/javascripts/jqueryForFirstPage/images/image-transform.js');
+        // Un diagramma in una finestra a parte, e la finestra staccata che segue le modifiche del documento.
+        loadScriptOnce('/javascripts/jqueryForFirstPage/images/diagram-detach.js');
 
         // NAVIGATION: History and scroll position management
         loadScriptOnce('/javascripts/jqueryForFirstPage/navigation/navigation-history.js');

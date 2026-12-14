@@ -16,6 +16,8 @@ var TOOLBAR_TEXTS = {
     en: {
         lightOn: 'Turn on the light (view in light mode)',
         lightOff: 'Turn off the light (back to dark mode)',
+        detach: 'Open the diagram in its own window (it follows the changes)',
+        'detach.missing': 'Diagram no. {number} is no longer in this document: it now has {count}. Close this window and detach the diagram again.',
         legendShow: 'Show colour legend',
         legendHide: 'Hide colour legend',
         boxes: 'Boxes',
@@ -124,6 +126,8 @@ var TOOLBAR_TEXTS = {
     it: {
         lightOn: 'Accendi la luce (vedi il diagramma a colori chiari)',
         lightOff: 'Spegni la luce (torna al tema scuro)',
+        detach: 'Apre il diagramma in una finestra a parte (segue le modifiche)',
+        'detach.missing': 'Il diagramma n. {number} non c\'è più in questo documento: ora ne ha {count}. Chiudere questa finestra e staccare di nuovo il diagramma.',
         legendShow: 'Mostra la legenda dei colori',
         legendHide: 'Nascondi la legenda dei colori',
         boxes: 'Box',

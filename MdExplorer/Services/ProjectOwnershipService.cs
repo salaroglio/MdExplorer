@@ -70,6 +70,14 @@ namespace MdExplorer.Services
             return rows.Count > 0 ? rows : null;
         }
 
+        public string GetOwnershipDocFullPath(string projectPath)
+        {
+            if (string.IsNullOrWhiteSpace(projectPath)) return null;
+            var city = _metadata.GetAgentCity(projectPath);
+            if (city == null || !city.Enabled || string.IsNullOrWhiteSpace(city.OwnershipDoc)) return null;
+            return Path.GetFullPath(Path.Combine(projectPath, city.OwnershipDoc.Replace('/', Path.DirectorySeparatorChar)));
+        }
+
         /// <summary>Il documento letto, o null (con il motivo nel log) se non si applica o non si legge.</summary>
         private OwnershipParseResult Read(string projectPath)
         {

@@ -322,10 +322,12 @@ public sealed class AgentTools : McpToolsBase
     }
 
     [McpServerTool, Description(
-        "Check an agents' workflow file (*.workflow.json, MdExplorer standard v3, see the mde-workflow skill) together with " +
+        "Check an agents' workflow file (*.workflow.json, mde_workflow 4, see the mde-workflow skill) together with " +
         "the agent cards it names, BEFORE you hand it over, and get back everything that is wrong in one pass. Call it every " +
-        "time you write or edit a workflow OR the a2a interface of one of its cards (skills[].inputs/reads/outputs/replies, " +
-        "replies[].values). It checks the structure, that every skill input receives exactly one value, that every " +
+        "time you write or edit a workflow OR the interface of one of its cards (the parameters of its prompt, a2a.values, " +
+        "reads, outputs, replies and replies[].values). It checks the structure; the round's variables (each has one origin, " +
+        "an agent computes the ones that come from its step, every step that uses one comes after its origin, every one is " +
+        "used, its type agrees with the parameter that receives it); that every parameter of an agent's prompt receives exactly one value, that every " +
         "'step.output' exists, that every reply is declared and proposed by the step's skill, that output folders and read " +
         "documents (with their section) exist, and that every 'person' and 'approval.by' is a role of responsabilita.md. " +
         "'error' means MdExplorer will not apply the workflow nor draw it: fix each one and check again. " +

@@ -49,5 +49,12 @@ namespace MdExplorer.Abstractions.Models
         /// </summary>
         public bool StaticExport { get; set; }
 
+        /// <summary>
+        /// The files this render read besides the document itself (full paths): the include commands add what they
+        /// read (<c>text()</c>, <c>html()</c>, <c>plantuml(@…)</c>). Whoever renders a document on screen hands them
+        /// to <c>IncludedFilesRegistry</c>, so that a change to one of them draws the document again.
+        /// </summary>
+        public HashSet<string> IncludedFiles { get; } = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+
     }
 }

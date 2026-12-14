@@ -139,6 +139,36 @@ a2a:
             Assert.IsTrue(shown.Any(m => m.StartsWith("steps[1].values") && m.Contains("'rischio'")));
         }
 
+        /// <summary>14/12/2026: la variabile dice un tipo, il parametro dell'agente che la riceve per nome ne dice un altro.</summary>
+        [TestMethod]
+        public void Warn_when_the_variable_and_the_parameter_that_receives_it_disagree_on_the_type()
+        {
+            var capoConCartella = Capo.Replace("INIZIATIVA — l'iniziativa", "INIZIATIVA — la cartella dell'iniziativa, type: dir");
+            WorkflowCardSet WithCapo()
+            {
+                var set = Cards();
+                var card = new YamlAgentCardParser().GetDescriptor(capoConCartella);
+                Assert.IsTrue(card.IsValid, card.RegistrationError);
+                set.Agents["capo"] = new WorkflowCard { Path = ".github/agents/capo.agent.md", Skills = card.Card.Skills.ToList(), Replies = card.Card.Replies?.ToList() ?? new(), Prompt = card.Prompt };
+                return set;
+            }
+            const string plain = "\"L'iniziativa da collaudare\", \"from\": \"launch\"";
+            string Typed(string type) => Workflow.Replace(plain, plain + ", \"type\": \"" + type + "\"");
+
+            var (_, disagree) = Bind(Typed("file"), WithCapo());
+            var warning = disagree.Single(i => i.Severity == WorkflowSeverity.Warning);
+            Assert.AreEqual("variables.iniziativa", warning.Path);
+            StringAssert.Contains(warning.Message, "'capo'");
+            StringAssert.Contains(warning.Fix, "\"type\": \"dir\"");
+
+            var (_, agree) = Bind(Typed("dir"), WithCapo());
+            Assert.IsFalse(agree.Any(i => i.Severity != WorkflowSeverity.Info), string.Join("\n", agree));
+
+            // Senza tipo nel workflow vale quello del parametro: niente da dire.
+            var (_, undeclared) = Bind(Workflow, WithCapo());
+            Assert.IsFalse(undeclared.Any(i => i.Severity != WorkflowSeverity.Info), string.Join("\n", undeclared));
+        }
+
         [TestMethod]
         public void Give_the_implied_input_its_value_when_the_step_starts()
         {

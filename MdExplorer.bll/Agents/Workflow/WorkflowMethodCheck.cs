@@ -69,7 +69,8 @@ namespace MdExplorer.Features.Agents.Workflow
             foreach (var name in wf.Variables.Keys.Where(n => !used.Contains(n)))
                 issues.Add(Warning($"variables.{name}",
                     UiText.Say($"nessun step usa {{{name}}}: il giro se la porta dietro per niente.", $"no step uses {{{name}}}: the round carries it for nothing."),
-                    UiText.Say($"usala in un ingresso, nel \"brief\" o nel \"task\" di uno step, oppure toglila", $"use it in an input, a \"brief\" or a \"task\" of a step, or remove it")));
+                    UiText.Say($"chiedi all'utente quali step devono riceverla: un agente la riceve con un parametro del suo prompt con lo stesso nome («# @param {name.ToUpperInvariant()} — …» e <{name}> nel Task della sua scheda, che va di nuovo confermata come fidata), una persona con {{{name}}} nel \"task\" del suo step; toglila solo se non serve a nessuno",
+                               $"ask the user which steps must receive it: an agent receives it through a parameter of its prompt with the same name («# @param {name.ToUpperInvariant()} — …» and <{name}> in the Task of its card, which must be trusted again), a person through {{{name}}} in the \"task\" of their step; remove it only if nobody needs it")));
             return issues;
         }
 

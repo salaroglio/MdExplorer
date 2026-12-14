@@ -862,6 +862,9 @@ namespace MdExplorer.Controllers
             }
             finally
             {
+                // What the deck shows besides its own file: a change to one of them draws it again.
+                if (!readOnly && !staticExport)
+                    MdExplorer.Features.Commands.IncludedFilesRegistry.Set(fullPathFile, requestInfo.IncludedFiles);
                 if (isPlantuml)
                 {
                     await _hubContext.Clients.Client(connectionId: connectionId).SendAsync("plantumlWorkStop", monitoredMd);
@@ -1262,6 +1265,11 @@ namespace MdExplorer.Controllers
             // text, the data-mde-line-* attributes must point at the file on disk.
             var originalText = readText;
             readText = _commandRunner.TransformInNewMDFromMD(readText, requestInfo);
+
+            // What the document shows besides its own file (text(), html(), plantuml(@…)): the watcher draws it
+            // again when one of them changes. Not for a worktree review or an export: nobody watches those.
+            if (!readOnly && !staticExport)
+                MdExplorer.Features.Commands.IncludedFilesRegistry.Set(fullPathFile, requestInfo.IncludedFiles);
 
             // Check if Rule #1 is enabled for current project.
             // Readonly (worktree review): Rule#1 produce SOLO un evento SignalR verso la main

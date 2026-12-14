@@ -368,6 +368,8 @@ namespace MdExplorer.Features.Tests.Commands
             public System.Collections.Generic.IReadOnlyList<MdExplorer.Features.Agents.OwnershipEntry> GetActiveOwnership(string projectPath) =>
                 throw new AssertFailedException("il diagramma legge tutte le righe dei ruoli, anche quelle non prese");
 
+            public string GetOwnershipDocFullPath(string projectPath) => System.IO.Path.Combine(projectPath, "responsabilita.md");
+
             public System.Collections.Generic.IReadOnlyList<MdExplorer.Features.Agents.OwnershipEntry> GetRoleRows(string projectPath) => new[]
             {
                 new MdExplorer.Features.Agents.OwnershipEntry { Role = "Account manager", GitEmail = "anna@x.it", Agents = new[] { "account-manager", "responsabile-offerta" } },

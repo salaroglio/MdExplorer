@@ -1119,6 +1119,9 @@ namespace MdExplorer.Services.FileSystemWatcherManager
                     return;
                 }
 
+                // Whatever the file is: the documents that show it are drawn again.
+                NotifyDocumentsIncluding(context, e.FullPath);
+
                 // .kg.cypher files trigger only the KG sync hook (no markdown DB
                 // parsing, no RAG embedding, no SignalR notify). They live under
                 // .mde-doc/ and are the source-of-truth for Neo4j.
@@ -1514,6 +1517,10 @@ namespace MdExplorer.Services.FileSystemWatcherManager
                 NotifyFolderContentChanged(context, e.OldFullPath);
                 NotifyFolderContentChanged(context, e.FullPath);
 
+                // A save by rename (temp file over the real one) is a change of content of the target:
+                // the documents that show it are drawn again.
+                NotifyDocumentsIncluding(context, e.FullPath);
+
                 // Script del grafo del codice rinominato: via il vecchio, dentro il nuovo.
                 var oldIsCodeScript = MdExplorer.Features.Services.CodeGraph.CodeGraphPaths.IsCodeScriptFile(e.OldFullPath);
                 var newIsCodeScript = MdExplorer.Features.Services.CodeGraph.CodeGraphPaths.IsCodeScriptFile(e.FullPath);
@@ -1816,6 +1823,64 @@ namespace MdExplorer.Services.FileSystemWatcherManager
         #endregion
 
         #region Helper Methods
+
+        // One pending notice per (connection, document): see NotifyDocumentsIncluding.
+        private readonly ConcurrentDictionary<string, System.Threading.CancellationTokenSource> _includeNotices =
+            new ConcurrentDictionary<string, System.Threading.CancellationTokenSource>(StringComparer.OrdinalIgnoreCase);
+
+        /// <summary>
+        /// A file changed: the documents of this project that showed it at their last render (a ```text(),
+        /// ```html() or ```plantuml(@…) include; for a workflow diagram also the agents' cards and the
+        /// responsibilities document) get "markdownfileischanged", as if their own .md had changed, so the page
+        /// on screen and the detached windows draw them again.
+        /// The notice leaves when the file has been quiet for a moment: a save is often two writes (empty, then
+        /// full), and a render in between would show a broken include that nothing would then correct.
+        /// </summary>
+        private void NotifyDocumentsIncluding(WatcherContext context, string changedFullPath)
+        {
+            var documents = MdExplorer.Features.Commands.IncludedFilesRegistry.DocumentsIncluding(changedFullPath);
+            if (documents.Count == 0) return;
+
+            var root = Path.GetFullPath(context.ProjectPath).TrimEnd(Path.DirectorySeparatorChar) + Path.DirectorySeparatorChar;
+            foreach (var document in documents)
+            {
+                if (!document.StartsWith(root, StringComparison.OrdinalIgnoreCase)) continue;   // a document of another project
+
+                var key = context.ConnectionId + "|" + document;
+                var mine = new System.Threading.CancellationTokenSource();
+                _includeNotices.AddOrUpdate(key, mine, (_, pending) => { pending.Cancel(); return mine; });
+
+                _ = Task.Run(async () =>
+                {
+                    try
+                    {
+                        await Task.Delay(400, mine.Token);
+                    }
+                    catch (TaskCanceledException) { return; }   // a later change took over
+                    _includeNotices.TryRemove(new KeyValuePair<string, System.Threading.CancellationTokenSource>(key, mine));
+
+                    try
+                    {
+                        var relativePath = GetRelativePath(context, document);
+                        await _hubContext.Clients.Client(context.ConnectionId).SendAsync("markdownfileischanged", new MonitoredMDModel
+                        {
+                            Path = relativePath,
+                            Name = Path.GetFileName(document),
+                            FullPath = document,
+                            RelativePath = relativePath,
+                            Source = "watcher"
+                        });
+                        _logger.LogInformation("🔗 [{ConnectionId}] {Changed} changed: {Document} shows it and is drawn again",
+                            context.ConnectionId, changedFullPath, document);
+                    }
+                    catch (Exception ex)
+                    {
+                        _logger.LogError(ex, "❗ [{ConnectionId}] {Document} shows {Changed}, which changed, but the page could not be told",
+                            context.ConnectionId, document, changedFullPath);
+                    }
+                });
+            }
+        }
 
         private string GetRelativePath(WatcherContext context, string fullPath)
         {

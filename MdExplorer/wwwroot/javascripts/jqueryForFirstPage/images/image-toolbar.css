@@ -216,3 +216,12 @@ body.dark-theme .mde-svg-legend .mde-svg-legend-title {
 body.dark-theme .mde-img-toolbar.mde-svg-legend-open button.mde-svg-legend-toggle {
     background: rgba(255, 255, 255, 0.16) !important;
 }
+
+/* «Stacca il diagramma» è un disegno a tratto, non un'immagine: prende il colore del testo della barra. */
+.mde-img-toolbar button.mde-diagram-detach {
+    color: #3c3f46;
+}
+
+body.dark-theme .mde-img-toolbar button.mde-diagram-detach {
+    color: rgba(255, 255, 255, 0.85);
+}
