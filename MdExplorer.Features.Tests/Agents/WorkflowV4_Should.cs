@@ -441,5 +441,131 @@ a2a:
             Assert.AreEqual("variables.rischio.from", problem.Path);
             StringAssert.Contains(problem.Fix, "\"from\": \"rischi\"", "non «aggiungilo alla scheda del capo»");
         }
+
+        // ---- le variabili dalla maschera: dove sono usate, e la rinomina (sprint 2026-12-15) ----
+
+        private static System.Text.Json.Nodes.JsonObject Renamed(string name, string newName)
+        {
+            var root = System.Text.Json.Nodes.JsonNode.Parse(Workflow).AsObject();
+            WorkflowVariableEdit.Rename(root, Bind(Workflow).Wf, name, newName);
+            return root;
+        }
+
+        /// <summary>Il workflow rinominato deve restare buono: nessun errore e nessun avviso, con le stesse schede.</summary>
+        private static void StillGood(System.Text.Json.Nodes.JsonObject root)
+        {
+            var (_, issues) = Bind(root.ToJsonString());
+            var problems = issues.Where(i => i.Severity != WorkflowSeverity.Info).ToList();
+            Assert.AreEqual(0, problems.Count, string.Join("\n", problems));
+        }
+
+        [TestMethod]
+        public void Say_where_a_variable_is_used_before_it_is_removed()
+        {
+            var wf = Bind(Workflow).Wf;
+
+            var iniziativa = WorkflowVariableEdit.Uses(wf, "iniziativa");
+            CollectionAssert.AreEqual(new[] { "perimetro/parameter/iniziativa", "rischi/parameter/iniziativa" },
+                iniziativa.Select(u => $"{u.Step}/{u.Kind}/{u.Detail}").ToArray());
+            Assert.AreEqual(".github/agents/capo.agent.md", iniziativa[0].Card);
+
+            CollectionAssert.AreEqual(new[] { "perimetro/input/requisiti" },
+                WorkflowVariableEdit.Uses(wf, "documenti").Select(u => $"{u.Step}/{u.Kind}/{u.Detail}").ToArray());
+            CollectionAssert.AreEqual(new[] { "rischi/computed/livello", "decidi/task/" },
+                WorkflowVariableEdit.Uses(wf, "soglia").Select(u => $"{u.Step}/{u.Kind}/{u.Detail}").ToArray());
+            CollectionAssert.AreEqual(new[] { "rischi/computed/rischio", "decidi/task/" },
+                WorkflowVariableEdit.Uses(wf, "rischio").Select(u => $"{u.Step}/{u.Kind}/{u.Detail}").ToArray());
+            CollectionAssert.AreEqual(new[] { "decidi/outcome/procedi", "comunica/task/" },
+                WorkflowVariableEdit.Uses(wf, "decisione").Select(u => $"{u.Step}/{u.Kind}/{u.Detail}").ToArray());
+        }
+
+        [TestMethod]
+        public void Rename_an_initial_variable_and_keep_the_agents_receiving_it()
+        {
+            var root = Renamed("iniziativa", "progetto");
+
+            // Al suo posto nell'elenco, e gli agenti che la ricevevano per nome ora hanno il legame scritto: le schede non cambiano.
+            CollectionAssert.AreEqual(new[] { "progetto", "documenti", "rischio", "soglia", "decisione" },
+                root["variables"].AsObject().Select(kv => kv.Key).ToArray());
+            Assert.AreEqual("{progetto}", (string)root["steps"][0]["inputs"]["iniziativa"]);
+            Assert.AreEqual("{documenti}", (string)root["steps"][0]["inputs"]["requisiti"]);
+            Assert.AreEqual("{progetto}", (string)root["steps"][1]["inputs"]["iniziativa"]);
+            StillGood(root);
+        }
+
+        [TestMethod]
+        public void Rename_a_variable_cited_in_an_input_and_in_a_task()
+        {
+            var documenti = Renamed("documenti", "requisiti_approvati");
+            Assert.AreEqual("{requisiti_approvati}", (string)documenti["steps"][0]["inputs"]["requisiti"]);
+            StillGood(documenti);
+
+            var decisione = Renamed("decisione", "scelta");
+            Assert.AreEqual("scelta", (string)decisione["steps"][2]["outcomes"][0]["values"][0]);
+            Assert.AreEqual("Comunica la decisione: {scelta}.", (string)decisione["steps"][3]["task"]);
+            StillGood(decisione);
+        }
+
+        [TestMethod]
+        public void Rename_a_computed_variable_without_touching_the_card()
+        {
+            // Con il legame scritto cambia la destinazione; per nome, lo step scrive il legame con il valore della scheda.
+            var soglia = Renamed("soglia", "limite");
+            Assert.AreEqual("limite", (string)soglia["steps"][1]["values"]["livello"]);
+            Assert.AreEqual("Decidi con rischio {rischio} e soglia {limite}.", (string)soglia["steps"][2]["task"]);
+            StillGood(soglia);
+
+            var rischio = Renamed("rischio", "livello_di_rischio");
+            Assert.AreEqual("livello_di_rischio", (string)rischio["steps"][1]["values"]["rischio"]);
+            StillGood(rischio);
+        }
+
+        [TestMethod]
+        public void Refuse_a_rename_that_cannot_be_done_in_the_workflow_alone()
+        {
+            var taken = Assert.ThrowsExactly<InvalidOperationException>(() => Renamed("iniziativa", "documenti"));
+            StringAssert.Contains(taken.Message, "c'è già");
+            StringAssert.Contains(Assert.ThrowsExactly<InvalidOperationException>(() => Renamed("iniziativa", "Progetto 1")).Message, "non è un nome di variabile");
+            StringAssert.Contains(Assert.ThrowsExactly<InvalidOperationException>(() => Renamed("manca", "altro")).Message, "non è una variabile");
+
+            // La porta la risposta di un agente: il nome è nella sua scheda, quindi da qui non si rinomina.
+            var gara = System.Text.Json.Nodes.JsonNode.Parse(GaraDiProva.Workflow).AsObject();
+            var inCard = Assert.ThrowsExactly<InvalidOperationException>(() => WorkflowVariableEdit.Rename(gara, GaraDiProva.Bound(), "codice", "bando"));
+            StringAssert.Contains(inCard.Message, "account-manager");
+            StringAssert.Contains(inCard.Message, "scheda");
+            Assert.AreEqual("reply", WorkflowVariableEdit.Uses(GaraDiProva.Bound(), "codice").First().Kind);
+        }
+
+        [TestMethod]
+        public void Give_MarkAgent_the_exact_list_after_a_variable_is_removed()
+        {
+            // Tolta {iniziativa}, i parametri che la ricevevano per nome restano senza valore: il controllo lo dice, step per step.
+            var (wf, issues) = Bind(Workflow.Replace(@"""iniziativa"": { ""description"": ""L'iniziativa da collaudare"", ""from"": ""launch"" },", ""));
+            var problems = issues.Where(i => i.Severity != WorkflowSeverity.Info).ToList();
+            Assert.IsTrue(problems.Count > 0, "il controllo doveva segnalare i parametri rimasti senza valore");
+
+            CollectionAssert.AreEqual(new[] { ".github/agents/capo.agent.md", ".github/agents/analista.agent.md" }, WorkflowHarmonizeBriefing.CardsOf(wf, issues));
+            var text = WorkflowHarmonizeBriefing.Build(wf, "collaudo.workflow.md", "collaudo.workflow.json", issues.ToList(), null);
+            StringAssert.Contains(text, "collaudo.workflow.json");
+            StringAssert.Contains(text, problems[0].Message);
+            StringAssert.Contains(text, ".github/agents/capo.agent.md, .github/agents/analista.agent.md");
+            StringAssert.Contains(text, "check_workflow");
+            StringAssert.Contains(text, "fidate");
+        }
+
+        [TestMethod]
+        public void Give_MarkAgent_the_rename_that_also_touches_a_card()
+        {
+            var gara = GaraDiProva.Bound();
+            var text = WorkflowHarmonizeBriefing.Build(gara, "gara.workflow.md", "gara.workflow.json", new List<WorkflowIssue>(), ("codice", "bando"));
+
+            StringAssert.Contains(text, "{codice} in {bando}");
+            StringAssert.Contains(text, "- step ricerca (account-manager): reply avvia-giro — .github/agents/account-manager.agent.md");
+            StringAssert.Contains(text, "- step decisione (persona): task");
+            StringAssert.Contains(text, ".github/agents/responsabile-tecnico.agent.md");
+
+            StringAssert.Contains(Assert.ThrowsExactly<InvalidOperationException>(() =>
+                WorkflowHarmonizeBriefing.Build(gara, "d", "j", new List<WorkflowIssue>(), ("codice", "ricerca"))).Message, "c'è già");
+        }
     }
 }

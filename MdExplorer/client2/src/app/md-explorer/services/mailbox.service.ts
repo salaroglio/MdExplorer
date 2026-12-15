@@ -123,14 +123,33 @@ export interface WorkflowSettingsStep {
 }
 
 /** Un workflow nelle sue impostazioni: variabili, passi con i legami, e ciò che il controllo dice. */
+/** Un punto del workflow in cui una variabile è usata o nasce: ciò che toglierla o rinominarla tocca. */
+export interface WorkflowVariableUse {
+  step: string;
+  stepLabel: string;
+  agent?: string | null;
+  /** parameter, input, task, brief, outcome, computed, reply. */
+  kind: string;
+  detail?: string | null;
+  card?: string | null;
+}
+
+export interface WorkflowSettingsVariable {
+  name: string; description?: string | null; from?: string | null; initial: boolean;
+  type?: string; typeDeclared?: boolean; default?: string | null;
+  uses?: WorkflowVariableUse[];
+}
+
 export interface WorkflowSettingsView {
   document: string;
   jsonPath: string;
   title?: string | null;
   version: number;
   valid: boolean;
-  variables: { name: string; description?: string | null; from?: string | null; initial: boolean; type?: string; typeDeclared?: boolean; default?: string | null }[];
+  variables: WorkflowSettingsVariable[];
   steps: WorkflowSettingsStep[];
+  /** Le schede degli agenti degli step che il controllo segnala. */
+  cardsToHarmonize?: string[];
   issues: { severity: string; path?: string | null; message: string; fix?: string | null }[];
 }
 
@@ -420,6 +439,16 @@ export class MailboxService {
   /** Aggiunge, cambia o toglie una variabile iniziale; torna il workflow aggiornato. */
   setWorkflowVariable(projectPath: string, document: string, name: string, description: string, remove: boolean, type?: string): Observable<WorkflowSettingsView> {
     return this.http.post<WorkflowSettingsView>('/api/A2A/workflow/settings/variable', { projectPath, document, name, description, remove, type: type || null });
+  }
+
+  /** «Sistema con MarkAgent»: controllo, schede coinvolte ed eventuale rinomina vanno a MarkAgent, davanti al prossimo messaggio. */
+  briefWorkflowSettings(projectPath: string, document: string, connectionId: string, name?: string, newName?: string): Observable<unknown> {
+    return this.http.post('/api/A2A/workflow/settings/brief', { projectPath, document, connectionId, name: name || null, newName: newName || null });
+  }
+
+  /** Rinomina una variabile in tutto il workflow (le schede degli agenti restano come sono); torna il workflow aggiornato. */
+  renameWorkflowVariable(projectPath: string, document: string, name: string, newName: string): Observable<WorkflowSettingsView> {
+    return this.http.post<WorkflowSettingsView>('/api/A2A/workflow/settings/variable/rename', { projectPath, document, name, newName });
   }
 
   /** Avvia un workflow con le sue variabili iniziali: apre un giro. */

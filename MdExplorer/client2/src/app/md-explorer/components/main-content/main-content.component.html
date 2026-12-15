@@ -147,8 +147,12 @@
 
   <!-- Etichette del documento: lette dai suoi metadati, fuori dalla pagina resa (che resta com'è, export compresi). -->
   <div class="document-labels" role="note" [attr.aria-label]="'PROJECT_SETTINGS.DOCUMENT_LABELS_ARIA' | translate"
-       *ngIf="documentLabels.length > 0 && !agentDocument && !diffRequest && !chatHistoryOpen && !rootReviewOpen && !_HideIFrame">
+       *ngIf="(documentLabels.length > 0 || workflowDocument) && !agentDocument && !diffRequest && !chatHistoryOpen && !rootReviewOpen && !_HideIFrame">
     <span *ngFor="let label of documentLabels" class="document-label" [ngClass]="['dl-' + label.kind, 'dl-tone-' + label.tone]">{{ label.text }}</span>
+    <button *ngIf="workflowDocument" type="button" class="document-label-action" (click)="openWorkflowSettings()"
+            [matTooltip]="'MAIN_CONTENT.WORKFLOW_SETTINGS_TIP' | translate">
+      <mat-icon>tune</mat-icon><span>{{ 'MAIN_CONTENT.WORKFLOW_SETTINGS' | translate }}</span>
+    </button>
   </div>
 
   <!-- Main Iframe Content -->

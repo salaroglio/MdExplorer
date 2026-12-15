@@ -26,6 +26,8 @@ namespace MdExplorer.Services.AgentRun
             public List<VariableView> Variables { get; init; } = new();
             public List<StepView> Steps { get; init; } = new();
             public List<IssueView> Issues { get; init; } = new();
+            /// <summary>Le schede degli agenti degli step che il controllo segnala: quelle da armonizzare con MarkAgent.</summary>
+            public List<string> CardsToHarmonize { get; init; } = new();
         }
 
         public sealed class VariableView
@@ -42,6 +44,8 @@ namespace MdExplorer.Services.AgentRun
             public bool TypeDeclared { get; init; }
             /// <summary>Il valore proposto all'avvio (solo variabili iniziali); null = nessuno.</summary>
             public string Default { get; init; }
+            /// <summary>Dove è usata e da dove nasce: ciò che toglierla o rinominarla tocca.</summary>
+            public List<WorkflowVariableUse> Uses { get; init; } = new();
         }
 
         public sealed class StepView
@@ -111,13 +115,15 @@ namespace MdExplorer.Services.AgentRun
                 }).ToList(),
             };
             if (wf == null) return view;
+            view.CardsToHarmonize.AddRange(WorkflowHarmonizeBriefing.CardsOf(wf, check.Issues));
 
             foreach (var (name, description) in wf.Variables)
             {
                 var origin = wf.Origins.TryGetValue(name, out var o) ? o : null;
                 view.Variables.Add(new VariableView { Name = name, Description = description, From = origin?.ToString(), Initial = origin?.Kind == WorkflowVariableOriginKind.Launch,
                     Type = WorkflowVariableSources.TypeOf(wf, name), TypeDeclared = wf.VariableTypes.ContainsKey(name),
-                    Default = wf.VariableDefaults.TryGetValue(name, out var proposed) ? proposed : null });
+                    Default = wf.VariableDefaults.TryGetValue(name, out var proposed) ? proposed : null,
+                    Uses = WorkflowVariableEdit.Uses(wf, name) });
             }
 
             var rawSteps = (raw?["steps"] as JsonArray)?.OfType<JsonObject>().ToList() ?? new List<JsonObject>();
@@ -271,6 +277,28 @@ namespace MdExplorer.Services.AgentRun
                 if ((variables[key] as JsonObject)?["default"] is JsonValue kept) node["default"] = kept.DeepClone();
                 variables[key] = node;
             });
+        }
+
+        /// <summary>Il contesto per MarkAgent: che cosa dice il controllo, le schede coinvolte, l'eventuale rinomina chiesta.</summary>
+        public static string HarmonizeBriefing(string projectPath, string document, string ownershipDoc, string renameFrom, string renameTo)
+        {
+            var jsonPath = WorkflowDocument.JsonPathOf(projectPath, document);
+            var check = WorkflowFile.Read(projectPath, File.ReadAllText(Full(projectPath, jsonPath)), ownershipDoc);
+            var rename = string.IsNullOrWhiteSpace(renameFrom) ? ((string, string)?)null : (renameFrom.Trim(), (renameTo ?? "").Trim());
+            if (rename == null && !check.Issues.Any(i => i.Severity != WorkflowSeverity.Info))
+                throw new InvalidOperationException(UiText.Say("Il controllo non segnala niente: non c'è niente da armonizzare.", "The check reports nothing: there is nothing to bring in line."));
+            return WorkflowHarmonizeBriefing.Build(check.Descriptor, document.Trim().Replace('\\', '/').TrimStart('/'), jsonPath, check.Issues.ToList(), rename);
+        }
+
+        /// <summary>
+        /// Rinomina una variabile in tutto il <c>*.workflow.json</c> (<see cref="WorkflowVariableEdit.Rename"/>). Le schede
+        /// degli agenti non si toccano: dove un parametro la riceveva per nome, lo step scrive il legame.
+        /// </summary>
+        public static void RenameVariable(string projectPath, string document, string name, string newName, string ownershipDoc)
+        {
+            var jsonPath = WorkflowDocument.JsonPathOf(projectPath, document);
+            var wf = WorkflowFile.Read(projectPath, File.ReadAllText(Full(projectPath, jsonPath)), ownershipDoc).Descriptor;
+            Edit(projectPath, document, root => WorkflowVariableEdit.Rename(root, wf, name, newName));
         }
 
         /// <summary>
