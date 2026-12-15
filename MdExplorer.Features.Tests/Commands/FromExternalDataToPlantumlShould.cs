@@ -307,7 +307,7 @@ namespace MdExplorer.Features.Tests.Commands
             AssertContains(transformed, "w_start --> s_ricerca");
             Assert.AreEqual(1, System.Text.RegularExpressions.Regex.Matches(transformed, "w_start -->").Count, "solo lo step che parte con l'avvio");
             // 15/12/2026: l'id dello step sotto il titolo, perché è così che lo citano il JSON e MarkAgent
-            AssertContains(transformed, "**Cerca i bandi**\\n<size:10><font:monospaced>step: ricerca</font></size>");
+            AssertContains(transformed, "<b>[[mde:.github/agents/cercatore.agent.md cercatore]]</b>\\n<size:10><font:monospaced>step: ricerca</font></size>\\n<size:10><i>titolo:</i></size> <size:11>Cerca i bandi</size>");
             AssertContains(transformed, "<font:monospaced>step: sintesi</font>");
             Assert.IsFalse(transformed.Contains("lo avvia il responsabile</i>"), "lo avvia sempre il responsabile: nel riquadro non dice niente");
         }
@@ -333,10 +333,10 @@ namespace MdExplorer.Features.Tests.Commands
             var transformed = Transform("```plantuml(@workflow, ./gara.workflow.json)\ntitle Il giro\n```");
 
             AssertContains(transformed, "```plantuml\n@startuml\ntitle Il giro\n");
-            AssertContains(transformed, "**Cerca i bandi**");
-            AssertContains(transformed, "<size:11>[[mde:.github/agents/tecnico.agent.md tecnico]]</size>");
+            AssertContains(transformed, "<i>titolo:</i></size> <size:11>Cerca i bandi</size>");
+            AssertContains(transformed, "<b>[[mde:.github/agents/tecnico.agent.md tecnico]]</b>");
             AssertContains(transformed, "rectangle \"<&person> responsabile di tecnico · <i>avvia e approva</i>\" <<people>> as p_tecnica");
-            AssertContains(transformed, "<size:11>[[mde:altrove/legale.agent.md legale]]</size>");
+            AssertContains(transformed, "<b>[[mde:altrove/legale.agent.md legale]]</b>");
             Assert.IsFalse(transformed.Contains("[[mde:docs/schede/tecnica.md"), "un artefatto non ancora scritto non ha link");
             AssertContains(transformed, "file \"schede/tecnica.md\" as f_tecnica_0 #FFFFFF;line.dashed");
             AssertContains(transformed, "documento non ancora scritto");
