@@ -1455,13 +1455,25 @@ export class MarkAssistantService {
 
     // Che cosa sta facendo MarkAgent (carica una skill, legge un file…): nel fumetto del pensiero, così
     // l'attesa prima della risposta non sembra un silenzio.
+    // Sotto le attività, l'ultimo pezzo del ragionamento dell'LLM, quando il motore lo manda: è lo stesso che la tab
+    // MarkAgent mostra nel riquadro del pensiero.
+    const acts: string[] = [];
+    let reasoning = '';
+    const showThinking = () => {
+      const tail = reasoning ? [MarkAssistantService.ReasoningTail(reasoning)] : [];
+      this._thinking.next([asked, ...acts.slice(-(MarkAssistantService.TIDY_THINKING_LINES - 1 - tail.length)), ...tail]);
+    };
     const activity = chat.toolActivity$.subscribe(a => {
-      if (a) this._thinking.next([asked, ...[...this._thinking.getValue().slice(1), a].slice(-(MarkAssistantService.TIDY_THINKING_LINES - 1))]);
+      if (a) { acts.push(a); showThinking(); }
     });
     await new Promise<void>(done => {
       const sub = combineLatest([chat.messages$, chat.isStreaming$]).subscribe(([messages, streaming]) => {
         const answer = messages.slice(before).filter(m => m.role === 'assistant').pop();
         if (answer?.content) this._text.next(answer.content);
+        if (streaming && answer?.thinkingContent && answer.thinkingContent !== reasoning) {
+          reasoning = answer.thinkingContent;
+          showThinking();
+        }
         if (streaming) return;
         // Finito senza testo: un errore o un avviso sta in un messaggio di sistema della chat.
         if (!answer?.content) {
@@ -1476,6 +1488,15 @@ export class MarkAssistantService {
     activity.unsubscribe();
     this._thinking.next([asked]);
     this._isResponding.next(false);
+  }
+
+  /** L'ultima frase del ragionamento, per il fumetto: una riga sola, al più 200 caratteri. */
+  private static ReasoningTail(text: string): string {
+    const flat = text.replace(/\s+/g, ' ').trim();
+    const sentences = flat.split(/(?<=[.!?…])\s+/).filter(x => x.length > 0);
+    let tail = sentences.length ? sentences[sentences.length - 1] : flat;
+    if (tail.length < 40 && sentences.length > 1) tail = sentences[sentences.length - 2] + ' ' + tail;
+    return '💭 ' + (tail.length > 200 ? '…' + tail.slice(-199) : tail);
   }
 
   private async typewriter(text: string, charDelay = 32): Promise<void> {
