@@ -187,7 +187,7 @@ namespace MdExplorer.Features.Agents.Workflow
                     sb.AppendLine($"rectangle \"**{Text(s.Label)}**{StepIdLine(s)}\\n<size:11><&person> {Text(s.Person)}</size>\\n<size:10><i>{Say("tocca a una persona", "a person's turn")}</i></size>\" <<person>> as {Node(s.Id)}");
                 else
                 {
-                    sb.AppendLine($"rectangle \"**{Text(s.Label)}**{StepIdLine(s)}\\n<size:11>{InlineLink(cardPath(s.Agent), s.Agent)}</size>\\n<size:10><i>{Say("lo avvia il responsabile", "started by its owner")}{(s.Optional ? Say(", facoltativo", ", optional") : "")}</i></size>\" <<askowner>> as {Node(s.Id)}");
+                    sb.AppendLine($"rectangle \"**{Text(s.Label)}**{StepIdLine(s)}\\n<size:11>{InlineLink(cardPath(s.Agent), s.Agent)}</size>{(s.Optional ? $"\\n<size:10><i>{Say("facoltativo", "optional")}</i></size>" : "")}\" <<askowner>> as {Node(s.Id)}");
                 }
 
                 for (var i = 0; i < s.Outputs.Count; i++)
