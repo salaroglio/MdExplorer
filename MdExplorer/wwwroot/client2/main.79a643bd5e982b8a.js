@@ -15644,18 +15644,11 @@ class MarkAssistantService {
     return (0,_home_carlo_Documents_sviluppo_MdExplorer_MdExplorer_client2_node_modules_babel_runtime_helpers_esm_asyncToGenerator_js__WEBPACK_IMPORTED_MODULE_0__["default"])(function* () {
       // Preso al momento: il servizio della chat non serve finché nessuno scrive a Mark.
       const chat = _this10.injector.get(_services_ai_chat_service__WEBPACK_IMPORTED_MODULE_5__.AiChatService);
-      // La lezione in corso lascia il posto alla risposta.
-      _this10.abortFlag = true;
-      yield _this10.sleep(60);
-      _this10.abortFlag = false;
-      _this10.currentSpotlightSelector = null;
-      _this10._spotlight.next(null);
-      _this10._continueArrow.next(false);
-      _this10._staticMode.next(false);
-      _this10._actions.next(null);
-      _this10.resolveAction(null);
-      _this10._dim.next(false);
-      if (_this10.currentState !== 'playing') _this10._state.next('playing');
+      // La lezione in corso (per esempio il menu del «?») lascia il posto alla risposta. Va fermata mentre il segnale di
+      // stop è ancora alzato: prima lo si abbassava e POI si sbloccava l'attesa del pulsante, così la lezione ripartiva,
+      // arrivava in fondo e riduceva Mark a icona, e con lui spariva la casella per continuare a scrivere.
+      _this10.takeOverDialog();
+      yield _this10.sleep(80);
       if (chat.isStreaming) {
         _this10._text.next(_this10.translate.instant('MARK.CHAT.BUSY'));
         return;
@@ -15664,7 +15657,10 @@ class MarkAssistantService {
       _this10._isResponding.next(true);
       _this10._text.next(_this10.translate.instant('MARK.CHAT.ASKING'));
       _this10.clearThinkingTimer();
-      _this10._thinking.next([_this10.translate.instant('MARK.CHAT.THINKING_START')]);
+      // Nel fumetto resta l'ultima frase scritta dall'utente: fa da promemoria accanto alla risposta. Sotto, mentre
+      // MarkAgent lavora, le sue attività.
+      const asked = '«' + (question.length > 160 ? question.slice(0, 159) + '…' : question) + '»';
+      _this10._thinking.next([asked]);
       chat.sendMessage(_this10.chatContext ? _this10.chatContext + ' ' + question : question);
       if (!chat.isStreaming) {
         // Non è partita: il motivo (troppo lunga, chat non collegata) la chat lo scrive in un messaggio suo, se lo sa.
@@ -15676,7 +15672,7 @@ class MarkAssistantService {
       // Che cosa sta facendo MarkAgent (carica una skill, legge un file…): nel fumetto del pensiero, così
       // l'attesa prima della risposta non sembra un silenzio.
       const activity = chat.toolActivity$.subscribe(a => {
-        if (a) _this10._thinking.next([..._this10._thinking.getValue(), a].slice(-MarkAssistantService.TIDY_THINKING_LINES));
+        if (a) _this10._thinking.next([asked, ...[..._this10._thinking.getValue().slice(1), a].slice(-(MarkAssistantService.TIDY_THINKING_LINES - 1))]);
       });
       yield new Promise(done => {
         const sub = (0,rxjs__WEBPACK_IMPORTED_MODULE_13__.combineLatest)([chat.messages$, chat.isStreaming$]).subscribe(([messages, streaming]) => {
@@ -15694,7 +15690,7 @@ class MarkAssistantService {
         });
       });
       activity.unsubscribe();
-      _this10._thinking.next([]);
+      _this10._thinking.next([asked]);
       _this10._isResponding.next(false);
     })();
   }
@@ -24715,8 +24711,8 @@ __webpack_require__.r(__webpack_exports__);
 // Questo file è generato automaticamente dallo script update-version.js
 // Non modificarlo manualmente.
 const versionInfo = {
-  version: '2026.12.15.11',
-  buildTime: '2026.12.15 15:13:40'
+  version: '2026.12.15.13',
+  buildTime: '2026.12.15 15:25:55'
 };
 
 /***/ }),
@@ -24750,4 +24746,4 @@ _angular_platform_browser__WEBPACK_IMPORTED_MODULE_3__.platformBrowser().bootstr
 /******/ var __webpack_exports__ = __webpack_require__.O();
 /******/ }
 ]);
-//# sourceMappingURL=main.2212283b86bffaab.js.map
+//# sourceMappingURL=main.79a643bd5e982b8a.js.map

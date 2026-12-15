@@ -1425,18 +1425,11 @@ export class MarkAssistantService {
     // Preso al momento: il servizio della chat non serve finché nessuno scrive a Mark.
     const chat = this.injector.get(AiChatService);
 
-    // La lezione in corso lascia il posto alla risposta.
-    this.abortFlag = true;
-    await this.sleep(60);
-    this.abortFlag = false;
-    this.currentSpotlightSelector = null;
-    this._spotlight.next(null);
-    this._continueArrow.next(false);
-    this._staticMode.next(false);
-    this._actions.next(null);
-    this.resolveAction(null);
-    this._dim.next(false);
-    if (this.currentState !== 'playing') this._state.next('playing');
+    // La lezione in corso (per esempio il menu del «?») lascia il posto alla risposta. Va fermata mentre il segnale di
+    // stop è ancora alzato: prima lo si abbassava e POI si sbloccava l'attesa del pulsante, così la lezione ripartiva,
+    // arrivava in fondo e riduceva Mark a icona, e con lui spariva la casella per continuare a scrivere.
+    this.takeOverDialog();
+    await this.sleep(80);
 
     if (chat.isStreaming) {
       this._text.next(this.translate.instant('MARK.CHAT.BUSY'));
@@ -1447,7 +1440,10 @@ export class MarkAssistantService {
     this._isResponding.next(true);
     this._text.next(this.translate.instant('MARK.CHAT.ASKING'));
     this.clearThinkingTimer();
-    this._thinking.next([this.translate.instant('MARK.CHAT.THINKING_START')]);
+    // Nel fumetto resta l'ultima frase scritta dall'utente: fa da promemoria accanto alla risposta. Sotto, mentre
+    // MarkAgent lavora, le sue attività.
+    const asked = '«' + (question.length > 160 ? question.slice(0, 159) + '…' : question) + '»';
+    this._thinking.next([asked]);
     chat.sendMessage(this.chatContext ? this.chatContext + ' ' + question : question);
     if (!chat.isStreaming) {
       // Non è partita: il motivo (troppo lunga, chat non collegata) la chat lo scrive in un messaggio suo, se lo sa.
@@ -1460,7 +1456,7 @@ export class MarkAssistantService {
     // Che cosa sta facendo MarkAgent (carica una skill, legge un file…): nel fumetto del pensiero, così
     // l'attesa prima della risposta non sembra un silenzio.
     const activity = chat.toolActivity$.subscribe(a => {
-      if (a) this._thinking.next([...this._thinking.getValue(), a].slice(-MarkAssistantService.TIDY_THINKING_LINES));
+      if (a) this._thinking.next([asked, ...[...this._thinking.getValue().slice(1), a].slice(-(MarkAssistantService.TIDY_THINKING_LINES - 1))]);
     });
     await new Promise<void>(done => {
       const sub = combineLatest([chat.messages$, chat.isStreaming$]).subscribe(([messages, streaming]) => {
@@ -1478,7 +1474,7 @@ export class MarkAssistantService {
       });
     });
     activity.unsubscribe();
-    this._thinking.next([]);
+    this._thinking.next([asked]);
     this._isResponding.next(false);
   }
 
