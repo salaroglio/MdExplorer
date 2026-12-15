@@ -38,6 +38,36 @@ namespace MdExplorer.Features.Agents.Workflow
     {
         public static readonly Regex Name = new("^[a-z][a-z0-9_]*$", RegexOptions.Compiled);
 
+        /// <summary>
+        /// Le variabili nell'ordine in cui il giro le incontra: prima le iniziali, poi quelle che nascono negli step, dal primo
+        /// step in giù seguendo i trigger (uno step viene dopo tutti quelli da cui parte). A pari posizione vale l'ordine degli
+        /// step nel file, poi quello in cui le variabili sono dichiarate. Quelle senza un'origine valida vanno in fondo.
+        /// </summary>
+        public static List<string> InRoundOrder(WorkflowDescriptor wf)
+        {
+            if (wf == null) return new List<string>();
+            var index = wf.Steps.Where(s => s.Id != null).Select((s, i) => (s.Id, i)).ToDictionary(x => x.Id, x => x.i, StringComparer.Ordinal);
+            // Quanti step vengono prima, seguendo i trigger all'indietro: un antenato ne ha sempre meno dei suoi discendenti.
+            int Depth(string stepId)
+            {
+                var seen = new HashSet<string>(StringComparer.Ordinal);
+                var queue = new Queue<string>(new[] { stepId });
+                while (queue.Count > 0)
+                    foreach (var source in wf.Step(queue.Dequeue())?.Trigger?.Sources ?? Enumerable.Empty<string>())
+                        if (source != null && source != stepId && seen.Add(source)) queue.Enqueue(source);
+                return seen.Count;
+            }
+            (int, int, int) Rank(string name)
+            {
+                if (!wf.Origins.TryGetValue(name, out var o) || o == null) return (2, 0, 0);
+                if (o.Kind == WorkflowVariableOriginKind.Launch) return (0, 0, 0);
+                if (o.Step == null || !index.TryGetValue(o.Step, out var at)) return (2, 0, 0);
+                return (1, Depth(o.Step), at);
+            }
+            // OrderBy è stabile: a pari rango resta l'ordine della dichiarazione.
+            return wf.Variables.Keys.OrderBy(Rank).ToList();
+        }
+
         /// <summary>Tutti i punti in cui <paramref name="name"/> è usata o nasce, nell'ordine degli step.</summary>
         public static List<WorkflowVariableUse> Uses(WorkflowDescriptor wf, string name)
         {

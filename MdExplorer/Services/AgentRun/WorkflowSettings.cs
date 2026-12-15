@@ -119,8 +119,10 @@ namespace MdExplorer.Services.AgentRun
             if (wf == null) return view;
             view.CardsToHarmonize.AddRange(WorkflowHarmonizeBriefing.CardsOf(wf, check.Issues));
 
-            foreach (var (name, description) in wf.Variables)
+            // Prima le iniziali, poi quelle che il giro incontra, step dopo step.
+            foreach (var name in WorkflowVariableEdit.InRoundOrder(wf))
             {
+                var description = wf.Variables[name];
                 var origin = wf.Origins.TryGetValue(name, out var o) ? o : null;
                 view.Variables.Add(new VariableView { Name = name, Description = description, From = origin?.ToString(), Initial = origin?.Kind == WorkflowVariableOriginKind.Launch,
                     Type = WorkflowVariableSources.TypeOf(wf, name), TypeDeclared = wf.VariableTypes.ContainsKey(name),

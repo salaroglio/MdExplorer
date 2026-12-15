@@ -568,6 +568,21 @@ a2a:
                 WorkflowHarmonizeBriefing.Build(gara, "d", "j", new List<WorkflowIssue>(), ("codice", "ricerca"))).Message, "c'è già");
         }
 
+        [TestMethod]
+        public void List_the_initial_variables_first_and_then_the_others_as_the_round_meets_them()
+        {
+            // Dichiarate apposta in disordine: quella della decisione prima di quelle dei rischi, un'iniziale in fondo.
+            var json = Workflow.Replace(
+                @"""variables"": {", @"""variables"": {
+    ""decisione"":  { ""description"": ""Che cosa si fa"", ""from"": ""decidi.procedi"" },")
+                .Replace(@"    ""decisione"":  { ""description"": ""Che cosa si fa"", ""from"": ""decidi.procedi"" }
+  },", @"    ""cliente"": { ""description"": ""Il cliente"", ""from"": ""launch"" }
+  },");
+            var order = WorkflowVariableEdit.InRoundOrder(Bind(json).Wf);
+            CollectionAssert.AreEqual(new[] { "iniziativa", "documenti", "cliente", "rischio", "soglia", "decisione" }, order,
+                string.Join(", ", order));
+        }
+
         // ── Creare una variabile con la sua origine (15/12/2026) ──
 
         private static (System.Text.Json.Nodes.JsonObject Root, string Card) Created(string name, string from, string type = null)
