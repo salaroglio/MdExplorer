@@ -296,6 +296,21 @@ namespace MdExplorer.Controllers.A2A
             catch (InvalidOperationException ex) { return BadRequest(new { error = ex.Message }); }
         }
 
+        /// <summary>Rinomina una variabile in tutto il workflow; le schede degli agenti restano come sono.</summary>
+        [HttpPost("settings/variable/rename")]
+        public IActionResult RenameVariable([FromBody] RenameVariableRequest body)
+        {
+            if (string.IsNullOrWhiteSpace(body?.ProjectPath) || string.IsNullOrWhiteSpace(body.Document))
+                return BadRequest(new { error = UiText.Say("projectPath e document sono obbligatori.", "projectPath and document are required.") });
+            try
+            {
+                var ownership = _metadata.GetAgentCity(body.ProjectPath)?.OwnershipDoc;
+                MdExplorer.Services.AgentRun.WorkflowSettings.RenameVariable(body.ProjectPath, body.Document, body.Name, body.NewName, ownership);
+                return Ok(MdExplorer.Services.AgentRun.WorkflowSettings.Read(body.ProjectPath, body.Document, ownership));
+            }
+            catch (InvalidOperationException ex) { return BadRequest(new { error = ex.Message }); }
+        }
+
         /// <summary>I valori proposti delle variabili iniziali: scritti nel workflow, vuoto = tolto.</summary>
         [HttpPost("settings/defaults")]
         public IActionResult SetDefaults([FromBody] StartWorkflowRequest body)
@@ -320,6 +335,14 @@ namespace MdExplorer.Controllers.A2A
             public string? Kind { get; set; }
             public string? Value { get; set; }
             public string? Label { get; set; }
+        }
+
+        public class RenameVariableRequest
+        {
+            public string? ProjectPath { get; set; }
+            public string? Document { get; set; }
+            public string? Name { get; set; }
+            public string? NewName { get; set; }
         }
 
         public class SetVariableRequest

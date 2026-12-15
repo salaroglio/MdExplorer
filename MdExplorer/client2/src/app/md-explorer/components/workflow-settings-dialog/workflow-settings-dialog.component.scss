@@ -41,6 +41,15 @@
   .wf-label { flex: none; padding-top: 6px; font-weight: 400; opacity: 0.75; }
   .wf-input { flex: 1; min-width: 0; resize: vertical; }
 }
+.wf-impact {
+  margin: 0 0 8px 16px; padding: 8px 12px; border-radius: 6px; font-size: 13px;
+  border: 1px solid var(--mde-border, #d5d9de); background: var(--mde-surface-2, #f6f7f9);
+  &--warn { border-color: var(--mde-warning-fg, #f29900); background: var(--mde-warning-bg, #fef7e0); }
+  &__title { margin: 0 0 4px; font-weight: 600; }
+  ul { margin: 0 0 6px; padding-left: 20px; }
+  &__actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 6px; }
+  &__actions .wf-input { flex: 1; min-width: 160px; }
+}
 .wf-add {
   display: flex; align-items: flex-end; gap: 8px; margin-top: 8px; flex-wrap: wrap;
   &__field { display: flex; flex-direction: column; gap: 2px; }

@@ -1,7 +1,7 @@
 import { Component, Inject, OnInit } from '@angular/core';
 import { MAT_LEGACY_DIALOG_DATA as MAT_DIALOG_DATA, MatLegacyDialogRef as MatDialogRef } from '@angular/material/legacy-dialog';
 import { TranslateService } from '@ngx-translate/core';
-import { MailboxService, WorkflowSettingsParameter, WorkflowSettingsStep, WorkflowSettingsView } from '../../services/mailbox.service';
+import { MailboxService, WorkflowSettingsParameter, WorkflowSettingsStep, WorkflowSettingsVariable, WorkflowSettingsView, WorkflowVariableUse } from '../../services/mailbox.service';
 
 export interface WorkflowSettingsDialogData {
   projectPath: string;
@@ -42,6 +42,11 @@ export class WorkflowSettingsDialogComponent implements OnInit {
   newName = '';
   newDescription = '';
   savingVariable = false;
+  /** La variabile che si sta per togliere e che è ancora usata: la maschera mostra dove, prima di toglierla. */
+  removing: string | null = null;
+  /** La variabile che si sta rinominando, e il nome nuovo. */
+  renaming: string | null = null;
+  renameTo = '';
 
   constructor(
     @Inject(MAT_DIALOG_DATA) public data: WorkflowSettingsDialogData,
@@ -146,8 +151,50 @@ export class WorkflowSettingsDialogComponent implements OnInit {
     });
   }
 
+  /** Togliere: se la variabile è usata, prima si mostra dove; si toglie alla conferma. */
+  askRemove(x: WorkflowSettingsVariable): void {
+    if (this.savingVariable) return;
+    this.renaming = null;
+    if (x.uses?.length) { this.removing = x.name; return; }
+    this.removeVariable(x.name);
+  }
+
+  askRename(x: WorkflowSettingsVariable): void {
+    if (this.savingVariable) return;
+    this.removing = null;
+    this.renaming = x.name;
+    this.renameTo = x.name;
+  }
+
+  cancelEdit(): void { this.removing = null; this.renaming = null; }
+
+  rename(x: WorkflowSettingsVariable): void {
+    const to = this.renameTo.trim();
+    if (this.savingVariable || !to || to === x.name) return;
+    this.savingVariable = true;
+    this.error = null;
+    this.mailbox.renameWorkflowVariable(this.data.projectPath, this.document, x.name, to).subscribe({
+      next: v => { this.savingVariable = false; this.renaming = null; this.show(v); },
+      error: err => this.fail(err),
+    });
+  }
+
+  /** Una riga dell'elenco «dove è usata», in parole. */
+  useText(u: WorkflowVariableUse): string {
+    return this.translate.instant('WORKFLOW_SETTINGS.USE_' + u.kind, { step: u.stepLabel || u.step, agent: u.agent || '', detail: u.detail || '' });
+  }
+
+  /** Le schede degli agenti toccate dagli usi di una variabile, senza ripetizioni. */
+  cardsOf(x: WorkflowSettingsVariable): string {
+    return Array.from(new Set((x.uses || []).map(u => u.card).filter(c => !!c))).join(', ');
+  }
+
+  /** Il nome lo porta la risposta di un agente, scritta nella sua scheda: da qui non si rinomina. */
+  nameInCard(x: WorkflowSettingsVariable): boolean { return (x.uses || []).some(u => u.kind === 'reply'); }
+
   removeVariable(name: string): void {
     if (this.savingVariable) return;
+    this.removing = null;
     this.savingVariable = true;
     this.error = null;
     this.mailbox.setWorkflowVariable(this.data.projectPath, this.document, name, '', true).subscribe({

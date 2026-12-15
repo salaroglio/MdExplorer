@@ -42,6 +42,8 @@ namespace MdExplorer.Services.AgentRun
             public bool TypeDeclared { get; init; }
             /// <summary>Il valore proposto all'avvio (solo variabili iniziali); null = nessuno.</summary>
             public string Default { get; init; }
+            /// <summary>Dove è usata e da dove nasce: ciò che toglierla o rinominarla tocca.</summary>
+            public List<WorkflowVariableUse> Uses { get; init; } = new();
         }
 
         public sealed class StepView
@@ -117,7 +119,8 @@ namespace MdExplorer.Services.AgentRun
                 var origin = wf.Origins.TryGetValue(name, out var o) ? o : null;
                 view.Variables.Add(new VariableView { Name = name, Description = description, From = origin?.ToString(), Initial = origin?.Kind == WorkflowVariableOriginKind.Launch,
                     Type = WorkflowVariableSources.TypeOf(wf, name), TypeDeclared = wf.VariableTypes.ContainsKey(name),
-                    Default = wf.VariableDefaults.TryGetValue(name, out var proposed) ? proposed : null });
+                    Default = wf.VariableDefaults.TryGetValue(name, out var proposed) ? proposed : null,
+                    Uses = WorkflowVariableEdit.Uses(wf, name) });
             }
 
             var rawSteps = (raw?["steps"] as JsonArray)?.OfType<JsonObject>().ToList() ?? new List<JsonObject>();
@@ -271,6 +274,17 @@ namespace MdExplorer.Services.AgentRun
                 if ((variables[key] as JsonObject)?["default"] is JsonValue kept) node["default"] = kept.DeepClone();
                 variables[key] = node;
             });
+        }
+
+        /// <summary>
+        /// Rinomina una variabile in tutto il <c>*.workflow.json</c> (<see cref="WorkflowVariableEdit.Rename"/>). Le schede
+        /// degli agenti non si toccano: dove un parametro la riceveva per nome, lo step scrive il legame.
+        /// </summary>
+        public static void RenameVariable(string projectPath, string document, string name, string newName, string ownershipDoc)
+        {
+            var jsonPath = WorkflowDocument.JsonPathOf(projectPath, document);
+            var wf = WorkflowFile.Read(projectPath, File.ReadAllText(Full(projectPath, jsonPath)), ownershipDoc).Descriptor;
+            Edit(projectPath, document, root => WorkflowVariableEdit.Rename(root, wf, name, newName));
         }
 
         /// <summary>
