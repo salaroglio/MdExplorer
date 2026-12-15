@@ -245,6 +245,35 @@ namespace MdExplorer.Features.Tests.CodeGraph
         /// diversi, classi anonime, costanti di enum, nomi qualificati per intero, metodi ereditati dalla piattaforma.
         /// </summary>
         [TestMethod]
+        public void Keep_a_type_written_with_its_package_as_one_type()
+        {
+            // 15/12/2026: «java.nio.LongBuffer last» diventava tre tipi esterni del package del file («java», «nio», «LongBuffer»).
+            InstallGrammarFromNuGet();
+            Directory.CreateDirectory(Path.Combine(_src, "x"));
+            File.WriteAllText(Path.Combine(_src, "x", "Tool.java"),
+                "package com.acme.x;\n\n" +
+                "public class Tool {\n" +
+                "    public static boolean last(long n, java.nio.LongBuffer last) { return false; }\n" +
+                "    public org.lib.Client client(java.util.Map.Entry<String, org.lib.User> e) { return new org.lib.Client(); }\n" +
+                "    public java.util.List<Tool> all() { return new java.util.ArrayList<>(); }\n" +
+                "}\n");
+
+            var extractor = new TreeSitterJavaExtractor(_store, NullLogger<TreeSitterJavaExtractor>.Instance);
+            var result = extractor.Extract(Request());
+            Assert.AreEqual(0, result.Warnings.Count, string.Join("; ", result.Warnings));
+            var tool = result.Scripts.Single(x => x.File.LogicalPath.EndsWith("/Tool.java")).Script;
+            var externals = tool.Symbols.Where(x => x.Kind == "external").Select(x => x.QualifiedName).OrderBy(x => x).ToList();
+
+            // la piattaforma resta piattaforma, i pezzi del nome non diventano tipi
+            CollectionAssert.AreEqual(new[] { "org.lib.Client", "org.lib.User" }, externals, string.Join(", ", externals));
+            Assert.AreEqual("Client", tool.Symbols.Single(x => x.QualifiedName == "org.lib.Client").Name);
+            // il tipo del perimetro dentro un generico della piattaforma conta ancora
+            var all = tool.Symbols.Single(x => x.QualifiedName == "com.acme.x.Tool.all()").Id;
+            var toolType = tool.Symbols.Single(x => x.QualifiedName == "com.acme.x.Tool").Id;
+            Assert.IsTrue(tool.Edges.Any(e => e.SourceId == all && e.TargetId == toolType && e.Relation == "references"));
+        }
+
+        [TestMethod]
         public void Resolve_chains_generics_scopes_and_anonymous_classes()
         {
             InstallGrammarFromNuGet();

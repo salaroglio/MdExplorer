@@ -32,7 +32,7 @@ namespace MdExplorer.Features.Services.CodeGraph
     {
         public string LanguageId => CodeLanguages.Java;
         public string ExtractorName => "tree-sitter-java";
-        public string ExtractorVersion => "11";   // 3: risoluzione delle chiamate per tipo e gerarchia (D38); 4: metodi banali (D41); 5: punti di chiamata con stringhe (D42); 6: argomenti X.class, catene, annotazioni, tipo restituito risolto (D43); 7: quanti argomenti sulle chiamate a metodi esterni (F1a); 8: chiamata statica su un tipo dello stesso package fuori dal perimetro (F4b); 9: archi verso le implementazioni segnati impl: (F4c); 10: la classe concreta dove l'oggetto è creato con new (F4c); 11: i riferimenti a metodo Foo::bar e Foo::new (F4d)
+        public string ExtractorVersion => "12";   // 3: risoluzione delle chiamate per tipo e gerarchia (D38); 4: metodi banali (D41); 5: punti di chiamata con stringhe (D42); 6: argomenti X.class, catene, annotazioni, tipo restituito risolto (D43); 7: quanti argomenti sulle chiamate a metodi esterni (F1a); 8: chiamata statica su un tipo dello stesso package fuori dal perimetro (F4b); 9: archi verso le implementazioni segnati impl: (F4c); 10: la classe concreta dove l'oggetto è creato con new (F4c); 11: i riferimenti a metodo Foo::bar e Foo::new (F4d); 12: un tipo scritto con il package (java.nio.LongBuffer, Map.Entry) è UN tipo, non un tipo per pezzo
         /// <summary>
         /// Oltre questo numero di omonimi un nome non si risolve più «a tutti i candidati»: sarebbero archi a caso (in
         /// PlantUML <c>add</c> ha decine di omonimi). Si emette un solo arco <c>ambiguous</c> verso un nodo external
@@ -359,6 +359,26 @@ namespace MdExplorer.Features.Services.CodeGraph
             private static TypeRef Project(string fqn, string confidence) => new(TypeRefKind.Project, new[] { fqn }, confidence);
 
             /// <summary>
+            /// Un nome di tipo, anche con il punto: <c>Foo</c> come <see cref="Resolve"/>; <c>Map.Entry</c> o <c>Outer.Inner</c>
+            /// partendo dal primo pezzo; <c>java.nio.LongBuffer</c> o <c>com.acme.Foo</c> (primo pezzo minuscolo: un package)
+            /// per quello che è, un nome completo: della piattaforma, del perimetro o esterno con QUEL nome.
+            /// </summary>
+            public TypeRef ResolveName(FileContext ctx, string name)
+            {
+                if (string.IsNullOrEmpty(name) || !name.Contains('.')) return Resolve(ctx, name);
+                if (TypesByFqn.ContainsKey(name)) return Project(name, "extracted");
+                if (IsPlatform(name)) return new TypeRef(TypeRefKind.Platform, new[] { name }, "extracted");
+                var first = name.Substring(0, name.IndexOf('.'));
+                if (first.Length > 0 && char.IsLower(first[0])) return new TypeRef(TypeRefKind.External, new[] { name }, "extracted");
+                var firstRef = Resolve(ctx, first);
+                var nested = firstRef.Kind == TypeRefKind.Project ? firstRef.Fqns.Select(f => f + name.Substring(first.Length)).Where(TypesByFqn.ContainsKey).ToList() : null;
+                return nested is { Count: > 0 } ? new TypeRef(TypeRefKind.Project, nested, firstRef.Confidence)
+                     : firstRef.Kind == TypeRefKind.Platform ? new TypeRef(TypeRefKind.Platform, new[] { name }, "extracted")
+                     : firstRef.Kind == TypeRefKind.External ? new TypeRef(TypeRefKind.External, new[] { firstRef.Fqns[0] + name.Substring(first.Length) }, firstRef.Confidence)
+                     : TypeRef.Unknown;
+            }
+
+            /// <summary>
             /// Un tipo come scritto (<c>List&lt;Foo&gt;</c>, <c>Foo[]</c>, <c>Map.Entry&lt;K, V&gt;</c>, <c>a.b.Foo</c>): la
             /// testa risolta come <see cref="Resolve"/>, gli argomenti tenuti per dopo, l'array segnato. Un parametro di tipo
             /// (<c>T</c>) non è un tipo: sconosciuto.
@@ -380,20 +400,7 @@ namespace MdExplorer.Features.Services.CodeGraph
                 if (head.Length > 0 && char.IsLower(head[0]) && !head.Contains('.')) return new TypeRef(TypeRefKind.Platform, new[] { head }, "extracted", IsArray: isArray);   // primitivi
                 TypeRef r;
                 if (head.Contains('.'))
-                {
-                    // Map.Entry, Outer.Inner, oppure a.b.Foo scritto per intero
-                    if (TypesByFqn.ContainsKey(head)) r = Project(head, "extracted");
-                    else
-                    {
-                        var first = head.Substring(0, head.IndexOf('.'));
-                        var firstRef = Resolve(ctx, first);
-                        var nested = firstRef.Kind == TypeRefKind.Project ? firstRef.Fqns.Select(f => f + head.Substring(first.Length)).Where(TypesByFqn.ContainsKey).ToList() : null;
-                        r = nested is { Count: > 0 } ? new TypeRef(TypeRefKind.Project, nested, firstRef.Confidence)
-                          : firstRef.Kind == TypeRefKind.Platform || IsPlatform(head) ? new TypeRef(TypeRefKind.Platform, new[] { head }, "extracted")
-                          : firstRef.Kind == TypeRefKind.External ? new TypeRef(TypeRefKind.External, new[] { firstRef.Fqns[0] + head.Substring(first.Length) }, firstRef.Confidence)
-                          : TypeRef.Unknown;
-                    }
-                }
+                    r = ResolveName(ctx, head);   // Map.Entry, Outer.Inner, oppure a.b.Foo scritto per intero
                 else
                 {
                     r = Resolve(ctx, head);
@@ -663,8 +670,38 @@ namespace MdExplorer.Features.Services.CodeGraph
                    .Where(n => n != null) ?? Enumerable.Empty<string>();
 
         private static IEnumerable<string> TypeNames(Node typeNode)
-            => typeNode == null ? Enumerable.Empty<string>()
-               : Walk(typeNode).Where(n => n.Type == "type_identifier").Select(n => n.Text).Distinct(StringComparer.Ordinal);
+            => typeNode == null ? Enumerable.Empty<string>() : TypeNamesIn(typeNode).Distinct(StringComparer.Ordinal);
+
+        /// <summary>
+        /// Un nome con il punto (<c>java.nio.LongBuffer</c>, <c>Map.Entry</c>) resta UN nome: prima ogni pezzo diventava un tipo
+        /// a sé, e «java», «nio», «LongBuffer» finivano nel grafo come tre tipi esterni del package del file. Gli argomenti di
+        /// tipo dentro (<c>Outer&lt;Foo&gt;.Inner</c>) contano come sempre.
+        /// </summary>
+        private static IEnumerable<string> TypeNamesIn(Node n)
+        {
+            if (n.Type == "type_identifier") { yield return n.Text; yield break; }
+            if (n.Type == "scoped_type_identifier")
+            {
+                yield return DottedName(n);
+                foreach (var args in Walk(n).Where(x => x.Type == "type_arguments"))
+                    foreach (var inner in args.NamedChildren)
+                        foreach (var t in TypeNamesIn(inner)) yield return t;
+                yield break;
+            }
+            foreach (var c in n.NamedChildren)
+                foreach (var t in TypeNamesIn(c)) yield return t;
+        }
+
+        /// <summary><c>java.nio.LongBuffer</c>, <c>Outer&lt;T&gt;.Inner</c> → Outer.Inner: i pezzi del nome, senza argomenti né annotazioni.</summary>
+        private static string DottedName(Node scoped)
+            => string.Join(".", scoped.NamedChildren.SelectMany(c => c.Type switch
+            {
+                "type_identifier" => new[] { c.Text },
+                "scoped_type_identifier" => new[] { DottedName(c) },
+                "generic_type" => c.NamedChildren.Where(x => x.Type is "type_identifier" or "scoped_type_identifier")
+                                    .Select(x => x.Type == "type_identifier" ? x.Text : DottedName(x)).Take(1),
+                _ => Array.Empty<string>(),
+            }));
 
         // ------------------------------------------------------------------ emitter
 
@@ -1026,7 +1063,7 @@ namespace MdExplorer.Features.Services.CodeGraph
                         if (recv.Type is "identifier" or "field_access" or "this" or "super" or "method_invocation" or "parenthesized_expression")
                             ResolveCall(ownerId, ownerFqn, recv.Type == "this" ? null : recv, name, -1, locals, Line(n), n);
                         else if (TypeNames(recv).FirstOrDefault() is string typeName)
-                            CallOnType(ownerId, _index.Resolve(_ctx, typeName), name, -1, Line(n));
+                            CallOnType(ownerId, _index.ResolveName(_ctx, typeName), name, -1, Line(n));
                     }
                 }
                 foreach (var (site, receiver) in chained) LinkReceiver(site, receiver, sitesHere);
@@ -1550,14 +1587,14 @@ namespace MdExplorer.Features.Services.CodeGraph
             /// <summary>Gli archi verso un nome di tipo: uno per candidato del perimetro, l'external, o niente (piattaforma).</summary>
             private void TypeEdges(string sourceId, string simple, string relation, int line)
             {
-                var r = _index.Resolve(_ctx, simple);
+                var r = _index.ResolveName(_ctx, simple);
                 switch (r.Kind)
                 {
                     case TypeRefKind.Project:
                         foreach (var fqn in r.Fqns) Edge(sourceId, _index.TypesByFqn[fqn], relation, r.Confidence, line);
                         break;
                     case TypeRefKind.External:
-                        Edge(sourceId, External("type", r.Fqns[0], simple), relation, r.Confidence, line);
+                        Edge(sourceId, External("type", r.Fqns[0], simple.Split('.').Last()), relation, r.Confidence, line);
                         break;
                 }
             }
