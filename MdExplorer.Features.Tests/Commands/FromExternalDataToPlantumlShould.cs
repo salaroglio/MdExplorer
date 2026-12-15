@@ -309,6 +309,7 @@ namespace MdExplorer.Features.Tests.Commands
             // 15/12/2026: l'id dello step sotto il titolo, perché è così che lo citano il JSON e MarkAgent
             AssertContains(transformed, "**Cerca i bandi**\\n<size:10><font:monospaced>step: ricerca</font></size>");
             AssertContains(transformed, "<font:monospaced>step: sintesi</font>");
+            Assert.IsFalse(transformed.Contains("lo avvia il responsabile</i>"), "lo avvia sempre il responsabile: nel riquadro non dice niente");
         }
 
         [TestMethod]
