@@ -1425,18 +1425,11 @@ export class MarkAssistantService {
     // Preso al momento: il servizio della chat non serve finché nessuno scrive a Mark.
     const chat = this.injector.get(AiChatService);
 
-    // La lezione in corso lascia il posto alla risposta.
-    this.abortFlag = true;
-    await this.sleep(60);
-    this.abortFlag = false;
-    this.currentSpotlightSelector = null;
-    this._spotlight.next(null);
-    this._continueArrow.next(false);
-    this._staticMode.next(false);
-    this._actions.next(null);
-    this.resolveAction(null);
-    this._dim.next(false);
-    if (this.currentState !== 'playing') this._state.next('playing');
+    // La lezione in corso (per esempio il menu del «?») lascia il posto alla risposta. Va fermata mentre il segnale di
+    // stop è ancora alzato: prima lo si abbassava e POI si sbloccava l'attesa del pulsante, così la lezione ripartiva,
+    // arrivava in fondo e riduceva Mark a icona, e con lui spariva la casella per continuare a scrivere.
+    this.takeOverDialog();
+    await this.sleep(80);
 
     if (chat.isStreaming) {
       this._text.next(this.translate.instant('MARK.CHAT.BUSY'));

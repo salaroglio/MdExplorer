@@ -15644,18 +15644,11 @@ class MarkAssistantService {
     return (0,_home_carlo_Documents_sviluppo_MdExplorer_MdExplorer_client2_node_modules_babel_runtime_helpers_esm_asyncToGenerator_js__WEBPACK_IMPORTED_MODULE_0__["default"])(function* () {
       // Preso al momento: il servizio della chat non serve finché nessuno scrive a Mark.
       const chat = _this10.injector.get(_services_ai_chat_service__WEBPACK_IMPORTED_MODULE_5__.AiChatService);
-      // La lezione in corso lascia il posto alla risposta.
-      _this10.abortFlag = true;
-      yield _this10.sleep(60);
-      _this10.abortFlag = false;
-      _this10.currentSpotlightSelector = null;
-      _this10._spotlight.next(null);
-      _this10._continueArrow.next(false);
-      _this10._staticMode.next(false);
-      _this10._actions.next(null);
-      _this10.resolveAction(null);
-      _this10._dim.next(false);
-      if (_this10.currentState !== 'playing') _this10._state.next('playing');
+      // La lezione in corso (per esempio il menu del «?») lascia il posto alla risposta. Va fermata mentre il segnale di
+      // stop è ancora alzato: prima lo si abbassava e POI si sbloccava l'attesa del pulsante, così la lezione ripartiva,
+      // arrivava in fondo e riduceva Mark a icona, e con lui spariva la casella per continuare a scrivere.
+      _this10.takeOverDialog();
+      yield _this10.sleep(80);
       if (chat.isStreaming) {
         _this10._text.next(_this10.translate.instant('MARK.CHAT.BUSY'));
         return;
@@ -24718,8 +24711,8 @@ __webpack_require__.r(__webpack_exports__);
 // Questo file è generato automaticamente dallo script update-version.js
 // Non modificarlo manualmente.
 const versionInfo = {
-  version: '2026.12.15.12',
-  buildTime: '2026.12.15 15:23:05'
+  version: '2026.12.15.13',
+  buildTime: '2026.12.15 15:25:55'
 };
 
 /***/ }),
@@ -24753,4 +24746,4 @@ _angular_platform_browser__WEBPACK_IMPORTED_MODULE_3__.platformBrowser().bootstr
 /******/ var __webpack_exports__ = __webpack_require__.O();
 /******/ }
 ]);
-//# sourceMappingURL=main.ed73728c7eb3fc46.js.map
+//# sourceMappingURL=main.79a643bd5e982b8a.js.map
