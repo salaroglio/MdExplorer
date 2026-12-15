@@ -22,6 +22,8 @@ export function buildIdleMenu(deps: {
     id: 'idle-menu',
     context: 'always',
     withStatic: false,    // no "krsshhh" — the user invoked Mark on purpose
+    // 15/12/2026: aperto dal «?», Mark resta in sottofondo — niente velo scuro sull'app, che si continua a usare.
+    dim: false,
     markAsCompleted: false,
     steps: [
       {

@@ -2313,6 +2313,12 @@
   "MARK": {
     "COPILOT_PROBLEM_OK": "Ho capito",
     "TRANSMITTING": "▌ IN ONDA",
+    "CHAT": {
+      "BUSY": "MarkAgent sta già rispondendo a un'altra domanda: riprovare a risposta finita.",
+      "ASKING": "…",
+      "NOT_CONNECTED": "La chat di MarkAgent non è collegata: aprire la tab MarkAgent e riprovare.",
+      "NO_ANSWER": "MarkAgent non ha dato una risposta: la tab MarkAgent dice perché."
+    },
     "INPUT": {
       "PLACEHOLDER": "Scrivi qualcosa a Mark...",
       "SEND": "Invia"

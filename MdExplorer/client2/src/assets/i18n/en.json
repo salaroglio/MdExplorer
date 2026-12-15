@@ -2362,6 +2362,12 @@
         "DONE_NO_ENVIRONMENT": "Done! The demo project is open, without an AI agent. From here you can navigate the markdown files at will."
       }
     },
+    "CHAT": {
+      "BUSY": "MarkAgent is already answering another question: try again when it has finished.",
+      "ASKING": "…",
+      "NOT_CONNECTED": "The MarkAgent chat is not connected: open the MarkAgent tab and try again.",
+      "NO_ANSWER": "MarkAgent gave no answer: the MarkAgent tab says why."
+    },
     "INPUT": {
       "PLACEHOLDER": "Say something to Mark...",
       "SEND": "Send"
