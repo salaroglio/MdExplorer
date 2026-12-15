@@ -7,6 +7,7 @@ import { takeUntil, debounceTime, distinctUntilChanged, map, filter } from 'rxjs
 
 import { MdServerMessagesService } from '../../../signalR/services/server-messages.service';
 import { MatLegacyDialog as MatDialog } from '@angular/material/legacy-dialog';
+import { WorkflowSettingsDialogComponent } from '../workflow-settings-dialog/workflow-settings-dialog.component';
 import { IndexingStateService } from '../../services/indexing-state.service';
 import { FileEventsService } from '../../services/file-events.service';
 import { DocumentRefreshService } from '../../services/document-refresh.service';
@@ -57,6 +58,8 @@ export class MainContentComponent implements OnInit, AfterViewInit, OnDestroy {
   /** La fascia sopra il documento: etichette lette dai suoi metadati dal servizio; spegnibile dalle impostazioni di progetto. */
   documentLabels: DocumentLabel[] = [];
   private documentLabelsEnabled = true;
+  /** Il documento aperto, se è quello di un workflow (<nome>.workflow.md): dalla fascia si aprono le sue impostazioni. */
+  workflowDocument: string | null = null;
   private documentLabelsFor = '';
 
   // ---- la differenza di un file, mostrata QUI e non nella barra laterale ----
@@ -289,12 +292,25 @@ export class MainContentComponent implements OnInit, AfterViewInit, OnDestroy {
     const state = this.contentState$.value;
     const projectPath = this.projectsService.currentProjects$.value?.path;
     const path = state.status === 'loaded' ? state.currentPath : '';
+    // Il pulsante delle impostazioni del workflow non dipende dalla fascia: vale anche con le etichette spente.
+    const relative = (path || '').replace(/\\/g, '/').replace(/^\/+/, '');
+    this.workflowDocument = projectPath && /\.workflow\.md$/i.test(relative) ? relative : null;
     if (!this.documentLabelsEnabled || !projectPath || !path) { this.documentLabels = []; this.documentLabelsFor = ''; return; }
     const asked = projectPath + '|' + path;
     this.documentLabelsFor = asked;
     this.projectSettingsService.getDocumentLabels(projectPath, path).subscribe({
       next: (res) => { if (this.documentLabelsFor === asked) this.documentLabels = res?.labels || []; },
       error: () => { if (this.documentLabelsFor === asked) this.documentLabels = []; }
+    });
+  }
+
+  /** Variabili e legami del workflow aperto: la stessa finestra che si apre dall'albero, dalla posta e dal registro. */
+  openWorkflowSettings(): void {
+    const projectPath = this.projectsService.currentProjects$.value?.path;
+    if (!projectPath || !this.workflowDocument) { return; }
+    this.dialog.open(WorkflowSettingsDialogComponent, {
+      width: '900px', maxWidth: '96vw', maxHeight: '92vh',
+      data: { projectPath, document: this.workflowDocument },
     });
   }
 

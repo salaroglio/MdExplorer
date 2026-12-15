@@ -545,6 +545,14 @@
     background: var(--mde-surface-1, #fff); white-space: nowrap;
   }
   .dl-type { font-weight: 600; color: var(--mde-text-primary, #1f1f1f); }
+  /* Un'azione sul documento, nella stessa riga delle etichette: si distingue perché si clicca. */
+  .document-label-action {
+    display: inline-flex; align-items: center; gap: 4px; padding: 0 8px; height: 20px;
+    border-radius: 9px; border: 1px solid var(--mde-primary, #1a73e8); background: var(--mde-surface-1, #fff);
+    color: var(--mde-primary, #1a73e8); font: inherit; font-weight: 600; cursor: pointer; white-space: nowrap;
+    mat-icon { font-size: 14px; width: 14px; height: 14px; line-height: 14px; }
+    &:hover, &:focus-visible { background: var(--mde-primary, #1a73e8); color: #fff; outline: none; }
+  }
   .dl-tone-ok { border-color: var(--mde-success-fg, #188038); color: var(--mde-success-fg, #188038); }
   .dl-tone-warn { border-color: var(--mde-warning-fg, #f29900); background: var(--mde-warning-bg, #fef7e0); color: var(--mde-text-primary, #1f1f1f); }
 }

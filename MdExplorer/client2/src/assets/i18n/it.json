@@ -1413,6 +1413,8 @@
     "AGENT_STRIP_PUBLISHED": "Lavoro pubblicato uscendo dalla copia: {{repos}}",
     "AGENT_STRIP_INSIDE": "Stai lavorando nella copia di {{agent}}, sul ramo {{branch}}",
     "AGENT_RERUN": "Rilancia l'agente qui",
+    "WORKFLOW_SETTINGS": "Variabili e impostazioni",
+    "WORKFLOW_SETTINGS_TIP": "Variabili del workflow, valori proposti e da dove ogni agente riceve i suoi parametri",
     "AGENT_RERUN_TIP": "L'agente rifà il suo incarico in questa copia, con la scheda di questa copia e i valori del giro. Il progetto non cambia finché non autorizzi.",
     "AGENT_RERUNNING": "{{agent}} sta rifacendo il lavoro in questa copia…",
     "AGENT_RERUN_FAILED": "Non riesco a rilanciare l'agente in questa copia.",
