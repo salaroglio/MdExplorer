@@ -21,12 +21,25 @@
     <!-- Le variabili, una card ciascuna: quelle iniziali le dà chi avvia il workflow; le altre arrivano da un pulsante o le calcola un agente. -->
     <h3 class="wf-section"><mat-icon>data_object</mat-icon> {{ 'WORKFLOW_SETTINGS.VARIABLES' | translate }} <span class="wf-count">{{ v.variables.length }}</span></h3>
     <p class="wf-hint">{{ 'WORKFLOW_SETTINGS.VARIABLES_HINT' | translate }}</p>
+    <div class="wf-toolbar" *ngIf="v.version >= 4">
+      <button mat-stroked-button color="primary" (click)="openNew(newVariable)" [disabled]="savingVariable">
+        <mat-icon>add</mat-icon> {{ 'WORKFLOW_SETTINGS.NEW_VARIABLE' | translate }}
+      </button>
+    </div>
+    <!-- Una variabile appena creata la cui origine sta in una scheda: la scheda va aggiornata, lo fa MarkAgent su richiesta. -->
+    <div class="wf-impact" *ngIf="createdCard">
+      <p class="wf-impact__title">{{ 'WORKFLOW_SETTINGS.CREATED_CARD' | translate: { name: createdName, card: createdCard } }}</p>
+      <div class="wf-impact__actions">
+        <button mat-stroked-button color="primary" (click)="withMark()" [disabled]="savingVariable"><mat-icon>smart_toy</mat-icon> {{ 'WORKFLOW_SETTINGS.WITH_MARK' | translate }}</button>
+        <button mat-button (click)="createdCard = null">{{ 'WORKFLOW_SETTINGS.CANCEL' | translate }}</button>
+      </div>
+    </div>
     <p class="wf-empty" *ngIf="!v.variables.length">{{ 'WORKFLOW_SETTINGS.NO_VARIABLES' | translate }}</p>
     <div class="wf-variables">
-      <article class="wf-var" *ngFor="let x of v.variables; trackBy: trackByName" [class.wf-var--initial]="x.initial" [class.wf-var--editing]="removing === x.name || renaming === x.name">
+      <article class="wf-var" *ngFor="let x of v.variables; trackBy: trackByName" [ngClass]="'wf-var--' + kind(x.from)" [class.wf-var--editing]="removing === x.name || renaming === x.name">
         <header class="wf-var__head">
           <code class="wf-var__name">{{ x.name }}</code>
-          <span class="wf-badge" [class.wf-badge--initial]="x.initial">{{ origin(x.from) }}</span>
+          <span class="wf-badge" [ngClass]="'wf-badge--' + kind(x.from)">{{ origin(x.from) }}</span>
           <span class="wf-var__spacer"></span>
           <button mat-icon-button *ngIf="v.version >= 4" (click)="askRename(x)" [disabled]="savingVariable"
                   [matTooltip]="'WORKFLOW_SETTINGS.VARIABLE_RENAME' | translate" [attr.aria-label]="'WORKFLOW_SETTINGS.VARIABLE_RENAME' | translate">
@@ -95,25 +108,6 @@
             <p class="wf-hint">{{ (nameInCard(x) ? 'WORKFLOW_SETTINGS.RENAME_IN_CARD' : 'WORKFLOW_SETTINGS.RENAME_CARDS') | translate: { cards: cardsOf(x, 'reply') } }}</p>
           </ng-container>
           <ng-template #renameNoUses><p class="wf-hint">{{ 'WORKFLOW_SETTINGS.RENAME_NO_USES' | translate }}</p></ng-template>
-        </div>
-      </article>
-
-      <!-- Una variabile iniziale nuova: l'ultima card. -->
-      <article class="wf-var wf-var--new" *ngIf="v.version >= 4">
-        <header class="wf-var__head"><mat-icon>add_circle_outline</mat-icon> <span class="wf-var__title">{{ 'WORKFLOW_SETTINGS.NEW_VARIABLE' | translate }}</span></header>
-        <div class="wf-field">
-          <label class="wf-label" for="wf-new-name">{{ 'WORKFLOW_SETTINGS.NEW_NAME' | translate }}</label>
-          <input id="wf-new-name" class="wf-input" [(ngModel)]="newName" [disabled]="savingVariable" autocomplete="off" spellcheck="false"
-                 [placeholder]="'WORKFLOW_SETTINGS.NEW_NAME_PLACEHOLDER' | translate" />
-        </div>
-        <div class="wf-field">
-          <label class="wf-label" for="wf-new-description">{{ 'WORKFLOW_SETTINGS.NEW_DESCRIPTION' | translate }}</label>
-          <input id="wf-new-description" class="wf-input" [(ngModel)]="newDescription" [disabled]="savingVariable" autocomplete="off" (keydown.enter)="addVariable()" />
-        </div>
-        <div class="wf-impact__actions">
-          <button mat-stroked-button color="primary" (click)="addVariable()" [disabled]="savingVariable || !newName.trim() || !newDescription.trim()">
-            <mat-icon>add</mat-icon> {{ 'WORKFLOW_SETTINGS.ADD_VARIABLE' | translate }}
-          </button>
         </div>
       </article>
     </div>
@@ -210,3 +204,54 @@
   <button mat-button (click)="load()" [disabled]="loading || !document"><mat-icon>refresh</mat-icon> {{ 'WORKFLOW_SETTINGS.RELOAD' | translate }}</button>
   <button mat-raised-button color="primary" (click)="close()">{{ 'COMMON.CLOSE' | translate }}</button>
 </mat-dialog-actions>
+
+<!-- La finestrella «Nuova variabile»: nome, che cos'è, e da dove viene il valore. -->
+<ng-template #newVariable>
+  <h2 mat-dialog-title><mat-icon class="title-icon">add_circle_outline</mat-icon> {{ 'WORKFLOW_SETTINGS.NEW_VARIABLE' | translate }}</h2>
+  <mat-dialog-content class="wf-new">
+    <div *ngIf="newError" class="wf-error"><mat-icon>error_outline</mat-icon> {{ newError }}</div>
+    <div class="wf-field">
+      <label class="wf-label" for="wf-new-name">{{ 'WORKFLOW_SETTINGS.NEW_NAME' | translate }}</label>
+      <input id="wf-new-name" class="wf-input" [(ngModel)]="newName" [disabled]="savingVariable" autocomplete="off" spellcheck="false"
+             [placeholder]="'WORKFLOW_SETTINGS.NEW_NAME_PLACEHOLDER' | translate" />
+    </div>
+    <div class="wf-field">
+      <label class="wf-label" for="wf-new-description">{{ 'WORKFLOW_SETTINGS.NEW_DESCRIPTION' | translate }}</label>
+      <input id="wf-new-description" class="wf-input" [(ngModel)]="newDescription" [disabled]="savingVariable" autocomplete="off" />
+    </div>
+    <div class="wf-field">
+      <label class="wf-label" for="wf-new-origin">{{ 'WORKFLOW_SETTINGS.NEW_ORIGIN' | translate }}</label>
+      <select id="wf-new-origin" class="wf-select" [(ngModel)]="newOrigin" (ngModelChange)="originChanged()" [disabled]="savingVariable">
+        <option value="launch">{{ 'WORKFLOW_SETTINGS.NEW_ORIGIN_launch' | translate }}</option>
+        <option value="button" [disabled]="!buttonSteps.length">{{ 'WORKFLOW_SETTINGS.NEW_ORIGIN_button' | translate }}</option>
+        <option value="step" [disabled]="!agentSteps.length">{{ 'WORKFLOW_SETTINGS.NEW_ORIGIN_step' | translate }}</option>
+      </select>
+    </div>
+    <div class="wf-field" *ngIf="newOrigin === 'launch'">
+      <label class="wf-label" for="wf-new-type">{{ 'WORKFLOW_SETTINGS.TYPE' | translate }}</label>
+      <select id="wf-new-type" class="wf-select" [(ngModel)]="newType" [disabled]="savingVariable">
+        <option value="text">{{ 'WORKFLOW_SETTINGS.TYPE_text' | translate }}</option>
+        <option value="file">{{ 'WORKFLOW_SETTINGS.TYPE_file' | translate }}</option>
+        <option value="dir">{{ 'WORKFLOW_SETTINGS.TYPE_dir' | translate }}</option>
+        <option value="files">{{ 'WORKFLOW_SETTINGS.TYPE_files' | translate }}</option>
+      </select>
+    </div>
+    <div class="wf-field" *ngIf="newOrigin !== 'launch'">
+      <label class="wf-label" for="wf-new-step">{{ 'WORKFLOW_SETTINGS.NEW_STEP' | translate }}</label>
+      <select id="wf-new-step" class="wf-select" [(ngModel)]="newStep" (ngModelChange)="stepChanged()" [disabled]="savingVariable">
+        <option *ngFor="let s of (newOrigin === 'button' ? buttonSteps : agentSteps)" [value]="s.id">{{ s.label }} — {{ s.agent || s.person }}</option>
+      </select>
+    </div>
+    <div class="wf-field" *ngIf="newOrigin === 'button'">
+      <label class="wf-label" for="wf-new-button">{{ 'WORKFLOW_SETTINGS.NEW_BUTTON' | translate }}</label>
+      <select id="wf-new-button" class="wf-select" [(ngModel)]="newButton" [disabled]="savingVariable">
+        <option *ngFor="let b of newButtons" [value]="b">{{ b }}</option>
+      </select>
+    </div>
+    <p class="wf-hint" *ngIf="newNeedsCard">{{ 'WORKFLOW_SETTINGS.NEW_NEEDS_CARD' | translate }}</p>
+  </mat-dialog-content>
+  <mat-dialog-actions align="end">
+    <button mat-button mat-dialog-close [disabled]="savingVariable">{{ 'WORKFLOW_SETTINGS.CANCEL' | translate }}</button>
+    <button mat-flat-button color="primary" (click)="create()" [disabled]="savingVariable || !canCreate">{{ 'WORKFLOW_SETTINGS.ADD_VARIABLE' | translate }}</button>
+  </mat-dialog-actions>
+</ng-template>

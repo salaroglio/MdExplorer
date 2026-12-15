@@ -348,6 +348,21 @@ namespace MdExplorer.Controllers.A2A
             catch (InvalidOperationException ex) { return BadRequest(new { error = ex.Message }); }
         }
 
+        /// <summary>Crea una variabile con la sua origine: iniziale, da un pulsante, o calcolata da un agente.</summary>
+        [HttpPost("settings/variable/create")]
+        public IActionResult CreateVariable([FromBody] CreateVariableRequest body)
+        {
+            if (string.IsNullOrWhiteSpace(body?.ProjectPath) || string.IsNullOrWhiteSpace(body.Document))
+                return BadRequest(new { error = UiText.Say("projectPath e document sono obbligatori.", "projectPath and document are required.") });
+            try
+            {
+                var ownership = _metadata.GetAgentCity(body.ProjectPath)?.OwnershipDoc;
+                var card = MdExplorer.Services.AgentRun.WorkflowSettings.CreateVariable(body.ProjectPath, body.Document, body.Name, body.Description, body.From, body.Type, ownership);
+                return Ok(new { view = MdExplorer.Services.AgentRun.WorkflowSettings.Read(body.ProjectPath, body.Document, ownership), card });
+            }
+            catch (InvalidOperationException ex) { return BadRequest(new { error = ex.Message }); }
+        }
+
         /// <summary>Rinomina una variabile in tutto il workflow; le schede degli agenti restano come sono.</summary>
         [HttpPost("settings/variable/rename")]
         public IActionResult RenameVariable([FromBody] RenameVariableRequest body)
@@ -431,6 +446,18 @@ namespace MdExplorer.Controllers.A2A
             public string? Document { get; set; }
             public string? Name { get; set; }
             public string? NewName { get; set; }
+        }
+
+        public class CreateVariableRequest
+        {
+            public string? ProjectPath { get; set; }
+            public string? Document { get; set; }
+            public string? Name { get; set; }
+            public string? Description { get; set; }
+            /// <summary><c>launch</c>, <c>&lt;step&gt;.&lt;pulsante&gt;</c> o <c>&lt;step&gt;</c>.</summary>
+            public string? From { get; set; }
+            /// <summary>Solo per una variabile iniziale: text, file, dir, files.</summary>
+            public string? Type { get; set; }
         }
 
         public class SetVariableRequest

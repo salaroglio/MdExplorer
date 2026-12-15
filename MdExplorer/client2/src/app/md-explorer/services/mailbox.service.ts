@@ -120,6 +120,8 @@ export interface WorkflowSettingsStep {
   parameters: WorkflowSettingsParameter[];
   /** Le uscite dei passi prima, come «passo.uscita». */
   outputs: string[];
+  /** I pulsanti dello step che possono portare un valore: esiti di una persona, risposte della scheda di un agente. */
+  buttons?: string[];
 }
 
 /** Un workflow nelle sue impostazioni: variabili, passi con i legami, e ciò che il controllo dice. */
@@ -437,6 +439,11 @@ export class MailboxService {
   }
 
   /** Aggiunge, cambia o toglie una variabile iniziale; torna il workflow aggiornato. */
+  /** Crea una variabile con la sua origine: `launch`, `step.pulsante` o `step`. `card` = la scheda dell'agente da aggiornare, se serve. */
+  createWorkflowVariable(projectPath: string, document: string, name: string, description: string, from: string, type?: string): Observable<{ view: WorkflowSettingsView; card?: string | null }> {
+    return this.http.post<{ view: WorkflowSettingsView; card?: string | null }>('/api/A2A/workflow/settings/variable/create', { projectPath, document, name, description, from, type: type || null });
+  }
+
   setWorkflowVariable(projectPath: string, document: string, name: string, description: string, remove: boolean, type?: string): Observable<WorkflowSettingsView> {
     return this.http.post<WorkflowSettingsView>('/api/A2A/workflow/settings/variable', { projectPath, document, name, description, remove, type: type || null });
   }

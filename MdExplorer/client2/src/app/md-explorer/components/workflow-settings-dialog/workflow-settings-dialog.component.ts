@@ -1,10 +1,11 @@
-import { Component, Inject, OnDestroy, OnInit } from '@angular/core';
+import { Component, Inject, OnDestroy, OnInit, TemplateRef } from '@angular/core';
 import { Subject } from 'rxjs';
 import { debounceTime, takeUntil } from 'rxjs/operators';
-import { MAT_LEGACY_DIALOG_DATA as MAT_DIALOG_DATA, MatLegacyDialogRef as MatDialogRef } from '@angular/material/legacy-dialog';
+import { MAT_LEGACY_DIALOG_DATA as MAT_DIALOG_DATA, MatLegacyDialog as MatDialog, MatLegacyDialogRef as MatDialogRef } from '@angular/material/legacy-dialog';
 import { TranslateService } from '@ngx-translate/core';
 import { MatLegacySnackBar as MatSnackBar } from '@angular/material/legacy-snack-bar';
 import { AiChatService } from '../../../services/ai-chat.service';
+import { MarkAssistantService } from '../../../mark-assistant/mark-assistant.service';
 import { MdServerMessagesService } from '../../../signalR/services/server-messages.service';
 import { MailboxService, WorkflowSettingsParameter, WorkflowSettingsStep, WorkflowSettingsVariable, WorkflowSettingsView, WorkflowVariableUse } from '../../services/mailbox.service';
 
@@ -61,13 +62,15 @@ export class WorkflowSettingsDialogComponent implements OnInit, OnDestroy {
     private aiChat: AiChatService,
     private serverMessages: MdServerMessagesService,
     private snackBar: MatSnackBar,
+    private dialog: MatDialog,
+    private mark: MarkAssistantService,
   ) {}
 
   private destroy$ = new Subject<void>();
   /** Gli step che l'utente ha aperto o chiuso a mano: gli altri sono aperti solo se qualcosa non torna. */
   private stepOpen: { [stepId: string]: boolean } = {};
 
-  ngOnDestroy(): void { this.destroy$.next(); this.destroy$.complete(); }
+  ngOnDestroy(): void { this.mark.chatContext = null; this.newRef?.close(); this.destroy$.next(); this.destroy$.complete(); }
 
   /** Uno step è aperto se l'utente l'ha aperto, oppure da solo quando un parametro non riceve niente o la scheda non si legge. */
   isOpen(s: WorkflowSettingsStep): boolean {
@@ -132,6 +135,10 @@ export class WorkflowSettingsDialogComponent implements OnInit, OnDestroy {
         step, parameter, kind: parameter.kind, value: parameter.value || '', label: parameter.label || '', saving: false,
       }));
     this.rows = rows;
+    this.buttonSteps = v.steps.filter(s => (s.buttons || []).length > 0);
+    this.agentSteps = v.steps.filter(s => !!s.agent);
+    // Ciò che si scrive a Mark mentre la maschera è aperta riguarda questo workflow: MarkAgent lo deve sapere.
+    this.mark.chatContext = this.translate.instant('WORKFLOW_SETTINGS.MARK_CONTEXT', { path: v.jsonPath || this.document });
   }
 
   private fail(err: any): void {
@@ -167,13 +174,77 @@ export class WorkflowSettingsDialogComponent implements OnInit, OnDestroy {
     });
   }
 
-  addVariable(): void {
-    if (this.savingVariable || !this.newName.trim() || !this.newDescription.trim()) return;
+  // ── La finestrella «Nuova variabile» ──────────────────────────────────────────────────────────
+
+  /** Da dove viene il valore: `launch` (iniziale), `button` (un pulsante), `step` (lo calcola un agente). */
+  newOrigin: 'launch' | 'button' | 'step' = 'launch';
+  newStep = '';
+  newButton = '';
+  newType = 'text';
+  newError: string | null = null;
+  /** Gli step che hanno almeno un pulsante, e quelli di un agente: calcolati a ogni lettura. */
+  buttonSteps: WorkflowSettingsStep[] = [];
+  agentSteps: WorkflowSettingsStep[] = [];
+  newButtons: string[] = [];
+  /** La variabile appena creata la cui origine sta nella scheda di un agente: la scheda da aggiornare. */
+  createdCard: string | null = null;
+  createdName = '';
+  private newRef: MatDialogRef<any> | null = null;
+
+  /** `initial`, `button`, `step` o `unknown`: il colore di bordino e tag. */
+  kind(from: string | null | undefined): string {
+    if (!from) return 'unknown';
+    return from === 'launch' ? 'initial' : (from.includes('.') ? 'button' : 'step');
+  }
+
+  /** L'origine scelta sta nella scheda di un agente: dopo la creazione la scheda va aggiornata. */
+  get newNeedsCard(): boolean {
+    if (this.newOrigin === 'step') return true;
+    return this.newOrigin === 'button' && !!this.view?.steps.find(s => s.id === this.newStep)?.agent;
+  }
+
+  get canCreate(): boolean {
+    if (!this.newName.trim() || !this.newDescription.trim()) return false;
+    if (this.newOrigin === 'launch') return true;
+    return !!this.newStep && (this.newOrigin === 'step' || !!this.newButton);
+  }
+
+  openNew(template: TemplateRef<any>): void {
+    this.newName = ''; this.newDescription = ''; this.newOrigin = 'launch'; this.newType = 'text'; this.newError = null;
+    this.originChanged();
+    this.newRef = this.dialog.open(template, { width: '520px', maxWidth: '95vw' });
+    this.newRef.afterClosed().subscribe(() => { this.newRef = null; this.newName = ''; this.newDescription = ''; });
+    // Mark, se è a schermo, viene avanti: la variabile si può anche descrivere a parole.
+    if (this.mark.isAwake) this.mark.say(this.translate.instant('WORKFLOW_SETTINGS.MARK_NEW_VARIABLE'), []);
+  }
+
+  originChanged(): void {
+    const steps = this.newOrigin === 'button' ? this.buttonSteps : (this.newOrigin === 'step' ? this.agentSteps : []);
+    this.newStep = steps[0]?.id || '';
+    this.stepChanged();
+  }
+
+  stepChanged(): void {
+    this.newButtons = this.newOrigin === 'button' ? (this.view?.steps.find(s => s.id === this.newStep)?.buttons || []) : [];
+    this.newButton = this.newButtons[0] || '';
+  }
+
+  create(): void {
+    if (this.savingVariable || !this.canCreate) return;
+    const name = this.newName.trim();
+    const from = this.newOrigin === 'launch' ? 'launch' : (this.newOrigin === 'button' ? this.newStep + '.' + this.newButton : this.newStep);
     this.savingVariable = true;
-    this.error = null;
-    this.mailbox.setWorkflowVariable(this.data.projectPath, this.document, this.newName.trim(), this.newDescription.trim(), false).subscribe({
-      next: v => { this.savingVariable = false; this.newName = ''; this.newDescription = ''; this.show(v); },
-      error: err => this.fail(err),
+    this.newError = null;
+    this.mailbox.createWorkflowVariable(this.data.projectPath, this.document, name, this.newDescription.trim(), from, this.newOrigin === 'launch' ? this.newType : undefined).subscribe({
+      next: r => {
+        this.savingVariable = false;
+        this.createdCard = r.card || null;
+        this.createdName = name;
+        this.newRef?.close();
+        this.show(r.view);
+      },
+      // L'errore si legge nella finestrella, dove si corregge.
+      error: err => { this.savingVariable = false; this.newError = err?.error?.error || err?.message || String(err); },
     });
   }
 

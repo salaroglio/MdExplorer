@@ -131,6 +131,77 @@ namespace MdExplorer.Features.Agents.Workflow
             }
         }
 
+        /// <summary>
+        /// Crea una variabile con la sua origine: <c>launch</c> (iniziale), <c>&lt;step&gt;.&lt;pulsante&gt;</c> (la porta un pulsante)
+        /// o <c>&lt;step&gt;</c> (la calcola l'agente dello step). Scrive solo il JSON. L'esito di una persona riceve il valore qui;
+        /// la risposta o il valore di un agente si dichiarano nella sua scheda, che è un documento dell'utente: torna il
+        /// percorso della scheda da aggiornare (la sistema MarkAgent su richiesta), o null se il JSON basta.
+        /// </summary>
+        public static string Create(JsonObject root, WorkflowDescriptor wf, string name, string description, string from, string type)
+        {
+            if (wf == null)
+                throw new InvalidOperationException(UiText.Say("Il workflow non si legge: prima va sistemato ciò che dice il controllo.", "The workflow cannot be read: first fix what the check reports."));
+            if ((int?)root["mde_workflow"] < 4)
+                throw new InvalidOperationException(UiText.Say("Il workflow è in versione 3: prima va portato alla 4 (lo propone il controllo, lo applica MarkAgent).", "The workflow is version 3: convert it to version 4 first (the check proposes it, MarkAgent applies it)."));
+            var key = (name ?? "").Trim();
+            if (!Name.IsMatch(key))
+                throw new InvalidOperationException(UiText.Say($"'{key}' non è un nome di variabile: minuscole, cifre e '_', comincia con una lettera.", $"'{key}' is not a variable name: lowercase letters, digits and '_', starting with a letter."));
+            if (string.IsNullOrWhiteSpace(description))
+                throw new InvalidOperationException(UiText.Say("Scrivi che cos'è la variabile.", "Write what the variable is."));
+            if (root["variables"] is JsonObject there && there.ContainsKey(key))
+                throw new InvalidOperationException(UiText.Say($"{{{key}}} c'è già nel workflow: scegli un altro nome.", $"{{{key}}} is already in the workflow: choose another name."));
+
+            var origin = (from ?? "").Trim();
+            var node = new JsonObject { ["description"] = description.Trim(), ["from"] = origin };
+            string card = null;
+            if (origin == "launch")
+            {
+                var kind = string.IsNullOrWhiteSpace(type) ? null : type.Trim();
+                if (kind != null && !WorkflowDescriptor.VariableTypeNames.Contains(kind))
+                    throw new InvalidOperationException(UiText.Say($"'{kind}' non è un tipo di variabile: text, file, dir o files.", $"'{kind}' is not a variable type: text, file, dir or files."));
+                if (kind != null) node["type"] = kind;
+            }
+            else
+            {
+                var dot = origin.IndexOf('.');
+                var stepId = dot < 0 ? origin : origin.Substring(0, dot);
+                var button = dot < 0 ? null : origin.Substring(dot + 1);
+                var step = wf.Step(stepId);
+                if (step == null)
+                    throw new InvalidOperationException(UiText.Say($"'{stepId}' non è uno step di questo workflow. Gli step sono: {string.Join(", ", wf.Steps.Where(s => s.Id != null).Select(s => s.Id))}.",
+                        $"'{stepId}' is not a step of this workflow. The steps are: {string.Join(", ", wf.Steps.Where(s => s.Id != null).Select(s => s.Id))}."));
+                if (button == null)
+                {
+                    if (step.Agent == null)
+                        throw new InvalidOperationException(UiText.Say($"Lo step '{stepId}' è di una persona: una persona porta un valore con un pulsante, non lo calcola.", $"Step '{stepId}' belongs to a person: a person carries a value with a button, does not compute it."));
+                    card = Card(wf, step)?.Path;
+                }
+                else if (step.Agent != null)
+                {
+                    var agentCard = Card(wf, step);
+                    if (agentCard?.Reply(button) == null)
+                        throw new InvalidOperationException(UiText.Say(
+                            $"'{button}' non è una risposta dichiarata nella scheda dell'agente '{step.Agent}'. Le sue risposte: {(agentCard?.Replies.Count > 0 ? string.Join(", ", agentCard.Replies.Select(r => r.Id)) : "nessuna")}.",
+                            $"'{button}' is not a reply declared in the card of agent '{step.Agent}'. Its replies: {(agentCard?.Replies.Count > 0 ? string.Join(", ", agentCard.Replies.Select(r => r.Id)) : "none")}."));
+                    card = agentCard.Path;
+                }
+                else
+                {
+                    // L'esito di una persona è scritto nel workflow: riceve il valore qui.
+                    var stepNode = (root["steps"] as JsonArray)?.OfType<JsonObject>().FirstOrDefault(s => (string)s["id"] == stepId);
+                    var outcome = (stepNode?["outcomes"] as JsonArray)?.OfType<JsonObject>().FirstOrDefault(o => (string)o["id"] == button);
+                    if (outcome == null)
+                        throw new InvalidOperationException(UiText.Say($"'{button}' non è un pulsante dello step '{stepId}'. I suoi pulsanti: {string.Join(", ", step.Outcomes.Select(o => o.Id))}.",
+                            $"'{button}' is not a button of step '{stepId}'. Its buttons: {string.Join(", ", step.Outcomes.Select(o => o.Id))}."));
+                    if (outcome["values"] is not JsonArray values) outcome["values"] = values = new JsonArray();
+                    values.Add(key);
+                }
+            }
+            if (root["variables"] is not JsonObject variables) root["variables"] = variables = new JsonObject();
+            variables[key] = node;
+            return card;
+        }
+
         private static bool ReplyOfAgent(WorkflowDescriptor wf, WorkflowVariableOrigin origin)
             => origin?.Kind == WorkflowVariableOriginKind.Button && wf.Step(origin.Step)?.Agent != null;
 
