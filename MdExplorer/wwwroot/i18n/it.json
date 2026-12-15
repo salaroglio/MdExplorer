@@ -2793,6 +2793,8 @@
     "CHOOSE": "Scegli"
   },
   "WORKFLOW_START": {
+    "FROM_MARK": "MarkAgent ha compilato: {{names}}. Controllare i valori prima di avviare.",
+    "FROM_MARK_NONE": "MarkAgent non ha ricavato nessun valore dalla chat: le variabili vanno scritte qui.",
     "ENTER_ROUND": "Entra nel giro",
     "ENTER_ROUND_HINT": "Dopo l'avvio la finestra di MDE lavora nella copia del giro (.worktrees/giro-…): lì scrivi i documenti dei tuoi step. La tua cartella non cambia; ci torni con «Torna al progetto».",
     "STAY_HINT": "Resti nella tua cartella. Per scrivere i documenti dei tuoi step entrerai nel giro dalla posta, con «Entra nel giro».",

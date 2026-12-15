@@ -3,7 +3,7 @@ name: mde-workflow
 description: Plan and change an agents' workflow for MdExplorer's agent city - the `*.workflow.json` that MdExplorer executes as a scheduler (which steps there are, which agent job or which person does each one, what starts it, what it receives, which values the round carries and where each comes from, who approves it, which steps repeat), together with the interfaces of the agent cards it connects (inputs, reads, outputs, computed values, buttons) and the markdown document that draws it. It follows MdExplorer's method - the workflow first, then the agents - and guides the user through it. Use when the user asks to design, describe, review, change or fix how the people and the agents of a project work together, to create the agents of a process, to add, remove or rewire an input, an output or a value of an agent, or when CheckWorkflow reports problems.
 mde:
   origin: mdexplorer
-  version: 18
+  version: 19
   updatePolicy: replace
 ---
 
@@ -60,7 +60,7 @@ The rule of the split:
   step), then what to deliver. The agent receives it as `[ASSIGNMENT]` / `[INCARICO]`.
 - **The workflow is what you start.** A person starts the workflow from «Start a workflow» in the agents' mail and gives
   its **initial variables**; the first steps then go to their owners. Launching an agent by hand is a plain launch: it
-  starts no round.
+  starts no round. When the user asks YOU to start a workflow: `ListStartableWorkflows`, then `ProposeWorkflowStart` with the values the conversation gives (never an invented one) — the start window opens filled in, the person presses Start; say which variables are missing.
 
 ## What MdExplorer does with it
 

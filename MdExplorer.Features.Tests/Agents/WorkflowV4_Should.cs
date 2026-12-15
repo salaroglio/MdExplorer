@@ -567,5 +567,41 @@ a2a:
             StringAssert.Contains(Assert.ThrowsExactly<InvalidOperationException>(() =>
                 WorkflowHarmonizeBriefing.Build(gara, "d", "j", new List<WorkflowIssue>(), ("codice", "ricerca"))).Message, "c'è già");
         }
-    }
+
+        // ── L'avvio proposto da MarkAgent (15/12/2026) ──────────────────────────────────────────────
+
+        private static List<WorkflowVariableSources.LaunchVariable> StartVariables() => new()
+        {
+            new() { Name = "mercato", Description = "il mercato", Type = "text" },
+            new() { Name = "brief", Description = "il documento di partenza", Type = "file", Default = "docs/brief.md" },
+            new() { Name = "allegati", Description = "i documenti da leggere", Type = "files" },
+            new() { Name = "cartella", Description = "dove scrivere", Type = "dir" },
+        };
+
+        [TestMethod]
+        public void Tell_what_a_proposed_start_fills_and_what_is_left_to_write()
+        {
+            var p = WorkflowStartProposal.Build(StartVariables(), new Dictionary<string, string>
+            {
+                ["mercato"] = "  paesi nordici ",
+                ["allegati"] = "a.md\r\n\r\n  b.md \n",
+                ["cartella"] = "   ",
+            });
+
+            Assert.AreEqual("paesi nordici", p.Values["mercato"]);
+            Assert.AreEqual("a.md\nb.md", p.Values["allegati"], "più documenti: uno per riga, senza righe vuote");
+            Assert.IsFalse(p.Values.ContainsKey("cartella"), "un valore vuoto non è un valore");
+            CollectionAssert.AreEqual(new[] { "brief" }, p.FromWorkflow.ToList(), "resta al valore proposto dal workflow");
+            CollectionAssert.AreEqual(new[] { "cartella" }, p.Missing.ToList(), "né proposto né scritto nel workflow");
+        }
+
+        [TestMethod]
+        public void Refuse_a_proposed_start_that_names_something_that_is_not_an_initial_variable()
+        {
+            var ex = Assert.ThrowsExactly<InvalidOperationException>(() =>
+                WorkflowStartProposal.Build(StartVariables(), new Dictionary<string, string> { ["Mercato"] = "x", ["brief"] = "y" }));
+            StringAssert.Contains(ex.Message, "Mercato");
+            StringAssert.Contains(ex.Message, "mercato, brief, allegati, cartella");
+        }
+}
 }

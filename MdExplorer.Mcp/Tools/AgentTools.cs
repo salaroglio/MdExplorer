@@ -359,6 +359,71 @@ public sealed class AgentTools : McpToolsBase
     }
 
     [McpServerTool, Description(
+        "List the agents' workflows of a project that can be started now, each with its document, its title, who may start " +
+        "it and its INITIAL VARIABLES (name, description, type: text, file, dir or files, and the value the workflow already " +
+        "proposes). Call it before ProposeWorkflowStart, to know the exact names of the variables and what each one is.")]
+    public async Task<string> ListStartableWorkflows(
+        [Description("The project's folder (absolute path): the folder you work in, or one returned by GetProjects.")] string projectPath)
+    {
+        if (string.IsNullOrWhiteSpace(projectPath)) return "Error: projectPath is required.";
+        var client = _httpClientFactory.CreateClient("MdExplorer");
+        try
+        {
+            var resp = await client.GetAsync("/api/A2A/workflow/startable?projectPath=" + Uri.EscapeDataString(projectPath.Trim()));
+            var body = await resp.Content.ReadAsStringAsync();
+            return resp.IsSuccessStatusCode ? body : $"Error ({(int)resp.StatusCode}): {body}";
+        }
+        catch (HttpRequestException ex)
+        {
+            return $"Error connecting to MdExplorer: {ex.Message}";
+        }
+    }
+
+    [McpServerTool, Description(
+        "Open MdExplorer's start window of a workflow ALREADY FILLED IN with the values of its initial variables that you " +
+        "worked out from the conversation with the user. Use it when the user asks to start (launch, run) a workflow. " +
+        "It does NOT start the workflow: the person checks the values and presses Start. Call ListStartableWorkflows first; " +
+        "give a value only for what the user actually said or what you can verify in the project (a path must exist: paths " +
+        "from the project's root, with '/'): never invent one. The answer lists 'filled' (your values), 'fromWorkflow' " +
+        "(left to the value the workflow proposes) and 'missing' (no value at all): tell the user which variables are " +
+        "missing and that the window is waiting for their Start. A name that is not an initial variable is refused with the right names.")]
+    public async Task<string> ProposeWorkflowStart(
+        [Description("The project's folder (absolute path): the folder you work in, or one returned by GetProjects.")] string projectPath,
+        [Description("The workflow's document from the project's root, as ListStartableWorkflows gives it (its .workflow.json is accepted too).")] string workflow,
+        [Description("The values as a JSON object, one string per initial variable, e.g. {\"market\":\"Nordic countries\",\"brief\":\"docs/brief.md\"}. " +
+                     "For a variable of type 'files' put one path per line in the string. Pass {} to open the window with the workflow's own proposed values.")] string values = "{}")
+    {
+        if (string.IsNullOrWhiteSpace(projectPath)) return "Error: projectPath is required.";
+        if (string.IsNullOrWhiteSpace(workflow)) return "Error: workflow is required.";
+        Dictionary<string, string> parsed;
+        try
+        {
+            parsed = string.IsNullOrWhiteSpace(values)
+                ? new Dictionary<string, string>()
+                : JsonSerializer.Deserialize<Dictionary<string, string>>(values) ?? new Dictionary<string, string>();
+        }
+        catch (JsonException ex)
+        {
+            return $"Error: values is not a JSON object of strings ({ex.Message}). Example: {{\"market\":\"Nordic countries\"}}. Nothing was opened.";
+        }
+
+        var client = _httpClientFactory.CreateClient("MdExplorer");
+        try
+        {
+            var content = new System.Net.Http.StringContent(
+                JsonSerializer.Serialize(new { projectPath = projectPath.Trim(), workflow = workflow.Trim(), values = parsed }),
+                System.Text.Encoding.UTF8, "application/json");
+            var resp = await client.PostAsync("/api/A2A/workflow/propose-start", content);
+            var body = await resp.Content.ReadAsStringAsync();
+            return resp.IsSuccessStatusCode ? body : $"Refused ({(int)resp.StatusCode}): {body} Nothing was opened.";
+        }
+        catch (HttpRequestException ex)
+        {
+            return $"Error connecting to MdExplorer: {ex.Message}. Nothing was opened.";
+        }
+    }
+
+    [McpServerTool, Description(
         "Check an MdExplorer project template (a git repository with .mde-template/<id>/mde-template.yml, see the mde-template " +
         "skill) BEFORE you publish it, and get back everything that is wrong in one pass. The branch you are on is checked " +
         "from its files as they are now (uncommitted too); every other branch the manifest declares (languages: structure and " +

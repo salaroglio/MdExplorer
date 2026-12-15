@@ -24009,6 +24009,8 @@ class MdServerMessagesService {
     // l'umano locale. Non e' un permesso da concedere (il gate custodisce la fiducia fra umani
     // diversi): e' consapevolezza che la mappa di ownership e' stata esercitata.
     this.agentDelegationRouted$ = new rxjs__WEBPACK_IMPORTED_MODULE_8__.Subject();
+    // MarkAgent propone l'avvio di un workflow coi valori ricavati dalla chat: la finestra di avvio si apre già compilata.
+    this.workflowStartProposed$ = new rxjs__WEBPACK_IMPORTED_MODULE_8__.Subject();
     // Il rilancio di un agente nella sua copia («Rilancia l'agente qui»): partito, finito, fallito.
     this.agentCopyRerun$ = new rxjs__WEBPACK_IMPORTED_MODULE_8__.Subject();
     // Un agente ha consegnato e CHIEDE di fondere: il tab di revisione si accende.
@@ -24192,6 +24194,7 @@ class MdServerMessagesService {
           this.agentDelegationRouted$.next(data);
         });
         this.hubConnection.on('agentCopyRerun', data => this.agentCopyRerun$.next(data));
+        this.hubConnection.on('workflowStartProposed', data => this.workflowStartProposed$.next(data));
         // Richiesta di merge aperta da un agente: la revisione ha qualcosa da mostrare.
         this.hubConnection.on('agentMergeRequested', data => {
           console.log('🔀 SignalR event received: agentMergeRequested', data);
@@ -24694,8 +24697,8 @@ __webpack_require__.r(__webpack_exports__);
 // Questo file è generato automaticamente dallo script update-version.js
 // Non modificarlo manualmente.
 const versionInfo = {
-  version: '2026.12.15.7',
-  buildTime: '2026.12.15 12:42:51'
+  version: '2026.12.15.8',
+  buildTime: '2026.12.15 12:45:47'
 };
 
 /***/ }),
@@ -24729,4 +24732,4 @@ _angular_platform_browser__WEBPACK_IMPORTED_MODULE_3__.platformBrowser().bootstr
 /******/ var __webpack_exports__ = __webpack_require__.O();
 /******/ }
 ]);
-//# sourceMappingURL=main.7267aacecf680dba.js.map
+//# sourceMappingURL=main.d0905a4ca4f798ec.js.map

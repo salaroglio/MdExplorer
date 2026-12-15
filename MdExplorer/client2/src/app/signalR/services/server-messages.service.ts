@@ -162,6 +162,13 @@ export class MdServerMessagesService {
     conversationId: string
   }>();
 
+  // MarkAgent propone l'avvio di un workflow coi valori ricavati dalla chat: la finestra di avvio si apre già compilata.
+  public workflowStartProposed$ = new Subject<{
+    projectPath: string,
+    document: string,
+    values: { [name: string]: string }
+  }>();
+
   // Il rilancio di un agente nella sua copia («Rilancia l'agente qui»): partito, finito, fallito.
   public agentCopyRerun$ = new Subject<{
     projectPath: string,
@@ -425,6 +432,7 @@ export class MdServerMessagesService {
       });
 
       this.hubConnection.on('agentCopyRerun', (data) => this.agentCopyRerun$.next(data));
+      this.hubConnection.on('workflowStartProposed', (data) => this.workflowStartProposed$.next(data));
 
       // Richiesta di merge aperta da un agente: la revisione ha qualcosa da mostrare.
       this.hubConnection.on('agentMergeRequested', (data) => {

@@ -14,6 +14,8 @@ export interface WorkflowStartDialogData {
   projectPath: string;
   /** Il documento del workflow da proporre per primo (dall'albero: quello su cui si è fatto clic). */
   document?: string;
+  /** I valori che MarkAgent ha ricavato dalla chat, per variabile iniziale: la finestra si apre con questi. */
+  values?: { [name: string]: string };
 }
 
 /**
@@ -125,8 +127,22 @@ export class WorkflowStartDialogComponent implements OnInit {
       if (v.type === 'files') this.lists[v.name] = proposed ? proposed.split('\n').map(x => x.trim()).filter(x => x.length > 0) : [];
       else if (proposed) this.values[v.name] = proposed;
     }
+    // I valori di MarkAgent vincono su quelli proposti dal workflow: valgono per il documento con cui la finestra è stata aperta.
+    this.fromMark = [];
+    if (w && this.data.values && this.data.document && this.same(w.document) === this.same(this.data.document)) {
+      for (const v of w.variables) {
+        const given = (this.data.values[v.name] || '').trim();
+        if (!given) continue;
+        if (v.type === 'files') this.lists[v.name] = given.split('\n').map(x => x.trim()).filter(x => x.length > 0);
+        else this.values[v.name] = given;
+        this.fromMark.push(v.name);
+      }
+    }
     this.remember = false;
   }
+
+  /** Le variabili compilate da MarkAgent: da controllare prima di avviare. */
+  fromMark: string[] = [];
 
   /** «Ricorda questi valori nel workflow»: diventano quelli proposti ai prossimi avvii, per tutti. */
   remember = false;

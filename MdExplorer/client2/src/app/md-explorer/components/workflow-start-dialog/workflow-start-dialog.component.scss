@@ -44,3 +44,10 @@ textarea.wf-input { resize: vertical; margin-top: 4px; }
   li { display: flex; align-items: center; gap: 4px; }
   mat-icon { font-size: 14px; width: 14px; height: 14px; opacity: .6; }
 }
+
+/* I valori compilati da MarkAgent: si controllano prima di avviare. */
+.wf-from-mark {
+  display: flex; align-items: flex-start; gap: 8px; margin: 0 0 8px; padding: 8px 12px; border-radius: 6px; font-size: 13px;
+  border: 1px solid var(--mde-primary, #1a73e8); background: var(--mde-surface-2, #f6f7f9);
+  mat-icon { font-size: 18px; width: 18px; height: 18px; flex: none; }
+}
