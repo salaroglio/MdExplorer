@@ -187,7 +187,7 @@ namespace MdExplorer.Features.Agents.Workflow
                     sb.AppendLine($"rectangle \"**{Text(s.Label)}**{StepIdLine(s)}\\n<size:11><&person> {Text(s.Person)}</size>\\n<size:10><i>{Say("tocca a una persona", "a person's turn")}</i></size>\" <<person>> as {Node(s.Id)}");
                 else
                 {
-                    sb.AppendLine($"rectangle \"**{Text(s.Label)}**{StepIdLine(s)}\\n<size:11>{InlineLink(cardPath(s.Agent), s.Agent)}</size>{(s.Optional ? $"\\n<size:10><i>{Say("facoltativo", "optional")}</i></size>" : "")}\" <<askowner>> as {Node(s.Id)}");
+                    sb.AppendLine($"rectangle \"<b>{InlineLink(cardPath(s.Agent), s.Agent)}</b>{StepIdLine(s)}{TitleLine(s)}{(s.Optional ? $"\\n<size:10><i>{Say("facoltativo", "optional")}</i></size>" : "")}\" <<askowner>> as {Node(s.Id)}");
                 }
 
                 for (var i = 0; i < s.Outputs.Count; i++)
@@ -400,12 +400,14 @@ namespace MdExplorer.Features.Agents.Workflow
             foreach (var s in steps)
             {
                 var isHere = s.Id == here;
-                var who = s.IsPerson ? $"<&person> {Text(s.Person)}" : Text(s.Agent);
+                var who = s.IsPerson ? $"<&person> {Text(s.Person)}" : null;
                 var mark = isHere ? $"\\n<size:11><color:{FocusLine}><b>{Say("SEI QUI", "YOU ARE HERE")}</b></color></size>" : "";
                 var kind = isHere ? $" <<{HereStereotype}>>" : s.IsPerson ? " <<person>>" : "";
                 // Il nome del passo apre il passo da vicino (lo fa la pagina: interactive-svg.js); una persona non ha scheda.
-                var name = s.IsPerson ? $"**{Text(s.Label)}**" : $"<b>[[{StepLink}{s.Id} {LinkText(s.Label)}]]</b>";
-                sb.AppendLine($"rectangle \"{name}{StepIdLine(s)}\\n<size:11>{who}</size>{mark}\"{kind} as {Node(s.Id)}");
+                // In evidenza l'agente (15/12/2026): è il nome con cui MarkAgent e le schede lo chiamano; il titolo sta sotto.
+                var name = s.IsPerson ? $"**{Text(s.Label)}**" : $"<b>[[{StepLink}{s.Id} {LinkText(s.Agent)}]]</b>";
+                var rest = s.IsPerson ? $"{StepIdLine(s)}\\n<size:11>{who}</size>" : $"{StepIdLine(s)}{TitleLine(s)}";
+                sb.AppendLine($"rectangle \"{name}{rest}{mark}\"{kind} as {Node(s.Id)}");
             }
             sb.AppendLine();
 
@@ -766,6 +768,10 @@ namespace MdExplorer.Features.Agents.Workflow
         /// MarkAgent; il titolo da solo non bastava a ritrovarlo.
         /// </summary>
         private static string StepIdLine(WorkflowStep s) => $"\\n<size:10><font:monospaced>step: {Text(s.Id)}</font></size>";
+
+        /// <summary>Il titolo dello step sotto l'agente, con la sua didascalia; niente se lo step non ha un titolo (sarebbe l'id).</summary>
+        private static string TitleLine(WorkflowStep s)
+            => string.IsNullOrWhiteSpace(s.Title) ? "" : $"\\n<size:10><i>{Say("titolo:", "title:")}</i></size> <size:11>{Text(s.Title)}</size>";
 
         /// <summary>L'id di un esito o di un pulsante, quando l'etichetta è diverso: <c>decidi.procedi</c> nel JSON.</summary>
         private static string IdLine(string label, string id)
