@@ -322,7 +322,7 @@ namespace MdExplorer.Features.Services.CodeGraph
         private async Task<string> TimedQueryAsync(string sparql, TimeSpan wanted, CancellationToken ct, string accept = null)
         {
             var baseUri = await _fuseki.EnsureRunningAsync(ct);
-            var timeout = CodeQueryBudget.Clamp(wanted);
+            var timeout = CodeQueryBudget.Clamp(_insideJob.Value > 0 && wanted < CodeGraphTimeouts.WholeGraph ? CodeGraphTimeouts.WholeGraph : wanted);
             try { return await _client.QueryAsync(baseUri, CodeOntology.Dataset, CodeOntology.SparqlPrefixes + sparql, timeout, ct, accept); }
             // Fuseki fermato dal suo limite risponde 503; la scadenza del client HTTP arriva come un annullamento
             catch (MdExplorer.Features.Services.KnowledgeGraph.FusekiRequestException ex) when (ex.StatusCode == 503) { throw Expired(timeout, ex, sparql); }
@@ -444,6 +444,31 @@ namespace MdExplorer.Features.Services.CodeGraph
 
         private SemaphoreSlim GateFor(string projectPath) => _locks.GetOrAdd(Path.GetFullPath(projectPath), _ => new SemaphoreSlim(1, 1));
 
+        /// <summary>
+        /// Dentro un lavoro lungo (caricamento, ricarica di una cartella, ricollegamento, pulizie: tutto ciò che prende il
+        /// lucchetto del progetto) nessuna lettura ha meno del tempo delle letture sul grafo intero. 15/12/2026: i 15 secondi
+        /// delle domande interattive, dati per difetto a ogni lettura, hanno fatto fallire dal cliente prima l'analisi e poi la
+        /// ricarica di una cartella, una lettura alla volta. Chi aspetta un lavoro lungo non ha fretta di 15 secondi, e una
+        /// lettura aggiunta domani non può rientrare con il tempo sbagliato.
+        /// </summary>
+        private static readonly AsyncLocal<int> _insideJob = new();
+
+        /// <summary>
+        /// Non è <c>async</c> apposta: il segno va messo nel contesto di chi chiama, e un metodo async lo perderebbe al ritorno.
+        /// Vale per il lavoro e per tutto ciò che chiama; finisce da solo quando il metodo del lavoro ritorna.
+        /// </summary>
+        private static Task EnterJobAsync(SemaphoreSlim gate, CancellationToken ct)
+        {
+            _insideJob.Value++;
+            return gate.WaitAsync(ct);
+        }
+
+        private static void LeaveJob(SemaphoreSlim gate)
+        {
+            _insideJob.Value--;
+            gate.Release();
+        }
+
         public static string Sha256(string content)
         {
             using var sha = SHA256.Create();
@@ -458,7 +483,7 @@ namespace MdExplorer.Features.Services.CodeGraph
             var root = CodeGraphPaths.GetScriptsRoot(projectPath);
             var g = GraphsOf(projectPath);
             var gate = GateFor(projectPath);
-            await gate.WaitAsync(ct);
+            await EnterJobAsync(gate, ct);
             var alignStarted = System.Diagnostics.Stopwatch.StartNew();
             try
             {
@@ -511,7 +536,7 @@ namespace MdExplorer.Features.Services.CodeGraph
                 await WriteAlignmentPointAsync(g, alignedTo, outcome, ct);
                 return outcome;
             }
-            finally { gate.Release(); }
+            finally { LeaveJob(gate); }
         }
 
         /// <summary>
@@ -951,7 +976,7 @@ namespace MdExplorer.Features.Services.CodeGraph
             var prefix = CodeGraphPaths.ScriptsFolderName + "/" + folderRelative.Replace('\\', '/').Trim('/') + "/";
             var gate = GateFor(projectPath);
             var started = DateTime.UtcNow;
-            await gate.WaitAsync(ct);
+            await EnterJobAsync(gate, ct);
             var scripts = 0;
             try
             {
@@ -976,7 +1001,7 @@ namespace MdExplorer.Features.Services.CodeGraph
                 }
                 await UpdateAsync(CodeTripleWriter.RemoveFolderStateUpdate(prefix, g.State), ct);
             }
-            finally { gate.Release(); }
+            finally { LeaveJob(gate); }
             _logger?.LogInformation("[CodeGraph] '{Project}': cartella '{Folder}' tolta dal grafo ({Scripts} script, lotti da {Batch}) in {Seconds:0.0} s, si ricarica da capo",
                 projectPath, folderRelative, scripts, BatchScripts, (DateTime.UtcNow - started).TotalSeconds);
             // senza stato, gli script della cartella risultano tutti da caricare: lotti e compattazione come all'apertura
@@ -990,7 +1015,7 @@ namespace MdExplorer.Features.Services.CodeGraph
             var outcome = new CodeScriptLoadOutcome();
             var g = GraphsOf(projectPath);
             var gate = GateFor(projectPath);
-            await gate.WaitAsync(ct);
+            await EnterJobAsync(gate, ct);
             var alignStarted = System.Diagnostics.Stopwatch.StartNew();
             try
             {
@@ -1025,7 +1050,7 @@ namespace MdExplorer.Features.Services.CodeGraph
                 await WriteAlignmentPointAsync(g, now, outcome, ct);
                 return outcome;
             }
-            finally { gate.Release(); }
+            finally { LeaveJob(gate); }
         }
 
         public async Task<CodeAlignmentPoint> GetAlignmentPointAsync(string projectPath, CancellationToken ct = default)
@@ -1066,7 +1091,7 @@ namespace MdExplorer.Features.Services.CodeGraph
             if (files.Count == 0) return outcome;
             var g = GraphsOf(projectPath);
             var gate = GateFor(projectPath);
-            await gate.WaitAsync(ct);
+            await EnterJobAsync(gate, ct);
             try
             {
                 var known = await ReadScriptStatesAsync(g, files.Select(f => f.Rel).ToList(), ct);
@@ -1084,7 +1109,7 @@ namespace MdExplorer.Features.Services.CodeGraph
                 await FlushBatchAsync(g, batch, outcome, ct);
                 return outcome;
             }
-            finally { gate.Release(); }
+            finally { LeaveJob(gate); }
         }
 
         public async Task<CodeScriptResult> LoadScriptAsync(string projectPath, string scriptAbsolutePath, CancellationToken ct = default)
@@ -1095,23 +1120,23 @@ namespace MdExplorer.Features.Services.CodeGraph
                 return new CodeScriptResult { ScriptPath = CodeGraphPaths.ToProjectRelative(projectPath, scriptAbsolutePath), Skipped = true };
             var g = GraphsOf(projectPath);
             var gate = GateFor(projectPath);
-            await gate.WaitAsync(ct);
+            await EnterJobAsync(gate, ct);
             try
             {
                 var rel = CodeGraphPaths.ToProjectRelative(projectPath, scriptAbsolutePath);
                 (await ReadScriptStatesAsync(g, ct)).TryGetValue(rel, out var previousHash);
                 return await LoadOneAsync(g, Path.GetFullPath(scriptAbsolutePath), rel, previousHash, ct);
             }
-            finally { gate.Release(); }
+            finally { LeaveJob(gate); }
         }
 
         public async Task<CodeScriptResult> RemoveScriptAsync(string projectPath, string scriptAbsolutePath, CancellationToken ct = default)
         {
             var g = GraphsOf(projectPath);
             var gate = GateFor(projectPath);
-            await gate.WaitAsync(ct);
+            await EnterJobAsync(gate, ct);
             try { return await RemoveOneAsync(g, CodeGraphPaths.ToProjectRelative(projectPath, scriptAbsolutePath), ct); }
-            finally { gate.Release(); }
+            finally { LeaveJob(gate); }
         }
 
         /// <summary>Quanti script al massimo in una richiesta a Fuseki, e quanti caratteri di update.</summary>
@@ -1445,9 +1470,9 @@ namespace MdExplorer.Features.Services.CodeGraph
         {
             var g = GraphsOf(projectPath);
             var gate = GateFor(projectPath);
-            await gate.WaitAsync(ct);
+            await EnterJobAsync(gate, ct);
             try { return await RetireOldScriptsCoreAsync(projectPath, g, ct); }
-            finally { gate.Release(); }
+            finally { LeaveJob(gate); }
         }
 
         /// <summary>
@@ -1460,9 +1485,9 @@ namespace MdExplorer.Features.Services.CodeGraph
             if (string.IsNullOrWhiteSpace(folder)) return await RetireOldScriptsAsync(projectPath, ct);
             var g = GraphsOf(projectPath);
             var gate = GateFor(projectPath);
-            await gate.WaitAsync(ct);
+            await EnterJobAsync(gate, ct);
             try { return await RetireOldScriptsCoreAsync(projectPath, g, ct, Path.Combine(CodeGraphPaths.GetScriptsRoot(projectPath), folder.Replace('/', Path.DirectorySeparatorChar))); }
-            finally { gate.Release(); }
+            finally { LeaveJob(gate); }
         }
 
         /// <summary>

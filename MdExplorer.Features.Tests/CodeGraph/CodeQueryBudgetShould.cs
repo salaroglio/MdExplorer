@@ -236,6 +236,32 @@ namespace MdExplorer.Features.Tests.CodeGraph
             foreach (var i in asked) Assert.AreEqual(CodeGraphTimeouts.WholeGraph, _client.QueryTimeouts[i], _client.Queries[i]);
         }
 
+        /// <summary>
+        /// 15/12/2026: la causa comune. Dentro un lavoro lungo NESSUNA lettura ha i 15 secondi delle domande interattive,
+        /// nemmeno una che non chiede un tempo; fuori, una domanda interattiva li ha ancora.
+        /// </summary>
+        [TestMethod]
+        public async Task Give_every_read_inside_a_long_job_at_least_the_time_of_a_whole_graph_read()
+        {
+            await LoadedAsync();
+            var script = Path.Combine(_project, ".mde-code", "src", "Foo.toy.ast.ttl");
+
+            _client.QueryTimeouts.Clear(); _client.Queries.Clear();
+            await _store.ReloadFolderAsync(_project, "src");
+            File.WriteAllText(script, File.ReadAllText(script) + "\n# cambiato\n");
+            await _store.LoadProjectAsync(_project);
+            await _store.RetireOldScriptsAsync(_project, "src", default);
+
+            Assert.IsTrue(_client.Queries.Count > 3, "i lavori hanno letto dal grafo");
+            for (var i = 0; i < _client.Queries.Count; i++)
+                Assert.IsTrue(_client.QueryTimeouts[i] >= CodeGraphTimeouts.WholeGraph, $"{_client.QueryTimeouts[i].TotalSeconds:0} s: {_client.Queries[i]}");
+
+            // Finito il lavoro, le domande interattive tornano al loro tempo breve.
+            _client.QueryTimeouts.Clear(); _client.Queries.Clear();
+            await _store.ParserProfilesAsync(_project);
+            Assert.IsTrue(_client.QueryTimeouts.Count > 0 && _client.QueryTimeouts.All(t => t == CodeGraphTimeouts.Short), string.Join(", ", _client.QueryTimeouts));
+        }
+
         [TestMethod]
         public async Task Say_how_to_narrow_a_question_fuseki_stopped()
         {
