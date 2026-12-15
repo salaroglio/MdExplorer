@@ -14479,6 +14479,17 @@ class MarkAssistantService {
       });
     };
     this.tidyNext = [];
+    // ── helpers ──────────────────────────────────────────────────────────────
+    /**
+     * La domanda va a MarkAgent sul canale principale (`sendMessage`), quello della tab: i canali a parte non scrivono
+     * nella conversazione e la tab non li mostrerebbe. La risposta si legge qui mentre arriva, e resta nella tab.
+     * Un turno alla volta: se MarkAgent sta già rispondendo, lo si dice e non si manda niente.
+     */
+    /**
+     * Di che cosa si sta parlando, detto da chi ha una finestra aperta (per esempio le impostazioni di un workflow): si
+     * antepone alla domanda che va a MarkAgent, che altrimenti non saprebbe a che cosa si riferisce. null = niente.
+     */
+    this.chatContext = null;
     this.lessonRegistry = (0,_lessons__WEBPACK_IMPORTED_MODULE_2__.buildLessonRegistry)({
       launch: id => this.launch(id),
       launchNextMicroTip: () => this.launchNextMicroTip(),
@@ -15624,12 +15635,10 @@ class MarkAssistantService {
       }
     })();
   }
-  // ── helpers ──────────────────────────────────────────────────────────────
-  /**
-   * La domanda va a MarkAgent sul canale principale (`sendMessage`), quello della tab: i canali a parte non scrivono
-   * nella conversazione e la tab non li mostrerebbe. La risposta si legge qui mentre arriva, e resta nella tab.
-   * Un turno alla volta: se MarkAgent sta già rispondendo, lo si dice e non si manda niente.
-   */
+  /** Mark è a schermo, aperto o ridotto a icona. */
+  get isAwake() {
+    return this.currentState !== 'hidden';
+  }
   askMarkAgent(question) {
     var _this10 = this;
     return (0,_home_carlo_Documents_sviluppo_MdExplorer_MdExplorer_client2_node_modules_babel_runtime_helpers_esm_asyncToGenerator_js__WEBPACK_IMPORTED_MODULE_0__["default"])(function* () {
@@ -15654,7 +15663,7 @@ class MarkAssistantService {
       const before = chat.currentMessages.length;
       _this10._isResponding.next(true);
       _this10._text.next(_this10.translate.instant('MARK.CHAT.ASKING'));
-      chat.sendMessage(question);
+      chat.sendMessage(_this10.chatContext ? _this10.chatContext + ' ' + question : question);
       if (!chat.isStreaming) {
         // Non è partita: il motivo (troppo lunga, chat non collegata) la chat lo scrive in un messaggio suo, se lo sa.
         const said = chat.currentMessages.slice(before).filter(m => m.role === 'system').pop();
@@ -24697,8 +24706,8 @@ __webpack_require__.r(__webpack_exports__);
 // Questo file è generato automaticamente dallo script update-version.js
 // Non modificarlo manualmente.
 const versionInfo = {
-  version: '2026.12.15.8',
-  buildTime: '2026.12.15 12:45:47'
+  version: '2026.12.15.10',
+  buildTime: '2026.12.15 14:50:56'
 };
 
 /***/ }),
@@ -24732,4 +24741,4 @@ _angular_platform_browser__WEBPACK_IMPORTED_MODULE_3__.platformBrowser().bootstr
 /******/ var __webpack_exports__ = __webpack_require__.O();
 /******/ }
 ]);
-//# sourceMappingURL=main.d0905a4ca4f798ec.js.map
+//# sourceMappingURL=main.d8c4a5ad896961ed.js.map

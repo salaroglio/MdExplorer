@@ -1412,6 +1412,15 @@ export class MarkAssistantService {
    * nella conversazione e la tab non li mostrerebbe. La risposta si legge qui mentre arriva, e resta nella tab.
    * Un turno alla volta: se MarkAgent sta già rispondendo, lo si dice e non si manda niente.
    */
+  /**
+   * Di che cosa si sta parlando, detto da chi ha una finestra aperta (per esempio le impostazioni di un workflow): si
+   * antepone alla domanda che va a MarkAgent, che altrimenti non saprebbe a che cosa si riferisce. null = niente.
+   */
+  chatContext: string | null = null;
+
+  /** Mark è a schermo, aperto o ridotto a icona. */
+  get isAwake(): boolean { return this.currentState !== 'hidden'; }
+
   private async askMarkAgent(question: string): Promise<void> {
     // Preso al momento: il servizio della chat non serve finché nessuno scrive a Mark.
     const chat = this.injector.get(AiChatService);
@@ -1437,7 +1446,7 @@ export class MarkAssistantService {
     const before = chat.currentMessages.length;
     this._isResponding.next(true);
     this._text.next(this.translate.instant('MARK.CHAT.ASKING'));
-    chat.sendMessage(question);
+    chat.sendMessage(this.chatContext ? this.chatContext + ' ' + question : question);
     if (!chat.isStreaming) {
       // Non è partita: il motivo (troppo lunga, chat non collegata) la chat lo scrive in un messaggio suo, se lo sa.
       const said = chat.currentMessages.slice(before).filter(m => m.role === 'system').pop();

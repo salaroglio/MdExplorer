@@ -61,6 +61,8 @@ namespace MdExplorer.Services.AgentRun
             public List<ParameterView> Parameters { get; init; } = new();
             /// <summary>Le uscite dei passi che vengono prima, come <c>passo.uscita</c>: ciò che un parametro può ricevere.</summary>
             public List<string> Outputs { get; init; } = new();
+            /// <summary>I pulsanti dello step che possono portare un valore: gli esiti di una persona, le risposte della scheda di un agente.</summary>
+            public List<string> Buttons { get; init; } = new();
         }
 
         public sealed class ParameterView
@@ -150,6 +152,9 @@ namespace MdExplorer.Services.AgentRun
                     Id = step.Id, Label = step.Label, Agent = step.Agent, Person = step.Person,
                     First = step.Trigger?.Kind == WorkflowTriggerKind.Launch, Problem = problem, Parameters = parameters,
                     Outputs = Before(wf, step.Id).SelectMany(s => s.Outputs.Where(o => o.Id != null).Select(o => s.Id + "." + o.Id)).ToList(),
+                    Buttons = step.Agent == null
+                        ? step.Outcomes.Where(o => o.Id != null).Select(o => o.Id).ToList()
+                        : (wf.Cards != null && wf.Cards.Agents.TryGetValue(step.Agent, out var itsCard) ? itsCard.Replies.Where(r => r.Id != null).Select(r => r.Id).ToList() : new List<string>()),
                 });
             }
             return view;
@@ -277,6 +282,19 @@ namespace MdExplorer.Services.AgentRun
                 if ((variables[key] as JsonObject)?["default"] is JsonValue kept) node["default"] = kept.DeepClone();
                 variables[key] = node;
             });
+        }
+
+        /// <summary>
+        /// Crea una variabile con la sua origine (<see cref="WorkflowVariableEdit.Create"/>). Torna la scheda dell'agente da
+        /// aggiornare, quando l'origine è una sua risposta o un suo valore; null se il JSON basta.
+        /// </summary>
+        public static string CreateVariable(string projectPath, string document, string name, string description, string from, string type, string ownershipDoc)
+        {
+            var jsonPath = WorkflowDocument.JsonPathOf(projectPath, document);
+            var wf = WorkflowFile.Read(projectPath, File.ReadAllText(Full(projectPath, jsonPath)), ownershipDoc).Descriptor;
+            string card = null;
+            Edit(projectPath, document, root => card = WorkflowVariableEdit.Create(root, wf, name, description, from, type));
+            return card;
         }
 
         /// <summary>Il contesto per MarkAgent: che cosa dice il controllo, le schede coinvolte, l'eventuale rinomina chiesta.</summary>

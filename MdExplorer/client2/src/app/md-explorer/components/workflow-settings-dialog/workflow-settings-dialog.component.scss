@@ -32,7 +32,9 @@
 .wf-badge {
   flex: none; padding: 0 6px; border-radius: 8px; font-size: 11px; line-height: 16px; font-weight: 400; white-space: nowrap;
   border: 1px solid var(--mat-sys-outline-variant, rgba(128, 128, 128, 0.5));
-  &--initial { border-color: var(--mat-sys-primary, currentColor); color: var(--mat-sys-primary, inherit); }
+  &--initial { border-color: var(--mde-primary, #1a73e8); color: var(--mde-primary, #1a73e8); }
+  &--button { border-color: #e37400; color: #e37400; }
+  &--step { border-color: #188038; color: #188038; }
 }
 
 .wf-section {
@@ -45,15 +47,15 @@
   background: var(--mde-surface-2, rgba(128, 128, 128, 0.15));
 }
 
-/* Una card per variabile: due colonne finché c'è posto, una sola in una finestra stretta. */
-.wf-variables { display: grid; grid-template-columns: repeat(auto-fill, minmax(360px, 1fr)); gap: 12px; margin-bottom: 12px; align-items: start; }
+/* Una card per variabile, una sotto l'altra. */
+.wf-variables { display: flex; flex-direction: column; gap: 12px; margin-bottom: 12px; }
 .wf-var {
   display: flex; flex-direction: column; gap: 6px; min-width: 0; padding: 10px 12px; border-radius: 8px;
   border: 1px solid var(--mat-sys-outline-variant, rgba(128, 128, 128, 0.4));
   border-left: 4px solid var(--mat-sys-outline-variant, rgba(128, 128, 128, 0.4));
   &--initial { border-left-color: var(--mde-primary, #1a73e8); }
-  &--editing { grid-column: 1 / -1; }
-  &--new { border-style: dashed; border-left-width: 1px; }
+  &--button { border-left-color: #e37400; }
+  &--step { border-left-color: #188038; }
   &__head { display: flex; align-items: center; gap: 8px; min-height: 32px; }
   &__name { font-size: 14px; font-weight: 600; }
   &__title { font-weight: 600; }
@@ -115,3 +117,6 @@
   &--error mat-icon { color: var(--mat-sys-error, #b3261e); opacity: 1; }
 }
 .wf-fix { opacity: 0.8; margin-top: 2px; }
+
+.wf-toolbar { display: flex; align-items: center; gap: 8px; margin: 0 0 10px; }
+.wf-new { display: flex; flex-direction: column; gap: 10px; min-width: 0; .wf-field .wf-input, .wf-field .wf-select { width: 100%; box-sizing: border-box; } }

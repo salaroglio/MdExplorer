@@ -568,6 +568,51 @@ a2a:
                 WorkflowHarmonizeBriefing.Build(gara, "d", "j", new List<WorkflowIssue>(), ("codice", "ricerca"))).Message, "c'è già");
         }
 
+        // ── Creare una variabile con la sua origine (15/12/2026) ──
+
+        private static (System.Text.Json.Nodes.JsonObject Root, string Card) Created(string name, string from, string type = null)
+        {
+            var root = System.Text.Json.Nodes.JsonNode.Parse(Workflow).AsObject();
+            var card = WorkflowVariableEdit.Create(root, Bind(Workflow).Wf, name, "che cos'è", from, type);
+            return (root, card);
+        }
+
+        [TestMethod]
+        public void Create_an_initial_variable_and_one_carried_by_a_persons_button_in_the_json_alone()
+        {
+            var (initial, card1) = Created("cliente", "launch", "file");
+            Assert.IsNull(card1);
+            Assert.AreEqual("launch", (string)initial["variables"]["cliente"]["from"]);
+            Assert.AreEqual("file", (string)initial["variables"]["cliente"]["type"]);
+
+            var (button, card2) = Created("nota", "comunica.fatto");
+            Assert.IsNull(card2, "l'esito di una persona è scritto nel workflow: nessuna scheda da toccare");
+            Assert.AreEqual("comunica.fatto", (string)button["variables"]["nota"]["from"]);
+            Assert.AreEqual("nota", (string)button["steps"][3]["outcomes"][0]["values"][0], "il pulsante porta il valore");
+            Assert.IsFalse(Bind(button.ToJsonString()).Issues.Any(i => i.Severity == WorkflowSeverity.Error), "il workflow resta senza errori");
+        }
+
+        [TestMethod]
+        public void Create_a_variable_computed_by_an_agent_and_name_the_card_to_update()
+        {
+            var (root, card) = Created("priorita", "rischi");
+            Assert.AreEqual("rischi", (string)root["variables"]["priorita"]["from"]);
+            Assert.IsNotNull(card, "il valore va dichiarato nella scheda dell'agente: la sistema MarkAgent");
+            StringAssert.Contains(card, "analista");
+        }
+
+        [TestMethod]
+        public void Refuse_to_create_a_variable_with_an_origin_that_cannot_be()
+        {
+            string Why(string name, string from) => Assert.ThrowsExactly<InvalidOperationException>(() => Created(name, from)).Message;
+            StringAssert.Contains(Why("soglia", "launch"), "c'è già");
+            StringAssert.Contains(Why("nuova", "sparito"), "non è uno step");
+            StringAssert.Contains(Why("nuova", "decidi"), "è di una persona");
+            StringAssert.Contains(Why("nuova", "decidi.boh"), "procedi");
+            StringAssert.Contains(Why("nuova", "rischi.boh"), "non è una risposta dichiarata");
+            StringAssert.Contains(Why("Nuova", "launch"), "non è un nome di variabile");
+        }
+
         // ── L'avvio proposto da MarkAgent (15/12/2026) ──────────────────────────────────────────────
 
         private static List<WorkflowVariableSources.LaunchVariable> StartVariables() => new()
