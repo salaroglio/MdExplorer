@@ -2831,6 +2831,13 @@
     "START": "Start"
   },
   "WORKFLOW_SETTINGS": {
+    "WITH_MARK": "Fix with MarkAgent",
+    "RENAME_WITH_MARK": "Rename with MarkAgent",
+    "CARDS_TO_HARMONIZE": "Agent cards involved:",
+    "MARK_HINT": "MarkAgent receives this list, proposes what to change and waits for the go. The changed cards must then be confirmed as trusted again.",
+    "RENAME_IN_CARD": "The name is also written in the card ({{cards}}): workflow and card change together, and MarkAgent does it. The card must then be confirmed as trusted again.",
+    "MARK_PROMPT": "Help me bring the agent cards in line with the workflow «{{title}}», which I have just changed. First tell me what you would change and in which files, then wait for my go.",
+    "MARK_PROMPT_RENAME": "Help me rename the variable {{from}} to {{to}} in the workflow «{{title}}» and in the agent cards that carry it. First tell me what you would change and in which files, then wait for my go.",
     "VARIABLE_RENAME": "Rename the variable",
     "CANCEL": "Cancel",
     "REMOVE_IMPACT": "{{name}} is still used here:",

@@ -2831,6 +2831,13 @@
     "START": "Avvia"
   },
   "WORKFLOW_SETTINGS": {
+    "WITH_MARK": "Sistema con MarkAgent",
+    "RENAME_WITH_MARK": "Rinomina con MarkAgent",
+    "CARDS_TO_HARMONIZE": "Schede degli agenti coinvolte:",
+    "MARK_HINT": "MarkAgent riceve questo elenco, propone che cosa cambiare e aspetta il via. Le schede cambiate vanno poi confermate di nuovo come fidate.",
+    "RENAME_IN_CARD": "Il nome è scritto anche nella scheda ({{cards}}): workflow e scheda cambiano insieme, e lo fa MarkAgent. La scheda va poi confermata di nuovo come fidata.",
+    "MARK_PROMPT": "Aiutami ad armonizzare le schede degli agenti con il workflow «{{title}}», che ho appena cambiato. Prima dimmi che cosa cambieresti e in quali file, poi aspetta il mio via.",
+    "MARK_PROMPT_RENAME": "Aiutami a rinominare la variabile {{from}} in {{to}} nel workflow «{{title}}» e nelle schede degli agenti che la portano. Prima dimmi che cosa cambieresti e in quali file, poi aspetta il mio via.",
     "VARIABLE_RENAME": "Rinomina la variabile",
     "CANCEL": "Annulla",
     "REMOVE_IMPACT": "{{name}} è ancora usata qui:",

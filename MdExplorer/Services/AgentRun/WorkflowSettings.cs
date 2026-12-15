@@ -26,6 +26,8 @@ namespace MdExplorer.Services.AgentRun
             public List<VariableView> Variables { get; init; } = new();
             public List<StepView> Steps { get; init; } = new();
             public List<IssueView> Issues { get; init; } = new();
+            /// <summary>Le schede degli agenti degli step che il controllo segnala: quelle da armonizzare con MarkAgent.</summary>
+            public List<string> CardsToHarmonize { get; init; } = new();
         }
 
         public sealed class VariableView
@@ -113,6 +115,7 @@ namespace MdExplorer.Services.AgentRun
                 }).ToList(),
             };
             if (wf == null) return view;
+            view.CardsToHarmonize.AddRange(WorkflowHarmonizeBriefing.CardsOf(wf, check.Issues));
 
             foreach (var (name, description) in wf.Variables)
             {
@@ -274,6 +277,17 @@ namespace MdExplorer.Services.AgentRun
                 if ((variables[key] as JsonObject)?["default"] is JsonValue kept) node["default"] = kept.DeepClone();
                 variables[key] = node;
             });
+        }
+
+        /// <summary>Il contesto per MarkAgent: che cosa dice il controllo, le schede coinvolte, l'eventuale rinomina chiesta.</summary>
+        public static string HarmonizeBriefing(string projectPath, string document, string ownershipDoc, string renameFrom, string renameTo)
+        {
+            var jsonPath = WorkflowDocument.JsonPathOf(projectPath, document);
+            var check = WorkflowFile.Read(projectPath, File.ReadAllText(Full(projectPath, jsonPath)), ownershipDoc);
+            var rename = string.IsNullOrWhiteSpace(renameFrom) ? ((string, string)?)null : (renameFrom.Trim(), (renameTo ?? "").Trim());
+            if (rename == null && !check.Issues.Any(i => i.Severity != WorkflowSeverity.Info))
+                throw new InvalidOperationException(UiText.Say("Il controllo non segnala niente: non c'è niente da armonizzare.", "The check reports nothing: there is nothing to bring in line."));
+            return WorkflowHarmonizeBriefing.Build(check.Descriptor, document.Trim().Replace('\\', '/').TrimStart('/'), jsonPath, check.Issues.ToList(), rename);
         }
 
         /// <summary>

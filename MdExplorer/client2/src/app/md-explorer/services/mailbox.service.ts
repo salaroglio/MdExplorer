@@ -148,6 +148,8 @@ export interface WorkflowSettingsView {
   valid: boolean;
   variables: WorkflowSettingsVariable[];
   steps: WorkflowSettingsStep[];
+  /** Le schede degli agenti degli step che il controllo segnala. */
+  cardsToHarmonize?: string[];
   issues: { severity: string; path?: string | null; message: string; fix?: string | null }[];
 }
 
@@ -437,6 +439,11 @@ export class MailboxService {
   /** Aggiunge, cambia o toglie una variabile iniziale; torna il workflow aggiornato. */
   setWorkflowVariable(projectPath: string, document: string, name: string, description: string, remove: boolean, type?: string): Observable<WorkflowSettingsView> {
     return this.http.post<WorkflowSettingsView>('/api/A2A/workflow/settings/variable', { projectPath, document, name, description, remove, type: type || null });
+  }
+
+  /** «Sistema con MarkAgent»: controllo, schede coinvolte ed eventuale rinomina vanno a MarkAgent, davanti al prossimo messaggio. */
+  briefWorkflowSettings(projectPath: string, document: string, connectionId: string, name?: string, newName?: string): Observable<unknown> {
+    return this.http.post('/api/A2A/workflow/settings/brief', { projectPath, document, connectionId, name: name || null, newName: newName || null });
   }
 
   /** Rinomina una variabile in tutto il workflow (le schede degli agenti restano come sono); torna il workflow aggiornato. */

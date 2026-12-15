@@ -1,6 +1,9 @@
 import { Component, Inject, OnInit } from '@angular/core';
 import { MAT_LEGACY_DIALOG_DATA as MAT_DIALOG_DATA, MatLegacyDialogRef as MatDialogRef } from '@angular/material/legacy-dialog';
 import { TranslateService } from '@ngx-translate/core';
+import { MatLegacySnackBar as MatSnackBar } from '@angular/material/legacy-snack-bar';
+import { AiChatService } from '../../../services/ai-chat.service';
+import { MdServerMessagesService } from '../../../signalR/services/server-messages.service';
 import { MailboxService, WorkflowSettingsParameter, WorkflowSettingsStep, WorkflowSettingsVariable, WorkflowSettingsView, WorkflowVariableUse } from '../../services/mailbox.service';
 
 export interface WorkflowSettingsDialogData {
@@ -53,6 +56,9 @@ export class WorkflowSettingsDialogComponent implements OnInit {
     private dialogRef: MatDialogRef<WorkflowSettingsDialogComponent>,
     private mailbox: MailboxService,
     private translate: TranslateService,
+    private aiChat: AiChatService,
+    private serverMessages: MdServerMessagesService,
+    private snackBar: MatSnackBar,
   ) {}
 
   ngOnInit(): void {
@@ -179,14 +185,44 @@ export class WorkflowSettingsDialogComponent implements OnInit {
     });
   }
 
+  /**
+   * «Sistema con MarkAgent»: il contesto esatto (controllo, schede, rinomina) lo prepara il backend; la scheda di MarkAgent
+   * viene in primo piano con la domanda già fatta. Le schede le cambia lui, dopo il via dell'utente.
+   */
+  withMark(rename?: WorkflowSettingsVariable): void {
+    const to = rename ? this.renameTo.trim() : '';
+    if (this.savingVariable || (rename && (!to || to === rename.name))) return;
+    if (this.aiChat.isStreaming) {
+      this.snackBar.open(this.translate.instant('AGENT_MAIL.CHANGE.MARK_BUSY'), undefined, { duration: 5000 });
+      return;
+    }
+    this.savingVariable = true;
+    this.error = null;
+    const title = this.view?.title || this.document;
+    this.mailbox.briefWorkflowSettings(this.data.projectPath, this.document, this.serverMessages.connectionId || '', rename?.name, to).subscribe({
+      next: () => {
+        this.savingVariable = false;
+        if (!this.aiChat.showTab()) {
+          this.snackBar.open(this.translate.instant('AGENT_MAIL.CHANGE.MARK_HIDDEN'), undefined, { duration: 6000 });
+          return;
+        }
+        this.dialogRef.close({ changed: true });
+        this.aiChat.sendMessage(rename
+          ? this.translate.instant('WORKFLOW_SETTINGS.MARK_PROMPT_RENAME', { title, from: rename.name, to })
+          : this.translate.instant('WORKFLOW_SETTINGS.MARK_PROMPT', { title }));
+      },
+      error: err => this.fail(err),
+    });
+  }
+
   /** Una riga dell'elenco «dove è usata», in parole. */
   useText(u: WorkflowVariableUse): string {
     return this.translate.instant('WORKFLOW_SETTINGS.USE_' + u.kind, { step: u.stepLabel || u.step, agent: u.agent || '', detail: u.detail || '' });
   }
 
   /** Le schede degli agenti toccate dagli usi di una variabile, senza ripetizioni. */
-  cardsOf(x: WorkflowSettingsVariable): string {
-    return Array.from(new Set((x.uses || []).map(u => u.card).filter(c => !!c))).join(', ');
+  cardsOf(x: WorkflowSettingsVariable, kind?: string): string {
+    return Array.from(new Set((x.uses || []).filter(u => !kind || u.kind === kind).map(u => u.card).filter(c => !!c))).join(', ');
   }
 
   /** Il nome lo porta la risposta di un agente, scritta nella sua scheda: da qui non si rinomina. */

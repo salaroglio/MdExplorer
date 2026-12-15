@@ -535,5 +535,37 @@ a2a:
             StringAssert.Contains(inCard.Message, "scheda");
             Assert.AreEqual("reply", WorkflowVariableEdit.Uses(GaraDiProva.Bound(), "codice").First().Kind);
         }
+
+        [TestMethod]
+        public void Give_MarkAgent_the_exact_list_after_a_variable_is_removed()
+        {
+            // Tolta {iniziativa}, i parametri che la ricevevano per nome restano senza valore: il controllo lo dice, step per step.
+            var (wf, issues) = Bind(Workflow.Replace(@"""iniziativa"": { ""description"": ""L'iniziativa da collaudare"", ""from"": ""launch"" },", ""));
+            var problems = issues.Where(i => i.Severity != WorkflowSeverity.Info).ToList();
+            Assert.IsTrue(problems.Count > 0, "il controllo doveva segnalare i parametri rimasti senza valore");
+
+            CollectionAssert.AreEqual(new[] { ".github/agents/capo.agent.md", ".github/agents/analista.agent.md" }, WorkflowHarmonizeBriefing.CardsOf(wf, issues));
+            var text = WorkflowHarmonizeBriefing.Build(wf, "collaudo.workflow.md", "collaudo.workflow.json", issues.ToList(), null);
+            StringAssert.Contains(text, "collaudo.workflow.json");
+            StringAssert.Contains(text, problems[0].Message);
+            StringAssert.Contains(text, ".github/agents/capo.agent.md, .github/agents/analista.agent.md");
+            StringAssert.Contains(text, "check_workflow");
+            StringAssert.Contains(text, "fidate");
+        }
+
+        [TestMethod]
+        public void Give_MarkAgent_the_rename_that_also_touches_a_card()
+        {
+            var gara = GaraDiProva.Bound();
+            var text = WorkflowHarmonizeBriefing.Build(gara, "gara.workflow.md", "gara.workflow.json", new List<WorkflowIssue>(), ("codice", "bando"));
+
+            StringAssert.Contains(text, "{codice} in {bando}");
+            StringAssert.Contains(text, "- step ricerca (account-manager): reply avvia-giro — .github/agents/account-manager.agent.md");
+            StringAssert.Contains(text, "- step decisione (persona): task");
+            StringAssert.Contains(text, ".github/agents/responsabile-tecnico.agent.md");
+
+            StringAssert.Contains(Assert.ThrowsExactly<InvalidOperationException>(() =>
+                WorkflowHarmonizeBriefing.Build(gara, "d", "j", new List<WorkflowIssue>(), ("codice", "ricerca"))).Message, "c'è già");
+        }
     }
 }
