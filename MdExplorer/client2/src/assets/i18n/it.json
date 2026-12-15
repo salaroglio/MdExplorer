@@ -2313,6 +2313,12 @@
   "MARK": {
     "COPILOT_PROBLEM_OK": "Ho capito",
     "TRANSMITTING": "▌ IN ONDA",
+    "CHAT": {
+      "BUSY": "MarkAgent sta già rispondendo a un'altra domanda: riprovare a risposta finita.",
+      "ASKING": "…",
+      "NOT_CONNECTED": "La chat di MarkAgent non è collegata: aprire la tab MarkAgent e riprovare.",
+      "NO_ANSWER": "MarkAgent non ha dato una risposta: la tab MarkAgent dice perché."
+    },
     "INPUT": {
       "PLACEHOLDER": "Scrivi qualcosa a Mark...",
       "SEND": "Invia"
@@ -2787,6 +2793,8 @@
     "CHOOSE": "Scegli"
   },
   "WORKFLOW_START": {
+    "FROM_MARK": "MarkAgent ha compilato: {{names}}. Controllare i valori prima di avviare.",
+    "FROM_MARK_NONE": "MarkAgent non ha ricavato nessun valore dalla chat: le variabili vanno scritte qui.",
     "ENTER_ROUND": "Entra nel giro",
     "ENTER_ROUND_HINT": "Dopo l'avvio la finestra di MDE lavora nella copia del giro (.worktrees/giro-…): lì scrivi i documenti dei tuoi step. La tua cartella non cambia; ci torni con «Torna al progetto».",
     "STAY_HINT": "Resti nella tua cartella. Per scrivere i documenti dei tuoi step entrerai nel giro dalla posta, con «Entra nel giro».",
@@ -2831,6 +2839,14 @@
     "START": "Avvia"
   },
   "WORKFLOW_SETTINGS": {
+    "USED_BY": "Usata da",
+    "USED_BY_NONE": "nessuno step",
+    "NEW_VARIABLE": "Nuova variabile iniziale",
+    "STEPS": "Step e parametri degli agenti",
+    "STEPS_HINT": "Per ogni parametro di un agente, da dove riceve il valore. Uno step si apre da solo quando qualcosa non torna.",
+    "PARAMETERS_COUNT": "{{n}} parametri",
+    "PARAMETERS_MISSING": "{{n}} senza valore",
+    "STEP_PROBLEM": "scheda da sistemare",
     "WITH_MARK": "Sistema con MarkAgent",
     "RENAME_WITH_MARK": "Rinomina con MarkAgent",
     "CARDS_TO_HARMONIZE": "Schede degli agenti coinvolte:",

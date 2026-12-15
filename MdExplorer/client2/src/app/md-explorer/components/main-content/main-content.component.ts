@@ -8,6 +8,7 @@ import { takeUntil, debounceTime, distinctUntilChanged, map, filter } from 'rxjs
 import { MdServerMessagesService } from '../../../signalR/services/server-messages.service';
 import { MatLegacyDialog as MatDialog } from '@angular/material/legacy-dialog';
 import { WorkflowSettingsDialogComponent } from '../workflow-settings-dialog/workflow-settings-dialog.component';
+import { WorkflowStartDialogComponent } from '../workflow-start-dialog/workflow-start-dialog.component';
 import { IndexingStateService } from '../../services/indexing-state.service';
 import { FileEventsService } from '../../services/file-events.service';
 import { DocumentRefreshService } from '../../services/document-refresh.service';
@@ -285,6 +286,23 @@ export class MainContentComponent implements OnInit, AfterViewInit, OnDestroy {
     this.monitorMDService.markdownFileChanged$.pipe(
       takeUntil(this.destroy$)
     ).subscribe(data => this.markdownFileIsChanged(data, this));
+
+    // MarkAgent propone l'avvio di un workflow coi valori ricavati dalla chat: la finestra di avvio si apre già
+    // compilata, e «Avvia» lo preme la persona. L'evento arriva a tutte le pagine: vale solo per il progetto aperto qui.
+    this.monitorMDService.workflowStartProposed$.pipe(takeUntil(this.destroy$)).subscribe(p => {
+      const same = (x: string) => (x || '').replace(/\\/g, '/').replace(/\/+$/, '').toLowerCase();
+      const projectPath = this.projectsService.currentProjects$.value?.path;
+      if (!projectPath || same(projectPath) !== same(p?.projectPath)) return;
+      // Una proposta nuova prende il posto di quella ancora aperta.
+      this.dialog.openDialogs.filter(d => d.componentInstance instanceof WorkflowStartDialogComponent).forEach(d => d.close());
+      this.dialog.open(WorkflowStartDialogComponent, {
+        width: '760px', maxWidth: '96vw', maxHeight: '92vh',
+        data: { projectPath, document: p.document, values: p.values || {} },
+      }).afterClosed().subscribe(res => {
+        if (res?.settings)
+          this.dialog.open(WorkflowSettingsDialogComponent, { width: '900px', maxWidth: '96vw', maxHeight: '92vh', data: { projectPath, document: p.document } });
+      });
+    });
   }
 
   /** Ricarica le etichette del documento a schermo; nessuna etichetta se la fascia è spenta o non c'è un documento. */

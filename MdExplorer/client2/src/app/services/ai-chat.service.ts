@@ -520,6 +520,11 @@ export class AiChatService {
     }
   }
 
+  /** The conversation as it is now (the same list the MarkAgent tab shows). */
+  get currentMessages(): ChatMessage[] {
+    return this._messages$.value;
+  }
+
   /** A prompt of the default channel is streaming: a new sendMessage() would be ignored. */
   get isStreaming(): boolean {
     return this._isStreaming$.value;

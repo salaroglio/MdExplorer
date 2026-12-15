@@ -13167,6 +13167,8 @@ function buildIdleMenu(deps) {
     id: 'idle-menu',
     context: 'always',
     withStatic: false,
+    // 15/12/2026: aperto dal «?», Mark resta in sottofondo — niente velo scuro sull'app, che si continua a usare.
+    dim: false,
     markAsCompleted: false,
     steps: [{
       textKey: 'MARK.MENU.PROMPT',
@@ -14262,26 +14264,28 @@ __webpack_require__.r(__webpack_exports__);
 /* harmony export */   "MarkAssistantService": () => (/* binding */ MarkAssistantService)
 /* harmony export */ });
 /* harmony import */ var _home_carlo_Documents_sviluppo_MdExplorer_MdExplorer_client2_node_modules_babel_runtime_helpers_esm_asyncToGenerator_js__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(/*! ./node_modules/@babel/runtime/helpers/esm/asyncToGenerator.js */ 1670);
-/* harmony import */ var _angular_core__WEBPACK_IMPORTED_MODULE_17__ = __webpack_require__(/*! @angular/core */ 2560);
+/* harmony import */ var _angular_core__WEBPACK_IMPORTED_MODULE_18__ = __webpack_require__(/*! @angular/core */ 2560);
 /* harmony import */ var marked__WEBPACK_IMPORTED_MODULE_1__ = __webpack_require__(/*! marked */ 4611);
-/* harmony import */ var _angular_router__WEBPACK_IMPORTED_MODULE_14__ = __webpack_require__(/*! @angular/router */ 124);
-/* harmony import */ var rxjs__WEBPACK_IMPORTED_MODULE_9__ = __webpack_require__(/*! rxjs */ 6317);
-/* harmony import */ var rxjs__WEBPACK_IMPORTED_MODULE_10__ = __webpack_require__(/*! rxjs */ 635);
-/* harmony import */ var rxjs__WEBPACK_IMPORTED_MODULE_11__ = __webpack_require__(/*! rxjs */ 228);
-/* harmony import */ var rxjs__WEBPACK_IMPORTED_MODULE_12__ = __webpack_require__(/*! rxjs */ 6562);
-/* harmony import */ var rxjs__WEBPACK_IMPORTED_MODULE_18__ = __webpack_require__(/*! rxjs */ 4363);
-/* harmony import */ var rxjs_operators__WEBPACK_IMPORTED_MODULE_13__ = __webpack_require__(/*! rxjs/operators */ 116);
-/* harmony import */ var rxjs_operators__WEBPACK_IMPORTED_MODULE_15__ = __webpack_require__(/*! rxjs/operators */ 7260);
-/* harmony import */ var rxjs_operators__WEBPACK_IMPORTED_MODULE_16__ = __webpack_require__(/*! rxjs/operators */ 9295);
+/* harmony import */ var _angular_router__WEBPACK_IMPORTED_MODULE_15__ = __webpack_require__(/*! @angular/router */ 124);
+/* harmony import */ var rxjs__WEBPACK_IMPORTED_MODULE_10__ = __webpack_require__(/*! rxjs */ 6317);
+/* harmony import */ var rxjs__WEBPACK_IMPORTED_MODULE_11__ = __webpack_require__(/*! rxjs */ 635);
+/* harmony import */ var rxjs__WEBPACK_IMPORTED_MODULE_12__ = __webpack_require__(/*! rxjs */ 228);
+/* harmony import */ var rxjs__WEBPACK_IMPORTED_MODULE_13__ = __webpack_require__(/*! rxjs */ 6562);
+/* harmony import */ var rxjs__WEBPACK_IMPORTED_MODULE_19__ = __webpack_require__(/*! rxjs */ 4363);
+/* harmony import */ var rxjs_operators__WEBPACK_IMPORTED_MODULE_14__ = __webpack_require__(/*! rxjs/operators */ 116);
+/* harmony import */ var rxjs_operators__WEBPACK_IMPORTED_MODULE_16__ = __webpack_require__(/*! rxjs/operators */ 7260);
+/* harmony import */ var rxjs_operators__WEBPACK_IMPORTED_MODULE_17__ = __webpack_require__(/*! rxjs/operators */ 9295);
 /* harmony import */ var _lessons__WEBPACK_IMPORTED_MODULE_2__ = __webpack_require__(/*! ./lessons */ 6708);
 /* harmony import */ var _lessons_folder_actions__WEBPACK_IMPORTED_MODULE_3__ = __webpack_require__(/*! ./lessons/folder-actions */ 4773);
 /* harmony import */ var _handlers__WEBPACK_IMPORTED_MODULE_4__ = __webpack_require__(/*! ./handlers */ 3512);
-/* harmony import */ var _components_setup_guide_setup_guide_service__WEBPACK_IMPORTED_MODULE_5__ = __webpack_require__(/*! ../components/setup-guide/setup-guide.service */ 5326);
-/* harmony import */ var _ngx_translate_core__WEBPACK_IMPORTED_MODULE_19__ = __webpack_require__(/*! @ngx-translate/core */ 8699);
-/* harmony import */ var _md_explorer_services_projects_service__WEBPACK_IMPORTED_MODULE_6__ = __webpack_require__(/*! ../md-explorer/services/projects.service */ 9753);
-/* harmony import */ var _signalR_services_server_messages_service__WEBPACK_IMPORTED_MODULE_7__ = __webpack_require__(/*! ../signalR/services/server-messages.service */ 8635);
-/* harmony import */ var _mark_actions_service__WEBPACK_IMPORTED_MODULE_8__ = __webpack_require__(/*! ./mark-actions.service */ 572);
-/* harmony import */ var _angular_platform_browser__WEBPACK_IMPORTED_MODULE_20__ = __webpack_require__(/*! @angular/platform-browser */ 4497);
+/* harmony import */ var _services_ai_chat_service__WEBPACK_IMPORTED_MODULE_5__ = __webpack_require__(/*! ../services/ai-chat.service */ 9109);
+/* harmony import */ var _components_setup_guide_setup_guide_service__WEBPACK_IMPORTED_MODULE_6__ = __webpack_require__(/*! ../components/setup-guide/setup-guide.service */ 5326);
+/* harmony import */ var _ngx_translate_core__WEBPACK_IMPORTED_MODULE_20__ = __webpack_require__(/*! @ngx-translate/core */ 8699);
+/* harmony import */ var _md_explorer_services_projects_service__WEBPACK_IMPORTED_MODULE_7__ = __webpack_require__(/*! ../md-explorer/services/projects.service */ 9753);
+/* harmony import */ var _signalR_services_server_messages_service__WEBPACK_IMPORTED_MODULE_8__ = __webpack_require__(/*! ../signalR/services/server-messages.service */ 8635);
+/* harmony import */ var _mark_actions_service__WEBPACK_IMPORTED_MODULE_9__ = __webpack_require__(/*! ./mark-actions.service */ 572);
+/* harmony import */ var _angular_platform_browser__WEBPACK_IMPORTED_MODULE_21__ = __webpack_require__(/*! @angular/platform-browser */ 4497);
+
 
 
 
@@ -14349,9 +14353,9 @@ class MarkAssistantService {
     this.markActions = markActions;
     this.sanitizer = sanitizer;
     // ── Public observable state (subscribed by the component) ────────────────
-    this._state = new rxjs__WEBPACK_IMPORTED_MODULE_9__.BehaviorSubject('hidden');
+    this._state = new rxjs__WEBPACK_IMPORTED_MODULE_10__.BehaviorSubject('hidden');
     this.state$ = this._state.asObservable();
-    this._text = new rxjs__WEBPACK_IMPORTED_MODULE_9__.BehaviorSubject('');
+    this._text = new rxjs__WEBPACK_IMPORTED_MODULE_10__.BehaviorSubject('');
     this.text$ = this._text.asObservable();
     /**
      * Il testo di Mark reso in HTML. Vive qui e non nel componente perché le finestre
@@ -14360,17 +14364,17 @@ class MarkAssistantService {
      * ed è già successo: la finestra staccata mostrava markdown grezzo mentre l'altra
      * lo rendeva.
      */
-    this.renderedText$ = this._text.pipe((0,rxjs__WEBPACK_IMPORTED_MODULE_10__.map)(t => this.renderMarkdown(t)));
-    this._staticMode = new rxjs__WEBPACK_IMPORTED_MODULE_9__.BehaviorSubject(false);
+    this.renderedText$ = this._text.pipe((0,rxjs__WEBPACK_IMPORTED_MODULE_11__.map)(t => this.renderMarkdown(t)));
+    this._staticMode = new rxjs__WEBPACK_IMPORTED_MODULE_10__.BehaviorSubject(false);
     this.staticMode$ = this._staticMode.asObservable();
-    this._spotlight = new rxjs__WEBPACK_IMPORTED_MODULE_9__.BehaviorSubject(null);
+    this._spotlight = new rxjs__WEBPACK_IMPORTED_MODULE_10__.BehaviorSubject(null);
     this.spotlight$ = this._spotlight.asObservable();
-    this._dim = new rxjs__WEBPACK_IMPORTED_MODULE_9__.BehaviorSubject(false);
+    this._dim = new rxjs__WEBPACK_IMPORTED_MODULE_10__.BehaviorSubject(false);
     this.dim$ = this._dim.asObservable();
-    this._continueArrow = new rxjs__WEBPACK_IMPORTED_MODULE_9__.BehaviorSubject(false);
+    this._continueArrow = new rxjs__WEBPACK_IMPORTED_MODULE_10__.BehaviorSubject(false);
     this.continueArrow$ = this._continueArrow.asObservable();
     /** True while waiting for an input handler's response (typewriter still going). */
-    this._isResponding = new rxjs__WEBPACK_IMPORTED_MODULE_9__.BehaviorSubject(false);
+    this._isResponding = new rxjs__WEBPACK_IMPORTED_MODULE_10__.BehaviorSubject(false);
     this.isResponding$ = this._isResponding.asObservable();
     /**
      * Cronaca di cosa Mark sta facendo mentre non ha ancora una risposta.
@@ -14379,16 +14383,16 @@ class MarkAssistantService {
      * finché stavano nello stesso posto, l'ultima riga di cronaca poteva essere
      * scambiata per una risposta.
      */
-    this._thinking = new rxjs__WEBPACK_IMPORTED_MODULE_9__.BehaviorSubject([]);
+    this._thinking = new rxjs__WEBPACK_IMPORTED_MODULE_10__.BehaviorSubject([]);
     this.thinking$ = this._thinking.asObservable();
     /**
      * Action buttons for the current step (when set, the lesson loop is paused
      * waiting for the user to click one). The component renders these below
      * the dialog text.
      */
-    this._actions = new rxjs__WEBPACK_IMPORTED_MODULE_9__.BehaviorSubject(null);
+    this._actions = new rxjs__WEBPACK_IMPORTED_MODULE_10__.BehaviorSubject(null);
     /** Chiede al componente di mettere il cursore nella casella (conversazione sul grafo: si comincia scrivendo). */
-    this._focusInput = new rxjs__WEBPACK_IMPORTED_MODULE_11__.Subject();
+    this._focusInput = new rxjs__WEBPACK_IMPORTED_MODULE_12__.Subject();
     this.focusInput$ = this._focusInput.asObservable();
     this.actions$ = this._actions.asObservable();
     /**
@@ -14396,7 +14400,7 @@ class MarkAssistantService {
      * While undocked, the in-app overlay hides itself and the service
      * forwards every state emit to the floating window via Electron IPC.
      */
-    this._isUndocked = new rxjs__WEBPACK_IMPORTED_MODULE_9__.BehaviorSubject(false);
+    this._isUndocked = new rxjs__WEBPACK_IMPORTED_MODULE_10__.BehaviorSubject(false);
     this.isUndocked$ = this._isUndocked.asObservable();
     // ── Internal ─────────────────────────────────────────────────────────────
     this.abortFlag = false;
@@ -14526,7 +14530,7 @@ class MarkAssistantService {
       // were still docked. Without actions$/continueArrow$/state$ in this list
       // an undock during an active "Prosegui" step would strand the user — the
       // dialog text would be there but the button to advance wouldn't.
-      const sub = (0,rxjs__WEBPACK_IMPORTED_MODULE_12__.combineLatest)([_this2.text$, _this2.staticMode$, _this2.isResponding$, _this2.actions$, _this2.continueArrow$, _this2.state$,
+      const sub = (0,rxjs__WEBPACK_IMPORTED_MODULE_13__.combineLatest)([_this2.text$, _this2.staticMode$, _this2.isResponding$, _this2.actions$, _this2.continueArrow$, _this2.state$,
       // Senza questo, la cronaca del pensiero resterebbe ferma alla prima riga
       // nella finestra staccata: e' li' che l'attesa sembra un guasto.
       _this2.thinking$]).subscribe(() => {
@@ -14650,7 +14654,7 @@ class MarkAssistantService {
    * title-bar always brings him back on demand.
    */
   subscribeRouteChanges() {
-    this.router.events.pipe((0,rxjs_operators__WEBPACK_IMPORTED_MODULE_13__.filter)(e => e instanceof _angular_router__WEBPACK_IMPORTED_MODULE_14__.NavigationEnd)).subscribe(e => {
+    this.router.events.pipe((0,rxjs_operators__WEBPACK_IMPORTED_MODULE_14__.filter)(e => e instanceof _angular_router__WEBPACK_IMPORTED_MODULE_15__.NavigationEnd)).subscribe(e => {
       if (this.currentState === 'hidden') return;
       const ctx = this.currentLesson?.context ?? 'always';
       if (!this.isContextActive(ctx, e.urlAfterRedirects)) {
@@ -14678,7 +14682,7 @@ class MarkAssistantService {
     // mdProjects is a BehaviorSubject seeded with [] at service construction.
     // skip(1) ignores that init emit and waits for the first real fetch result
     // (triggered by ProjectsComponent.ngOnInit -> fetchProjects()).
-    this.projectsService.mdProjects.pipe((0,rxjs_operators__WEBPACK_IMPORTED_MODULE_15__.skip)(1), (0,rxjs_operators__WEBPACK_IMPORTED_MODULE_13__.filter)(p => p !== null && p !== undefined), (0,rxjs_operators__WEBPACK_IMPORTED_MODULE_16__.take)(1)).subscribe(/*#__PURE__*/function () {
+    this.projectsService.mdProjects.pipe((0,rxjs_operators__WEBPACK_IMPORTED_MODULE_16__.skip)(1), (0,rxjs_operators__WEBPACK_IMPORTED_MODULE_14__.filter)(p => p !== null && p !== undefined), (0,rxjs_operators__WEBPACK_IMPORTED_MODULE_17__.take)(1)).subscribe(/*#__PURE__*/function () {
       var _ref2 = (0,_home_carlo_Documents_sviluppo_MdExplorer_MdExplorer_client2_node_modules_babel_runtime_helpers_esm_asyncToGenerator_js__WEBPACK_IMPORTED_MODULE_0__["default"])(function* (projects) {
         if (_this3.autoStartChecked) return;
         _this3.autoStartChecked = true;
@@ -14686,7 +14690,7 @@ class MarkAssistantService {
         if (!hasNoProjects) return;
         // Prima «Che cosa installare», poi il tour (19/11/2026): senza un motore Mark non risponde, e due presentazioni
         // insieme sono troppe. La pagina si apre da sola una volta sola (segno nel DB del servizio); il tour aspetta che la si chiuda.
-        yield _this3.injector.get(_components_setup_guide_setup_guide_service__WEBPACK_IMPORTED_MODULE_5__.SetupGuideService).showIfFirstRun();
+        yield _this3.injector.get(_components_setup_guide_setup_guide_service__WEBPACK_IMPORTED_MODULE_6__.SetupGuideService).showIfFirstRun();
         if (localStorage.getItem(WELCOME_AUTO_SHOWN_KEY) === 'true') return;
         // Wait a moment for the projects page to be fully rendered so [data-test] anchors exist
         setTimeout(() => {
@@ -15423,7 +15427,7 @@ class MarkAssistantService {
       // Meglio un testo spoglio che una box vuota.
       html = text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/\n/g, '<br>');
     }
-    return this.sanitizer.sanitize(_angular_core__WEBPACK_IMPORTED_MODULE_17__.SecurityContext.HTML, html) ?? '';
+    return this.sanitizer.sanitize(_angular_core__WEBPACK_IMPORTED_MODULE_18__.SecurityContext.HTML, html) ?? '';
   }
   diagramKey(documentPath, boxName) {
     return `${documentPath}::${boxName}`;
@@ -15581,6 +15585,12 @@ class MarkAssistantService {
         _this1.diagramFollowUpSender(trimmed);
         return;
       }
+      // Con un progetto aperto la casella è un secondo punto da cui parlare con MarkAgent (15/12/2026): stessa
+      // conversazione della tab, non una chat sua.
+      if (_this1.projectsService.currentProjects$.value?.path) {
+        yield _this1.askMarkAgent(trimmed);
+        return;
+      }
       const ctx = {
         routeUrl: _this1.router.url,
         activeLessonId: _this1.currentLesson?.id ?? null
@@ -15605,7 +15615,7 @@ class MarkAssistantService {
         yield _this1.sleep(300);
       }
       try {
-        const reply = yield (0,rxjs__WEBPACK_IMPORTED_MODULE_18__.firstValueFrom)(handler.handle(trimmed, ctx));
+        const reply = yield (0,rxjs__WEBPACK_IMPORTED_MODULE_19__.firstValueFrom)(handler.handle(trimmed, ctx));
         yield _this1.typewriter(reply);
       } catch (err) {
         console.warn('[Mark] Input handler error:', err);
@@ -15615,34 +15625,89 @@ class MarkAssistantService {
     })();
   }
   // ── helpers ──────────────────────────────────────────────────────────────
-  typewriter(_x5) {
+  /**
+   * La domanda va a MarkAgent sul canale principale (`sendMessage`), quello della tab: i canali a parte non scrivono
+   * nella conversazione e la tab non li mostrerebbe. La risposta si legge qui mentre arriva, e resta nella tab.
+   * Un turno alla volta: se MarkAgent sta già rispondendo, lo si dice e non si manda niente.
+   */
+  askMarkAgent(question) {
     var _this10 = this;
-    return (0,_home_carlo_Documents_sviluppo_MdExplorer_MdExplorer_client2_node_modules_babel_runtime_helpers_esm_asyncToGenerator_js__WEBPACK_IMPORTED_MODULE_0__["default"])(function* (text, charDelay = 32) {
-      _this10._text.next('');
+    return (0,_home_carlo_Documents_sviluppo_MdExplorer_MdExplorer_client2_node_modules_babel_runtime_helpers_esm_asyncToGenerator_js__WEBPACK_IMPORTED_MODULE_0__["default"])(function* () {
+      // Preso al momento: il servizio della chat non serve finché nessuno scrive a Mark.
+      const chat = _this10.injector.get(_services_ai_chat_service__WEBPACK_IMPORTED_MODULE_5__.AiChatService);
+      // La lezione in corso lascia il posto alla risposta.
+      _this10.abortFlag = true;
+      yield _this10.sleep(60);
+      _this10.abortFlag = false;
+      _this10.currentSpotlightSelector = null;
+      _this10._spotlight.next(null);
       _this10._continueArrow.next(false);
+      _this10._staticMode.next(false);
+      _this10._actions.next(null);
+      _this10.resolveAction(null);
+      _this10._dim.next(false);
+      if (_this10.currentState !== 'playing') _this10._state.next('playing');
+      if (chat.isStreaming) {
+        _this10._text.next(_this10.translate.instant('MARK.CHAT.BUSY'));
+        return;
+      }
+      const before = chat.currentMessages.length;
+      _this10._isResponding.next(true);
+      _this10._text.next(_this10.translate.instant('MARK.CHAT.ASKING'));
+      chat.sendMessage(question);
+      if (!chat.isStreaming) {
+        // Non è partita: il motivo (troppo lunga, chat non collegata) la chat lo scrive in un messaggio suo, se lo sa.
+        const said = chat.currentMessages.slice(before).filter(m => m.role === 'system').pop();
+        _this10._text.next(said?.content || _this10.translate.instant('MARK.CHAT.NOT_CONNECTED'));
+        _this10._isResponding.next(false);
+        return;
+      }
+      yield new Promise(done => {
+        const sub = (0,rxjs__WEBPACK_IMPORTED_MODULE_13__.combineLatest)([chat.messages$, chat.isStreaming$]).subscribe(([messages, streaming]) => {
+          const answer = messages.slice(before).filter(m => m.role === 'assistant').pop();
+          if (answer?.content) _this10._text.next(answer.content);
+          if (streaming) return;
+          // Finito senza testo: un errore o un avviso sta in un messaggio di sistema della chat.
+          if (!answer?.content) {
+            const said = messages.slice(before).filter(m => m.role !== 'user' && !!m.content).pop();
+            _this10._text.next(said?.content || _this10.translate.instant('MARK.CHAT.NO_ANSWER'));
+          }
+          // Dopo il next sincrono `sub` non c'è ancora: si chiude al giro dopo.
+          setTimeout(() => sub.unsubscribe());
+          done();
+        });
+      });
+      _this10._isResponding.next(false);
+    })();
+  }
+  typewriter(_x5) {
+    var _this11 = this;
+    return (0,_home_carlo_Documents_sviluppo_MdExplorer_MdExplorer_client2_node_modules_babel_runtime_helpers_esm_asyncToGenerator_js__WEBPACK_IMPORTED_MODULE_0__["default"])(function* (text, charDelay = 32) {
+      _this11._text.next('');
+      _this11._continueArrow.next(false);
       let buf = '';
       for (const ch of text) {
-        if (_this10.abortFlag) return;
+        if (_this11.abortFlag) return;
         buf += ch;
-        _this10._text.next(buf);
-        yield _this10.sleep(ch === ' ' ? charDelay / 2 : charDelay);
+        _this11._text.next(buf);
+        yield _this11.sleep(ch === ' ' ? charDelay / 2 : charDelay);
       }
-      _this10._continueArrow.next(true);
+      _this11._continueArrow.next(true);
     }).apply(this, arguments);
   }
   translateKey(key, params) {
-    return (0,rxjs__WEBPACK_IMPORTED_MODULE_18__.firstValueFrom)(this.translate.get(key, params));
+    return (0,rxjs__WEBPACK_IMPORTED_MODULE_19__.firstValueFrom)(this.translate.get(key, params));
   }
   sleep(ms) {
     return new Promise(r => setTimeout(r, ms));
   }
   static {
     this.ɵfac = function MarkAssistantService_Factory(t) {
-      return new (t || MarkAssistantService)(_angular_core__WEBPACK_IMPORTED_MODULE_17__["ɵɵinject"](_ngx_translate_core__WEBPACK_IMPORTED_MODULE_19__.TranslateService), _angular_core__WEBPACK_IMPORTED_MODULE_17__["ɵɵinject"](_md_explorer_services_projects_service__WEBPACK_IMPORTED_MODULE_6__.ProjectsService), _angular_core__WEBPACK_IMPORTED_MODULE_17__["ɵɵinject"](_angular_router__WEBPACK_IMPORTED_MODULE_14__.Router), _angular_core__WEBPACK_IMPORTED_MODULE_17__["ɵɵinject"](_angular_core__WEBPACK_IMPORTED_MODULE_17__.Injector), _angular_core__WEBPACK_IMPORTED_MODULE_17__["ɵɵinject"](_signalR_services_server_messages_service__WEBPACK_IMPORTED_MODULE_7__.MdServerMessagesService), _angular_core__WEBPACK_IMPORTED_MODULE_17__["ɵɵinject"](_mark_actions_service__WEBPACK_IMPORTED_MODULE_8__.MarkActionsService), _angular_core__WEBPACK_IMPORTED_MODULE_17__["ɵɵinject"](_angular_platform_browser__WEBPACK_IMPORTED_MODULE_20__.DomSanitizer));
+      return new (t || MarkAssistantService)(_angular_core__WEBPACK_IMPORTED_MODULE_18__["ɵɵinject"](_ngx_translate_core__WEBPACK_IMPORTED_MODULE_20__.TranslateService), _angular_core__WEBPACK_IMPORTED_MODULE_18__["ɵɵinject"](_md_explorer_services_projects_service__WEBPACK_IMPORTED_MODULE_7__.ProjectsService), _angular_core__WEBPACK_IMPORTED_MODULE_18__["ɵɵinject"](_angular_router__WEBPACK_IMPORTED_MODULE_15__.Router), _angular_core__WEBPACK_IMPORTED_MODULE_18__["ɵɵinject"](_angular_core__WEBPACK_IMPORTED_MODULE_18__.Injector), _angular_core__WEBPACK_IMPORTED_MODULE_18__["ɵɵinject"](_signalR_services_server_messages_service__WEBPACK_IMPORTED_MODULE_8__.MdServerMessagesService), _angular_core__WEBPACK_IMPORTED_MODULE_18__["ɵɵinject"](_mark_actions_service__WEBPACK_IMPORTED_MODULE_9__.MarkActionsService), _angular_core__WEBPACK_IMPORTED_MODULE_18__["ɵɵinject"](_angular_platform_browser__WEBPACK_IMPORTED_MODULE_21__.DomSanitizer));
     };
   }
   static {
-    this.ɵprov = /*@__PURE__*/_angular_core__WEBPACK_IMPORTED_MODULE_17__["ɵɵdefineInjectable"]({
+    this.ɵprov = /*@__PURE__*/_angular_core__WEBPACK_IMPORTED_MODULE_18__["ɵɵdefineInjectable"]({
       token: MarkAssistantService,
       factory: MarkAssistantService.ɵfac,
       providedIn: 'root'
@@ -19863,6 +19928,10 @@ class AiChatService {
       }
     })();
   }
+  /** The conversation as it is now (the same list the MarkAgent tab shows). */
+  get currentMessages() {
+    return this._messages$.value;
+  }
   /** A prompt of the default channel is streaming: a new sendMessage() would be ignored. */
   get isStreaming() {
     return this._isStreaming$.value;
@@ -23940,6 +24009,8 @@ class MdServerMessagesService {
     // l'umano locale. Non e' un permesso da concedere (il gate custodisce la fiducia fra umani
     // diversi): e' consapevolezza che la mappa di ownership e' stata esercitata.
     this.agentDelegationRouted$ = new rxjs__WEBPACK_IMPORTED_MODULE_8__.Subject();
+    // MarkAgent propone l'avvio di un workflow coi valori ricavati dalla chat: la finestra di avvio si apre già compilata.
+    this.workflowStartProposed$ = new rxjs__WEBPACK_IMPORTED_MODULE_8__.Subject();
     // Il rilancio di un agente nella sua copia («Rilancia l'agente qui»): partito, finito, fallito.
     this.agentCopyRerun$ = new rxjs__WEBPACK_IMPORTED_MODULE_8__.Subject();
     // Un agente ha consegnato e CHIEDE di fondere: il tab di revisione si accende.
@@ -24123,6 +24194,7 @@ class MdServerMessagesService {
           this.agentDelegationRouted$.next(data);
         });
         this.hubConnection.on('agentCopyRerun', data => this.agentCopyRerun$.next(data));
+        this.hubConnection.on('workflowStartProposed', data => this.workflowStartProposed$.next(data));
         // Richiesta di merge aperta da un agente: la revisione ha qualcosa da mostrare.
         this.hubConnection.on('agentMergeRequested', data => {
           console.log('🔀 SignalR event received: agentMergeRequested', data);
@@ -24625,8 +24697,8 @@ __webpack_require__.r(__webpack_exports__);
 // Questo file è generato automaticamente dallo script update-version.js
 // Non modificarlo manualmente.
 const versionInfo = {
-  version: '2026.12.15.4',
-  buildTime: '2026.12.15 10:51:28'
+  version: '2026.12.15.8',
+  buildTime: '2026.12.15 12:45:47'
 };
 
 /***/ }),
@@ -24660,4 +24732,4 @@ _angular_platform_browser__WEBPACK_IMPORTED_MODULE_3__.platformBrowser().bootstr
 /******/ var __webpack_exports__ = __webpack_require__.O();
 /******/ }
 ]);
-//# sourceMappingURL=main.b1993e8807b53a04.js.map
+//# sourceMappingURL=main.d0905a4ca4f798ec.js.map

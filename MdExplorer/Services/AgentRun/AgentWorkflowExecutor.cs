@@ -349,7 +349,7 @@ namespace MdExplorer.Services.AgentRun
         public IReadOnlyList<string> LaunchBy { get; init; } = Array.Empty<string>();
         /// <summary>Chi guarda lo può avviare.</summary>
         public bool CanLaunch { get; init; } = true;
-        /// <summary>Perché no: «lo avvia il ruolo Test Leader (Alfonso Nocella)». Null se lo può avviare.</summary>
+        /// <summary>Perché no: «lo avvia il ruolo Account manager (Maria Rossi)». Null se lo può avviare.</summary>
         public string LaunchNote { get; init; }
     }
 

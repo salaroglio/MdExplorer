@@ -20,6 +20,7 @@ import {
 import { buildLessonRegistry, MICRO_TIPS, MICRO_TIPS_DONE, WELCOME_TOUR } from './lessons';
 import { buildFolderActions } from './lessons/folder-actions';
 import { INPUT_HANDLER_TYPES } from './handlers';
+import { AiChatService } from '../services/ai-chat.service';
 import { MdServerMessagesService } from '../signalR/services/server-messages.service';
 import { SetupGuideService } from '../components/setup-guide/setup-guide.service';
 import { MarkActionsService } from './mark-actions.service';
@@ -1359,6 +1360,13 @@ export class MarkAssistantService {
       return;
     }
 
+    // Con un progetto aperto la casella è un secondo punto da cui parlare con MarkAgent (15/12/2026): stessa
+    // conversazione della tab, non una chat sua.
+    if (this.projectsService.currentProjects$.value?.path) {
+      await this.askMarkAgent(trimmed);
+      return;
+    }
+
     const ctx: MarkInputContext = {
       routeUrl: this.router.url,
       activeLessonId: this.currentLesson?.id ?? null,
@@ -1398,6 +1406,63 @@ export class MarkAssistantService {
   }
 
   // ── helpers ──────────────────────────────────────────────────────────────
+
+  /**
+   * La domanda va a MarkAgent sul canale principale (`sendMessage`), quello della tab: i canali a parte non scrivono
+   * nella conversazione e la tab non li mostrerebbe. La risposta si legge qui mentre arriva, e resta nella tab.
+   * Un turno alla volta: se MarkAgent sta già rispondendo, lo si dice e non si manda niente.
+   */
+  private async askMarkAgent(question: string): Promise<void> {
+    // Preso al momento: il servizio della chat non serve finché nessuno scrive a Mark.
+    const chat = this.injector.get(AiChatService);
+
+    // La lezione in corso lascia il posto alla risposta.
+    this.abortFlag = true;
+    await this.sleep(60);
+    this.abortFlag = false;
+    this.currentSpotlightSelector = null;
+    this._spotlight.next(null);
+    this._continueArrow.next(false);
+    this._staticMode.next(false);
+    this._actions.next(null);
+    this.resolveAction(null);
+    this._dim.next(false);
+    if (this.currentState !== 'playing') this._state.next('playing');
+
+    if (chat.isStreaming) {
+      this._text.next(this.translate.instant('MARK.CHAT.BUSY'));
+      return;
+    }
+
+    const before = chat.currentMessages.length;
+    this._isResponding.next(true);
+    this._text.next(this.translate.instant('MARK.CHAT.ASKING'));
+    chat.sendMessage(question);
+    if (!chat.isStreaming) {
+      // Non è partita: il motivo (troppo lunga, chat non collegata) la chat lo scrive in un messaggio suo, se lo sa.
+      const said = chat.currentMessages.slice(before).filter(m => m.role === 'system').pop();
+      this._text.next(said?.content || this.translate.instant('MARK.CHAT.NOT_CONNECTED'));
+      this._isResponding.next(false);
+      return;
+    }
+
+    await new Promise<void>(done => {
+      const sub = combineLatest([chat.messages$, chat.isStreaming$]).subscribe(([messages, streaming]) => {
+        const answer = messages.slice(before).filter(m => m.role === 'assistant').pop();
+        if (answer?.content) this._text.next(answer.content);
+        if (streaming) return;
+        // Finito senza testo: un errore o un avviso sta in un messaggio di sistema della chat.
+        if (!answer?.content) {
+          const said = messages.slice(before).filter(m => m.role !== 'user' && !!m.content).pop();
+          this._text.next(said?.content || this.translate.instant('MARK.CHAT.NO_ANSWER'));
+        }
+        // Dopo il next sincrono `sub` non c'è ancora: si chiude al giro dopo.
+        setTimeout(() => sub.unsubscribe());
+        done();
+      });
+    });
+    this._isResponding.next(false);
+  }
 
   private async typewriter(text: string, charDelay = 32): Promise<void> {
     this._text.next('');

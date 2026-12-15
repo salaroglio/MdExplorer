@@ -10,6 +10,7 @@ using System.Linq;
 using MdExplorer.Features.Agents.Workflow;
 using MdExplorer.Services.AgentRegistry;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.SignalR;
 using MdExplorer.Features.Services;
 
 namespace MdExplorer.Controllers.A2A
@@ -27,12 +28,15 @@ namespace MdExplorer.Controllers.A2A
         private readonly IUserSettingsDB _session;
         private readonly MdExplorer.Features.Agents.IRunTokenStore _tokens;
         private readonly MdExplorer.Services.AgentRun.IBranchFamilyService _branches;
+        private readonly Microsoft.AspNetCore.SignalR.IHubContext<MdExplorer.Hubs.MonitorMDHub> _hub;
 
         public const string RunTokenHeader = "X-MDE-Run-Token";
 
         public AgentWorkflowController(MdExplorer.Services.IProjectMetadataService metadata, MdExplorer.Services.AgentRun.IAgentWorkflowExecutor executor, IUserSettingsDB session,
-            MdExplorer.Features.Agents.IRunTokenStore tokens, MdExplorer.Services.AgentRun.IBranchFamilyService branches)
+            MdExplorer.Features.Agents.IRunTokenStore tokens, MdExplorer.Services.AgentRun.IBranchFamilyService branches,
+            Microsoft.AspNetCore.SignalR.IHubContext<MdExplorer.Hubs.MonitorMDHub> hub)
         {
+            _hub = hub;
             _branches = branches;
             _tokens = tokens;
             _session = session;
@@ -223,6 +227,54 @@ namespace MdExplorer.Controllers.A2A
         }
 
         /// <summary>Avvia un workflow: apre un giro con le variabili iniziali; i primi passi toccano ai loro responsabili.</summary>
+        /// <summary>
+        /// MarkAgent propone l'avvio di un workflow coi valori che ha ricavato dalla chat (strumento MCP
+        /// <c>ProposeWorkflowStart</c>, 15/12/2026): la pagina apre la finestra di avvio già compilata. Non avvia niente:
+        /// «Avvia» lo preme la persona. Risponde con ciò che è compilato e ciò che resta da scrivere.
+        /// </summary>
+        [HttpPost("propose-start")]
+        public async Task<IActionResult> ProposeStart([FromBody] ProposeStartRequest body)
+        {
+            if (string.IsNullOrWhiteSpace(body?.ProjectPath) || string.IsNullOrWhiteSpace(body.Workflow))
+                return BadRequest(new { error = UiText.Say("projectPath e workflow sono obbligatori.", "projectPath and workflow are required.") });
+            try
+            {
+                var startable = _executor.Startable(body.ProjectPath, null);
+                string Same(string p) => (p ?? "").Replace('\\', '/').TrimStart('/').ToLowerInvariant();
+                // Il workflow si nomina col suo documento; chi lavora sul piano scrive il .workflow.json: vale lo stesso.
+                var asked = Same(body.Workflow);
+                if (asked.EndsWith(".workflow.json")) asked = asked.Substring(0, asked.Length - ".json".Length) + ".md";
+                var workflow = startable.FirstOrDefault(w => Same(w.Document) == asked);
+                if (workflow == null)
+                {
+                    var list = startable.Count > 0 ? string.Join(", ", startable.Select(w => w.Document)) : "—";
+                    return BadRequest(new { error = UiText.Say(
+                        $"{body.Workflow} non è tra i workflow che si possono avviare (non è registrato, o il controllo segnala errori). Si possono avviare: {list}.",
+                        $"{body.Workflow} is not among the workflows that can be started (not registered, or the check reports errors). These can be started: {list}.") });
+                }
+                if (!workflow.CanLaunch)
+                    return BadRequest(new { error = workflow.LaunchNote });
+
+                var proposal = WorkflowStartProposal.Build(workflow.Variables, body.Values);
+                await _hub.Clients.All.SendAsync("workflowStartProposed", new
+                {
+                    projectPath = body.ProjectPath, document = workflow.Document, values = proposal.Values,
+                });
+                return Ok(new
+                {
+                    document = workflow.Document,
+                    title = workflow.Title,
+                    filled = proposal.Values.Keys.ToList(),
+                    fromWorkflow = proposal.FromWorkflow,
+                    missing = proposal.Missing,
+                    message = UiText.Say(
+                        "La finestra di avvio è stata aperta in MdExplorer già compilata. Il workflow NON è partito: lo avvia la persona premendo «Avvia».",
+                        "The start window was opened in MdExplorer already filled in. The workflow has NOT started: the person starts it by pressing «Start»."),
+                });
+            }
+            catch (InvalidOperationException ex) { return BadRequest(new { error = ex.Message }); }
+        }
+
         [HttpPost("start")]
         public IActionResult Start([FromBody] StartWorkflowRequest body)
         {
@@ -352,6 +404,15 @@ namespace MdExplorer.Controllers.A2A
             public string? Kind { get; set; }
             public string? Value { get; set; }
             public string? Label { get; set; }
+        }
+
+        public class ProposeStartRequest
+        {
+            public string? ProjectPath { get; set; }
+            /// <summary>Il documento del workflow (o il suo .workflow.json), dalla radice del progetto.</summary>
+            public string? Workflow { get; set; }
+            /// <summary>I valori proposti, per variabile iniziale.</summary>
+            public Dictionary<string, string>? Values { get; set; }
         }
 
         public class BriefSettingsRequest
