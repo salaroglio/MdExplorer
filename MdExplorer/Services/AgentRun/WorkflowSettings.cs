@@ -99,7 +99,7 @@ namespace MdExplorer.Services.AgentRun
         {
             var jsonPath = WorkflowDocument.JsonPathOf(projectPath, document);
             var text = File.ReadAllText(Full(projectPath, jsonPath));
-            var check = WorkflowFile.Read(projectPath, text, ownershipDoc);
+            var check = WorkflowFile.WithRequiredTypes(WorkflowFile.Read(projectPath, text, ownershipDoc));
             var wf = check.Descriptor;
             JsonObject raw = null;
             try { raw = JsonNode.Parse(text) as JsonObject; } catch (JsonException) { /* lo dice il controllo */ }
@@ -280,10 +280,49 @@ namespace MdExplorer.Services.AgentRun
                     throw new InvalidOperationException(UiText.Say($"'{kind}' non è un tipo di variabile: text, file, dir o files.", $"'{kind}' is not a variable type: text, file, dir or files."));
                 var node = new JsonObject { ["description"] = description.Trim(), ["from"] = "launch" };
                 if (kind != null) node["type"] = kind;
+                // Senza un tipo nuovo resta quello scritto: il tipo è obbligatorio, cambiare la descrizione non lo toglie.
+                else if ((variables[key] as JsonObject)?["type"] is JsonValue keptType) node["type"] = keptType.DeepClone();
                 // Il valore proposto resta: qui si cambiano descrizione e tipo.
                 if ((variables[key] as JsonObject)?["default"] is JsonValue kept) node["default"] = kept.DeepClone();
                 variables[key] = node;
             });
+        }
+
+        /// <summary>
+        /// Scrive il tipo di dato di una variabile, qualunque sia la sua origine (F1): il tipo è obbligatorio per tutte.
+        /// </summary>
+        public static void SetVariableType(string projectPath, string document, string name, string type)
+        {
+            var kind = (type ?? "").Trim();
+            if (!WorkflowDescriptor.VariableTypeNames.Contains(kind))
+                throw new InvalidOperationException(UiText.Say($"'{kind}' non è un tipo di dato: text, file, dir o files.", $"'{kind}' is not a data type: text, file, dir or files."));
+            Edit(projectPath, document, root =>
+            {
+                var key = (name ?? "").Trim();
+                if ((root["variables"] as JsonObject)?[key] is not JsonObject node)
+                    throw new InvalidOperationException(UiText.Say($"{{{key}}} non è una variabile del workflow.", $"{{{key}}} is not a variable of the workflow."));
+                node["type"] = kind;
+            });
+        }
+
+        /// <summary>
+        /// «Scrivi i tipi ricavati»: a ogni variabile senza tipo scrive quello che MDE ricava dai parametri degli agenti
+        /// (<see cref="WorkflowVariableSources.TypeOf"/>). Lo chiede la persona; torna le variabili scritte, con il tipo.
+        /// </summary>
+        public static IReadOnlyList<(string Name, string Type)> WriteDerivedTypes(string projectPath, string document, string ownershipDoc)
+        {
+            var jsonPath = WorkflowDocument.JsonPathOf(projectPath, document);
+            var wf = WorkflowFile.Read(projectPath, File.ReadAllText(Full(projectPath, jsonPath)), ownershipDoc).Descriptor
+                     ?? throw new InvalidOperationException(UiText.Say("Il workflow non si legge: prima va sistemato ciò che dice il controllo.", "The workflow cannot be read: first fix what the check reports."));
+            var written = wf.Variables.Keys.Where(n => !wf.VariableTypes.ContainsKey(n))
+                            .Select(n => (Name: n, Type: WorkflowVariableSources.TypeOf(wf, n))).ToList();
+            if (written.Count == 0) return written;
+            Edit(projectPath, document, root =>
+            {
+                foreach (var (n, t) in written)
+                    if ((root["variables"] as JsonObject)?[n] is JsonObject node) node["type"] = t;
+            });
+            return written;
         }
 
         /// <summary>

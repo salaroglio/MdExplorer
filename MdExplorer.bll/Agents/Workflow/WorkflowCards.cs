@@ -358,6 +358,28 @@ namespace MdExplorer.Features.Agents.Workflow
             };
         }
 
+        /// <summary>
+        /// Ogni variabile dichiara il suo tipo di dato (sprint 2026-12-15-Tipo-Di-Dato-Obbligatorio, F1): senza, MDE lo
+        /// ricaverebbe dai parametri degli agenti, e un errore resterebbe nascosto fino all'avvio. Il rimedio propone il tipo
+        /// ricavato (<see cref="WorkflowVariableSources.TypeOf"/>), che la maschera sa scrivere.
+        /// Vale per il controllo e per l'avvio di un giro nuovo, non per i giri già aperti né per il disegno (D4).
+        /// </summary>
+        public static IList<WorkflowIssue> MissingTypes(WorkflowDescriptor wf)
+        {
+            var issues = new List<WorkflowIssue>();
+            if (wf == null) return issues;
+            foreach (var name in wf.Variables.Keys.Where(n => !wf.VariableTypes.ContainsKey(n)))
+            {
+                var derived = WorkflowVariableSources.TypeOf(wf, name);
+                issues.Add(Error($"variables.{name}.type",
+                    UiText.Say($"{{{name}}} non dichiara il tipo di dato: è un testo, un documento, una cartella o più documenti?",
+                               $"{{{name}}} does not declare its data type: is it a text, a document, a folder or several documents?"),
+                    UiText.Say($"\"type\": \"{derived}\" ({(derived == "text" ? "nessun agente la riceve come documento o cartella" : "ricavato dai parametri degli agenti")}); nella maschera «Variabili e impostazioni»: «Scrivi i tipi ricavati»",
+                               $"\"type\": \"{derived}\" ({(derived == "text" ? "no agent receives it as a document or a folder" : "derived from the agents' parameters")}); in the «Variables and settings» mask: «Write the derived types»")));
+            }
+            return issues;
+        }
+
         private static WorkflowIssue Error(string path, string message, string fix = null) =>
             new() { Severity = WorkflowSeverity.Error, Path = path, Message = message, Fix = fix };
 

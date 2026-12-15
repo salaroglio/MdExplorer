@@ -182,16 +182,15 @@ namespace MdExplorer.Features.Agents.Workflow
                 throw new InvalidOperationException(UiText.Say($"{{{key}}} c'è già nel workflow: scegli un altro nome.", $"{{{key}}} is already in the workflow: choose another name."));
 
             var origin = (from ?? "").Trim();
-            var node = new JsonObject { ["description"] = description.Trim(), ["from"] = origin };
+            // Il tipo di dato è obbligatorio per ogni variabile, qualunque sia l'origine (sprint 2026-12-15-Tipo-Di-Dato-Obbligatorio).
+            var kind = (type ?? "").Trim();
+            if (!WorkflowDescriptor.VariableTypeNames.Contains(kind))
+                throw new InvalidOperationException(kind.Length == 0
+                    ? UiText.Say("Scegli il tipo di dato della variabile: un testo, un documento, una cartella o più documenti.", "Choose the variable's data type: a text, a document, a folder or several documents.")
+                    : UiText.Say($"'{kind}' non è un tipo di dato: text, file, dir o files.", $"'{kind}' is not a data type: text, file, dir or files."));
+            var node = new JsonObject { ["description"] = description.Trim(), ["from"] = origin, ["type"] = kind };
             string card = null;
-            if (origin == "launch")
-            {
-                var kind = string.IsNullOrWhiteSpace(type) ? null : type.Trim();
-                if (kind != null && !WorkflowDescriptor.VariableTypeNames.Contains(kind))
-                    throw new InvalidOperationException(UiText.Say($"'{kind}' non è un tipo di variabile: text, file, dir o files.", $"'{kind}' is not a variable type: text, file, dir or files."));
-                if (kind != null) node["type"] = kind;
-            }
-            else
+            if (origin != "launch")
             {
                 var dot = origin.IndexOf('.');
                 var stepId = dot < 0 ? origin : origin.Substring(0, dot);

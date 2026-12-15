@@ -19,9 +19,9 @@ namespace MdExplorer.Features.Tests.Agents
   ""title"": ""Gara: dal bando alla decisione"",
   ""description"": ""Dal bando trovato sul portale alla decisione dell'account manager."",
   ""variables"": {
-    ""codice"": { ""description"": ""il codice del bando, scelto con «Avvia il giro»"", ""from"": ""ricerca.avvia-giro"" },
-    ""capitolato"": { ""description"": ""il documento di gara scaricato per quel bando"", ""from"": ""ricerca.avvia-giro"" },
-    ""ricerca"": { ""description"": ""la ricerca dell'account manager"", ""from"": ""ricerca.avvia-giro"" }
+    ""codice"": { ""description"": ""il codice del bando, scelto con «Avvia il giro»"", ""from"": ""ricerca.avvia-giro"", ""type"": ""text"" },
+    ""capitolato"": { ""description"": ""il documento di gara scaricato per quel bando"", ""from"": ""ricerca.avvia-giro"", ""type"": ""file"" },
+    ""ricerca"": { ""description"": ""la ricerca dell'account manager"", ""from"": ""ricerca.avvia-giro"", ""type"": ""file"" }
   },
   ""steps"": [
     { ""id"": ""ricerca"", ""agent"": ""account-manager"", ""title"": ""Cerca i bandi"", ""trigger"": { ""launch"": true } },
@@ -55,9 +55,9 @@ namespace MdExplorer.Features.Tests.Agents
         public const string Plain = @"{
   ""mde_workflow"": 4, ""title"": ""Gara"",
   ""variables"": {
-    ""codice"": { ""description"": ""il bando"", ""from"": ""ricerca.avvia-giro"" },
-    ""capitolato"": { ""description"": ""il documento di gara"", ""from"": ""ricerca.avvia-giro"" },
-    ""ricerca"": { ""description"": ""la ricerca"", ""from"": ""ricerca.avvia-giro"" }
+    ""codice"": { ""description"": ""il bando"", ""from"": ""ricerca.avvia-giro"", ""type"": ""text"" },
+    ""capitolato"": { ""description"": ""il documento di gara"", ""from"": ""ricerca.avvia-giro"", ""type"": ""file"" },
+    ""ricerca"": { ""description"": ""la ricerca"", ""from"": ""ricerca.avvia-giro"", ""type"": ""file"" }
   },
   ""steps"": [
     { ""id"": ""ricerca"", ""agent"": ""account-manager"", ""trigger"": { ""launch"": true } },

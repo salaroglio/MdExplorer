@@ -25,6 +25,11 @@
       <button mat-stroked-button color="primary" (click)="openNew(newVariable)" [disabled]="savingVariable">
         <mat-icon>add</mat-icon> {{ 'WORKFLOW_SETTINGS.NEW_VARIABLE' | translate }}
       </button>
+      <!-- Il tipo di dato è obbligatorio: quelli mancanti si scrivono come MDE li ricava dai parametri degli agenti. -->
+      <button mat-stroked-button color="warn" *ngIf="untypedCount > 0" (click)="writeDerivedTypes()" [disabled]="savingVariable"
+              [matTooltip]="'WORKFLOW_SETTINGS.WRITE_DERIVED_TIP' | translate">
+        <mat-icon>auto_fix_high</mat-icon> {{ 'WORKFLOW_SETTINGS.WRITE_DERIVED' | translate: { count: untypedCount } }}
+      </button>
     </div>
     <!-- Una variabile appena creata la cui origine sta in una scheda: la scheda va aggiornata, lo fa MarkAgent su richiesta. -->
     <div class="wf-impact" *ngIf="createdCard">
@@ -52,20 +57,20 @@
         </header>
         <p class="wf-var__description">{{ x.description }}</p>
 
-        <!-- Solo le variabili iniziali: che cosa scrive chi avvia, e il valore con cui la finestra di avvio si apre già compilata. -->
-        <div class="wf-var__fields" *ngIf="x.initial">
+        <!-- Il tipo di dato, per ogni variabile; il valore proposto solo per le iniziali (la finestra di avvio si apre già compilata). -->
+        <div class="wf-var__fields">
           <div class="wf-field">
             <label class="wf-label" [for]="'wf-type-' + x.name">{{ 'WORKFLOW_SETTINGS.TYPE' | translate }}</label>
-            <select class="wf-select" [id]="'wf-type-' + x.name" [ngModel]="x.typeDeclared ? x.type : ''" (ngModelChange)="setType(x, $event)" [disabled]="savingVariable"
+            <select class="wf-select" [class.wf-select--derived]="!x.typeDeclared" [id]="'wf-type-' + x.name" [ngModel]="x.type || 'text'" (ngModelChange)="setType(x, $event)" [disabled]="savingVariable"
                     [matTooltip]="'WORKFLOW_SETTINGS.TYPE_TIP' | translate">
-              <option value="">{{ 'WORKFLOW_SETTINGS.TYPE_AUTO' | translate: { type: ('WORKFLOW_SETTINGS.TYPE_' + (x.type || 'text')) | translate } }}</option>
               <option value="text">{{ 'WORKFLOW_SETTINGS.TYPE_text' | translate }}</option>
               <option value="file">{{ 'WORKFLOW_SETTINGS.TYPE_file' | translate }}</option>
               <option value="dir">{{ 'WORKFLOW_SETTINGS.TYPE_dir' | translate }}</option>
               <option value="files">{{ 'WORKFLOW_SETTINGS.TYPE_files' | translate }}</option>
             </select>
+            <span class="wf-derived" *ngIf="!x.typeDeclared">{{ 'WORKFLOW_SETTINGS.TYPE_DERIVED' | translate }}</span>
           </div>
-          <div class="wf-field wf-field--wide">
+          <div class="wf-field wf-field--wide" *ngIf="x.initial">
             <label class="wf-label" [for]="'wf-default-' + x.name">{{ 'WORKFLOW_SETTINGS.DEFAULT' | translate }}</label>
             <textarea class="wf-input" [id]="'wf-default-' + x.name" [rows]="x.type === 'files' ? 3 : 1" [value]="x.default || ''" [disabled]="savingVariable" spellcheck="false"
                       [placeholder]="(x.type === 'files' ? 'WORKFLOW_SETTINGS.DEFAULT_FILES' : 'WORKFLOW_SETTINGS.DEFAULT_NONE') | translate"
@@ -227,7 +232,7 @@
         <option value="step" [disabled]="!agentSteps.length">{{ 'WORKFLOW_SETTINGS.NEW_ORIGIN_step' | translate }}</option>
       </select>
     </div>
-    <div class="wf-field" *ngIf="newOrigin === 'launch'">
+    <div class="wf-field">
       <label class="wf-label" for="wf-new-type">{{ 'WORKFLOW_SETTINGS.TYPE' | translate }}</label>
       <select id="wf-new-type" class="wf-select" [(ngModel)]="newType" [disabled]="savingVariable">
         <option value="text">{{ 'WORKFLOW_SETTINGS.TYPE_text' | translate }}</option>

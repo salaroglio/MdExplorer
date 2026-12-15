@@ -1169,6 +1169,12 @@ namespace MdExplorer.Services.AgentRun
                     : Say($"'{workflowDocument}' non è tra i workflow del ramo «{start}».", $"'{workflowDocument}' is not among the workflows of the branch «{start}»."));
             }
             var wf = chosen.Descriptor;
+            // Il tipo di dato di ogni variabile è obbligatorio per un giro nuovo (sprint 2026-12-15-Tipo-Di-Dato-Obbligatorio, D4).
+            var untyped = MdExplorer.Features.Agents.Workflow.WorkflowBinder.MissingTypes(wf);
+            if (untyped.Count > 0)
+                throw new InvalidOperationException(Say(
+                    $"«{wf.Title}» non si avvia: {(untyped.Count == 1 ? "una variabile non dichiara" : $"{untyped.Count} variabili non dichiarano")} il tipo di dato ({string.Join(", ", untyped.Select(u => "{" + u.Path.Split('.')[1] + "}"))}). Aprire «Variabili e impostazioni» del workflow e premere «Scrivi i tipi ricavati», poi controllarli.",
+                    $"«{wf.Title}» cannot start: {(untyped.Count == 1 ? "a variable does not declare" : $"{untyped.Count} variables do not declare")} its data type ({string.Join(", ", untyped.Select(u => "{" + u.Path.Split('.')[1] + "}"))}). Open the workflow's «Variables and settings», press «Write the derived types», then check them."));
             var notLauncher = WhyNotLauncher(wf, _ownership.GetActiveOwnership(projectPath, files), Me(projectPath));
             if (notLauncher != null) throw new InvalidOperationException(notLauncher);
             if (!wf.Steps.Any(s => s.Trigger?.Kind == WorkflowTriggerKind.Launch))

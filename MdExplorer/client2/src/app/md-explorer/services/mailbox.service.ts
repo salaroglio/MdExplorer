@@ -444,6 +444,16 @@ export class MailboxService {
     return this.http.post<{ view: WorkflowSettingsView; card?: string | null }>('/api/A2A/workflow/settings/variable/create', { projectPath, document, name, description, from, type: type || null });
   }
 
+  /** Il tipo di dato di una variabile, qualunque sia la sua origine. */
+  setWorkflowVariableType(projectPath: string, document: string, name: string, type: string): Observable<WorkflowSettingsView> {
+    return this.http.post<WorkflowSettingsView>('/api/A2A/workflow/settings/variable/type', { projectPath, document, name, type });
+  }
+
+  /** «Scrivi i tipi ricavati»: a ogni variabile senza tipo quello ricavato dai parametri degli agenti. */
+  writeDerivedWorkflowTypes(projectPath: string, document: string): Observable<{ written: { name: string; type: string }[]; settings: WorkflowSettingsView }> {
+    return this.http.post<{ written: { name: string; type: string }[]; settings: WorkflowSettingsView }>('/api/A2A/workflow/settings/variable/derived-types', { projectPath, document });
+  }
+
   setWorkflowVariable(projectPath: string, document: string, name: string, description: string, remove: boolean, type?: string): Observable<WorkflowSettingsView> {
     return this.http.post<WorkflowSettingsView>('/api/A2A/workflow/settings/variable', { projectPath, document, name, description, remove, type: type || null });
   }

@@ -19,7 +19,18 @@ namespace MdExplorer.Features.Agents.Workflow
         /// <param name="path">Il file: dalla radice del progetto, o assoluto ma dentro il progetto.</param>
         /// <param name="ownershipDoc">Il documento delle responsabilità (<c>agentCity.ownershipDoc</c>), dalla radice; null se non c'è.</param>
         public static WorkflowCheckResult Check(string projectRoot, string path, string ownershipDoc) =>
-            Read(projectRoot, File.ReadAllText(Resolve(projectRoot, path)), ownershipDoc);
+            WithRequiredTypes(Read(projectRoot, File.ReadAllText(Resolve(projectRoot, path)), ownershipDoc));
+
+        /// <summary>
+        /// Il controllo che vede la persona (e il lancio di un giro nuovo) aggiunge i vincoli che i giri già aperti non devono
+        /// subire: oggi il tipo di dato di ogni variabile (<see cref="WorkflowBinder.MissingTypes"/>). <see cref="Read(ProjectFiles,string,string)"/>
+        /// resta com'è perché da lui dipendono le regole della città, che non si devono spegnere per questo.
+        /// </summary>
+        public static WorkflowCheckResult WithRequiredTypes(WorkflowCheckResult result)
+        {
+            if (result?.Descriptor != null) result.Issues.AddRange(WorkflowBinder.MissingTypes(result.Descriptor));
+            return result;
+        }
 
         /// <summary>Il testo di un workflow, letto, unito alle schede del progetto e verificato contro il progetto.</summary>
         public static WorkflowCheckResult Read(string projectRoot, string json, string ownershipDoc) => Read(ProjectFiles.Disk(Path.GetFullPath(projectRoot)), json, ownershipDoc);

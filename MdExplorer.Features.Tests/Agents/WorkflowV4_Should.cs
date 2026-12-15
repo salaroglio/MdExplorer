@@ -585,7 +585,7 @@ a2a:
 
         // ── Creare una variabile con la sua origine (15/12/2026) ──
 
-        private static (System.Text.Json.Nodes.JsonObject Root, string Card) Created(string name, string from, string type = null)
+        private static (System.Text.Json.Nodes.JsonObject Root, string Card) Created(string name, string from, string type = "text")
         {
             var root = System.Text.Json.Nodes.JsonNode.Parse(Workflow).AsObject();
             var card = WorkflowVariableEdit.Create(root, Bind(Workflow).Wf, name, "che cos'è", from, type);
@@ -626,6 +626,29 @@ a2a:
             StringAssert.Contains(Why("nuova", "decidi.boh"), "procedi");
             StringAssert.Contains(Why("nuova", "rischi.boh"), "non è una risposta dichiarata");
             StringAssert.Contains(Why("Nuova", "launch"), "non è un nome di variabile");
+            // Il tipo di dato è obbligatorio per ogni origine (sprint 2026-12-15-Tipo-Di-Dato-Obbligatorio, F1).
+            StringAssert.Contains(Assert.ThrowsExactly<InvalidOperationException>(() => Created("nuova", "comunica.fatto", null)).Message, "tipo di dato");
+            StringAssert.Contains(Assert.ThrowsExactly<InvalidOperationException>(() => Created("nuova", "launch", "numero")).Message, "non è un tipo di dato");
+        }
+
+        [TestMethod]
+        public void Require_the_data_type_of_every_variable_and_propose_the_one_derived_from_the_agents()
+        {
+            var wf = Bind(Workflow).Wf;
+            var missing = WorkflowBinder.MissingTypes(wf);
+            var untyped = wf.Variables.Keys.Where(n => !wf.VariableTypes.ContainsKey(n)).ToList();
+            Assert.IsTrue(untyped.Count > 0, "il workflow di prova ha variabili senza tipo");
+            CollectionAssert.AreEquivalent(untyped.Select(n => $"variables.{n}.type").ToList(), missing.Select(i => i.Path).ToList());
+            Assert.IsTrue(missing.All(i => i.Severity == WorkflowSeverity.Error), "senza tipo è un errore");
+            foreach (var issue in missing)
+            {
+                var name = issue.Path.Split('.')[1];
+                StringAssert.Contains(issue.Fix, $"\"type\": \"{WorkflowVariableSources.TypeOf(wf, name)}\"", "il rimedio propone il tipo ricavato");
+            }
+            // Una variabile con il tipo scritto non dà errore.
+            var typed = System.Text.Json.Nodes.JsonNode.Parse(Workflow).AsObject();
+            foreach (var v in (System.Text.Json.Nodes.JsonObject)typed["variables"]) ((System.Text.Json.Nodes.JsonObject)v.Value)["type"] ??= "text";
+            Assert.AreEqual(0, WorkflowBinder.MissingTypes(Bind(typed.ToJsonString()).Wf).Count);
         }
 
         // ── L'avvio proposto da MarkAgent (15/12/2026) ──────────────────────────────────────────────
