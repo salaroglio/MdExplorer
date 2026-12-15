@@ -958,11 +958,13 @@ namespace MdExplorer.Features.Services.CodeGraph
                 // Da qui il grafo non è più allineato a nessun punto di git: se la ricarica si ferma a metà, il prossimo
                 // allineamento confronta tutti gli script e la finisce (gli script tolti non risulterebbero cambiati a git).
                 await WriteAlignmentPointAsync(g, null, null, ct);
-                // gli script della cartella: quelli con uno stato, più quelli che hanno lasciato nodi senza stato
+                // gli script della cartella: quelli con uno stato, più quelli che hanno lasciato nodi senza stato. La seconda lettura
+                // passa su tutti i code:fromScript del grafo: ha il tempo delle letture sul grafo intero, non i 15 secondi delle
+                // domande interattive (15/12/2026, dal cliente: analisi riuscita e poi «non ha risposto in 15 secondi»).
                 var lit = CodeGraphIris.Lit(prefix);
                 var rels = new SortedSet<string>(StringComparer.Ordinal);
-                foreach (var r in await RowsAsync($"SELECT ?sc WHERE {{ GRAPH {g.StateIri} {{ ?s a code:Script ; code:scriptPath ?sc . FILTER(STRSTARTS(?sc, {lit})) }} }}", ct)) rels.Add(r["sc"]);
-                foreach (var r in await RowsAsync($"SELECT DISTINCT ?sc WHERE {{ GRAPH {g.DataIri} {{ ?s code:fromScript ?sc . FILTER(STRSTARTS(?sc, {lit})) }} }}", ct)) rels.Add(r["sc"]);
+                foreach (var r in await RowsAsync($"SELECT ?sc WHERE {{ GRAPH {g.StateIri} {{ ?s a code:Script ; code:scriptPath ?sc . FILTER(STRSTARTS(?sc, {lit})) }} }}", CodeGraphTimeouts.WholeGraph, ct)) rels.Add(r["sc"]);
+                foreach (var r in await RowsAsync($"SELECT DISTINCT ?sc WHERE {{ GRAPH {g.DataIri} {{ ?s code:fromScript ?sc . FILTER(STRSTARTS(?sc, {lit})) }} }}", CodeGraphTimeouts.WholeGraph, ct)) rels.Add(r["sc"]);
                 scripts = rels.Count;
                 var chunks = rels.Chunk(BatchScripts).ToList();
                 var chunkDone = 0;
