@@ -15663,6 +15663,8 @@ class MarkAssistantService {
       const before = chat.currentMessages.length;
       _this10._isResponding.next(true);
       _this10._text.next(_this10.translate.instant('MARK.CHAT.ASKING'));
+      _this10.clearThinkingTimer();
+      _this10._thinking.next([_this10.translate.instant('MARK.CHAT.THINKING_START')]);
       chat.sendMessage(_this10.chatContext ? _this10.chatContext + ' ' + question : question);
       if (!chat.isStreaming) {
         // Non è partita: il motivo (troppo lunga, chat non collegata) la chat lo scrive in un messaggio suo, se lo sa.
@@ -15671,6 +15673,11 @@ class MarkAssistantService {
         _this10._isResponding.next(false);
         return;
       }
+      // Che cosa sta facendo MarkAgent (carica una skill, legge un file…): nel fumetto del pensiero, così
+      // l'attesa prima della risposta non sembra un silenzio.
+      const activity = chat.toolActivity$.subscribe(a => {
+        if (a) _this10._thinking.next([..._this10._thinking.getValue(), a].slice(-MarkAssistantService.TIDY_THINKING_LINES));
+      });
       yield new Promise(done => {
         const sub = (0,rxjs__WEBPACK_IMPORTED_MODULE_13__.combineLatest)([chat.messages$, chat.isStreaming$]).subscribe(([messages, streaming]) => {
           const answer = messages.slice(before).filter(m => m.role === 'assistant').pop();
@@ -15686,6 +15693,8 @@ class MarkAssistantService {
           done();
         });
       });
+      activity.unsubscribe();
+      _this10._thinking.next([]);
       _this10._isResponding.next(false);
     })();
   }
@@ -24706,8 +24715,8 @@ __webpack_require__.r(__webpack_exports__);
 // Questo file è generato automaticamente dallo script update-version.js
 // Non modificarlo manualmente.
 const versionInfo = {
-  version: '2026.12.15.10',
-  buildTime: '2026.12.15 14:50:56'
+  version: '2026.12.15.11',
+  buildTime: '2026.12.15 15:13:40'
 };
 
 /***/ }),
@@ -24741,4 +24750,4 @@ _angular_platform_browser__WEBPACK_IMPORTED_MODULE_3__.platformBrowser().bootstr
 /******/ var __webpack_exports__ = __webpack_require__.O();
 /******/ }
 ]);
-//# sourceMappingURL=main.d8c4a5ad896961ed.js.map
+//# sourceMappingURL=main.2212283b86bffaab.js.map
