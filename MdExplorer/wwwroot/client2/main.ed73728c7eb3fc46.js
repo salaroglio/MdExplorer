@@ -15664,7 +15664,10 @@ class MarkAssistantService {
       _this10._isResponding.next(true);
       _this10._text.next(_this10.translate.instant('MARK.CHAT.ASKING'));
       _this10.clearThinkingTimer();
-      _this10._thinking.next([_this10.translate.instant('MARK.CHAT.THINKING_START')]);
+      // Nel fumetto resta l'ultima frase scritta dall'utente: fa da promemoria accanto alla risposta. Sotto, mentre
+      // MarkAgent lavora, le sue attività.
+      const asked = '«' + (question.length > 160 ? question.slice(0, 159) + '…' : question) + '»';
+      _this10._thinking.next([asked]);
       chat.sendMessage(_this10.chatContext ? _this10.chatContext + ' ' + question : question);
       if (!chat.isStreaming) {
         // Non è partita: il motivo (troppo lunga, chat non collegata) la chat lo scrive in un messaggio suo, se lo sa.
@@ -15676,7 +15679,7 @@ class MarkAssistantService {
       // Che cosa sta facendo MarkAgent (carica una skill, legge un file…): nel fumetto del pensiero, così
       // l'attesa prima della risposta non sembra un silenzio.
       const activity = chat.toolActivity$.subscribe(a => {
-        if (a) _this10._thinking.next([..._this10._thinking.getValue(), a].slice(-MarkAssistantService.TIDY_THINKING_LINES));
+        if (a) _this10._thinking.next([asked, ...[..._this10._thinking.getValue().slice(1), a].slice(-(MarkAssistantService.TIDY_THINKING_LINES - 1))]);
       });
       yield new Promise(done => {
         const sub = (0,rxjs__WEBPACK_IMPORTED_MODULE_13__.combineLatest)([chat.messages$, chat.isStreaming$]).subscribe(([messages, streaming]) => {
@@ -15694,7 +15697,7 @@ class MarkAssistantService {
         });
       });
       activity.unsubscribe();
-      _this10._thinking.next([]);
+      _this10._thinking.next([asked]);
       _this10._isResponding.next(false);
     })();
   }
@@ -24715,8 +24718,8 @@ __webpack_require__.r(__webpack_exports__);
 // Questo file è generato automaticamente dallo script update-version.js
 // Non modificarlo manualmente.
 const versionInfo = {
-  version: '2026.12.15.11',
-  buildTime: '2026.12.15 15:13:40'
+  version: '2026.12.15.12',
+  buildTime: '2026.12.15 15:23:05'
 };
 
 /***/ }),
@@ -24750,4 +24753,4 @@ _angular_platform_browser__WEBPACK_IMPORTED_MODULE_3__.platformBrowser().bootstr
 /******/ var __webpack_exports__ = __webpack_require__.O();
 /******/ }
 ]);
-//# sourceMappingURL=main.2212283b86bffaab.js.map
+//# sourceMappingURL=main.ed73728c7eb3fc46.js.map

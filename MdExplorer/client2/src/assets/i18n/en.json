@@ -2365,7 +2365,6 @@
     "CHAT": {
       "BUSY": "MarkAgent is already answering another question: try again when it has finished.",
       "ASKING": "MarkAgent is preparing the answer: the question is also in the MarkAgent tab.",
-      "THINKING_START": "Got it, working on it",
       "NOT_CONNECTED": "The MarkAgent chat is not connected: open the MarkAgent tab and try again.",
       "NO_ANSWER": "MarkAgent gave no answer: the MarkAgent tab says why."
     },
