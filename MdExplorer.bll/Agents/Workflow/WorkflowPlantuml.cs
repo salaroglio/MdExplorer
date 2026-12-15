@@ -106,6 +106,9 @@ namespace MdExplorer.Features.Agents.Workflow
             sb.AppendLine("  BackgroundColor<<person>> #FFFFFF");
             sb.AppendLine($"  BorderColor<<person>> {NeutralLine}");
             sb.AppendLine("  BorderThickness<<person>> 2");
+            sb.AppendLine("  BackgroundColor<<start>> #FFFFFF");
+            sb.AppendLine($"  BorderColor<<start>> {FocusLine}");
+            sb.AppendLine("  BorderThickness<<start>> 2");
             sb.AppendLine("  BackgroundColor<<people>> #FFFFFF");
             sb.AppendLine($"  BorderColor<<people>> {NeutralLine}");
             sb.AppendLine("  FontSize<<people>> 11");
@@ -130,6 +133,24 @@ namespace MdExplorer.Features.Agents.Workflow
 
             var steps = wf.Steps.Where(s => s.Id != null).ToList();
             string Role(WorkflowStep s) => s.IsPerson ? s.Person : roleOf(s.Agent) ?? Say($"responsabile di {s.Agent}", $"owner of {s.Agent}");
+
+            // L'avvio del workflow (15/12/2026): da dove parte il giro, chi lo avvia e le variabili iniziali che scrive nella
+            // finestra di avvio. Sta in cima e fa partire gli step che partono con l'avvio.
+            var launchSteps = steps.Where(s => s.Trigger?.Kind == WorkflowTriggerKind.Launch).ToList();
+            if (launchSteps.Count > 0)
+            {
+                var who = wf.LaunchBy.Count > 0 ? string.Join(", ", wf.LaunchBy.Select(Text)) : Say("chiunque", "anyone");
+                var lines = new List<string> { $"**{Say("Avvio del workflow", "Workflow start")}**", $"<size:11><&person> {who}</size>" };
+                var initial = WorkflowVariableEdit.InRoundOrder(wf)
+                    .Where(n => wf.Origins.TryGetValue(n, out var o) && o?.Kind == WorkflowVariableOriginKind.Launch).ToList();
+                if (initial.Count > 0)
+                {
+                    lines.Add($"<size:10><i>{Say("variabili iniziali:", "initial variables:")}</i></size>");
+                    foreach (var name in initial)
+                        lines.Add($"<size:11>{{{Text(name)}}}</size> <size:10><i>{TypeWord(WorkflowVariableSources.TypeOf(wf, name))}</i></size>");
+                }
+                sb.AppendLine($"rectangle \"{string.Join("\\n", lines)}\" <<start>> as {StartNode}");
+            }
 
             // Per ogni passo, nell'ordine: chi lo lancia, avvia o approva, che cosa legge, il passo, che cosa consegna. Un
             // riquadro di persone per passo, come in un disegno a mano: un ruolo che lavora all'inizio e alla fine compare due
@@ -227,7 +248,8 @@ namespace MdExplorer.Features.Agents.Workflow
                 switch (t.Kind)
                 {
                     case WorkflowTriggerKind.Launch:
-                        break; // lo dice l'omino: «lancia»
+                        sb.AppendLine($"{StartNode} --> {Node(s.Id)}{Label(brief)}");
+                        break;
                     case WorkflowTriggerKind.Reply when wf.Step(t.FromStep) is { IsPerson: true }:
                         sb.AppendLine($"{Outcome(t.FromStep, t.ReplyId)} --> {Node(s.Id)}{Label(brief)}");
                         break;
@@ -738,6 +760,18 @@ namespace MdExplorer.Features.Agents.Workflow
 
         private static string Id(string id) => id.Replace('-', '_');
         private static string Node(string id) => "s_" + Id(id);
+
+        /// <summary>Il nodo dell'avvio del workflow: uno solo, in cima.</summary>
+        private const string StartNode = "w_start";
+
+        /// <summary>Che cosa si scrive in una variabile iniziale, in parole.</summary>
+        private static string TypeWord(string type) => type switch
+        {
+            "file" => Say("un documento", "a document"),
+            "dir" => Say("una cartella", "a folder"),
+            "files" => Say("più documenti", "several documents"),
+            _ => Say("un testo", "a text"),
+        };
         private static string Join(string id) => "j_" + Id(id);
         private static string Actor(string id) => "p_" + Id(id);
         private static string ReadNode(string id) => $"r_{Id(id)}";

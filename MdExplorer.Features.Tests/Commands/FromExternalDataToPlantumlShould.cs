@@ -289,6 +289,26 @@ namespace MdExplorer.Features.Tests.Commands
         }
 
         [TestMethod]
+        public void DrawTheWorkflowStartWithWhoStartsItAndTheInitialVariables()
+        {
+            // 15/12/2026: il giro comincia dall'avvio del workflow, con le variabili che si scrivono nella finestra di avvio.
+            Italian();
+            File.WriteAllText(Path.Combine(_projectRoot, "docs", "gara.workflow.json"), SmallWorkflow
+                .Replace(@"""title"": ""Prova"",", @"""title"": ""Prova"", ""launch"": { ""by"": ""Account manager"" },")
+                .Replace(@"""from"": ""launch"" } },", @"""from"": ""launch"" }, ""capitolato"": { ""description"": ""il capitolato"", ""from"": ""launch"", ""type"": ""file"" } },"));
+            WriteSmallCards();
+
+            var transformed = Transform("```plantuml(@workflow, ./gara.workflow.json)\n```");
+
+            AssertContains(transformed, "**Avvio del workflow**");
+            AssertContains(transformed, "<&person> Account manager");
+            AssertContains(transformed, "{codice}</size> <size:10><i>un testo</i>");
+            AssertContains(transformed, "{capitolato}</size> <size:10><i>un documento</i>");
+            AssertContains(transformed, "w_start --> s_ricerca");
+            Assert.AreEqual(1, System.Text.RegularExpressions.Regex.Matches(transformed, "w_start -->").Count, "solo lo step che parte con l'avvio");
+        }
+
+        [TestMethod]
         public void RemoveOnlyTheDirectionLinesFromTheBlock()
         {
             var kept = MdExplorer.Features.Agents.Workflow.WorkflowPlantuml.WithoutDirection(
