@@ -1446,6 +1446,8 @@ export class MarkAssistantService {
     const before = chat.currentMessages.length;
     this._isResponding.next(true);
     this._text.next(this.translate.instant('MARK.CHAT.ASKING'));
+    this.clearThinkingTimer();
+    this._thinking.next([this.translate.instant('MARK.CHAT.THINKING_START')]);
     chat.sendMessage(this.chatContext ? this.chatContext + ' ' + question : question);
     if (!chat.isStreaming) {
       // Non è partita: il motivo (troppo lunga, chat non collegata) la chat lo scrive in un messaggio suo, se lo sa.
@@ -1455,6 +1457,11 @@ export class MarkAssistantService {
       return;
     }
 
+    // Che cosa sta facendo MarkAgent (carica una skill, legge un file…): nel fumetto del pensiero, così
+    // l'attesa prima della risposta non sembra un silenzio.
+    const activity = chat.toolActivity$.subscribe(a => {
+      if (a) this._thinking.next([...this._thinking.getValue(), a].slice(-MarkAssistantService.TIDY_THINKING_LINES));
+    });
     await new Promise<void>(done => {
       const sub = combineLatest([chat.messages$, chat.isStreaming$]).subscribe(([messages, streaming]) => {
         const answer = messages.slice(before).filter(m => m.role === 'assistant').pop();
@@ -1470,6 +1477,8 @@ export class MarkAssistantService {
         done();
       });
     });
+    activity.unsubscribe();
+    this._thinking.next([]);
     this._isResponding.next(false);
   }
 
