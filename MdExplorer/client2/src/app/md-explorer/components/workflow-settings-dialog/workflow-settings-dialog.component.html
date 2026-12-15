@@ -18,95 +18,122 @@
   <ng-container *ngIf="view as v">
     <p class="wf-file">{{ 'WORKFLOW_SETTINGS.FILE' | translate: { file: v.jsonPath } }}</p>
 
-    <!-- Le variabili: quelle iniziali le dà chi avvia il workflow; le altre arrivano da un pulsante o le calcola un agente. -->
-    <section class="wf-card">
-      <header class="wf-card__head"><mat-icon>data_object</mat-icon> {{ 'WORKFLOW_SETTINGS.VARIABLES' | translate }}</header>
-      <p class="wf-hint">{{ 'WORKFLOW_SETTINGS.VARIABLES_HINT' | translate }}</p>
-      <ng-container *ngFor="let x of v.variables">
-      <div class="wf-variable">
-        <code class="wf-name">{{ x.name }}</code>
-        <span class="wf-badge" [class.wf-badge--initial]="x.initial">{{ origin(x.from) }}</span>
-        <span class="wf-description">{{ x.description }}</span>
-        <select class="wf-select" *ngIf="x.initial" [ngModel]="x.typeDeclared ? x.type : ''" (ngModelChange)="setType(x, $event)" [disabled]="savingVariable"
-                [attr.aria-label]="'WORKFLOW_SETTINGS.TYPE' | translate" [matTooltip]="'WORKFLOW_SETTINGS.TYPE_TIP' | translate">
-          <option value="">{{ 'WORKFLOW_SETTINGS.TYPE_AUTO' | translate: { type: ('WORKFLOW_SETTINGS.TYPE_' + (x.type || 'text')) | translate } }}</option>
-          <option value="text">{{ 'WORKFLOW_SETTINGS.TYPE_text' | translate }}</option>
-          <option value="file">{{ 'WORKFLOW_SETTINGS.TYPE_file' | translate }}</option>
-          <option value="dir">{{ 'WORKFLOW_SETTINGS.TYPE_dir' | translate }}</option>
-          <option value="files">{{ 'WORKFLOW_SETTINGS.TYPE_files' | translate }}</option>
-        </select>
-        <button mat-icon-button *ngIf="v.version >= 4" (click)="askRename(x)" [disabled]="savingVariable"
-                [matTooltip]="'WORKFLOW_SETTINGS.VARIABLE_RENAME' | translate" [attr.aria-label]="'WORKFLOW_SETTINGS.VARIABLE_RENAME' | translate">
-          <mat-icon>drive_file_rename_outline</mat-icon>
-        </button>
-        <button mat-icon-button *ngIf="x.initial" (click)="askRemove(x)" [disabled]="savingVariable"
-                [matTooltip]="'WORKFLOW_SETTINGS.VARIABLE_REMOVE' | translate" [attr.aria-label]="'WORKFLOW_SETTINGS.VARIABLE_REMOVE' | translate">
-          <mat-icon>delete_outline</mat-icon>
-        </button>
-      </div>
-      <!-- Togliere una variabile ancora usata: prima si vede dove. -->
-      <div class="wf-impact wf-impact--warn" *ngIf="removing === x.name">
-        <p class="wf-impact__title">{{ 'WORKFLOW_SETTINGS.REMOVE_IMPACT' | translate: { name: x.name } }}</p>
-        <ul><li *ngFor="let u of x.uses">{{ useText(u) }}</li></ul>
-        <p class="wf-hint">{{ 'WORKFLOW_SETTINGS.REMOVE_AFTER' | translate }}</p>
-        <div class="wf-impact__actions">
-          <button mat-stroked-button color="warn" (click)="removeVariable(x.name)" [disabled]="savingVariable">{{ 'WORKFLOW_SETTINGS.REMOVE_CONFIRM' | translate }}</button>
-          <button mat-button (click)="cancelEdit()" [disabled]="savingVariable">{{ 'WORKFLOW_SETTINGS.CANCEL' | translate }}</button>
-        </div>
-      </div>
-      <!-- Rinominare: il nome nuovo, e che cosa cambia nel workflow. -->
-      <div class="wf-impact" *ngIf="renaming === x.name">
-        <div class="wf-impact__actions">
-          <label class="wf-label" [for]="'wf-rename-' + x.name">{{ 'WORKFLOW_SETTINGS.RENAME_TO' | translate }}</label>
-          <input class="wf-input" [id]="'wf-rename-' + x.name" [(ngModel)]="renameTo" [disabled]="savingVariable" autocomplete="off" spellcheck="false"
-                 (keydown.enter)="rename(x)" />
-          <button mat-stroked-button color="primary" *ngIf="!nameInCard(x)" (click)="rename(x)" [disabled]="savingVariable || !renameTo.trim() || renameTo.trim() === x.name">{{ 'WORKFLOW_SETTINGS.RENAME_CONFIRM' | translate }}</button>
-          <button mat-stroked-button color="primary" *ngIf="nameInCard(x)" (click)="withMark(x)" [disabled]="savingVariable || !renameTo.trim() || renameTo.trim() === x.name">
-            <mat-icon>smart_toy</mat-icon> {{ 'WORKFLOW_SETTINGS.RENAME_WITH_MARK' | translate }}
+    <!-- Le variabili, una card ciascuna: quelle iniziali le dà chi avvia il workflow; le altre arrivano da un pulsante o le calcola un agente. -->
+    <h3 class="wf-section"><mat-icon>data_object</mat-icon> {{ 'WORKFLOW_SETTINGS.VARIABLES' | translate }} <span class="wf-count">{{ v.variables.length }}</span></h3>
+    <p class="wf-hint">{{ 'WORKFLOW_SETTINGS.VARIABLES_HINT' | translate }}</p>
+    <p class="wf-empty" *ngIf="!v.variables.length">{{ 'WORKFLOW_SETTINGS.NO_VARIABLES' | translate }}</p>
+    <div class="wf-variables">
+      <article class="wf-var" *ngFor="let x of v.variables; trackBy: trackByName" [class.wf-var--initial]="x.initial" [class.wf-var--editing]="removing === x.name || renaming === x.name">
+        <header class="wf-var__head">
+          <code class="wf-var__name">{{ x.name }}</code>
+          <span class="wf-badge" [class.wf-badge--initial]="x.initial">{{ origin(x.from) }}</span>
+          <span class="wf-var__spacer"></span>
+          <button mat-icon-button *ngIf="v.version >= 4" (click)="askRename(x)" [disabled]="savingVariable"
+                  [matTooltip]="'WORKFLOW_SETTINGS.VARIABLE_RENAME' | translate" [attr.aria-label]="'WORKFLOW_SETTINGS.VARIABLE_RENAME' | translate">
+            <mat-icon>drive_file_rename_outline</mat-icon>
           </button>
-          <button mat-button (click)="cancelEdit()" [disabled]="savingVariable">{{ 'WORKFLOW_SETTINGS.CANCEL' | translate }}</button>
+          <button mat-icon-button *ngIf="x.initial" (click)="askRemove(x)" [disabled]="savingVariable"
+                  [matTooltip]="'WORKFLOW_SETTINGS.VARIABLE_REMOVE' | translate" [attr.aria-label]="'WORKFLOW_SETTINGS.VARIABLE_REMOVE' | translate">
+            <mat-icon>delete_outline</mat-icon>
+          </button>
+        </header>
+        <p class="wf-var__description">{{ x.description }}</p>
+
+        <!-- Solo le variabili iniziali: che cosa scrive chi avvia, e il valore con cui la finestra di avvio si apre già compilata. -->
+        <div class="wf-var__fields" *ngIf="x.initial">
+          <div class="wf-field">
+            <label class="wf-label" [for]="'wf-type-' + x.name">{{ 'WORKFLOW_SETTINGS.TYPE' | translate }}</label>
+            <select class="wf-select" [id]="'wf-type-' + x.name" [ngModel]="x.typeDeclared ? x.type : ''" (ngModelChange)="setType(x, $event)" [disabled]="savingVariable"
+                    [matTooltip]="'WORKFLOW_SETTINGS.TYPE_TIP' | translate">
+              <option value="">{{ 'WORKFLOW_SETTINGS.TYPE_AUTO' | translate: { type: ('WORKFLOW_SETTINGS.TYPE_' + (x.type || 'text')) | translate } }}</option>
+              <option value="text">{{ 'WORKFLOW_SETTINGS.TYPE_text' | translate }}</option>
+              <option value="file">{{ 'WORKFLOW_SETTINGS.TYPE_file' | translate }}</option>
+              <option value="dir">{{ 'WORKFLOW_SETTINGS.TYPE_dir' | translate }}</option>
+              <option value="files">{{ 'WORKFLOW_SETTINGS.TYPE_files' | translate }}</option>
+            </select>
+          </div>
+          <div class="wf-field wf-field--wide">
+            <label class="wf-label" [for]="'wf-default-' + x.name">{{ 'WORKFLOW_SETTINGS.DEFAULT' | translate }}</label>
+            <textarea class="wf-input" [id]="'wf-default-' + x.name" [rows]="x.type === 'files' ? 3 : 1" [value]="x.default || ''" [disabled]="savingVariable" spellcheck="false"
+                      [placeholder]="(x.type === 'files' ? 'WORKFLOW_SETTINGS.DEFAULT_FILES' : 'WORKFLOW_SETTINGS.DEFAULT_NONE') | translate"
+                      (change)="setDefault(x, $any($event.target).value)"></textarea>
+          </div>
         </div>
-        <ng-container *ngIf="x.uses?.length; else renameNoUses">
-          <p class="wf-impact__title">{{ 'WORKFLOW_SETTINGS.RENAME_IMPACT' | translate }}</p>
+
+        <!-- Dove è usata: ciò che toglierla o rinominarla tocca. -->
+        <div class="wf-var__uses" *ngIf="removing !== x.name && renaming !== x.name">
+          <span class="wf-label">{{ 'WORKFLOW_SETTINGS.USED_BY' | translate }}</span>
+          <span class="wf-empty" *ngIf="!x.uses?.length">{{ 'WORKFLOW_SETTINGS.USED_BY_NONE' | translate }}</span>
+          <ul *ngIf="x.uses?.length"><li *ngFor="let u of x.uses">{{ useText(u) }}</li></ul>
+        </div>
+
+        <!-- Togliere una variabile ancora usata: prima si vede dove. -->
+        <div class="wf-impact wf-impact--warn" *ngIf="removing === x.name">
+          <p class="wf-impact__title">{{ 'WORKFLOW_SETTINGS.REMOVE_IMPACT' | translate: { name: x.name } }}</p>
           <ul><li *ngFor="let u of x.uses">{{ useText(u) }}</li></ul>
-          <p class="wf-hint">{{ (nameInCard(x) ? 'WORKFLOW_SETTINGS.RENAME_IN_CARD' : 'WORKFLOW_SETTINGS.RENAME_CARDS') | translate: { cards: cardsOf(x, 'reply') } }}</p>
-        </ng-container>
-        <ng-template #renameNoUses><p class="wf-hint">{{ 'WORKFLOW_SETTINGS.RENAME_NO_USES' | translate }}</p></ng-template>
-      </div>
-      <!-- Il valore proposto: la finestra di avvio si apre già compilata con questo. -->
-      <div class="wf-default" *ngIf="x.initial">
-        <label class="wf-label" [for]="'wf-default-' + x.name">{{ 'WORKFLOW_SETTINGS.DEFAULT' | translate }}</label>
-        <textarea class="wf-input" [id]="'wf-default-' + x.name" [rows]="x.type === 'files' ? 3 : 1" [value]="x.default || ''" [disabled]="savingVariable" spellcheck="false"
-                  [placeholder]="(x.type === 'files' ? 'WORKFLOW_SETTINGS.DEFAULT_FILES' : 'WORKFLOW_SETTINGS.DEFAULT_NONE') | translate"
-                  (change)="setDefault(x, $any($event.target).value)"></textarea>
-      </div>
-      </ng-container>
-      <p class="wf-empty" *ngIf="!v.variables.length">{{ 'WORKFLOW_SETTINGS.NO_VARIABLES' | translate }}</p>
-      <div class="wf-add" *ngIf="v.version >= 4">
-        <div class="wf-add__field">
+          <p class="wf-hint">{{ 'WORKFLOW_SETTINGS.REMOVE_AFTER' | translate }}</p>
+          <div class="wf-impact__actions">
+            <button mat-stroked-button color="warn" (click)="removeVariable(x.name)" [disabled]="savingVariable">{{ 'WORKFLOW_SETTINGS.REMOVE_CONFIRM' | translate }}</button>
+            <button mat-button (click)="cancelEdit()" [disabled]="savingVariable">{{ 'WORKFLOW_SETTINGS.CANCEL' | translate }}</button>
+          </div>
+        </div>
+        <!-- Rinominare: il nome nuovo, e che cosa cambia nel workflow. -->
+        <div class="wf-impact" *ngIf="renaming === x.name">
+          <div class="wf-impact__actions">
+            <label class="wf-label" [for]="'wf-rename-' + x.name">{{ 'WORKFLOW_SETTINGS.RENAME_TO' | translate }}</label>
+            <input class="wf-input" [id]="'wf-rename-' + x.name" [(ngModel)]="renameTo" [disabled]="savingVariable" autocomplete="off" spellcheck="false"
+                   (keydown.enter)="nameInCard(x) ? withMark(x) : rename(x)" />
+            <button mat-stroked-button color="primary" *ngIf="!nameInCard(x)" (click)="rename(x)" [disabled]="savingVariable || !renameTo.trim() || renameTo.trim() === x.name">{{ 'WORKFLOW_SETTINGS.RENAME_CONFIRM' | translate }}</button>
+            <button mat-stroked-button color="primary" *ngIf="nameInCard(x)" (click)="withMark(x)" [disabled]="savingVariable || !renameTo.trim() || renameTo.trim() === x.name">
+              <mat-icon>smart_toy</mat-icon> {{ 'WORKFLOW_SETTINGS.RENAME_WITH_MARK' | translate }}
+            </button>
+            <button mat-button (click)="cancelEdit()" [disabled]="savingVariable">{{ 'WORKFLOW_SETTINGS.CANCEL' | translate }}</button>
+          </div>
+          <ng-container *ngIf="x.uses?.length; else renameNoUses">
+            <p class="wf-impact__title">{{ 'WORKFLOW_SETTINGS.RENAME_IMPACT' | translate }}</p>
+            <ul><li *ngFor="let u of x.uses">{{ useText(u) }}</li></ul>
+            <p class="wf-hint">{{ (nameInCard(x) ? 'WORKFLOW_SETTINGS.RENAME_IN_CARD' : 'WORKFLOW_SETTINGS.RENAME_CARDS') | translate: { cards: cardsOf(x, 'reply') } }}</p>
+          </ng-container>
+          <ng-template #renameNoUses><p class="wf-hint">{{ 'WORKFLOW_SETTINGS.RENAME_NO_USES' | translate }}</p></ng-template>
+        </div>
+      </article>
+
+      <!-- Una variabile iniziale nuova: l'ultima card. -->
+      <article class="wf-var wf-var--new" *ngIf="v.version >= 4">
+        <header class="wf-var__head"><mat-icon>add_circle_outline</mat-icon> <span class="wf-var__title">{{ 'WORKFLOW_SETTINGS.NEW_VARIABLE' | translate }}</span></header>
+        <div class="wf-field">
           <label class="wf-label" for="wf-new-name">{{ 'WORKFLOW_SETTINGS.NEW_NAME' | translate }}</label>
           <input id="wf-new-name" class="wf-input" [(ngModel)]="newName" [disabled]="savingVariable" autocomplete="off" spellcheck="false"
                  [placeholder]="'WORKFLOW_SETTINGS.NEW_NAME_PLACEHOLDER' | translate" />
         </div>
-        <div class="wf-add__field wf-add__field--wide">
+        <div class="wf-field">
           <label class="wf-label" for="wf-new-description">{{ 'WORKFLOW_SETTINGS.NEW_DESCRIPTION' | translate }}</label>
-          <input id="wf-new-description" class="wf-input" [(ngModel)]="newDescription" [disabled]="savingVariable" autocomplete="off" />
+          <input id="wf-new-description" class="wf-input" [(ngModel)]="newDescription" [disabled]="savingVariable" autocomplete="off" (keydown.enter)="addVariable()" />
         </div>
-        <button mat-stroked-button color="primary" (click)="addVariable()" [disabled]="savingVariable || !newName.trim() || !newDescription.trim()">
-          <mat-icon>add</mat-icon> {{ 'WORKFLOW_SETTINGS.ADD_VARIABLE' | translate }}
-        </button>
-      </div>
-      <p class="wf-hint" *ngIf="v.version < 4">{{ 'WORKFLOW_SETTINGS.VERSION_3' | translate }}</p>
-    </section>
+        <div class="wf-impact__actions">
+          <button mat-stroked-button color="primary" (click)="addVariable()" [disabled]="savingVariable || !newName.trim() || !newDescription.trim()">
+            <mat-icon>add</mat-icon> {{ 'WORKFLOW_SETTINGS.ADD_VARIABLE' | translate }}
+          </button>
+        </div>
+      </article>
+    </div>
+    <p class="wf-hint" *ngIf="v.version < 4">{{ 'WORKFLOW_SETTINGS.VERSION_3' | translate }}</p>
 
-    <!-- I passi: per ogni parametro dell'agente, da dove riceve il valore. -->
-    <section class="wf-card" *ngFor="let s of v.steps; trackBy: trackById">
-      <header class="wf-card__head">
+    <!-- Gli step: per ogni parametro dell'agente, da dove riceve il valore. Chiusi, e aperti da soli quando qualcosa non torna. -->
+    <h3 class="wf-section"><mat-icon>account_tree</mat-icon> {{ 'WORKFLOW_SETTINGS.STEPS' | translate }} <span class="wf-count">{{ v.steps.length }}</span></h3>
+    <p class="wf-hint">{{ 'WORKFLOW_SETTINGS.STEPS_HINT' | translate }}</p>
+    <details class="wf-card wf-step" *ngFor="let s of v.steps; trackBy: trackById" [open]="isOpen(s)" (toggle)="toggled(s, $any($event.target).open)">
+      <summary class="wf-card__head">
         <mat-icon>{{ s.person ? 'person' : 'smart_toy' }}</mat-icon>
         <span>{{ s.label }}</span>
         <span class="wf-who">{{ s.agent || s.person }}</span>
         <span class="wf-badge wf-badge--initial" *ngIf="s.first">{{ 'WORKFLOW_SETTINGS.FIRST_STEP' | translate }}</span>
-      </header>
+        <span class="wf-var__spacer"></span>
+        <span class="wf-badge" *ngIf="rows[s.id]?.length">{{ 'WORKFLOW_SETTINGS.PARAMETERS_COUNT' | translate: { n: rows[s.id]?.length } }}</span>
+        <span class="wf-badge wf-badge--warn" *ngIf="missing(s) as n">{{ 'WORKFLOW_SETTINGS.PARAMETERS_MISSING' | translate: { n: n } }}</span>
+        <span class="wf-badge wf-badge--warn" *ngIf="s.problem">{{ 'WORKFLOW_SETTINGS.STEP_PROBLEM' | translate }}</span>
+        <mat-icon class="wf-step__chevron">expand_more</mat-icon>
+      </summary>
       <p class="wf-hint" *ngIf="s.person">{{ 'WORKFLOW_SETTINGS.PERSON_STEP' | translate }}</p>
       <p class="wf-problem" *ngIf="s.problem"><mat-icon>warning</mat-icon> {{ s.problem }}</p>
       <p class="wf-hint" *ngIf="!s.person && !s.problem && !rows[s.id]?.length">{{ 'WORKFLOW_SETTINGS.NO_PARAMETERS' | translate }}</p>
@@ -150,7 +177,7 @@
           </button>
         </div>
       </div>
-    </section>
+    </details>
 
     <!-- Il controllo: ciò che non va, e che cosa fare. -->
     <section class="wf-card" [class.wf-card--ok]="v.valid && !v.issues.length">

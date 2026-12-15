@@ -2837,6 +2837,14 @@
     "START": "Avvia"
   },
   "WORKFLOW_SETTINGS": {
+    "USED_BY": "Usata da",
+    "USED_BY_NONE": "nessuno step",
+    "NEW_VARIABLE": "Nuova variabile iniziale",
+    "STEPS": "Step e parametri degli agenti",
+    "STEPS_HINT": "Per ogni parametro di un agente, da dove riceve il valore. Uno step si apre da solo quando qualcosa non torna.",
+    "PARAMETERS_COUNT": "{{n}} parametri",
+    "PARAMETERS_MISSING": "{{n}} senza valore",
+    "STEP_PROBLEM": "scheda da sistemare",
     "WITH_MARK": "Sistema con MarkAgent",
     "RENAME_WITH_MARK": "Rinomina con MarkAgent",
     "CARDS_TO_HARMONIZE": "Schede degli agenti coinvolte:",

@@ -1,4 +1,6 @@
-import { Component, Inject, OnInit } from '@angular/core';
+import { Component, Inject, OnDestroy, OnInit } from '@angular/core';
+import { Subject } from 'rxjs';
+import { debounceTime, takeUntil } from 'rxjs/operators';
 import { MAT_LEGACY_DIALOG_DATA as MAT_DIALOG_DATA, MatLegacyDialogRef as MatDialogRef } from '@angular/material/legacy-dialog';
 import { TranslateService } from '@ngx-translate/core';
 import { MatLegacySnackBar as MatSnackBar } from '@angular/material/legacy-snack-bar';
@@ -33,7 +35,7 @@ interface ParameterRow {
   templateUrl: './workflow-settings-dialog.component.html',
   styleUrls: ['./workflow-settings-dialog.component.scss'],
 })
-export class WorkflowSettingsDialogComponent implements OnInit {
+export class WorkflowSettingsDialogComponent implements OnInit, OnDestroy {
   documents: string[] = [];
   document = '';
   view: WorkflowSettingsView | null = null;
@@ -61,7 +63,38 @@ export class WorkflowSettingsDialogComponent implements OnInit {
     private snackBar: MatSnackBar,
   ) {}
 
+  private destroy$ = new Subject<void>();
+  /** Gli step che l'utente ha aperto o chiuso a mano: gli altri sono aperti solo se qualcosa non torna. */
+  private stepOpen: { [stepId: string]: boolean } = {};
+
+  ngOnDestroy(): void { this.destroy$.next(); this.destroy$.complete(); }
+
+  /** Uno step è aperto se l'utente l'ha aperto, oppure da solo quando un parametro non riceve niente o la scheda non si legge. */
+  isOpen(s: WorkflowSettingsStep): boolean {
+    return s.id in this.stepOpen ? this.stepOpen[s.id] : (!!s.problem || this.missing(s) > 0);
+  }
+
+  toggled(s: WorkflowSettingsStep, open: boolean): void { this.stepOpen[s.id] = open; }
+
+  /** Quanti parametri dello step non ricevono niente. */
+  missing(s: WorkflowSettingsStep): number {
+    return (s.parameters || []).filter(p => p.kind === 'none').length;
+  }
+
+  /** L'utente sta scrivendo o scegliendo qualcosa che una rilettura gli toglierebbe da sotto le mani. */
+  private get editing(): boolean {
+    return this.loading || this.savingVariable || !!this.removing || !!this.renaming || !!this.newName.trim() || !!this.newDescription.trim()
+      || Object.values(this.rows).some(list => list.some(r => r.saving || this.changed(r)));
+  }
+
+  trackByName(_: number, x: { name: string }): string { return x.name; }
+
   ngOnInit(): void {
+    // Il workflow o una scheda cambiano su disco (per esempio dopo un turno di MarkAgent): la maschera si rilegge da sola,
+    // ma non mentre l'utente ha una modifica in corso.
+    this.serverMessages.markdownFileChanged$.pipe(debounceTime(800), takeUntil(this.destroy$)).subscribe(() => {
+      if (this.document && !this.editing) this.reload();
+    });
     this.mailbox.workflowDocuments(this.data.projectPath).subscribe({
       next: r => {
         this.documents = r.documents || [];
@@ -78,6 +111,15 @@ export class WorkflowSettingsDialogComponent implements OnInit {
     this.mailbox.workflowSettings(this.data.projectPath, this.document).subscribe({
       next: v => this.show(v),
       error: err => this.fail(err),
+    });
+  }
+
+  /** Rilegge senza la barra di caricamento: la maschera non lampeggia a ogni file cambiato. */
+  private reload(): void {
+    const asked = this.document;
+    this.mailbox.workflowSettings(this.data.projectPath, asked).subscribe({
+      next: v => { if (asked === this.document && !this.editing) this.show(v); },
+      error: () => { /* una rilettura di cortesia: l'errore lo dice la prossima azione dell'utente */ },
     });
   }
 

@@ -2837,6 +2837,14 @@
     "START": "Start"
   },
   "WORKFLOW_SETTINGS": {
+    "USED_BY": "Used by",
+    "USED_BY_NONE": "no step",
+    "NEW_VARIABLE": "New initial variable",
+    "STEPS": "Steps and agent parameters",
+    "STEPS_HINT": "For each parameter of an agent, where it gets its value from. A step opens by itself when something does not add up.",
+    "PARAMETERS_COUNT": "{{n}} parameters",
+    "PARAMETERS_MISSING": "{{n}} without a value",
+    "STEP_PROBLEM": "card to fix",
     "WITH_MARK": "Fix with MarkAgent",
     "RENAME_WITH_MARK": "Rename with MarkAgent",
     "CARDS_TO_HARMONIZE": "Agent cards involved:",
