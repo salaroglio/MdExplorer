@@ -306,6 +306,9 @@ namespace MdExplorer.Features.Tests.Commands
             AssertContains(transformed, "{capitolato}</size> <size:10><i>un documento</i>");
             AssertContains(transformed, "w_start --> s_ricerca");
             Assert.AreEqual(1, System.Text.RegularExpressions.Regex.Matches(transformed, "w_start -->").Count, "solo lo step che parte con l'avvio");
+            // 15/12/2026: l'id dello step sotto il titolo, perché è così che lo citano il JSON e MarkAgent
+            AssertContains(transformed, "**Cerca i bandi**\\n<size:10><font:monospaced>step: ricerca</font></size>");
+            AssertContains(transformed, "<font:monospaced>step: sintesi</font>");
         }
 
         [TestMethod]
@@ -552,7 +555,7 @@ a2a:
             AssertContains(transformed, "file \"[[mde:docs/registro-bandi.md registro-bandi.md]]\\n<size:10><i>la riga del bando</i></size>\" as f_sintesi_1");
 
             // Il pulsante con la sua etichetta e chi lo preme; l'incarico sulla freccia.
-            AssertContains(transformed, "hexagon \"pulsante «Avvia il giro su {codice}»\\n<size:10>lo preme Account manager</size>\" as b_ricerca_avvia_giro");
+            AssertContains(transformed, "hexagon \"pulsante «Avvia il giro su {codice}»\\n<size:10><font:monospaced>avvia-giro</font></size>\\n<size:10>lo preme Account manager</size>\" as b_ricerca_avvia_giro");
             AssertContains(transformed, "s_ricerca --> b_ricerca_avvia_giro");
             AssertContains(transformed, "b_ricerca_avvia_giro --> s_tecnica : incarico: criterio «2 — competenza»,\\ncodice, capitolato");
 
@@ -562,8 +565,8 @@ a2a:
             AssertContains(transformed, "f_sintesi_0 --> s_decisione : approvato");
 
             // Il passo della persona, i suoi esiti, e ciò che parte da un esito.
-            AssertContains(transformed, "rectangle \"**Decidi se partecipare**\\n<size:11><&person> Account manager</size>");
-            AssertContains(transformed, "hexagon \"esito «Non partecipiamo»\" as o_decisione_rinuncia");
+            AssertContains(transformed, "rectangle \"**Decidi se partecipare**\\n<size:10><font:monospaced>step: decisione</font></size>\\n<size:11><&person> Account manager</size>");
+            AssertContains(transformed, "hexagon \"esito «Non partecipiamo»\\n<size:10><font:monospaced>rinuncia</font></size>\" as o_decisione_rinuncia");
             AssertContains(transformed, "o_decisione_partecipa --> s_offerta : incarico: codice");
             AssertContains(transformed, "f_ricerca_0 ..> s_offerta : riceve");
             AssertContains(transformed, "tocca a una persona: lo chiude con un esito");
@@ -582,10 +585,10 @@ a2a:
             AssertContains(transformed, "<&person> Account manager · <i>starts and approves</i>");
             AssertContains(transformed, "r_ricerca ..> s_ricerca : reads");
             AssertContains(transformed, "s_ricerca ..> f_ricerca_1 : downloads");
-            AssertContains(transformed, "hexagon \"button «Avvia il giro su {codice}»\\n<size:10>pressed by Account manager</size>\"");
+            AssertContains(transformed, "hexagon \"button «Avvia il giro su {codice}»\\n<size:10><font:monospaced>avvia-giro</font></size>\\n<size:10>pressed by Account manager</size>\"");
             AssertContains(transformed, "b_ricerca_avvia_giro --> s_tecnica : assignment: criterio «2 — competenza»,\\ncodice, capitolato");
             AssertContains(transformed, "f_tecnica_0 --> j_sintesi : approved");
-            AssertContains(transformed, "hexagon \"outcome «Non partecipiamo»\"");
+            AssertContains(transformed, "hexagon \"outcome «Non partecipiamo»\\n<size:10><font:monospaced>rinuncia</font></size>\"");
             AssertContains(transformed, "a person's turn: they close it with an outcome");
             foreach (var italian in new[] { " : legge", "tocca a una persona", "incarico:", "lo preme", "attende tutti", "a mano" })
                 Assert.IsFalse(transformed.Contains(italian), $"'{italian}' è rimasto in italiano:\n{transformed}");

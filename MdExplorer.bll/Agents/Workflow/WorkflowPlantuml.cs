@@ -184,10 +184,10 @@ namespace MdExplorer.Features.Agents.Workflow
                 }
 
                 if (s.IsPerson)
-                    sb.AppendLine($"rectangle \"**{Text(s.Label)}**\\n<size:11><&person> {Text(s.Person)}</size>\\n<size:10><i>{Say("tocca a una persona", "a person's turn")}</i></size>\" <<person>> as {Node(s.Id)}");
+                    sb.AppendLine($"rectangle \"**{Text(s.Label)}**{StepIdLine(s)}\\n<size:11><&person> {Text(s.Person)}</size>\\n<size:10><i>{Say("tocca a una persona", "a person's turn")}</i></size>\" <<person>> as {Node(s.Id)}");
                 else
                 {
-                    sb.AppendLine($"rectangle \"**{Text(s.Label)}**\\n<size:11>{InlineLink(cardPath(s.Agent), s.Agent)}</size>\\n<size:10><i>{Say("lo avvia il responsabile", "started by its owner")}{(s.Optional ? Say(", facoltativo", ", optional") : "")}</i></size>\" <<askowner>> as {Node(s.Id)}");
+                    sb.AppendLine($"rectangle \"**{Text(s.Label)}**{StepIdLine(s)}\\n<size:11>{InlineLink(cardPath(s.Agent), s.Agent)}</size>\\n<size:10><i>{Say("lo avvia il responsabile", "started by its owner")}{(s.Optional ? Say(", facoltativo", ", optional") : "")}</i></size>\" <<askowner>> as {Node(s.Id)}");
                 }
 
                 for (var i = 0; i < s.Outputs.Count; i++)
@@ -207,7 +207,7 @@ namespace MdExplorer.Features.Agents.Workflow
 
                 // Gli esiti di una persona: un esagono ciascuno, anche quelli da cui non parte niente (chiudono il giro).
                 foreach (var outcome in s.Outcomes)
-                    sb.AppendLine($"hexagon \"{Say("esito", "outcome")} «{Text(outcome.Label ?? outcome.Id)}»\" as {Outcome(s.Id, outcome.Id)}");
+                    sb.AppendLine($"hexagon \"{Say("esito", "outcome")} «{Text(outcome.Label ?? outcome.Id)}»{IdLine(outcome.Label, outcome.Id)}\" as {Outcome(s.Id, outcome.Id)}");
             }
 
             // I pulsanti sotto il messaggio di un agente: uno per pulsante, anche se fa partire più passi.
@@ -217,7 +217,7 @@ namespace MdExplorer.Features.Agents.Workflow
             {
                 var source = wf.Step(from);
                 var label = wf.Cards != null && wf.Cards.Agents.TryGetValue(source.Agent, out var card) ? card.Reply(reply)?.Label : null;
-                sb.AppendLine($"hexagon \"{Say("pulsante", "button")} «{Text(label ?? reply)}»\\n<size:10>{Say("lo preme", "pressed by")} {Text(Role(source))}</size>\" as {Button(from, reply)}");
+                sb.AppendLine($"hexagon \"{Say("pulsante", "button")} «{Text(label ?? reply)}»{IdLine(label, reply)}\\n<size:10>{Say("lo preme", "pressed by")} {Text(Role(source))}</size>\" as {Button(from, reply)}");
             }
 
             // L'attesa di più passi è un punto del flusso, e si vede: un esagono prima del passo.
@@ -405,7 +405,7 @@ namespace MdExplorer.Features.Agents.Workflow
                 var kind = isHere ? $" <<{HereStereotype}>>" : s.IsPerson ? " <<person>>" : "";
                 // Il nome del passo apre il passo da vicino (lo fa la pagina: interactive-svg.js); una persona non ha scheda.
                 var name = s.IsPerson ? $"**{Text(s.Label)}**" : $"<b>[[{StepLink}{s.Id} {LinkText(s.Label)}]]</b>";
-                sb.AppendLine($"rectangle \"{name}\\n<size:11>{who}</size>{mark}\"{kind} as {Node(s.Id)}");
+                sb.AppendLine($"rectangle \"{name}{StepIdLine(s)}\\n<size:11>{who}</size>{mark}\"{kind} as {Node(s.Id)}");
             }
             sb.AppendLine();
 
@@ -760,6 +760,16 @@ namespace MdExplorer.Features.Agents.Workflow
 
         private static string Id(string id) => id.Replace('-', '_');
         private static string Node(string id) => "s_" + Id(id);
+
+        /// <summary>
+        /// L'id dello step sotto il titolo (15/12/2026): è il nome con cui lo citano il JSON (<c>after</c>, <c>from</c>) e
+        /// MarkAgent; il titolo da solo non bastava a ritrovarlo.
+        /// </summary>
+        private static string StepIdLine(WorkflowStep s) => $"\\n<size:10><font:monospaced>step: {Text(s.Id)}</font></size>";
+
+        /// <summary>L'id di un esito o di un pulsante, quando l'etichetta è diverso: <c>decidi.procedi</c> nel JSON.</summary>
+        private static string IdLine(string label, string id)
+            => label == null || id == null || label == id ? "" : $"\\n<size:10><font:monospaced>{Text(id)}</font></size>";
 
         /// <summary>Il nodo dell'avvio del workflow: uno solo, in cima.</summary>
         private const string StartNode = "w_start";
