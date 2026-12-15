@@ -221,6 +221,21 @@ namespace MdExplorer.Features.Tests.CodeGraph
             Assert.AreEqual(CodeGraphTimeouts.WholeGraph, _client.QueryTimeouts[counts]);
         }
 
+        /// <summary>
+        /// 15/12/2026, dal cliente: la ricarica da capo di una cartella cerca i suoi script passando su tutti i code:fromScript
+        /// del grafo, e su un grafo grande i 15 secondi delle domande interattive non bastavano: l'analisi finiva in errore.
+        /// </summary>
+        [TestMethod]
+        public async Task Give_the_folder_reload_the_time_of_a_whole_graph_read()
+        {
+            await LoadedAsync();
+            _client.QueryTimeouts.Clear(); _client.Queries.Clear();
+            await _store.ReloadFolderAsync(_project, "src");
+            var asked = Enumerable.Range(0, _client.Queries.Count).Where(i => _client.Queries[i].Contains("STRSTARTS(?sc")).ToList();
+            Assert.AreEqual(2, asked.Count, "gli script con uno stato e quelli che hanno lasciato nodi");
+            foreach (var i in asked) Assert.AreEqual(CodeGraphTimeouts.WholeGraph, _client.QueryTimeouts[i], _client.Queries[i]);
+        }
+
         [TestMethod]
         public async Task Say_how_to_narrow_a_question_fuseki_stopped()
         {
