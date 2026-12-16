@@ -91,6 +91,40 @@ export class WorkflowSettingsDialogComponent implements OnInit, OnDestroy {
   }
 
   trackByName(_: number, x: { name: string }): string { return x.name; }
+  trackByIndex(i: number): number { return i; }
+
+  /** Il nome del ramo dei giri come lo compone il workflow: `workflow/gara/<iniziativa>-<data>`. */
+  branchPreview = '';
+  /** I pezzi che si possono ancora aggiungere: la data e le variabili iniziali di testo non già usate. */
+  branchAddable: string[] = [];
+
+  private showBranch(v: WorkflowSettingsView): void {
+    const pieces = v.branchPieces || [];
+    const date = this.translate.instant('WORKFLOW_SETTINGS.BRANCH_DATE');
+    const last = (pieces.length ? pieces : ['@date']).map(p => '<' + (p === '@date' ? date : p) + '>').join('-');
+    this.branchPreview = (v.branchBase || 'workflow/') + last;
+    this.branchAddable = ['@date', ...(v.branchChoices || [])].filter(p => !pieces.includes(p));
+  }
+
+  addPiece(piece: string): void {
+    if (!piece || !this.view) return;
+    this.saveBranch([...(this.view.branchPieces || []), piece]);
+  }
+
+  removePiece(index: number): void {
+    if (!this.view) return;
+    this.saveBranch((this.view.branchPieces || []).filter((_, i) => i !== index));
+  }
+
+  private saveBranch(pieces: string[]): void {
+    if (this.savingVariable) return;
+    this.savingVariable = true;
+    this.error = null;
+    this.mailbox.setWorkflowBranch(this.data.projectPath, this.document, pieces).subscribe({
+      next: v => { this.savingVariable = false; this.show(v); },
+      error: err => this.fail(err),
+    });
+  }
 
   ngOnInit(): void {
     // Il workflow o una scheda cambiano su disco (per esempio dopo un turno di MarkAgent): la maschera si rilegge da sola,
@@ -137,6 +171,7 @@ export class WorkflowSettingsDialogComponent implements OnInit, OnDestroy {
     this.rows = rows;
     this.buttonSteps = v.steps.filter(s => (s.buttons || []).length > 0);
     this.agentSteps = v.steps.filter(s => !!s.agent);
+    this.showBranch(v);
     // Ciò che si scrive a Mark mentre la maschera è aperta riguarda questo workflow: MarkAgent lo deve sapere.
     this.mark.chatContext = this.translate.instant('WORKFLOW_SETTINGS.MARK_CONTEXT', { path: v.jsonPath || this.document });
   }

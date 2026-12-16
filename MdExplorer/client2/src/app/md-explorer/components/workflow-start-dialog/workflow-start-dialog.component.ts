@@ -52,12 +52,8 @@ export class WorkflowStartDialogComponent implements OnInit {
   carryChanges = true;
   /** D20: «Entra nel giro» dopo l'avvio. Già spuntata. */
   enterRound = true;
-  /** Da dove viene l'ultimo pezzo del nome del ramo del giro (16/12/2026): '' = la data, altrimenti una variabile iniziale. */
-  branchLast = '';
-  /** Il nome del ramo scritto a mano; null = quello proposto. */
+  /** Il nome del ramo scritto a mano; null = quello proposto dai pezzi del workflow (16/12/2026). */
   branchEdited: string | null = null;
-  /** Le variabili iniziali di testo: possono dare l'ultimo pezzo del nome del ramo. */
-  textVariables: string[] = [];
 
   constructor(
     @Inject(MAT_DIALOG_DATA) public data: WorkflowStartDialogData,
@@ -145,8 +141,6 @@ export class WorkflowStartDialogComponent implements OnInit {
       }
     }
     this.remember = false;
-    this.textVariables = (w?.variables || []).filter(v => (v.type || 'text') === 'text').map(v => v.name);
-    this.branchLast = w?.branchFrom || '';
     this.branchEdited = null;
   }
 
@@ -156,24 +150,28 @@ export class WorkflowStartDialogComponent implements OnInit {
     return s.length <= 60 ? s : s.substring(0, 60).replace(/^-+|-+$/g, '');
   }
 
-  /** Il nome del ramo del giro: quello scritto a mano, o `workflow/<workflow>/<data o valore della variabile>`. */
+  /** I pezzi dell'ultima parte del nome: quelli del workflow, o la data. */
+  private pieces(): string[] {
+    const p = this.workflow?.branchPieces || [];
+    return p.length ? p : ['@date'];
+  }
+
+  private today(): string {
+    const d = new Date();
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+  }
+
+  /** Il nome del ramo del giro: quello scritto a mano, o `workflow/<workflow>/` + i pezzi uniti da «-». */
   roundBranchName(): string {
     if (this.branchEdited !== null) return this.branchEdited;
-    const base = this.workflow?.branchBase || 'workflow/';
-    if (this.branchLast) return base + this.slug(this.values[this.branchLast]);
-    const d = new Date();
-    return base + `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    const parts = this.pieces().map(p => p === '@date' ? this.today() : this.slug(this.values[p]));
+    return (this.workflow?.branchBase || 'workflow/') + (parts.some(x => !x) ? '' : parts.join('-'));
   }
 
-  /** L'ultimo pezzo cambia: il nome torna quello proposto. */
-  setBranchLast(name: string): void {
-    this.branchLast = name;
-    this.branchEdited = null;
-  }
-
-  /** La scelta dell'ultimo pezzo è diversa da quella scritta nel workflow. */
-  branchLinkChanged(): boolean {
-    return this.branchLast !== (this.workflow?.branchFrom || '');
+  /** Come è composto il nome: «workflow/gara/ + {iniziativa} + data». */
+  branchRecipe(): string {
+    const date = this.translate.instant('WORKFLOW_START.BRANCH_DATE');
+    return [this.workflow?.branchBase || 'workflow/', ...this.pieces().map(p => p === '@date' ? date : '{' + p + '}')].join(' + ');
   }
 
   /** Un nome di ramo completo: non vuoto e non finisce con «/» (manca l'ultimo pezzo). */
@@ -273,10 +271,8 @@ export class WorkflowStartDialogComponent implements OnInit {
     this.error = null;
     const values: { [name: string]: string } = {};
     for (const v of w.variables) values[v.name] = this.valueOf(v);
-    // Il collegamento dell'ultimo pezzo si scrive nel workflow solo partendo dal ramo corrente (è l'unico nella cartella).
-    const branchFrom = this.ownBranch && this.fromCurrent() && this.branchLinkChanged() ? this.branchLast : null;
     this.mailbox.startWorkflow(this.data.projectPath, w.document, values, this.remember && this.fromCurrent(), this.ownBranch, this.baseBranch,
-      this.showChanges() && this.carryChanges, this.ownBranch ? this.roundBranchName().trim() : null, branchFrom).subscribe({
+      this.showChanges() && this.carryChanges, this.ownBranch ? this.roundBranchName().trim() : null).subscribe({
       next: r => {
         // Dove lavora il giro, da aggiungere all'avviso di chi ha aperto la finestra; e che cosa non è andato.
         const where = [this.translate.instant(r.ownBranch ? 'WORKFLOW_START.STARTED_OWN' : 'WORKFLOW_START.STARTED_SAME', { branch: r.branch }), ...(r.notes || [])].join(' ');

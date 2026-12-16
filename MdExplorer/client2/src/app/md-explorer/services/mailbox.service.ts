@@ -152,6 +152,10 @@ export interface WorkflowSettingsView {
   steps: WorkflowSettingsStep[];
   /** Le schede degli agenti degli step che il controllo segnala. */
   cardsToHarmonize?: string[];
+  /** Il nome del ramo dei giri: la parte fissa `workflow/<workflow>/`, i pezzi dell'ultima parte, le variabili che lo possono diventare. */
+  branchBase?: string;
+  branchPieces?: string[];
+  branchChoices?: string[];
   issues: { severity: string; path?: string | null; message: string; fix?: string | null }[];
 }
 
@@ -170,8 +174,8 @@ export interface StartableWorkflow {
   variables: { name: string; description?: string | null; type?: string; default?: string | null }[];
   /** La parte fissa del nome del ramo del giro: `workflow/<workflow>/`. */
   branchBase?: string;
-  /** La variabile iniziale che dà l'ultimo pezzo del nome del ramo (`"branch": { "from" }`); null: la data. */
-  branchFrom?: string | null;
+  /** I pezzi dell'ultima parte del nome del ramo (`"branch": { "from": [ … ] }`): variabili e `@date`; vuoto: la data. */
+  branchPieces?: string[];
 }
 
 /** Una persona che risponde di un agente. */
@@ -449,6 +453,11 @@ export class MailboxService {
   }
 
   /** Il tipo di dato di una variabile, qualunque sia la sua origine. */
+  /** I pezzi dell'ultima parte del nome del ramo dei giri, scritti nel workflow (vuoto = la data). */
+  setWorkflowBranch(projectPath: string, document: string, pieces: string[]): Observable<WorkflowSettingsView> {
+    return this.http.post<WorkflowSettingsView>('/api/A2A/workflow/settings/branch', { projectPath, document, pieces });
+  }
+
   setWorkflowVariableType(projectPath: string, document: string, name: string, type: string): Observable<WorkflowSettingsView> {
     return this.http.post<WorkflowSettingsView>('/api/A2A/workflow/settings/variable/type', { projectPath, document, name, type });
   }
@@ -477,8 +486,8 @@ export class MailboxService {
   /** Avvia un workflow; con `ownBranch` il giro lavora in un ramo suo, nato da `baseBranch` (assente = il ramo corrente). */
   startWorkflow(projectPath: string, workflow: string, values: { [name: string]: string }, remember = false,
                 ownBranch = false, baseBranch: string | null = null, carryChanges = false,
-                branchName: string | null = null, branchFrom: string | null = null): Observable<StartedWorkflow> {
-    return this.http.post<StartedWorkflow>('/api/A2A/workflow/start', { projectPath, workflow, values, remember, ownBranch, baseBranch, carryChanges, branchName, branchFrom });
+                branchName: string | null = null): Observable<StartedWorkflow> {
+    return this.http.post<StartedWorkflow>('/api/A2A/workflow/start', { projectPath, workflow, values, remember, ownBranch, baseBranch, carryChanges, branchName });
   }
 
   /** I valori proposti delle variabili iniziali, scritti nel workflow (vuoto = tolto). */

@@ -11,8 +11,8 @@ namespace MdExplorer.Features.Agents.Workflow.Scheduler
 {
     /// <summary>
     /// Il nome proposto per il ramo di un giro (16/12/2026): <c>workflow/&lt;nome-del-workflow&gt;/&lt;ultimo pezzo&gt;</c>.
-    /// L'ultimo pezzo è la data dell'avvio, oppure il valore della variabile iniziale che il workflow dichiara in
-    /// <c>"branch": { "from": "&lt;variabile&gt;" }</c>. Chi avvia lo può cambiare nella finestra di avvio.
+    /// L'ultima parte è la data dell'avvio, oppure i pezzi che il workflow dichiara in <c>"branch": { "from": [ … ] }</c>:
+    /// variabili iniziali di testo e <c>@date</c>, uniti da «-». Chi avvia può cambiare il nome nella finestra di avvio.
     /// </summary>
     public static class RoundBranchName
     {
@@ -41,19 +41,30 @@ namespace MdExplorer.Features.Agents.Workflow.Scheduler
         public static string Base(string workflowPath) => Prefix + WorkflowSlug(workflowPath) + "/";
 
         /// <summary>
-        /// Il nome proposto. Throws <see cref="InvalidOperationException"/> se la variabile collegata non ha un valore che
-        /// diventi un pezzo di nome.
+        /// L'ultima parte proposta: i pezzi uniti da «-» (il valore di ogni variabile, <c>@date</c> = la data); senza pezzi, la
+        /// data. Throws <see cref="InvalidOperationException"/> se una variabile non ha un valore che diventi un pezzo di nome.
         /// </summary>
-        public static string Propose(string workflowPath, string branchFrom, IReadOnlyDictionary<string, string> values, DateTime when)
+        public static string Last(IReadOnlyList<string> pieces, IReadOnlyDictionary<string, string> values, DateTime when)
         {
-            if (string.IsNullOrWhiteSpace(branchFrom)) return Base(workflowPath) + when.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
-            var value = values != null && values.TryGetValue(branchFrom, out var v) ? v : null;
-            var piece = Slug(value);
-            if (piece.Length == 0)
-                throw new InvalidOperationException(UiText.Say(
-                    $"Il nome del ramo del giro prende l'ultimo pezzo da {{{branchFrom}}}, ma il suo valore («{value}») non ha lettere né cifre: scrivi un valore, oppure il nome del ramo a mano.",
-                    $"The round branch name takes its last piece from {{{branchFrom}}}, but its value («{value}») has no letters or digits: write a value, or the branch name by hand."));
-            return Base(workflowPath) + piece;
+            var date = when.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+            if (pieces == null || pieces.Count == 0) return date;
+            var parts = new List<string>();
+            foreach (var piece in pieces)
+            {
+                if (piece == WorkflowParser.RoundBranchDate) { parts.Add(date); continue; }
+                var value = values != null && values.TryGetValue(piece, out var v) ? v : null;
+                var slug = Slug(value);
+                if (slug.Length == 0)
+                    throw new InvalidOperationException(UiText.Say(
+                        $"Il nome del ramo del giro prende un pezzo da {{{piece}}}, ma il suo valore («{value}») non ha lettere né cifre: scrivi un valore, oppure il nome del ramo a mano.",
+                        $"The round branch name takes a piece from {{{piece}}}, but its value («{value}») has no letters or digits: write a value, or the branch name by hand."));
+                parts.Add(slug);
+            }
+            return string.Join("-", parts);
         }
+
+        /// <summary>Il nome proposto: <c>workflow/&lt;workflow&gt;/&lt;ultima parte&gt;</c>.</summary>
+        public static string Propose(string workflowPath, IReadOnlyList<string> pieces, IReadOnlyDictionary<string, string> values, DateTime when)
+            => Base(workflowPath) + Last(pieces, values, when);
     }
 }

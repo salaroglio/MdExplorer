@@ -353,8 +353,8 @@ namespace MdExplorer.Services.AgentRun
         public string LaunchNote { get; init; }
         /// <summary>La parte fissa del nome del ramo del giro: <c>workflow/&lt;workflow&gt;/</c>.</summary>
         public string BranchBase { get; init; }
-        /// <summary>La variabile iniziale che dà l'ultimo pezzo del nome del ramo (<c>"branch": { "from" }</c>); null: la data.</summary>
-        public string BranchFrom { get; init; }
+        /// <summary>I pezzi dell'ultima parte del nome del ramo (<c>"branch": { "from": [ … ] }</c>); vuoto: la data.</summary>
+        public IReadOnlyList<string> BranchPieces { get; init; } = Array.Empty<string>();
     }
 
     /// <summary>L'incarico ricomposto per il rilancio nella copia: il testo, e i parametri nuovi del prompt della copia.</summary>
@@ -1047,7 +1047,7 @@ namespace MdExplorer.Services.AgentRun
                         FirstSteps = w.Descriptor.Steps.Where(s => s.Trigger?.Kind == WorkflowTriggerKind.Launch)
                             .Select(s => s.Label + " (" + (s.Agent ?? s.Person) + ")").ToList(),
                         LaunchBy = w.Descriptor.LaunchBy, CanLaunch = note == null, LaunchNote = note,
-                        BranchBase = MdExplorer.Features.Agents.Workflow.Scheduler.RoundBranchName.Base(w.JsonPath), BranchFrom = w.Descriptor.BranchFrom,
+                        BranchBase = MdExplorer.Features.Agents.Workflow.Scheduler.RoundBranchName.Base(w.JsonPath), BranchPieces = w.Descriptor.BranchPieces,
                     };
                 }).ToList();
 
@@ -1306,7 +1306,7 @@ namespace MdExplorer.Services.AgentRun
 
         /// <summary>
         /// Il nome del ramo di un giro (16/12/2026): quello scritto nella finestra di avvio, se c'è, altrimenti quello proposto,
-        /// <c>workflow/&lt;workflow&gt;/&lt;data o valore della variabile di "branch"&gt;</c>. Un nome scritto che c'è già si
+        /// <c>workflow/&lt;workflow&gt;/&lt;pezzi di "branch", o la data&gt;</c>. Un nome scritto che c'è già si
         /// rifiuta; a quello proposto si aggiunge -2, -3… (chi avvia da MarkAgent non lo vede prima).
         /// </summary>
         private static string RoundBranchNameFor(string projectPath, string workflowPath, WorkflowDescriptor wf, IReadOnlyDictionary<string, string> values, string written)
@@ -1325,7 +1325,7 @@ namespace MdExplorer.Services.AgentRun
                                                             $"The branch «{name}» already exists {where}: change the last piece of the name."));
                 return name;
             }
-            var proposed = MdExplorer.Features.Agents.Workflow.Scheduler.RoundBranchName.Propose(workflowPath, wf.BranchFrom, values, DateTime.Now);
+            var proposed = MdExplorer.Features.Agents.Workflow.Scheduler.RoundBranchName.Propose(workflowPath, wf.BranchPieces, values, DateTime.Now);
             for (var i = 1; ; i++)
             {
                 var candidate = i == 1 ? proposed : proposed + "-" + i;

@@ -103,21 +103,22 @@ a2a:
             Assert.AreEqual("soglia", wf.Step("rischi").Values["livello"]);
         }
 
-        /// <summary>16/12/2026: il ramo del giro prende l'ultimo pezzo del nome da una variabile iniziale di testo.</summary>
+        /// <summary>16/12/2026: l'ultima parte del nome del ramo del giro si compone di variabili iniziali di testo e della data.</summary>
         [TestMethod]
-        public void Read_the_initial_variable_that_names_the_round_branch_and_refuse_the_others()
+        public void Read_the_pieces_of_the_round_branch_name_and_refuse_the_others()
         {
             string With(string branch) => Workflow.Replace(@"""mde_workflow"": 4,", @"""mde_workflow"": 4, ""branch"": " + branch + ",");
-            Assert.IsNull(WorkflowParser.Parse(Workflow).Descriptor.BranchFrom, "senza la chiave: la data");
-            Assert.AreEqual("iniziativa", WorkflowParser.Parse(With(@"{ ""from"": ""iniziativa"" }")).Descriptor.BranchFrom);
+            Assert.AreEqual(0, WorkflowParser.Parse(Workflow).Descriptor.BranchPieces.Count, "senza la chiave: la data");
+            CollectionAssert.AreEqual(new[] { "iniziativa" }, WorkflowParser.Parse(With(@"{ ""from"": ""iniziativa"" }")).Descriptor.BranchPieces, "una sola variabile anche come testo");
+            CollectionAssert.AreEqual(new[] { "iniziativa", "@date" }, WorkflowParser.Parse(With(@"{ ""from"": [""iniziativa"", ""@date""] }")).Descriptor.BranchPieces);
 
-            var notInitial = OnlyError(With(@"{ ""from"": ""rischio"" }"));
+            var notInitial = OnlyError(With(@"{ ""from"": [""iniziativa"", ""rischio""] }"));
             Assert.AreEqual("branch.from", notInitial.Path);
             StringAssert.Contains(notInitial.Message, "non è una variabile iniziale");
             StringAssert.Contains(notInitial.Fix, "documenti, iniziativa");
-            var path = OnlyError(With(@"{ ""from"": ""documenti"" }").Replace(@"""I requisiti"", ""from"": ""launch""", @"""I requisiti"", ""from"": ""launch"", ""type"": ""dir"""));
+            var path = OnlyError(With(@"{ ""from"": [""documenti""] }").Replace(@"""I requisiti"", ""from"": ""launch""", @"""I requisiti"", ""from"": ""launch"", ""type"": ""dir"""));
             StringAssert.Contains(path.Message, "«dir»");
-            foreach (var bad in new[] { @"""iniziativa""", @"{ }", @"{ ""from"": ""iniziativa"", ""date"": true }", @"{ ""from"": ""nessuna"" }" })
+            foreach (var bad in new[] { @"""iniziativa""", @"{ }", @"{ ""from"": [] }", @"{ ""from"": [""@date"", ""@date""] }", @"{ ""from"": ""iniziativa"", ""date"": true }", @"{ ""from"": [""nessuna""] }" })
             {
                 var r = WorkflowParser.Parse(With(bad));
                 Assert.IsTrue(r.Issues.Any(i => i.Severity == WorkflowSeverity.Error && i.Path.StartsWith("branch")), bad + "\n" + string.Join("\n", r.Issues));
@@ -126,13 +127,16 @@ a2a:
 
         /// <summary>16/12/2026: il nome proposto per il ramo del giro.</summary>
         [TestMethod]
-        public void Propose_the_round_branch_name_from_the_date_or_from_the_linked_variable()
+        public void Propose_the_round_branch_name_from_its_pieces_or_from_the_date()
         {
             var when = new DateTime(2026, 12, 16, 9, 0, 0);
-            var values = new Dictionary<string, string> { ["iniziativa"] = "  Qualità: SEPA / Fase 2 " };
-            Assert.AreEqual("workflow/collaudo-banca/2026-12-16", RoundBranchName.Propose("citta/workflows/collaudo-banca.workflow.json", null, values, when));
-            Assert.AreEqual("workflow/collaudo-banca/qualita-sepa-fase-2", RoundBranchName.Propose("citta/workflows/collaudo-banca.workflow.json", "iniziativa", values, when));
-            var empty = Assert.ThrowsExactly<InvalidOperationException>(() => RoundBranchName.Propose("w.workflow.json", "iniziativa", new Dictionary<string, string> { ["iniziativa"] = "!!" }, when));
+            var values = new Dictionary<string, string> { ["iniziativa"] = "  Qualità: SEPA ", ["mandato"] = "Fase 2" };
+            const string Path = "citta/workflows/collaudo-banca.workflow.json";
+            Assert.AreEqual("workflow/collaudo-banca/2026-12-16", RoundBranchName.Propose(Path, Array.Empty<string>(), values, when));
+            Assert.AreEqual("workflow/collaudo-banca/qualita-sepa", RoundBranchName.Propose(Path, new[] { "iniziativa" }, values, when));
+            Assert.AreEqual("workflow/collaudo-banca/qualita-sepa-fase-2-2026-12-16", RoundBranchName.Propose(Path, new[] { "iniziativa", "mandato", "@date" }, values, when));
+            Assert.AreEqual("workflow/collaudo-banca/2026-12-16-fase-2", RoundBranchName.Propose(Path, new[] { "@date", "mandato" }, values, when));
+            var empty = Assert.ThrowsExactly<InvalidOperationException>(() => RoundBranchName.Propose(Path, new[] { "iniziativa" }, new Dictionary<string, string> { ["iniziativa"] = "!!" }, when));
             StringAssert.Contains(empty.Message, "{iniziativa}");
             Assert.AreEqual(60, RoundBranchName.Slug(new string('a', 80)).Length, "un pezzo non supera 60 caratteri");
         }
