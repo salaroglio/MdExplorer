@@ -25,12 +25,17 @@
       }
     },
     "branch": {
-      "description": "The name of a round's own branch: workflow/<workflow>/<last piece>. Without it the last piece is the start date; with \"from\" it is the value of that initial text variable.",
+      "description": "The name of a round's own branch: workflow/<workflow>/<last part>. Without it the last part is the start date; with \"from\" it is its pieces joined by '-': the values of initial text variables, and @date for the start date.",
       "type": "object",
       "additionalProperties": false,
       "required": ["from"],
       "properties": {
-        "from": { "$ref": "#/$defs/variableName" }
+        "from": {
+          "anyOf": [
+            { "$ref": "#/$defs/branchPiece" },
+            { "type": "array", "minItems": 1, "uniqueItems": true, "items": { "$ref": "#/$defs/branchPiece" } }
+          ]
+        }
       }
     },
     "variables": {
@@ -42,6 +47,7 @@
     "loops": { "type": "array", "items": { "$ref": "#/$defs/loop" } }
   },
   "$defs": {
+    "branchPiece": { "anyOf": [ { "$ref": "#/$defs/variableName" }, { "const": "@date" } ] },
     "text": { "type": "string", "pattern": "\\S" },
     "id": { "type": "string", "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$", "description": "kebab-case" },
     "variableName": { "type": "string", "pattern": "^[a-z][a-z0-9_]*$" },

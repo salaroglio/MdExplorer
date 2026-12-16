@@ -290,34 +290,56 @@ namespace MdExplorer.Features.Agents.Workflow
         }
 
         /// <summary>
-        /// Il nome del ramo di un giro: <c>"branch": { "from": "&lt;variabile&gt;" }</c> prende l'ultimo pezzo dal valore di una
-        /// variabile iniziale di testo (16/12/2026). Senza, l'ultimo pezzo è la data.
+        /// Il nome del ramo di un giro (16/12/2026): <c>"branch": { "from": [ … ] }</c> compone l'ultima parte del nome con
+        /// i valori di variabili iniziali di testo e con la data (<c>@date</c>), uniti da «-». Una sola variabile si può
+        /// scrivere anche come testo. Senza, l'ultima parte è la data.
         /// </summary>
         private static void ReadBranch(WorkflowCheckResult r, JsonElement root, WorkflowDescriptor wf)
         {
             if (!root.TryGetProperty("branch", out var branch)) return;
             var initial = wf.Origins.Where(o => o.Value.Kind == WorkflowVariableOriginKind.Launch).Select(o => o.Key).OrderBy(n => n, StringComparer.Ordinal).ToList();
-            var fix = initial.Count == 0
-                ? UiText.Say("togli \"branch\": il workflow non ha variabili iniziali", "remove \"branch\": the workflow has no initial variables")
-                : UiText.Say($"\"branch\": {{ \"from\": \"{initial[0]}\" }} — una variabile iniziale di testo: {string.Join(", ", initial)}",
-                             $"\"branch\": {{ \"from\": \"{initial[0]}\" }} — an initial text variable: {string.Join(", ", initial)}");
-            if (branch.ValueKind != JsonValueKind.Object)
-            {
-                Error(r, "branch", UiText.Say("il ramo del giro è un oggetto: { \"from\": \"<variabile iniziale>\" }.", "the round branch is an object: { \"from\": \"<initial variable>\" }."), fix);
-                return;
-            }
+            var example = initial.Count == 0 ? $"\"{RoundBranchDate}\"" : $"\"{initial[0]}\", \"{RoundBranchDate}\"";
+            var fix = UiText.Say($"\"branch\": {{ \"from\": [{example}] }} — variabili iniziali di testo ({(initial.Count == 0 ? "nessuna" : string.Join(", ", initial))}) e {RoundBranchDate}, la data",
+                                 $"\"branch\": {{ \"from\": [{example}] }} — initial text variables ({(initial.Count == 0 ? "none" : string.Join(", ", initial))}) and {RoundBranchDate}, the date");
+            var shape = UiText.Say("il ramo del giro è un oggetto: { \"from\": [ \"<variabile iniziale>\" | \"@date\", … ] }.", "the round branch is an object: { \"from\": [ \"<initial variable>\" | \"@date\", … ] }.");
+            if (branch.ValueKind != JsonValueKind.Object) { Error(r, "branch", shape, fix); return; }
             UnknownKeys(r, branch, "branch", new[] { "from" });
-            var from = RequiredString(r, branch, "from", "branch.from")?.Trim();
-            if (from == null) return;
-            if (!wf.Origins.TryGetValue(from, out var origin) || origin.Kind != WorkflowVariableOriginKind.Launch)
-                Error(r, "branch.from", UiText.Say($"'{from}' non è una variabile iniziale del workflow: il nome del ramo nasce all'avvio, dai valori iniziali.",
-                                                   $"'{from}' is not an initial variable of the workflow: the branch name is made at the start, from the initial values."), fix);
-            else if (wf.VariableTypes.TryGetValue(from, out var type) && type != "text")
-                Error(r, "branch.from", UiText.Say($"{{{from}}} è di tipo «{type}»: nel nome di un ramo va un testo, non un percorso.",
-                                                   $"{{{from}}} has type «{type}»: a branch name takes a text, not a path."), fix);
-            else
-                wf.BranchFrom = from;
+            if (!branch.TryGetProperty("from", out var from)) { Error(r, "branch.from", UiText.Say("mancano i pezzi del nome.", "the pieces of the name are missing."), fix); return; }
+            var pieces = from.ValueKind switch
+            {
+                JsonValueKind.String => new[] { from.GetString() },
+                JsonValueKind.Array => from.EnumerateArray().Select(x => x.ValueKind == JsonValueKind.String ? x.GetString() : null).ToArray(),
+                _ => null,
+            };
+            if (pieces == null || pieces.Length == 0 || pieces.Any(string.IsNullOrWhiteSpace)) { Error(r, "branch.from", shape, fix); return; }
+            var ok = true;
+            foreach (var piece in pieces.Select(x => x.Trim()))
+            {
+                if (piece == RoundBranchDate) continue;
+                if (!wf.Origins.TryGetValue(piece, out var origin) || origin.Kind != WorkflowVariableOriginKind.Launch)
+                {
+                    Error(r, "branch.from", UiText.Say($"'{piece}' non è una variabile iniziale del workflow né {RoundBranchDate}: il nome del ramo nasce all'avvio, dai valori iniziali.",
+                                                       $"'{piece}' is neither an initial variable of the workflow nor {RoundBranchDate}: the branch name is made at the start, from the initial values."), fix);
+                    ok = false;
+                }
+                else if (wf.VariableTypes.TryGetValue(piece, out var type) && type != "text")
+                {
+                    Error(r, "branch.from", UiText.Say($"{{{piece}}} è di tipo «{type}»: nel nome di un ramo va un testo, non un percorso.",
+                                                       $"{{{piece}}} has type «{type}»: a branch name takes a text, not a path."), fix);
+                    ok = false;
+                }
+            }
+            var trimmed = pieces.Select(x => x.Trim()).ToList();
+            if (trimmed.Distinct(StringComparer.Ordinal).Count() != trimmed.Count)
+            {
+                Error(r, "branch.from", UiText.Say("un pezzo del nome compare due volte.", "a piece of the name appears twice."), fix);
+                ok = false;
+            }
+            if (ok) wf.BranchPieces.AddRange(trimmed);
         }
+
+        /// <summary>Il pezzo del nome del ramo che vale la data dell'avvio.</summary>
+        public const string RoundBranchDate = "@date";
 
         private static void ReadPersonStep(WorkflowCheckResult r, JsonElement e, string path, WorkflowStep step)
         {

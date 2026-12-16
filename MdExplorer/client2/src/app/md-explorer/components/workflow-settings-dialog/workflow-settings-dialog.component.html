@@ -18,6 +18,28 @@
   <ng-container *ngIf="view as v">
     <p class="wf-file">{{ 'WORKFLOW_SETTINGS.FILE' | translate: { file: v.jsonPath } }}</p>
 
+    <!-- Il nome del ramo dei giri (16/12/2026): workflow/<workflow>/ + i pezzi, uniti da «-»; senza pezzi, la data. -->
+    <ng-container *ngIf="v.version >= 4">
+      <h3 class="wf-section"><mat-icon>call_split</mat-icon> {{ 'WORKFLOW_SETTINGS.BRANCH' | translate }}</h3>
+      <p class="wf-hint">{{ 'WORKFLOW_SETTINGS.BRANCH_HINT' | translate }}</p>
+      <div class="wf-branch">
+        <code class="wf-branch__preview">{{ branchPreview }}</code>
+        <div class="wf-branch__pieces">
+          <span class="wf-piece" *ngFor="let p of v.branchPieces || []; let i = index; trackBy: trackByIndex">
+            {{ p === '@date' ? ('WORKFLOW_SETTINGS.BRANCH_DATE' | translate) : '{' + p + '}' }}
+            <button mat-icon-button type="button" class="wf-piece__remove" (click)="removePiece(i)" [disabled]="savingVariable"
+                    [matTooltip]="'WORKFLOW_SETTINGS.BRANCH_REMOVE' | translate" [attr.aria-label]="'WORKFLOW_SETTINGS.BRANCH_REMOVE' | translate"><mat-icon>close</mat-icon></button>
+          </span>
+          <span class="wf-piece wf-piece--none" *ngIf="!(v.branchPieces || []).length">{{ 'WORKFLOW_SETTINGS.BRANCH_DATE' | translate }}</span>
+          <select #pieceSelect class="wf-select wf-piece-add" (change)="addPiece(pieceSelect.value); pieceSelect.value = ''" [disabled]="savingVariable || !branchAddable.length"
+                  [attr.aria-label]="'WORKFLOW_SETTINGS.BRANCH_ADD' | translate">
+            <option value="">{{ 'WORKFLOW_SETTINGS.BRANCH_ADD' | translate }}</option>
+            <option *ngFor="let p of branchAddable" [value]="p">{{ p === '@date' ? ('WORKFLOW_SETTINGS.BRANCH_DATE' | translate) : '{' + p + '}' }}</option>
+          </select>
+        </div>
+      </div>
+    </ng-container>
+
     <!-- Le variabili, una card ciascuna: quelle iniziali le dà chi avvia il workflow; le altre arrivano da un pulsante o le calcola un agente. -->
     <h3 class="wf-section"><mat-icon>data_object</mat-icon> {{ 'WORKFLOW_SETTINGS.VARIABLES' | translate }} <span class="wf-count">{{ v.variables.length }}</span></h3>
     <p class="wf-hint">{{ 'WORKFLOW_SETTINGS.VARIABLES_HINT' | translate }}</p>

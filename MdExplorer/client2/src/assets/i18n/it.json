@@ -2797,16 +2797,11 @@
     "CHOOSE": "Scegli"
   },
   "WORKFLOW_START": {
+    "BRANCH_MADE_OF": "Composto da: {{recipe}}.",
+    "BRANCH_DATE": "data",
     "ROUND_BRANCH_NAME": "Nome del ramo del giro",
-    "BRANCH_LAST": "Da dove viene l'ultimo pezzo del nome",
-    "BRANCH_LAST_DATE": "la data",
-    "BRANCH_LAST_VARIABLE": "il valore di {{name}}",
-    "BRANCH_HINT_DATE": "L'ultimo pezzo è la data di oggi.",
-    "BRANCH_HINT_VARIABLE": "L'ultimo pezzo segue il valore di {{name}}.",
     "BRANCH_HINT_EDITED": "Nome scritto a mano.",
     "BRANCH_RESET": "Torna al nome proposto",
-    "BRANCH_LINK_SAVED": "All'avvio la scelta dell'ultimo pezzo si scrive nel workflow: vale per tutti, una volta pubblicata.",
-    "BRANCH_LINK_ONLY_NOW": "Partendo da un altro ramo, la scelta dell'ultimo pezzo vale solo per questo avvio.",
     "FROM_MARK": "MarkAgent ha compilato: {{names}}. Controllare i valori prima di avviare.",
     "FROM_MARK_NONE": "MarkAgent non ha ricavato nessun valore dalla chat: le variabili vanno scritte qui.",
     "ENTER_ROUND": "Entra nel giro",
@@ -2853,6 +2848,11 @@
     "START": "Avvia"
   },
   "WORKFLOW_SETTINGS": {
+    "BRANCH": "Ramo del giro",
+    "BRANCH_HINT": "Il ramo di un giro si chiama workflow/<nome del workflow>/ seguito dai pezzi qui sotto, uniti da «-». Senza pezzi, la data dell'avvio. Chi avvia può sempre riscrivere il nome.",
+    "BRANCH_DATE": "data",
+    "BRANCH_ADD": "Aggiungi pezzo…",
+    "BRANCH_REMOVE": "Togli il pezzo",
     "NEW_ORIGIN": "Da dove viene il valore",
     "NEW_ORIGIN_launch": "iniziale: la scrive chi avvia il workflow",
     "NEW_ORIGIN_button": "la porta un pulsante di uno step",

@@ -119,6 +119,19 @@
 .wf-fix { opacity: 0.8; margin-top: 2px; }
 
 .wf-toolbar { display: flex; align-items: center; gap: 8px; margin: 0 0 10px; }
+
+/* Il nome del ramo dei giri: l'anteprima e i pezzi dell'ultima parte. */
+.wf-branch { margin: 0 0 12px; }
+.wf-branch__preview { display: block; font-size: 13px; margin: 0 0 6px; word-break: break-all; }
+.wf-branch__pieces { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.wf-piece {
+  display: inline-flex; align-items: center; gap: 2px; padding: 0 2px 0 10px; border-radius: 14px; font-size: 13px; line-height: 26px;
+  border: 1px solid #1a73e8; color: #1a73e8;
+  &--none { padding-right: 10px; opacity: 0.7; border-style: dashed; }
+}
+.wf-piece__remove { width: 26px; height: 26px; line-height: 26px; padding: 0;
+  mat-icon { font-size: 16px; width: 16px; height: 16px; line-height: 16px; } }
+.wf-piece-add { width: auto; flex: none; }
 .wf-new { display: flex; flex-direction: column; gap: 10px; min-width: 0; .wf-field .wf-input, .wf-field .wf-select { width: 100%; box-sizing: border-box; } }
 
 // Il tipo non è scritto nel workflow: si vede quello ricavato, in corsivo, con la nota sotto (sprint 2026-12-15, F1).

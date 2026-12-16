@@ -28,6 +28,12 @@ namespace MdExplorer.Services.AgentRun
             public List<IssueView> Issues { get; init; } = new();
             /// <summary>Le schede degli agenti degli step che il controllo segnala: quelle da armonizzare con MarkAgent.</summary>
             public List<string> CardsToHarmonize { get; init; } = new();
+            /// <summary>Il nome del ramo dei giri (16/12/2026): la parte fissa <c>workflow/&lt;workflow&gt;/</c>.</summary>
+            public string BranchBase { get; init; }
+            /// <summary>I pezzi dell'ultima parte, in ordine (variabili e <c>@date</c>); vuoto: la data.</summary>
+            public List<string> BranchPieces { get; init; } = new();
+            /// <summary>Le variabili iniziali di testo: possono diventare pezzi del nome.</summary>
+            public List<string> BranchChoices { get; init; } = new();
         }
 
         public sealed class VariableView
@@ -110,6 +116,7 @@ namespace MdExplorer.Services.AgentRun
             {
                 Document = document.Trim().Replace('\\', '/').TrimStart('/'),
                 JsonPath = jsonPath,
+                BranchBase = MdExplorer.Features.Agents.Workflow.Scheduler.RoundBranchName.Base(jsonPath),
                 Title = wf?.Title,
                 Version = wf?.Version ?? 0,
                 Valid = check.IsValid,
@@ -119,6 +126,8 @@ namespace MdExplorer.Services.AgentRun
                 }).ToList(),
             };
             if (wf == null) return view;
+            view.BranchPieces.AddRange(wf.BranchPieces);
+            view.BranchChoices.AddRange(MdExplorer.Features.Agents.Workflow.WorkflowVariableSources.AskedAtLaunch(wf).Where(x => x.Type == "text").Select(x => x.Name));
             view.CardsToHarmonize.AddRange(WorkflowHarmonizeBriefing.CardsOf(wf, check.Issues));
 
             // Prima le iniziali, poi quelle che il giro incontra, step dopo step.
@@ -385,22 +394,29 @@ namespace MdExplorer.Services.AgentRun
         }
 
         /// <summary>
-        /// Da dove viene l'ultimo pezzo del nome del ramo dei giri (16/12/2026): da una variabile iniziale di testo
-        /// (<c>"branch": { "from": … }</c>), oppure, con null o vuoto, dalla data (la chiave si toglie).
+        /// I pezzi dell'ultima parte del nome del ramo dei giri (16/12/2026): variabili iniziali di testo e <c>@date</c>, uniti
+        /// da «-» (<c>"branch": { "from": [ … ] }</c>). Nessun pezzo: la chiave si toglie, e l'ultima parte è la data.
         /// </summary>
-        public static void SetBranchFrom(string projectPath, string document, string from)
+        public static void SetBranchPieces(string projectPath, string document, IReadOnlyList<string> pieces)
         {
             Edit(projectPath, document, root =>
             {
-                if (string.IsNullOrWhiteSpace(from)) { root.Remove("branch"); return; }
-                var name = from.Trim();
-                var variable = (root["variables"] as JsonObject)?[name] as JsonObject;
-                if (variable == null || (string)variable["from"] != "launch")
-                    throw new InvalidOperationException(UiText.Say($"{{{name}}} non è una variabile iniziale di questo workflow: il nome del ramo non può venire da lì.", $"{{{name}}} is not an initial variable of this workflow: the branch name cannot come from it."));
-                var type = (string)variable["type"];
-                if (type != null && type != "text")
-                    throw new InvalidOperationException(UiText.Say($"{{{name}}} è di tipo «{type}»: nel nome di un ramo va un testo.", $"{{{name}}} has type «{type}»: a branch name takes a text."));
-                root["branch"] = new JsonObject { ["from"] = name };
+                var list = (pieces ?? Array.Empty<string>()).Where(p => !string.IsNullOrWhiteSpace(p)).Select(p => p.Trim()).ToList();
+                if (list.Count == 0) { root.Remove("branch"); return; }
+                if (list.Distinct(StringComparer.Ordinal).Count() != list.Count)
+                    throw new InvalidOperationException(UiText.Say("Un pezzo del nome del ramo compare due volte.", "A piece of the branch name appears twice."));
+                foreach (var name in list.Where(p => p != WorkflowParser.RoundBranchDate))
+                {
+                    var variable = (root["variables"] as JsonObject)?[name] as JsonObject;
+                    if (variable == null || (string)variable["from"] != "launch")
+                        throw new InvalidOperationException(UiText.Say($"{{{name}}} non è una variabile iniziale di questo workflow: il nome del ramo non può venire da lì.", $"{{{name}}} is not an initial variable of this workflow: the branch name cannot come from it."));
+                    var type = (string)variable["type"];
+                    if (type != null && type != "text")
+                        throw new InvalidOperationException(UiText.Say($"{{{name}}} è di tipo «{type}»: nel nome di un ramo va un testo.", $"{{{name}}} has type «{type}»: a branch name takes a text."));
+                }
+                var from = new JsonArray();
+                foreach (var p in list) from.Add(p);
+                root["branch"] = new JsonObject { ["from"] = from };
             });
         }
 

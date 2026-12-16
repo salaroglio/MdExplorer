@@ -43,10 +43,10 @@ namespace MdExplorer.Features.Agents.Workflow
         /// </summary>
         public List<string> LaunchBy { get; } = new();
         /// <summary>
-        /// La variabile iniziale da cui il ramo di un giro prende l'ultimo pezzo del nome (<c>"branch": { "from": … }</c>,
-        /// 16/12/2026): <c>workflow/&lt;workflow&gt;/&lt;valore&gt;</c>. Null: l'ultimo pezzo è la data dell'avvio.
+        /// I pezzi dell'ultima parte del nome del ramo di un giro (<c>"branch": { "from": [ … ] }</c>, 16/12/2026), uniti da
+        /// «-»: variabili iniziali di testo e <c>@date</c>, la data dell'avvio. Vuoto: l'ultima parte è la data.
         /// </summary>
-        public string BranchFrom { get; set; }
+        public List<string> BranchPieces { get; } = new();
         public List<WorkflowStep> Steps { get; } = new();
         public List<WorkflowLoop> Loops { get; } = new();
         /// <summary>

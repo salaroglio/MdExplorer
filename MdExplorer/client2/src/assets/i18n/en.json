@@ -2797,16 +2797,11 @@
     "CHOOSE": "Choose"
   },
   "WORKFLOW_START": {
+    "BRANCH_MADE_OF": "Made of: {{recipe}}.",
+    "BRANCH_DATE": "date",
     "ROUND_BRANCH_NAME": "Round branch name",
-    "BRANCH_LAST": "Where the last piece of the name comes from",
-    "BRANCH_LAST_DATE": "the date",
-    "BRANCH_LAST_VARIABLE": "the value of {{name}}",
-    "BRANCH_HINT_DATE": "The last piece is today's date.",
-    "BRANCH_HINT_VARIABLE": "The last piece follows the value of {{name}}.",
     "BRANCH_HINT_EDITED": "Name written by hand.",
     "BRANCH_RESET": "Back to the proposed name",
-    "BRANCH_LINK_SAVED": "At the start the choice of the last piece is written in the workflow: it holds for everyone, once published.",
-    "BRANCH_LINK_ONLY_NOW": "Starting from another branch, the choice of the last piece holds only for this start.",
     "FROM_MARK": "MarkAgent filled in: {{names}}. Check the values before starting.",
     "FROM_MARK_NONE": "MarkAgent worked out no value from the chat: the variables are to be written here.",
     "ENTER_ROUND": "Enter the round",
@@ -2853,6 +2848,11 @@
     "START": "Start"
   },
   "WORKFLOW_SETTINGS": {
+    "BRANCH": "Round branch",
+    "BRANCH_HINT": "A round's branch is named workflow/<workflow name>/ followed by the pieces below, joined by «-». Without pieces, the start date. Whoever starts can always rewrite the name.",
+    "BRANCH_DATE": "date",
+    "BRANCH_ADD": "Add a piece…",
+    "BRANCH_REMOVE": "Remove the piece",
     "NEW_ORIGIN": "Where the value comes from",
     "NEW_ORIGIN_launch": "initial: written by whoever starts the workflow",
     "NEW_ORIGIN_button": "carried by a button of a step",
