@@ -61,8 +61,10 @@
         <div class="wf-var__fields">
           <div class="wf-field">
             <label class="wf-label" [for]="'wf-type-' + x.name">{{ 'WORKFLOW_SETTINGS.TYPE' | translate }}</label>
-            <select class="wf-select" [class.wf-select--derived]="!x.typeDeclared" [id]="'wf-type-' + x.name" [ngModel]="x.type || 'text'" (ngModelChange)="setType(x, $event)" [disabled]="savingVariable"
+            <select class="wf-select" [class.wf-select--derived]="!x.typeDeclared" [id]="'wf-type-' + x.name" [ngModel]="x.typeDeclared ? (x.type || 'text') : ''" (ngModelChange)="setType(x, $event)" [disabled]="savingVariable"
                     [matTooltip]="'WORKFLOW_SETTINGS.TYPE_TIP' | translate">
+              <!-- Senza tipo nel workflow la tendina parte vuota: ogni scelta, anche quella proposta, si scrive. -->
+              <option *ngIf="!x.typeDeclared" value="" disabled>{{ (x.typeConflict ? 'WORKFLOW_SETTINGS.TYPE_CHOOSE_CONFLICT' : 'WORKFLOW_SETTINGS.TYPE_CHOOSE') | translate }}{{ x.typeConflict ? '' : ' ' + (('WORKFLOW_SETTINGS.TYPE_' + (x.type || 'text')) | translate) }}</option>
               <option value="text">{{ 'WORKFLOW_SETTINGS.TYPE_text' | translate }}</option>
               <option value="file">{{ 'WORKFLOW_SETTINGS.TYPE_file' | translate }}</option>
               <option value="dir">{{ 'WORKFLOW_SETTINGS.TYPE_dir' | translate }}</option>

@@ -42,6 +42,8 @@ namespace MdExplorer.Services.AgentRun
             public string Type { get; init; }
             /// <summary>Il tipo è scritto nel workflow (altrimenti è ricavato).</summary>
             public bool TypeDeclared { get; init; }
+            /// <summary>Senza tipo, e gli agenti che la ricevono ne aspettano di diversi: il tipo lo sceglie la persona.</summary>
+            public bool TypeConflict { get; init; }
             /// <summary>Il valore proposto all'avvio (solo variabili iniziali); null = nessuno.</summary>
             public string Default { get; init; }
             /// <summary>Dove è usata e da dove nasce: ciò che toglierla o rinominarla tocca.</summary>
@@ -126,6 +128,7 @@ namespace MdExplorer.Services.AgentRun
                 var origin = wf.Origins.TryGetValue(name, out var o) ? o : null;
                 view.Variables.Add(new VariableView { Name = name, Description = description, From = origin?.ToString(), Initial = origin?.Kind == WorkflowVariableOriginKind.Launch,
                     Type = WorkflowVariableSources.TypeOf(wf, name), TypeDeclared = wf.VariableTypes.ContainsKey(name),
+                    TypeConflict = !wf.VariableTypes.ContainsKey(name) && WorkflowVariableSources.DerivedType(wf, name) == null,
                     Default = wf.VariableDefaults.TryGetValue(name, out var proposed) ? proposed : null,
                     Uses = WorkflowVariableEdit.Uses(wf, name) });
             }
@@ -314,8 +317,9 @@ namespace MdExplorer.Services.AgentRun
             var jsonPath = WorkflowDocument.JsonPathOf(projectPath, document);
             var wf = WorkflowFile.Read(projectPath, File.ReadAllText(Full(projectPath, jsonPath)), ownershipDoc).Descriptor
                      ?? throw new InvalidOperationException(UiText.Say("Il workflow non si legge: prima va sistemato ciò che dice il controllo.", "The workflow cannot be read: first fix what the check reports."));
+            // Solo dove gli agenti sono d'accordo: dove non lo sono, decide la persona (il controllo dice chi aspetta che cosa).
             var written = wf.Variables.Keys.Where(n => !wf.VariableTypes.ContainsKey(n))
-                            .Select(n => (Name: n, Type: WorkflowVariableSources.TypeOf(wf, n))).ToList();
+                            .Select(n => (Name: n, Type: WorkflowVariableSources.DerivedType(wf, n))).Where(x => x.Type != null).ToList();
             if (written.Count == 0) return written;
             Edit(projectPath, document, root =>
             {

@@ -261,7 +261,8 @@ export class WorkflowSettingsDialogComponent implements OnInit, OnDestroy {
 
   /** Le variabili che non dichiarano il tipo di dato nel workflow. */
   get untypedCount(): number {
-    return this.view?.variables.filter(x => !x.typeDeclared).length || 0;
+    // Solo quelle per cui gli agenti sono d'accordo: le altre le sceglie la persona.
+    return this.view?.variables.filter(x => !x.typeDeclared && !x.typeConflict).length || 0;
   }
 
   /** «Scrivi i tipi ricavati»: il tipo che MDE ricava dai parametri degli agenti, scritto nel workflow per ogni variabile che non lo ha. */

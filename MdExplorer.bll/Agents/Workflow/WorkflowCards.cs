@@ -352,7 +352,7 @@ namespace MdExplorer.Features.Agents.Workflow
                         continue;
                     }
                     if (!step.Inputs.TryGetValue(input.Id, out var given)) continue;
-                    var variable = WholeVariable(given?.Text);
+                    var variable = WorkflowVariableSources.WholeVariable(given?.Text);
                     if (variable == null || !wf.VariableTypes.TryGetValue(variable, out var declared)) continue;
                     var wanted = VariableTypeFor(input.DeclaredType);
                     if (wanted == declared) continue;
@@ -368,13 +368,6 @@ namespace MdExplorer.Features.Agents.Workflow
 
         /// <summary>Il tipo di variabile che un parametro aspetta: <c>out-file</c> riceve un documento, gli altri lo stesso nome.</summary>
         internal static string VariableTypeFor(string paramType) => paramType == "out-file" ? "file" : paramType;
-
-        /// <summary>Il nome della variabile se il testo è solo <c>{x}</c>; null se c'è dell'altro intorno.</summary>
-        private static string WholeVariable(string text)
-        {
-            var m = System.Text.RegularExpressions.Regex.Match(text?.Trim() ?? "", @"^\{([A-Za-z_][A-Za-z0-9_]*)\}$");
-            return m.Success ? m.Groups[1].Value : null;
-        }
 
         private static string TypeName(string type) => type switch
         {
@@ -396,10 +389,20 @@ namespace MdExplorer.Features.Agents.Workflow
             if (wf == null) return issues;
             foreach (var name in wf.Variables.Keys.Where(n => !wf.VariableTypes.ContainsKey(n)))
             {
-                var derived = WorkflowVariableSources.TypeOf(wf, name);
-                issues.Add(Error($"variables.{name}.type",
-                    UiText.Say($"{{{name}}} non dichiara il tipo di dato: è un testo, un documento, una cartella o più documenti?",
-                               $"{{{name}}} does not declare its data type: is it a text, a document, a folder or several documents?"),
+                var question = UiText.Say($"{{{name}}} non dichiara il tipo di dato: è un testo, un documento, una cartella o più documenti?",
+                                          $"{{{name}}} does not declare its data type: is it a text, a document, a folder or several documents?");
+                var derived = WorkflowVariableSources.DerivedType(wf, name);
+                if (derived == null)
+                {
+                    // I parametri che la ricevono non sono d'accordo: il pulsante non sceglie, lo dice.
+                    var who = string.Join(", ", WorkflowVariableSources.Receivers(wf, name)
+                        .Select(r => UiText.Say($"{r.Parameter} di '{r.Agent}' (step {r.Step}) aspetta {TypeName(r.Type)}", $"{r.Parameter} of '{r.Agent}' (step {r.Step}) expects {TypeName(r.Type)}")));
+                    issues.Add(Error($"variables.{name}.type", question,
+                        UiText.Say($"gli agenti che la ricevono non sono d'accordo: {who}. Correggi la scheda sbagliata, oppure scegli il tipo nella maschera «Variabili e impostazioni»",
+                                   $"the agents that receive it disagree: {who}. Correct the wrong card, or choose the type in the «Variables and settings» mask")));
+                    continue;
+                }
+                issues.Add(Error($"variables.{name}.type", question,
                     UiText.Say($"\"type\": \"{derived}\" ({(derived == "text" ? "nessun agente la riceve come documento o cartella" : "ricavato dai parametri degli agenti")}); nella maschera «Variabili e impostazioni»: «Scrivi i tipi ricavati»",
                                $"\"type\": \"{derived}\" ({(derived == "text" ? "no agent receives it as a document or a folder" : "derived from the agents' parameters")}); in the «Variables and settings» mask: «Write the derived types»")));
             }

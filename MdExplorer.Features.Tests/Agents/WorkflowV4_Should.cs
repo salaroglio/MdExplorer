@@ -179,6 +179,37 @@ a2a:
             StringAssert.Contains(capo[0].Fix, "type: text|file|dir|out-file|files");
         }
 
+        private static WorkflowCardSet Typed(string capoTypes, string analistaTypes)
+        {
+            var set = Cards(Analista.Replace("INIZIATIVA — l'iniziativa", "INIZIATIVA — l'iniziativa, type: " + analistaTypes));
+            var capo = new YamlAgentCardParser().GetDescriptor(Capo
+                .Replace("INIZIATIVA — l'iniziativa", "INIZIATIVA — l'iniziativa, type: " + capoTypes)
+                .Replace("REQUISITI — i documenti dei requisiti", "REQUISITI — i documenti dei requisiti, type: dir"));
+            set.Agents["capo"] = new WorkflowCard { Path = ".github/agents/capo.agent.md", Skills = capo.Card.Skills.ToList(), Replies = capo.Card.Replies?.ToList() ?? new(), Prompt = capo.Prompt };
+            return set;
+        }
+
+        [TestMethod]
+        public void Derive_the_type_from_every_parameter_that_receives_the_variable_also_under_another_name()
+        {
+            // «requisiti»: "{documenti}" — il parametro REQUISITI (type: dir) riceve {documenti} con un altro nome.
+            var wf = Bind(Workflow, Typed("text", "text")).Wf;
+            Assert.AreEqual("dir", WorkflowVariableSources.DerivedType(wf, "documenti"));
+            Assert.AreEqual("dir", WorkflowVariableSources.TypeOf(wf, "documenti"));
+            StringAssert.Contains(WorkflowBinder.MissingTypes(wf).Single(i => i.Path == "variables.documenti.type").Fix, "\"type\": \"dir\"");
+            Assert.AreEqual("text", WorkflowVariableSources.DerivedType(wf, "iniziativa"), "capo e analista: tutti e due testo");
+        }
+
+        [TestMethod]
+        public void Leave_the_choice_to_the_person_when_the_agents_that_receive_the_variable_disagree()
+        {
+            var wf = Bind(Workflow, Typed("dir", "text")).Wf;
+            Assert.IsNull(WorkflowVariableSources.DerivedType(wf, "iniziativa"), "una cartella per capo, un testo per analista");
+            var issue = WorkflowBinder.MissingTypes(wf).Single(i => i.Path == "variables.iniziativa.type");
+            StringAssert.Contains(issue.Fix, "INIZIATIVA di 'capo' (step perimetro) aspetta una cartella");
+            StringAssert.Contains(issue.Fix, "INIZIATIVA di 'analista' (step rischi) aspetta un testo");
+        }
+
         [TestMethod]
         public void Match_out_file_with_a_document_and_files_with_several_documents()
         {

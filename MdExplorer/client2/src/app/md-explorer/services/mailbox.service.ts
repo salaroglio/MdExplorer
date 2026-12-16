@@ -138,7 +138,7 @@ export interface WorkflowVariableUse {
 
 export interface WorkflowSettingsVariable {
   name: string; description?: string | null; from?: string | null; initial: boolean;
-  type?: string; typeDeclared?: boolean; default?: string | null;
+  type?: string; typeDeclared?: boolean; typeConflict?: boolean; default?: string | null;
   uses?: WorkflowVariableUse[];
 }
 
