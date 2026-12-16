@@ -78,20 +78,28 @@ namespace MdExplorer.IntegrationTests
 
             var pushed = await m.CommitAndPushBranchAsync(path, "worker", "deliverable");
             Assert.IsNotNull(pushed, "il branch deve essere pubblicato");
-            // Locale sobrio, pubblicato parlante: sono due nomi diversi per costruzione.
-            Assert.AreEqual("agent/worker/act1", pushed.LocalBranch);
-            StringAssert.StartsWith(pushed.Branch, "agent/");
-            Assert.AreNotEqual(pushed.LocalBranch, pushed.Branch, "il pubblicato non è il locale");
+            // 16/12/2026: agent/<ramo di destinazione>/<agente>, lo stesso nome in locale e su origin.
+            Assert.AreEqual("agent/main/worker", pushed.LocalBranch);
+            Assert.AreEqual(pushed.LocalBranch, pushed.Branch, "in locale e su origin lo stesso nome");
+            Assert.AreEqual(0, Git(path, "ls-remote --exit-code origin refs/heads/agent/main/worker").Code, "pubblicato con lo stesso nome");
             Assert.IsFalse(string.IsNullOrWhiteSpace(pushed.HeadSha));
 
-            // Su origin esiste il nome PUBBLICATO — quello che il peer usera' per l'handoff —
-            // e NON il nome locale, che resta in casa.
             var lsRemote = Git(path, $"ls-remote origin {pushed.Branch}").Out;
             StringAssert.Contains(lsRemote, pushed.Branch, "il branch pubblicato è su origin");
 
-            var localOnRemote = Git(path, $"ls-remote origin {pushed.LocalBranch}").Out;
-            Assert.IsTrue(string.IsNullOrWhiteSpace(localOnRemote),
-                "il nome locale non deve esistere su origin");
+            // La consegna non è ancora entrata in main: un nuovo lavoro dello stesso agente non la copre, prende -2.
+            m.ReleaseSlot(prep.WorktreePath);
+            var again = await m.PrepareForRunAsync(path, "worker", "act2", baseBranch: "main");
+            Assert.IsTrue(again.Success, again.Error);
+            Assert.AreEqual("agent/main/worker-2", Git(again.WorktreePath, "rev-parse --abbrev-ref HEAD").Out.Trim());
+            m.ReleaseSlot(again.WorktreePath);
+
+            // Il ramo di un giro dà il nome senza «workflow/».
+            Assert.AreEqual(0, Git(path, "push origin main:refs/heads/workflow/collaudo/sepa").Code);
+            var round = await m.PrepareForRunAsync(path, "worker", "act3", baseBranch: "workflow/collaudo/sepa");
+            Assert.IsTrue(round.Success, round.Error);
+            Assert.AreEqual("agent/collaudo/sepa/worker", Git(round.WorktreePath, "rev-parse --abbrev-ref HEAD").Out.Trim());
+
         }
 
         [TestMethod]

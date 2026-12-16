@@ -108,7 +108,8 @@ namespace MdExplorer.IntegrationTests
 
             // Branch fresco per-attività.
             var branch = Git(worktree, "rev-parse --abbrev-ref HEAD").Out.Trim();
-            StringAssert.StartsWith(branch, "agent/worker/", "branch per-attività");
+            StringAssert.StartsWith(branch, "agent/", "ramo dell'agente");
+            StringAssert.EndsWith(branch, "/worker", "ramo dell'agente: agent/<destinazione>/<agente>");
         }
 
         [TestMethod]
@@ -155,7 +156,7 @@ namespace MdExplorer.IntegrationTests
 
             var prep = await manager.PrepareForRunAsync(path, "worker", "abc123", baseBranch: "main");
             Assert.IsTrue(prep.Success, prep.Error);
-            Assert.AreEqual("agent/worker/abc123", Git(created, "rev-parse --abbrev-ref HEAD").Out.Trim());
+            Assert.AreEqual("agent/main/worker", Git(created, "rev-parse --abbrev-ref HEAD").Out.Trim());
 
             await manager.RemoveWorktreeAsync(path, "worker");
             Assert.IsFalse(Directory.Exists(created), "RemoveWorktree elimina la cartella (meccanismo del reaper)");

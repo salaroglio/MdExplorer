@@ -139,7 +139,7 @@ namespace MdExplorer.Services.AgentRun
 
         /// <summary>
         /// Prepara il worktree per un run: fetch, reset --hard + clean -fd (MAI -x), branch
-        /// <c>agent/&lt;agente&gt;/&lt;activityId&gt;</c> da <c>origin/&lt;baseBranch&gt;</c>, e —
+        /// <c>agent/&lt;destinazione&gt;/&lt;agente&gt;</c> (con -2… se occupato) da <c>origin/&lt;baseBranch&gt;</c>, e —
         /// se <paramref name="handoffRef"/> è dato (ref COMPLETO) — merge di <c>origin/&lt;handoffRef&gt;</c>.
         /// Conflitto di merge → <see cref="WorktreePrepareResult.MergeConflict"/> (non auto-risolve).
         /// </summary>
@@ -606,7 +606,13 @@ namespace MdExplorer.Services.AgentRun
                 var branch = (branchOut ?? string.Empty).Trim();
                 if (branch.Length == 0 || branch == "HEAD") branch = null;
 
-                var agent = AgentOfBranch(branch);
+                // L'agente lo dice la configurazione del ramo (16/12/2026); i rami di prima, agent/<agente>/<attività>, il nome.
+                string agent = null;
+                if (branch != null)
+                {
+                    var (kc, kout, _) = await GitAsync(dir, new[] { "config", "--get", AgentKey(branch) }, ct);
+                    agent = kc == 0 && !string.IsNullOrWhiteSpace(kout) ? kout.Trim() : AgentOfBranch(branch);
+                }
 
                 var when = DateTimeOffset.MinValue;
                 var (lc, lout, _) = await GitAsync(dir, new[] { "log", "-1", "--format=%ct" }, ct);
@@ -659,7 +665,10 @@ namespace MdExplorer.Services.AgentRun
             return null;
         }
 
-        /// <summary>Da <c>agent/&lt;nome&gt;/&lt;attività&gt;</c> al nome dell'agente. Il branch È l'assegnazione.</summary>
+        /// <summary>
+        /// Da <c>agent/&lt;nome&gt;/&lt;attività&gt;</c>, il nome dei rami nati prima del 16/12/2026, al nome dell'agente. I rami nuovi
+        /// (<c>agent/&lt;destinazione&gt;/&lt;agente&gt;</c>) lo scrivono in <c>branch.&lt;ramo&gt;.mdeAgent</c>.
+        /// </summary>
         private static string AgentOfBranch(string branch)
         {
             if (string.IsNullOrEmpty(branch) || !branch.StartsWith("agent/", StringComparison.Ordinal))
@@ -695,6 +704,36 @@ namespace MdExplorer.Services.AgentRun
 
         /// <summary>La chiave della configurazione git dove un ramo d'attività ricorda il suo ramo di destinazione.</summary>
         private static string TargetKey(string localBranch) => "branch." + localBranch + ".mdeBase";
+
+        /// <summary>L'agente che lavora nel ramo (16/12/2026): il nome del ramo non lo dice più in una posizione fissa.</summary>
+        private static string AgentKey(string localBranch) => "branch." + localBranch + ".mdeAgent";
+
+        /// <summary>
+        /// Il nome libero per il ramo di lavoro: <c>agent/&lt;destinazione&gt;/&lt;agente&gt;</c>, o con -2, -3… Un nome è occupato
+        /// se è aperto in un'altra copia, se su origin c'è una consegna con quel nome non ancora entrata nella destinazione
+        /// (in attesa o rifiutata), o se in casa ha commit che non sono né lì né su origin (il lavoro salvato prima di riusare
+        /// la copia). Null se non se ne trova uno entro -50.
+        /// </summary>
+        private async Task<string> FreeWorkBranchAsync(string projectPath, string worktreePath, string target, string agentName, CancellationToken ct)
+        {
+            var wanted = AgentBranchNaming.WorkBranch(target, agentName);
+            var (_, list, _) = await GitAsync(projectPath, new[] { "worktree", "list", "--porcelain" }, ct);
+            var elsewhere = MdExplorer.Services.Git.WorktreeBranches.OpenElsewhere(list, worktreePath);
+            async Task<bool> Exists(string reference) => (await GitAsync(worktreePath, new[] { "rev-parse", "--verify", "--quiet", reference + "^{commit}" }, ct)).Item1 == 0;
+            async Task<bool> Inside(string a, string b) => (await GitAsync(worktreePath, new[] { "merge-base", "--is-ancestor", a, b }, ct)).Item1 == 0;
+            var into = "refs/remotes/origin/" + target;
+            for (var i = 1; i <= 50; i++)
+            {
+                var name = i == 1 ? wanted : wanted + "-" + i;
+                if (elsewhere.ContainsKey(name)) continue;
+                var remote = "refs/remotes/origin/" + name;
+                if (await Exists(remote) && !await Inside(remote, into)) continue;
+                var local = "refs/heads/" + name;
+                if (await Exists(local) && !await Inside(local, into) && !(await Exists(remote) && await Inside(local, remote))) continue;
+                return name;
+            }
+            return null;
+        }
 
         public async Task<string> TargetBranchOfAsync(string projectPath, string localBranch, CancellationToken ct = default)
         {
@@ -1011,7 +1050,8 @@ namespace MdExplorer.Services.AgentRun
                 }
 
                 // Nient'altro. La scrivania si usa com'è: e' tutto il punto.
-                _leases[desk.Path] = (AgentOfBranch(expectedBranch) ?? "catena", DateTimeOffset.UtcNow);
+                var (kc, kout, _) = await GitAsync(desk.Path, new[] { "config", "--get", AgentKey(expectedBranch) }, ct);
+                _leases[desk.Path] = ((kc == 0 && !string.IsNullOrWhiteSpace(kout) ? kout.Trim() : AgentOfBranch(expectedBranch)) ?? "catena", DateTimeOffset.UtcNow);
                 _logger.LogInformation("[Worktree] catena continuata sul posto {Index} ({Branch}).", desk.Index, expectedBranch);
                 return WorktreePrepareResult.Ok(desk.Path);
             }
@@ -1085,10 +1125,16 @@ namespace MdExplorer.Services.AgentRun
                 await GitAsync(worktreePath, new[] { "clean", "-fd" }, ct);   // best-effort: pulizia scratch
 
                 // 3) branch fresco per-attività da origin/<base>
-                var branch = $"agent/{agentName}/{activityId}";
+                // Il ramo dell'agente (16/12/2026): agent/<ramo di destinazione>/<agente>, lo stesso che si pubblica su origin.
+                var branch = await FreeWorkBranchAsync(projectPath, worktreePath, resolvedBase, agentName, ct);
+                if (branch == null)
+                    return WorktreePrepareResult.Fail(MdExplorer.Features.Services.UiText.Say(
+                        $"Nessun nome libero per il ramo di '{agentName}' dopo «{AgentBranchNaming.WorkBranch(resolvedBase, agentName)}-50»: troppe consegne non ancora entrate in «{resolvedBase}».",
+                        $"No free name for the branch of '{agentName}' after «{AgentBranchNaming.WorkBranch(resolvedBase, agentName)}-50»: too many deliveries not yet in «{resolvedBase}»."));
                 var (cc, _, ce) = await GitAsync(worktreePath, new[] { "checkout", "-B", branch, "origin/" + resolvedBase }, ct);
                 if (cc != 0) return WorktreePrepareResult.Fail(MdExplorer.Features.Services.UiText.Say($"git checkout -B '{branch}' da 'origin/{resolvedBase}' fallito: {Describe(cc, ce)}", $"git checkout -B '{branch}' from 'origin/{resolvedBase}' failed: {Describe(cc, ce)}"));
                 var (tc, _, te) = await GitAsync(worktreePath, new[] { "config", TargetKey(branch), resolvedBase }, ct);
+                if (tc == 0) (tc, _, te) = await GitAsync(worktreePath, new[] { "config", AgentKey(branch), agentName }, ct);
                 if (tc != 0) return WorktreePrepareResult.Fail(MdExplorer.Features.Services.UiText.Say($"non riesco a scrivere il ramo di destinazione di '{branch}': {Describe(tc, te)}", $"cannot write the target branch of '{branch}': {Describe(tc, te)}"));
 
                 // 4) merge dell'handoff (ref COMPLETO): sync fallita (ref assente) → git-sync-failed;
@@ -1232,11 +1278,7 @@ namespace MdExplorer.Services.AgentRun
                     return new DeliveryAttempt { NothingToDeliver = true, WorktreePath = worktreePath };
                 }
 
-                // NOME PUBBLICATO: si decide QUI, non alla creazione del branch. È l'unico
-                // istante in cui l'esito è noto — e non è troppo tardi, perché il push usa una
-                // refspec e i due lati sono indipendenti. L'etichetta viene dai file
-                // effettivamente toccati: un fatto, non un'interpretazione.
-                var published = await ComposePublishedBranchAsync(projectPath, worktreePath, agentName, branch, ct);
+                var published = branch;   // lo stesso nome in locale e su origin (16/12/2026)
 
                 // Push per REFSPEC (PushAsync di LibGit2Sharp è upstream-only): pubblica il branch
                 // locale sotto il nome parlante.
@@ -1259,39 +1301,6 @@ namespace MdExplorer.Services.AgentRun
                 };
             }
             finally { gate.Release(); }
-        }
-
-        /// <summary>
-        /// Compone il nome pubblicato dai file toccati rispetto al default del remote.
-        /// Fail-soft: se il diff non è calcolabile si ripiega sull'etichetta generica — un nome
-        /// meno parlante è meglio di un deliverable non pubblicato.
-        /// </summary>
-        private async Task<string> ComposePublishedBranchAsync(
-            string projectPath, string worktreePath, string agentName, string localBranch, CancellationToken ct)
-        {
-            var changed = new List<string>();
-            try
-            {
-                var baseBranch = await TargetOfWorktreeAsync(worktreePath, ct);
-                // Tre punti: differenza rispetto al punto in cui il ramo si è separato, non
-                // rispetto allo stato attuale del default (che nel frattempo può essere avanzato).
-                var (dc, dout, _) = await GitAsync(worktreePath,
-                    new[] { "diff", "--name-only", $"origin/{baseBranch}...HEAD" }, ct);
-                if (dc == 0 && !string.IsNullOrWhiteSpace(dout))
-                    changed.AddRange(dout.Split('\n', StringSplitOptions.RemoveEmptyEntries).Select(x => x.Trim()));
-            }
-            catch (Exception ex)
-            {
-                _logger.LogWarning(ex, "[Worktree] diff per il nome del branch non calcolabile: uso l'etichetta generica.");
-            }
-
-            // L'activityId è l'ultimo segmento del nome locale (agent/<agente>/<activityId>).
-            var activityId = localBranch?.Split('/').LastOrDefault();
-
-            var ownerEmail = _ownerIdentity?.ResolveEmail(projectPath);
-
-            return AgentBranchNaming.ComposePublishedBranch(
-                ownerEmail, agentName, changed, activityId, DateTime.UtcNow);
         }
 
         /// <summary>
