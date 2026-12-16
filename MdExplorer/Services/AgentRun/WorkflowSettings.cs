@@ -384,6 +384,26 @@ namespace MdExplorer.Services.AgentRun
             });
         }
 
+        /// <summary>
+        /// Da dove viene l'ultimo pezzo del nome del ramo dei giri (16/12/2026): da una variabile iniziale di testo
+        /// (<c>"branch": { "from": … }</c>), oppure, con null o vuoto, dalla data (la chiave si toglie).
+        /// </summary>
+        public static void SetBranchFrom(string projectPath, string document, string from)
+        {
+            Edit(projectPath, document, root =>
+            {
+                if (string.IsNullOrWhiteSpace(from)) { root.Remove("branch"); return; }
+                var name = from.Trim();
+                var variable = (root["variables"] as JsonObject)?[name] as JsonObject;
+                if (variable == null || (string)variable["from"] != "launch")
+                    throw new InvalidOperationException(UiText.Say($"{{{name}}} non è una variabile iniziale di questo workflow: il nome del ramo non può venire da lì.", $"{{{name}}} is not an initial variable of this workflow: the branch name cannot come from it."));
+                var type = (string)variable["type"];
+                if (type != null && type != "text")
+                    throw new InvalidOperationException(UiText.Say($"{{{name}}} è di tipo «{type}»: nel nome di un ramo va un testo.", $"{{{name}}} has type «{type}»: a branch name takes a text."));
+                root["branch"] = new JsonObject { ["from"] = name };
+            });
+        }
+
         private static void Edit(string projectPath, string document, Action<JsonObject> change)
         {
             var file = Full(projectPath, WorkflowDocument.JsonPathOf(projectPath, document));

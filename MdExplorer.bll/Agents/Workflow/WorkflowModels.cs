@@ -42,6 +42,11 @@ namespace MdExplorer.Features.Agents.Workflow
         /// assegna alle persone. Vuoto: lo avvia chiunque abbia il progetto.
         /// </summary>
         public List<string> LaunchBy { get; } = new();
+        /// <summary>
+        /// La variabile iniziale da cui il ramo di un giro prende l'ultimo pezzo del nome (<c>"branch": { "from": … }</c>,
+        /// 16/12/2026): <c>workflow/&lt;workflow&gt;/&lt;valore&gt;</c>. Null: l'ultimo pezzo è la data dell'avvio.
+        /// </summary>
+        public string BranchFrom { get; set; }
         public List<WorkflowStep> Steps { get; } = new();
         public List<WorkflowLoop> Loops { get; } = new();
         /// <summary>

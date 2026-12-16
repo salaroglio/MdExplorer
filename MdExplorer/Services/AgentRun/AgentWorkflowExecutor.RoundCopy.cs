@@ -32,9 +32,13 @@ namespace MdExplorer.Services.AgentRun
         /// <summary>La copia del giro il cui ramo è <paramref name="branch"/>, se c'è su questo computer; altrimenti null.</summary>
         public static string RoundCopyOfBranch(string projectPath, string branch)
         {
-            if (string.IsNullOrWhiteSpace(branch) || !branch.StartsWith(RoundBranchPrefix, StringComparison.Ordinal)) return null;
-            var path = RoundCopyPath(projectPath, branch.Substring(RoundBranchPrefix.Length));
-            return Directory.Exists(path) ? path : null;
+            // Il nome del ramo non dice più il giro (16/12/2026: workflow/<workflow>/<ultimo pezzo>): lo dice la cartella in cui
+            // git tiene aperto il ramo, se è la copia di un giro.
+            if (string.IsNullOrWhiteSpace(branch)) return null;
+            var list = Git(projectPath, "worktree", "list", "--porcelain");
+            if (list.Code != 0) return null;
+            var open = MdExplorer.Services.Git.WorktreeBranches.OpenElsewhere(list.Out, projectPath);
+            return open.TryGetValue(branch, out var path) && MdExplorer.Services.Git.WorktreeBranches.RoundOfCopy(projectPath, path) != null && Directory.Exists(path) ? path : null;
         }
 
         /// <summary>

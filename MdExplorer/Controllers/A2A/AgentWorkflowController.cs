@@ -195,7 +195,7 @@ namespace MdExplorer.Controllers.A2A
                 workflows = startable.Select(w => new
                 {
                     document = w.Document, title = w.Title, description = w.Description, firstSteps = w.FirstSteps,
-                    launchBy = w.LaunchBy, canLaunch = w.CanLaunch, launchNote = w.LaunchNote,
+                    launchBy = w.LaunchBy, canLaunch = w.CanLaunch, launchNote = w.LaunchNote, branchBase = w.BranchBase, branchFrom = w.BranchFrom,
                     variables = w.Variables.Select(v => new { name = v.Name, description = v.Description, type = v.Type, @default = v.Default }).ToList(),
                 }).ToList(),
             });
@@ -292,7 +292,16 @@ namespace MdExplorer.Controllers.A2A
                         return BadRequest(new { error = UiText.Say("«Ricorda questi valori» vale solo partendo dal ramo corrente.", "«Remember these values» only works when starting from the current branch.") });
                     MdExplorer.Services.AgentRun.WorkflowSettings.SetDefaults(body.ProjectPath, body.Workflow, body.Values);
                 }
-                var started = _executor.StartWorkflow(body.ProjectPath, body.Workflow, body.Values, body.OwnBranch, body.BaseBranch, body.CarryChanges);
+                // Da dove viene l'ultimo pezzo del nome del ramo (16/12/2026): la scelta della finestra si scrive nel workflow, come
+                // i valori ricordati, e vale per tutti. Anche questa solo dal ramo corrente.
+                if (body.BranchFrom != null)
+                {
+                    var current = _executor.CurrentBranchOf(body.ProjectPath);
+                    if (!string.IsNullOrWhiteSpace(body.BaseBranch) && body.BaseBranch.Trim() != current)
+                        return BadRequest(new { error = UiText.Say("Il collegamento del nome del ramo si scrive nel workflow solo partendo dal ramo corrente.", "The branch-name link is written in the workflow only when starting from the current branch.") });
+                    MdExplorer.Services.AgentRun.WorkflowSettings.SetBranchFrom(body.ProjectPath, body.Workflow, body.BranchFrom);
+                }
+                var started = _executor.StartWorkflow(body.ProjectPath, body.Workflow, body.Values, body.OwnBranch, body.BaseBranch, body.CarryChanges, body.BranchName);
                 return Ok(new { started = true, round = started.Round, branch = started.Branch, ownBranch = started.OwnBranch, notes = started.Notes });
             }
             catch (InvalidOperationException ex) { return BadRequest(new { error = ex.Message }); }
@@ -514,6 +523,13 @@ namespace MdExplorer.Controllers.A2A
             public string? BaseBranch { get; set; }
         /// <summary>D13: le modifiche non salvate si spostano nel ramo del giro, o si salvano nel ramo corrente. La finestra la spunta.</summary>
         public bool CarryChanges { get; set; }
+            /// <summary>Il nome del ramo del giro scritto nella finestra; assente = quello proposto (16/12/2026).</summary>
+            public string? BranchName { get; set; }
+            /// <summary>
+            /// La variabile che dà l'ultimo pezzo del nome del ramo, da scrivere nel workflow: vuoto = la data; assente = non si
+            /// cambia.
+            /// </summary>
+            public string? BranchFrom { get; set; }
         }
 
         public class RoundValueRequest

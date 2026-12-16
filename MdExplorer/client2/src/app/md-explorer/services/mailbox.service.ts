@@ -168,6 +168,10 @@ export interface StartableWorkflow {
   launchNote?: string | null;
   /** `type`: text, file, dir, files (più documenti, in ordine). */
   variables: { name: string; description?: string | null; type?: string; default?: string | null }[];
+  /** La parte fissa del nome del ramo del giro: `workflow/<workflow>/`. */
+  branchBase?: string;
+  /** La variabile iniziale che dà l'ultimo pezzo del nome del ramo (`"branch": { "from" }`); null: la data. */
+  branchFrom?: string | null;
 }
 
 /** Una persona che risponde di un agente. */
@@ -472,8 +476,9 @@ export class MailboxService {
   /** `remember`: i valori dati diventano quelli proposti del workflow per i prossimi avvii. */
   /** Avvia un workflow; con `ownBranch` il giro lavora in un ramo suo, nato da `baseBranch` (assente = il ramo corrente). */
   startWorkflow(projectPath: string, workflow: string, values: { [name: string]: string }, remember = false,
-                ownBranch = false, baseBranch: string | null = null, carryChanges = false): Observable<StartedWorkflow> {
-    return this.http.post<StartedWorkflow>('/api/A2A/workflow/start', { projectPath, workflow, values, remember, ownBranch, baseBranch, carryChanges });
+                ownBranch = false, baseBranch: string | null = null, carryChanges = false,
+                branchName: string | null = null, branchFrom: string | null = null): Observable<StartedWorkflow> {
+    return this.http.post<StartedWorkflow>('/api/A2A/workflow/start', { projectPath, workflow, values, remember, ownBranch, baseBranch, carryChanges, branchName, branchFrom });
   }
 
   /** I valori proposti delle variabili iniziali, scritti nel workflow (vuoto = tolto). */

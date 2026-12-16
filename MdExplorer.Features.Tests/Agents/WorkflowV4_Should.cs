@@ -103,6 +103,40 @@ a2a:
             Assert.AreEqual("soglia", wf.Step("rischi").Values["livello"]);
         }
 
+        /// <summary>16/12/2026: il ramo del giro prende l'ultimo pezzo del nome da una variabile iniziale di testo.</summary>
+        [TestMethod]
+        public void Read_the_initial_variable_that_names_the_round_branch_and_refuse_the_others()
+        {
+            string With(string branch) => Workflow.Replace(@"""mde_workflow"": 4,", @"""mde_workflow"": 4, ""branch"": " + branch + ",");
+            Assert.IsNull(WorkflowParser.Parse(Workflow).Descriptor.BranchFrom, "senza la chiave: la data");
+            Assert.AreEqual("iniziativa", WorkflowParser.Parse(With(@"{ ""from"": ""iniziativa"" }")).Descriptor.BranchFrom);
+
+            var notInitial = OnlyError(With(@"{ ""from"": ""rischio"" }"));
+            Assert.AreEqual("branch.from", notInitial.Path);
+            StringAssert.Contains(notInitial.Message, "non è una variabile iniziale");
+            StringAssert.Contains(notInitial.Fix, "documenti, iniziativa");
+            var path = OnlyError(With(@"{ ""from"": ""documenti"" }").Replace(@"""I requisiti"", ""from"": ""launch""", @"""I requisiti"", ""from"": ""launch"", ""type"": ""dir"""));
+            StringAssert.Contains(path.Message, "«dir»");
+            foreach (var bad in new[] { @"""iniziativa""", @"{ }", @"{ ""from"": ""iniziativa"", ""date"": true }", @"{ ""from"": ""nessuna"" }" })
+            {
+                var r = WorkflowParser.Parse(With(bad));
+                Assert.IsTrue(r.Issues.Any(i => i.Severity == WorkflowSeverity.Error && i.Path.StartsWith("branch")), bad + "\n" + string.Join("\n", r.Issues));
+            }
+        }
+
+        /// <summary>16/12/2026: il nome proposto per il ramo del giro.</summary>
+        [TestMethod]
+        public void Propose_the_round_branch_name_from_the_date_or_from_the_linked_variable()
+        {
+            var when = new DateTime(2026, 12, 16, 9, 0, 0);
+            var values = new Dictionary<string, string> { ["iniziativa"] = "  Qualità: SEPA / Fase 2 " };
+            Assert.AreEqual("workflow/collaudo-banca/2026-12-16", RoundBranchName.Propose("citta/workflows/collaudo-banca.workflow.json", null, values, when));
+            Assert.AreEqual("workflow/collaudo-banca/qualita-sepa-fase-2", RoundBranchName.Propose("citta/workflows/collaudo-banca.workflow.json", "iniziativa", values, when));
+            var empty = Assert.ThrowsExactly<InvalidOperationException>(() => RoundBranchName.Propose("w.workflow.json", "iniziativa", new Dictionary<string, string> { ["iniziativa"] = "!!" }, when));
+            StringAssert.Contains(empty.Message, "{iniziativa}");
+            Assert.AreEqual(60, RoundBranchName.Slug(new string('a', 80)).Length, "un pezzo non supera 60 caratteri");
+        }
+
         /// <summary>09/12/2026: chi avvia il workflow è un ruolo (o più), mai una persona: la persona la dice responsabilita.md.</summary>
         [TestMethod]
         public void Read_the_roles_that_start_the_workflow_and_refuse_a_bad_shape()

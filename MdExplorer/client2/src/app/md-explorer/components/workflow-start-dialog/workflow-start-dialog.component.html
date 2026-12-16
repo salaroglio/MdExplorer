@@ -89,6 +89,32 @@
       </div>
     </div>
 
+    <!-- Il nome del ramo del giro (16/12/2026): si scrive qui; l'ultimo pezzo può seguire una variabile iniziale. -->
+    <div class="wf-field wf-round-branch" *ngIf="ownBranch">
+      <label class="wf-name" for="wf-start-round-branch">{{ 'WORKFLOW_START.ROUND_BRANCH_NAME' | translate }}</label>
+      <div class="wf-path">
+        <input id="wf-start-round-branch" class="wf-input" [ngModel]="roundBranchName()" (ngModelChange)="branchEdited = $event"
+               [disabled]="busy" autocomplete="off" spellcheck="false" />
+        <select class="wf-select wf-branch-last" [ngModel]="branchLast" (ngModelChange)="setBranchLast($event)" [disabled]="busy"
+                [attr.aria-label]="'WORKFLOW_START.BRANCH_LAST' | translate" [matTooltip]="'WORKFLOW_START.BRANCH_LAST' | translate">
+          <option value="">{{ 'WORKFLOW_START.BRANCH_LAST_DATE' | translate }}</option>
+          <option *ngFor="let name of textVariables" [value]="name">{{ 'WORKFLOW_START.BRANCH_LAST_VARIABLE' | translate: { name: name } }}</option>
+        </select>
+      </div>
+      <div class="wf-description">
+        <ng-container *ngIf="branchEdited !== null">
+          {{ 'WORKFLOW_START.BRANCH_HINT_EDITED' | translate }}
+          <button mat-button type="button" class="wf-branch-reset" (click)="branchEdited = null" [disabled]="busy">{{ 'WORKFLOW_START.BRANCH_RESET' | translate }}</button>
+        </ng-container>
+        <ng-container *ngIf="branchEdited === null">
+          {{ (branchLast ? 'WORKFLOW_START.BRANCH_HINT_VARIABLE' : 'WORKFLOW_START.BRANCH_HINT_DATE') | translate: { name: branchLast } }}
+        </ng-container>
+        <ng-container *ngIf="branchLinkChanged()">
+          {{ (fromCurrent() ? 'WORKFLOW_START.BRANCH_LINK_SAVED' : 'WORKFLOW_START.BRANCH_LINK_ONLY_NOW') | translate }}
+        </ng-container>
+      </div>
+    </div>
+
     <!-- D20: la copia del giro. Già spuntata: dopo l'avvio la finestra di MDE lavora lì. -->
     <div class="wf-field wf-enter-round" *ngIf="ownBranch">
       <mat-checkbox class="wf-enter-round-box" [(ngModel)]="enterRound" [disabled]="busy" color="primary">

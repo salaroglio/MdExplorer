@@ -25,6 +25,7 @@ namespace MdExplorer.Features.Tests.Agents
   ""title"": ""Collaudo"",
   ""description"": ""Dal perimetro alla decisione."",
   ""launch"": { ""by"": [""Test Leader"", ""Responsabile""] },
+  ""branch"": { ""from"": ""iniziativa"" },
   ""variables"": {
     ""iniziativa"": { ""description"": ""l'iniziativa"", ""from"": ""launch"", ""type"": ""text"", ""default"": ""Acme"" },
     ""documenti"": { ""description"": ""i documenti guida"", ""from"": ""launch"", ""type"": ""dir"" },
@@ -91,6 +92,9 @@ namespace MdExplorer.Features.Tests.Agents
             ("titolo vuoto", r => r["title"] = " "),
             ("senza step", r => r["steps"] = new JsonArray()),
             ("launch senza by", r => r["launch"] = new JsonObject()),
+            ("branch senza from", r => r["branch"] = new JsonObject()),
+            ("branch con una chiave sconosciuta", r => r["branch"]!["date"] = true),
+            ("branch come testo", r => r["branch"] = "iniziativa"),
             ("nome di variabile maiuscolo", r => r["variables"]!["Codice"] = new JsonObject { ["description"] = "x", ["from"] = "launch", ["type"] = "text" }),
             ("variabile senza tipo", r => Variable(r, "documenti").Remove("type")),
             ("tipo che non esiste", r => Variable(r, "documenti")["type"] = "folder"),

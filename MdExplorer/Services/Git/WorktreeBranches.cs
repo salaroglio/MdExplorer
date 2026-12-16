@@ -34,14 +34,17 @@ namespace MdExplorer.Services.Git
         }
 
         /// <summary>
-        /// Il giro di cui <paramref name="openIn"/> è la copia (<c>.worktrees/giro-&lt;id&gt;</c> del progetto, con il ramo
-        /// <c>workflow/&lt;id&gt;</c>); null se è un'altra cartella.
+        /// Il giro di cui <paramref name="openIn"/> è la copia (<c>.worktrees/giro-&lt;id&gt;</c> del progetto); null se è
+        /// un'altra cartella. Lo dice la cartella, non il nome del ramo: dal 16/12/2026 il ramo si chiama
+        /// <c>workflow/&lt;workflow&gt;/&lt;ultimo pezzo&gt;</c>, e quelli di prima <c>workflow/&lt;id&gt;</c>.
         /// </summary>
-        public static string RoundOf(string repositoryPath, string branch, string openIn)
+        public static string RoundOfCopy(string repositoryPath, string openIn)
         {
-            const string prefix = MdExplorer.Services.AgentRun.AgentWorkflowExecutor.RoundBranchPrefix;
-            if (string.IsNullOrEmpty(branch) || !branch.StartsWith(prefix, StringComparison.Ordinal) || openIn == null) return null;
-            var roundId = branch.Substring(prefix.Length);
+            if (string.IsNullOrWhiteSpace(openIn)) return null;
+            var name = Path.GetFileName(openIn.Replace('/', Path.DirectorySeparatorChar).TrimEnd('/', '\\'));
+            const string prefix = MdExplorer.Services.AgentRun.AgentWorkflowExecutor.RoundCopyFolderPrefix;
+            if (!name.StartsWith(prefix, StringComparison.Ordinal) || name.Length == prefix.Length) return null;
+            var roundId = name.Substring(prefix.Length);
             return SamePath(openIn, MdExplorer.Services.AgentRun.AgentWorkflowExecutor.RoundCopyPath(repositoryPath, roundId)) ? roundId : null;
         }
 
