@@ -271,8 +271,9 @@ export class WorkflowStartDialogComponent implements OnInit {
     this.error = null;
     const values: { [name: string]: string } = {};
     for (const v of w.variables) values[v.name] = this.valueOf(v);
+    // Il nome del ramo va al servizio solo se scritto a mano: quello proposto lo calcola il servizio, che aggiunge -2 se c'è già.
     this.mailbox.startWorkflow(this.data.projectPath, w.document, values, this.remember && this.fromCurrent(), this.ownBranch, this.baseBranch,
-      this.showChanges() && this.carryChanges, this.ownBranch ? this.roundBranchName().trim() : null).subscribe({
+      this.showChanges() && this.carryChanges, this.ownBranch && this.branchEdited !== null ? this.branchEdited.trim() : null).subscribe({
       next: r => {
         // Dove lavora il giro, da aggiungere all'avviso di chi ha aperto la finestra; e che cosa non è andato.
         const where = [this.translate.instant(r.ownBranch ? 'WORKFLOW_START.STARTED_OWN' : 'WORKFLOW_START.STARTED_SAME', { branch: r.branch }), ...(r.notes || [])].join(' ');

@@ -34,6 +34,53 @@ namespace MdExplorer.Features.Agents.Workflow
     /// dove è usata, e la rinomina. Lavora solo sul JSON: le schede degli agenti sono documenti dell'utente e non si toccano
     /// qui (le armonizza MarkAgent su richiesta).
     /// </summary>
+    /// <summary>
+    /// I pezzi del nome del ramo dei giri nel JSON del workflow (<c>"branch": { "from": … }</c>, 16/12/2026): si leggono e si
+    /// scrivono qui, così rinominare o togliere una variabile li tiene allineati.
+    /// </summary>
+    public static class WorkflowBranchPieces
+    {
+        public static List<string> Of(JsonObject root)
+        {
+            var from = (root?["branch"] as JsonObject)?["from"];
+            if (from is JsonValue one && one.TryGetValue<string>(out var single)) return new List<string> { single.Trim() };
+            return (from as JsonArray)?.Select(x => x is JsonValue v && v.TryGetValue<string>(out var s) ? s.Trim() : null).Where(s => s != null).ToList() ?? new List<string>();
+        }
+
+        /// <summary>Scrive i pezzi; nessun pezzo: la chiave si toglie (l'ultima parte del nome torna la data).</summary>
+        public static void Write(JsonObject root, IEnumerable<string> pieces)
+        {
+            var list = pieces.ToList();
+            if (list.Count == 0) { root.Remove("branch"); return; }
+            var from = new JsonArray();
+            foreach (var p in list) from.Add(p);
+            root["branch"] = new JsonObject { ["from"] = from };
+        }
+
+        /// <summary>Una variabile che cambia nome resta pezzo del nome del ramo, col nome nuovo.</summary>
+        public static void Rename(JsonObject root, string from, string to)
+        {
+            var pieces = Of(root);
+            if (pieces.Contains(from)) Write(root, pieces.Select(p => p == from ? to : p));
+        }
+
+        /// <summary>Una variabile tolta esce dai pezzi del nome del ramo.</summary>
+        public static void Remove(JsonObject root, string name)
+        {
+            var pieces = Of(root);
+            if (pieces.Contains(name)) Write(root, pieces.Where(p => p != name));
+        }
+
+        /// <summary>Throws se la variabile è un pezzo del nome del ramo e il tipo nuovo non è un testo.</summary>
+        public static void RefuseNonText(JsonObject root, string name, string type)
+        {
+            if (type == null || type == "text" || !Of(root).Contains(name)) return;
+            throw new InvalidOperationException(UiText.Say(
+                $"{{{name}}} è un pezzo del nome del ramo dei giri: nel nome di un ramo va un testo, non «{type}». Prima toglila dai pezzi in «Ramo del giro».",
+                $"{{{name}}} is a piece of the round branch name: a branch name takes a text, not «{type}». First remove it from the pieces in «Round branch»."));
+        }
+    }
+
     public static class WorkflowVariableEdit
     {
         public static readonly Regex Name = new("^[a-z][a-z0-9_]*$", RegexOptions.Compiled);
@@ -122,7 +169,8 @@ namespace MdExplorer.Features.Agents.Workflow
                     $"{{{from}}} la porta la risposta «{origin.Button}» dell'agente '{wf.Step(origin.Step)?.Agent}': il nome è scritto nella sua scheda. Va rinominata lì e nel workflow insieme: chiedilo a MarkAgent.",
                     $"{{{from}}} is carried by the reply «{origin.Button}» of agent '{wf.Step(origin.Step)?.Agent}': the name is written in its card. Rename it there and in the workflow together: ask MarkAgent."));
 
-            // La dichiarazione, al suo posto nell'elenco.
+            // La dichiarazione, al suo posto nell'elenco; e il nome del ramo dei giri, se ne è un pezzo.
+            WorkflowBranchPieces.Rename(root, from, to);
             var declared = variables.ToList();
             foreach (var kv in declared) variables.Remove(kv.Key);
             foreach (var kv in declared) variables[kv.Key == from ? to : kv.Key] = kv.Value;

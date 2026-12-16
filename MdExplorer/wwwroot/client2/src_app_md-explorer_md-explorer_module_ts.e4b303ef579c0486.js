@@ -63113,7 +63113,8 @@ class WorkflowStartDialogComponent {
     this.error = null;
     const values = {};
     for (const v of w.variables) values[v.name] = this.valueOf(v);
-    this.mailbox.startWorkflow(this.data.projectPath, w.document, values, this.remember && this.fromCurrent(), this.ownBranch, this.baseBranch, this.showChanges() && this.carryChanges, this.ownBranch ? this.roundBranchName().trim() : null).subscribe({
+    // Il nome del ramo va al servizio solo se scritto a mano: quello proposto lo calcola il servizio, che aggiunge -2 se c'è già.
+    this.mailbox.startWorkflow(this.data.projectPath, w.document, values, this.remember && this.fromCurrent(), this.ownBranch, this.baseBranch, this.showChanges() && this.carryChanges, this.ownBranch && this.branchEdited !== null ? this.branchEdited.trim() : null).subscribe({
       next: r => {
         // Dove lavora il giro, da aggiungere all'avviso di chi ha aperto la finestra; e che cosa non è andato.
         const where = [this.translate.instant(r.ownBranch ? 'WORKFLOW_START.STARTED_OWN' : 'WORKFLOW_START.STARTED_SAME', {
@@ -73687,4 +73688,4 @@ DragDropModule.ɵinj = /* @__PURE__ */_angular_core__WEBPACK_IMPORTED_MODULE_10_
 /***/ })
 
 }]);
-//# sourceMappingURL=src_app_md-explorer_md-explorer_module_ts.7a431810fb4efa0e.js.map
+//# sourceMappingURL=src_app_md-explorer_md-explorer_module_ts.e4b303ef579c0486.js.map

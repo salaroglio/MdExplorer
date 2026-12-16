@@ -280,6 +280,7 @@ namespace MdExplorer.Services.AgentRun
                 if (remove)
                 {
                     variables?.Remove(key);
+                    WorkflowBranchPieces.Remove(root, key);
                     return;
                 }
                 if (string.IsNullOrWhiteSpace(description))
@@ -290,6 +291,7 @@ namespace MdExplorer.Services.AgentRun
                 var kind = string.IsNullOrWhiteSpace(type) ? null : type.Trim();
                 if (kind != null && !WorkflowDescriptor.VariableTypeNames.Contains(kind))
                     throw new InvalidOperationException(UiText.Say($"'{kind}' non è un tipo di variabile: text, file, dir o files.", $"'{kind}' is not a variable type: text, file, dir or files."));
+                WorkflowBranchPieces.RefuseNonText(root, key, kind);
                 var node = new JsonObject { ["description"] = description.Trim(), ["from"] = "launch" };
                 if (kind != null) node["type"] = kind;
                 // Senza un tipo nuovo resta quello scritto: il tipo è obbligatorio, cambiare la descrizione non lo toglie.
@@ -313,6 +315,7 @@ namespace MdExplorer.Services.AgentRun
                 var key = (name ?? "").Trim();
                 if ((root["variables"] as JsonObject)?[key] is not JsonObject node)
                     throw new InvalidOperationException(UiText.Say($"{{{key}}} non è una variabile del workflow.", $"{{{key}}} is not a variable of the workflow."));
+                WorkflowBranchPieces.RefuseNonText(root, key, kind);
                 node["type"] = kind;
             });
         }
@@ -414,9 +417,7 @@ namespace MdExplorer.Services.AgentRun
                     if (type != null && type != "text")
                         throw new InvalidOperationException(UiText.Say($"{{{name}}} è di tipo «{type}»: nel nome di un ramo va un testo.", $"{{{name}}} has type «{type}»: a branch name takes a text."));
                 }
-                var from = new JsonArray();
-                foreach (var p in list) from.Add(p);
-                root["branch"] = new JsonObject { ["from"] = from };
+                WorkflowBranchPieces.Write(root, list);
             });
         }
 
