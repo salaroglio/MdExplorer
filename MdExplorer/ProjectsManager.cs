@@ -394,6 +394,9 @@ private static string ConfigFileSystemWatchers(IServiceCollection services, stri
             Directory.CreateDirectory(directory);
             Directory.CreateDirectory($"{directory}{Path.DirectorySeparatorChar}templates");
             Directory.CreateDirectory(directoryEmoji);
+            // Lo schema JSON del workflow, per gli editor esterni (sprint 2026-12-15-Tipo-Di-Dato-Obbligatorio, F3).
+            if (Directory.Exists(mdPath))
+                MdExplorer.Features.Agents.Workflow.WorkflowSchema.WriteProjectCopy(mdPath);
 
             // Copy configuration files to project root if they don't exist
             CopyConfigurationFilesToProject(mdPath, requestedHarness, fusekiEnabled, mcpGroupsArgument);

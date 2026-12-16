@@ -13,6 +13,8 @@
     <PackageReference Include="MSTest.TestAdapter" Version="4.5.3" />
     <PackageReference Include="MSTest.TestFramework" Version="4.5.3" />
     <PackageReference Include="coverlet.collector" Version="10.1.1" />
+    <!-- Solo nei test: controlla che lo schema JSON del workflow e WorkflowParser dicano le stesse cose (F3). -->
+    <PackageReference Include="JsonSchema.Net" Version="7.0.4" />
     <!-- Guardia anti-regressione della catena di migrazioni: stesso driver pinnato
          dal Service (1.0.119 dal 21/11/2026, L1a). 1.0.114.4 regrediva PRAGMA table_info. -->
     <PackageReference Include="System.Data.SQLite" Version="1.0.119" />
