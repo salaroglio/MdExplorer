@@ -130,8 +130,8 @@ a2a:
         {
             var when = new DateTime(2026, 12, 16, 9, 0, 0);
             var values = new Dictionary<string, string> { ["iniziativa"] = "  Qualità: SEPA / Fase 2 " };
-            Assert.AreEqual("workflow/collaudo-sibank/2026-12-16", RoundBranchName.Propose("citta/workflows/collaudo-sibank.workflow.json", null, values, when));
-            Assert.AreEqual("workflow/collaudo-sibank/qualita-sepa-fase-2", RoundBranchName.Propose("citta/workflows/collaudo-sibank.workflow.json", "iniziativa", values, when));
+            Assert.AreEqual("workflow/collaudo-banca/2026-12-16", RoundBranchName.Propose("citta/workflows/collaudo-banca.workflow.json", null, values, when));
+            Assert.AreEqual("workflow/collaudo-banca/qualita-sepa-fase-2", RoundBranchName.Propose("citta/workflows/collaudo-banca.workflow.json", "iniziativa", values, when));
             var empty = Assert.ThrowsExactly<InvalidOperationException>(() => RoundBranchName.Propose("w.workflow.json", "iniziativa", new Dictionary<string, string> { ["iniziativa"] = "!!" }, when));
             StringAssert.Contains(empty.Message, "{iniziativa}");
             Assert.AreEqual(60, RoundBranchName.Slug(new string('a', 80)).Length, "un pezzo non supera 60 caratteri");
