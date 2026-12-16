@@ -738,7 +738,7 @@ namespace MdExplorer.IntegrationTests
             using var started = System.Text.Json.JsonDocument.Parse(body);
             var roundId = started.RootElement.GetProperty("round").GetString();
             var branch = started.RootElement.GetProperty("branch").GetString();
-            Assert.AreEqual("workflow/" + roundId, branch);
+            Assert.AreEqual("workflow/prova/" + DateTime.Now.ToString("yyyy-MM-dd"), branch, "workflow/<workflow>/<data>");
             Assert.IsTrue(started.RootElement.GetProperty("ownBranch").GetBoolean());
             Assert.AreEqual(0, started.RootElement.GetProperty("notes").GetArrayLength(), body);
 
@@ -753,6 +753,62 @@ namespace MdExplorer.IntegrationTests
             Assert.AreEqual("main", origins[branch].From);
             Assert.AreEqual(BranchKind.Round, origins[branch].Kind);
             Assert.AreEqual(roundId, origins[branch].Round);
+        }
+
+        /// <summary>
+        /// 16/12/2026: il nome del ramo del giro si scrive nella finestra di avvio, e l'ultimo pezzo si collega a una variabile
+        /// iniziale; il collegamento si scrive nel workflow. Un nome che c'è già si rifiuta, quello proposto prende -2.
+        /// </summary>
+        [TestMethod]
+        public async Task Name_the_round_branch_as_written_or_from_the_linked_initial_variable()
+        {
+            using var ctx = new AgentCityContext();
+            var path = Setup(ctx, "giro-ramo-col-nome");
+            var origin = Publish(ctx, path);
+
+            var (status, body) = await ctx.PostJson("/api/A2A/workflow/start", Json(new
+            {
+                projectPath = path, workflow = "workflow.md", values = new { iniziativa = "Migrazione SEPA", documenti = "docs/guida" }, ownBranch = true,
+                branchName = "workflow/prova/migrazione-sepa", branchFrom = "iniziativa",
+            }));
+            Assert.AreEqual(HttpStatusCode.OK, status, body);
+            using (var started = System.Text.Json.JsonDocument.Parse(body))
+                Assert.AreEqual("workflow/prova/migrazione-sepa", started.RootElement.GetProperty("branch").GetString());
+            Assert.AreEqual(GitIn(path, "rev-parse", "main"), GitIn(origin, "rev-parse", "workflow/prova/migrazione-sepa"));
+            StringAssert.Contains(File.ReadAllText(Path.Combine(path, "prova.workflow.json")), "\"branch\": {", "il collegamento è nel workflow");
+
+            var q = "?projectPath=" + Uri.EscapeDataString(path);
+            var (_, startable) = await ctx.GetJson("/api/A2A/workflow/startable" + q);
+            var wf = startable.RootElement.GetProperty("workflows")[0];
+            Assert.AreEqual("workflow/prova/", wf.GetProperty("branchBase").GetString());
+            Assert.AreEqual("iniziativa", wf.GetProperty("branchFrom").GetString());
+
+            (status, body) = await ctx.PostJson("/api/A2A/workflow/start", Json(new
+            {
+                projectPath = path, workflow = "workflow.md", values = new { iniziativa = "Migrazione SEPA", documenti = "docs/guida" }, ownBranch = true,
+                branchName = "workflow/prova/migrazione-sepa",
+            }));
+            Assert.AreEqual(HttpStatusCode.BadRequest, status, body);
+            StringAssert.Contains(body, "already exists on origin");
+
+            (status, body) = await ctx.PostJson("/api/A2A/workflow/start", Json(new
+            {
+                projectPath = path, workflow = "workflow.md", values = new { iniziativa = "Migrazione SEPA", documenti = "docs/guida" }, ownBranch = true,
+                branchName = "workflow/prova/con spazi",
+            }));
+            Assert.AreEqual(HttpStatusCode.BadRequest, status, body);
+            StringAssert.Contains(body, "is not a valid git branch name");
+
+            // Il giro parte dal workflow pubblicato: il collegamento vale per il nome proposto quando è su origin.
+            GitIn(path, "commit", "-q", "-am", "ramo dal valore di iniziativa");
+            GitIn(path, "push", "-q", "origin", "main");
+            (status, body) = await ctx.PostJson("/api/A2A/workflow/start", Json(new
+            {
+                projectPath = path, workflow = "workflow.md", values = new { iniziativa = "Migrazione SEPA", documenti = "docs/guida" }, ownBranch = true,
+            }));
+            Assert.AreEqual(HttpStatusCode.OK, status, body);
+            using (var proposed = System.Text.Json.JsonDocument.Parse(body))
+                Assert.AreEqual("workflow/prova/migrazione-sepa-2", proposed.RootElement.GetProperty("branch").GetString(), "il nome proposto, che c'era già, prende -2");
         }
 
         /// <summary>D13 (04/12/2026): con il ramo del giro, le modifiche non salvate si spostano lì; la cartella resta pulita.</summary>

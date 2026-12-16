@@ -979,7 +979,7 @@ public async Task<GitOperationResult> CloneAsync(string url, string localPath, s
                 {
                     OpenIn = !branch.IsRemote && elsewhere.TryGetValue(branch.FriendlyName, out var openIn) ? openIn : null,
                     RoundId = !branch.IsRemote && elsewhere.TryGetValue(branch.FriendlyName, out var copy)
-                        ? WorktreeBranches.RoundOf(repositoryPath, branch.FriendlyName, copy) : null,
+                        ? WorktreeBranches.RoundOfCopy(repositoryPath, copy) : null,
                     Name = branch.FriendlyName,
                     IsCurrent = branch.IsCurrentRepositoryHead,
                     IsRemote = branch.IsRemote,
@@ -1023,7 +1023,7 @@ public async Task<GitOperationResult> CloneAsync(string url, string localPath, s
                 // non ci si passa, e si dice dove si lavora su quel ramo invece dell'errore grezzo di git.
                 if ((await OpenElsewhereAsync(repositoryPath)).TryGetValue(branchName ?? "", out var openIn))
                 {
-                    var roundId = WorktreeBranches.RoundOf(repositoryPath, branchName, openIn);
+                    var roundId = WorktreeBranches.RoundOfCopy(repositoryPath, openIn);
                     return new GitOperationResult
                     {
                         Success = false,

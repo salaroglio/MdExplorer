@@ -24,6 +24,15 @@
         }
       }
     },
+    "branch": {
+      "description": "The name of a round's own branch: workflow/<workflow>/<last piece>. Without it the last piece is the start date; with \"from\" it is the value of that initial text variable.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["from"],
+      "properties": {
+        "from": { "$ref": "#/$defs/variableName" }
+      }
+    },
     "variables": {
       "type": "object",
       "propertyNames": { "$ref": "#/$defs/variableName" },

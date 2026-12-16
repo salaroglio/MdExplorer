@@ -140,7 +140,7 @@ namespace MdExplorer.Services.AgentRun
         /// cosa fare, se il workflow non si può avviare o manca un valore.
         /// </summary>
         StartedRound StartWorkflow(string projectPath, string workflowDocument, IReadOnlyDictionary<string, string> values,
-            bool ownBranch = false, string baseBranch = null, bool carryChanges = false);
+            bool ownBranch = false, string baseBranch = null, bool carryChanges = false, string branchName = null);
 
         /// <summary>Il ramo corrente del progetto, quello che la finestra di avvio propone come ramo di partenza. Null con HEAD staccato.</summary>
         string CurrentBranchOf(string projectPath);
@@ -351,6 +351,10 @@ namespace MdExplorer.Services.AgentRun
         public bool CanLaunch { get; init; } = true;
         /// <summary>Perché no: «lo avvia il ruolo Account manager (Maria Rossi)». Null se lo può avviare.</summary>
         public string LaunchNote { get; init; }
+        /// <summary>La parte fissa del nome del ramo del giro: <c>workflow/&lt;workflow&gt;/</c>.</summary>
+        public string BranchBase { get; init; }
+        /// <summary>La variabile iniziale che dà l'ultimo pezzo del nome del ramo (<c>"branch": { "from" }</c>); null: la data.</summary>
+        public string BranchFrom { get; init; }
     }
 
     /// <summary>L'incarico ricomposto per il rilancio nella copia: il testo, e i parametri nuovi del prompt della copia.</summary>
@@ -1043,6 +1047,7 @@ namespace MdExplorer.Services.AgentRun
                         FirstSteps = w.Descriptor.Steps.Where(s => s.Trigger?.Kind == WorkflowTriggerKind.Launch)
                             .Select(s => s.Label + " (" + (s.Agent ?? s.Person) + ")").ToList(),
                         LaunchBy = w.Descriptor.LaunchBy, CanLaunch = note == null, LaunchNote = note,
+                        BranchBase = MdExplorer.Features.Agents.Workflow.Scheduler.RoundBranchName.Base(w.JsonPath), BranchFrom = w.Descriptor.BranchFrom,
                     };
                 }).ToList();
 
@@ -1119,7 +1124,7 @@ namespace MdExplorer.Services.AgentRun
         }
 
         public StartedRound StartWorkflow(string projectPath, string workflowDocument, IReadOnlyDictionary<string, string> values,
-            bool ownBranch = false, string baseBranch = null, bool carryChanges = false)
+            bool ownBranch = false, string baseBranch = null, bool carryChanges = false, string branchName = null)
         {
             string Say(string it, string en) => MdExplorer.Features.Services.UiText.Say(it, en);
             if (!_store.IsAvailable(projectPath))
@@ -1205,7 +1210,7 @@ namespace MdExplorer.Services.AgentRun
             var sha = source;
             if (ownBranch)
             {
-                roundBranch = RoundBranchPrefix + roundId;
+                roundBranch = RoundBranchNameFor(projectPath, chosen.JsonPath, wf, kept, branchName);
                 var push = Git(projectPath, "push", "--quiet", "origin", sha + ":refs/heads/" + roundBranch);
                 if (push.Code != 0)
                     throw new InvalidOperationException(Say($"Il ramo del giro «{roundBranch}» non si pubblica su origin: {push.Err.Trim()}",
@@ -1297,7 +1302,48 @@ namespace MdExplorer.Services.AgentRun
         }
 
         /// <summary>Il nome del ramo di un giro: <c>workflow/</c> e l'id del giro (data, workflow, sei caratteri).</summary>
-        public const string RoundBranchPrefix = "workflow/";
+        public const string RoundBranchPrefix = MdExplorer.Features.Agents.Workflow.Scheduler.RoundBranchName.Prefix;
+
+        /// <summary>
+        /// Il nome del ramo di un giro (16/12/2026): quello scritto nella finestra di avvio, se c'è, altrimenti quello proposto,
+        /// <c>workflow/&lt;workflow&gt;/&lt;data o valore della variabile di "branch"&gt;</c>. Un nome scritto che c'è già si
+        /// rifiuta; a quello proposto si aggiunge -2, -3… (chi avvia da MarkAgent non lo vede prima).
+        /// </summary>
+        private static string RoundBranchNameFor(string projectPath, string workflowPath, WorkflowDescriptor wf, IReadOnlyDictionary<string, string> values, string written)
+        {
+            string Say(string it, string en) => MdExplorer.Features.Services.UiText.Say(it, en);
+            if (!string.IsNullOrWhiteSpace(written))
+            {
+                var name = written.Trim();
+                var format = Git(projectPath, "check-ref-format", "--branch", name);
+                if (format.Code != 0)
+                    throw new InvalidOperationException(Say($"«{name}» non è un nome di ramo valido per git (niente spazi, «..», «~», «^», «:», «?», «*», «[» e niente «/» alla fine).",
+                                                            $"«{name}» is not a valid git branch name (no spaces, «..», «~», «^», «:», «?», «*», «[» and no «/» at the end)."));
+                var where = BranchTakenWhere(projectPath, name);
+                if (where != null)
+                    throw new InvalidOperationException(Say($"Il ramo «{name}» esiste già {where}: cambia l'ultimo pezzo del nome.",
+                                                            $"The branch «{name}» already exists {where}: change the last piece of the name."));
+                return name;
+            }
+            var proposed = MdExplorer.Features.Agents.Workflow.Scheduler.RoundBranchName.Propose(workflowPath, wf.BranchFrom, values, DateTime.Now);
+            for (var i = 1; ; i++)
+            {
+                var candidate = i == 1 ? proposed : proposed + "-" + i;
+                if (BranchTakenWhere(projectPath, candidate) == null) return candidate;
+            }
+        }
+
+        /// <summary>Dove c'è già il ramo: «in questo computer», «su origin»; null se non c'è.</summary>
+        private static string BranchTakenWhere(string projectPath, string name)
+        {
+            if (Git(projectPath, "rev-parse", "--verify", "--quiet", "refs/heads/" + name).Code == 0)
+                return MdExplorer.Features.Services.UiText.Say("in questo computer", "on this computer");
+            var remote = Git(projectPath, "ls-remote", "--heads", "origin", "refs/heads/" + name);
+            if (remote.Code != 0)
+                throw new InvalidOperationException(MdExplorer.Features.Services.UiText.Say($"Non si legge su origin se il ramo «{name}» c'è già: {remote.Err.Trim()}",
+                                                                                         $"Cannot read on origin whether the branch «{name}» exists: {remote.Err.Trim()}"));
+            return remote.Out.Trim().Length > 0 ? MdExplorer.Features.Services.UiText.Say("su origin", "on origin") : null;
+        }
 
         /// <summary>La copia di sicurezza delle modifiche spostate nel ramo del giro (D13): <c>refs/mde/sposta/&lt;id del giro&gt;</c>.</summary>
         public const string MovedRefPrefix = "refs/mde/sposta/";

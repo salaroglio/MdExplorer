@@ -2797,6 +2797,16 @@
     "CHOOSE": "Choose"
   },
   "WORKFLOW_START": {
+    "ROUND_BRANCH_NAME": "Round branch name",
+    "BRANCH_LAST": "Where the last piece of the name comes from",
+    "BRANCH_LAST_DATE": "the date",
+    "BRANCH_LAST_VARIABLE": "the value of {{name}}",
+    "BRANCH_HINT_DATE": "The last piece is today's date.",
+    "BRANCH_HINT_VARIABLE": "The last piece follows the value of {{name}}.",
+    "BRANCH_HINT_EDITED": "Name written by hand.",
+    "BRANCH_RESET": "Back to the proposed name",
+    "BRANCH_LINK_SAVED": "At the start the choice of the last piece is written in the workflow: it holds for everyone, once published.",
+    "BRANCH_LINK_ONLY_NOW": "Starting from another branch, the choice of the last piece holds only for this start.",
     "FROM_MARK": "MarkAgent filled in: {{names}}. Check the values before starting.",
     "FROM_MARK_NONE": "MarkAgent worked out no value from the chat: the variables are to be written here.",
     "ENTER_ROUND": "Enter the round",
