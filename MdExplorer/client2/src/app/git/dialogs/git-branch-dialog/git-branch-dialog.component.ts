@@ -7,6 +7,7 @@ import { MdServerMessagesService } from '../../../signalR/services/server-messag
 import { TranslateService } from '@ngx-translate/core';
 import { Observable } from 'rxjs';
 import { GitDialogRepo } from '../../components/git-repo-picker/git-repo-picker.component';
+import { AgentWorkspaceService } from '../../../md-explorer/services/agent-workspace.service';
 
 export interface GitBranchDialogData {
   projectPath: string;
@@ -34,6 +35,10 @@ export interface BranchRow {
   message?: string;
   /** I rami interni di MDE (il registro dei giri): si vedono, ma non ci si va. */
   internal: boolean;
+  /** Già aperto in un'altra cartella (git non lo apre in due): la cartella. */
+  openIn?: string;
+  /** Il giro di cui openIn è la copia: ci si entra come con «Entra nel giro». */
+  roundId?: string;
 }
 
 /** I rami divisi per che cosa sono: i propri, quelli dei giri, le consegne degli agenti, quelli interni di MDE. */
@@ -77,7 +82,8 @@ export class GitBranchDialogComponent implements OnInit {
     private snackBar: MatSnackBar,
     private dialog: MatDialog,
     private serverMessages: MdServerMessagesService,
-    private translate: TranslateService
+    private translate: TranslateService,
+    private agentWorkspace: AgentWorkspaceService
   ) {}
 
   ngOnInit(): void {
@@ -165,6 +171,8 @@ export class GitBranchDialogComponent implements OnInit {
         r.current = !!b.isCurrent;
         r.ahead = b.commitsAhead || 0;
         r.behind = b.commitsBehind || 0;
+        r.openIn = b.openIn || undefined;
+        r.roundId = b.roundId || undefined;
         GitBranchDialogComponent.lastCommit(r, b);
       }
     }
@@ -219,6 +227,21 @@ export class GitBranchDialogComponent implements OnInit {
 
     if (this.isSwitching) {
       return; // Prevent multiple simultaneous switches
+    }
+
+    // Il ramo di un giro sta nella copia del giro: ci si entra come con «Entra nel giro», e la cartella del progetto resta sul
+    // suo ramo. Un ramo aperto in un'altra copia non si apre qui: git non lo apre in due cartelle.
+    if (branch.roundId && this.onRoot) {
+      this.isSwitching = true;
+      this.agentWorkspace.enterRound(branch.roundId).subscribe({
+        next: () => { this.isSwitching = false; this.dialogRef.close(true); },
+        error: (err) => { this.isSwitching = false; this.switchRefusal = err?.error?.error || err?.error || err?.message || String(err); }
+      });
+      return;
+    }
+    if (branch.openIn) {
+      this.switchRefusal = this.translate.instant('GIT_BRANCH.OPEN_IN_COPY', { branch: branch.name, path: branch.openIn });
+      return;
     }
 
     // Il lavoro aperto: lo si elenca e si chiede conferma qui dentro (prima era un confirm() del browser con un testo

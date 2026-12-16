@@ -478,12 +478,14 @@ mat-dialog-actions {
 .bl-tag { border: 1px solid rgba(127,127,127,.45); border-radius: 10px; padding: 0 7px; white-space: nowrap; opacity: .85; }
 .bl-tag--current { border-color: #3f51b5; color: #3f51b5; font-weight: 600; opacity: 1; }
 .bl-tag--warn { border-color: #b26a00; color: #b26a00; opacity: 1; }
+.bl-tag--copy { border-color: #1565c0; color: #1565c0; opacity: 1; }
 .bl-date { opacity: .7; white-space: nowrap; }
 .bl-message { opacity: .7; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 100%; }
 .bl-go { flex: 0 0 auto; align-self: center; }
 :host-context(.dark-theme), :host-context(.theme-dark) {
   .bl-tag--current { border-color: #9fa8da; color: #9fa8da; }
   .bl-tag--warn { border-color: #ffb74d; color: #ffb74d; }
+  .bl-tag--copy { border-color: #64b5f6; color: #64b5f6; }
   .bl-row--current { background: rgba(159,168,218,.14); }
 }
 .bl-current {

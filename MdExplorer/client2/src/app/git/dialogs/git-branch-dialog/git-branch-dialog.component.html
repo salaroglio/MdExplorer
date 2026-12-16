@@ -91,6 +91,8 @@
             <div class="bl-meta">
               <span class="bl-tag bl-tag--current" *ngIf="b.current">{{ 'GIT_BRANCH.CURRENT' | translate }}</span>
               <span class="bl-tag" *ngIf="b.local">{{ 'GIT_BRANCH.ON_COMPUTER' | translate }}</span>
+              <span class="bl-tag bl-tag--copy" *ngIf="b.roundId" [attr.title]="b.openIn">{{ 'GIT_BRANCH.IN_ROUND_COPY' | translate }}</span>
+              <span class="bl-tag bl-tag--copy" *ngIf="b.openIn && !b.roundId" [attr.title]="b.openIn">{{ 'GIT_BRANCH.IN_OTHER_COPY' | translate }}</span>
               <span class="bl-tag" *ngIf="b.remote">{{ 'GIT_BRANCH.ON_REMOTE' | translate: { remote: b.remote } }}</span>
               <span class="bl-tag bl-tag--warn" *ngIf="b.ahead">↑ {{ b.ahead }} {{ 'GIT_BRANCH.AHEAD' | translate }}</span>
               <span class="bl-tag bl-tag--warn" *ngIf="b.behind">↓ {{ b.behind }} {{ 'GIT_BRANCH.BEHIND' | translate }}</span>
@@ -100,7 +102,7 @@
           </div>
           <button mat-stroked-button class="bl-go" *ngIf="!b.current && !b.internal" [disabled]="isSwitching"
                   (click)="switchToBranch(b); $event.stopPropagation()">
-            {{ 'GIT_BRANCH.SWITCH' | translate }}
+            {{ (b.roundId && onRoot ? 'GIT_BRANCH.ENTER_ROUND' : 'GIT_BRANCH.SWITCH') | translate }}
           </button>
         </div>
       </ng-container>

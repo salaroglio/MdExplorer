@@ -18,6 +18,10 @@ export interface BranchInfo {
   commitsAhead?: number;
   commitsBehind?: number;
   remoteTrackingBranch?: string;
+  /** La cartella in cui il ramo è già aperto (la copia di un giro o di un agente). */
+  openIn?: string;
+  /** Il giro di cui openIn è la copia. */
+  roundId?: string;
 }
 
 export interface CheckoutResult {
