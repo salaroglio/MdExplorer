@@ -799,6 +799,17 @@ namespace MdExplorer.IntegrationTests
             (status, body) = await ctx.PostJson("/api/A2A/workflow/start", Json(new { projectPath = path, workflow = "workflow.md", values, ownBranch = true, branchName = "workflow/prova/con spazi" }));
             Assert.AreEqual(HttpStatusCode.BadRequest, status, body);
             StringAssert.Contains(body, "is not a valid git branch name");
+            (status, body) = await ctx.PostJson("/api/A2A/workflow/start", Json(new { projectPath = path, workflow = "workflow.md", values, ownBranch = true, branchName = "collaudo-dicembre" }));
+            Assert.AreEqual(HttpStatusCode.BadRequest, status, body);
+            StringAssert.Contains(body, "starts with «workflow/»");
+            (status, body) = await ctx.PostJson("/api/A2A/workflow/start", Json(new { projectPath = path, workflow = "workflow.md", values, ownBranch = true, branchName = "workflow/prova/scritto-a-mano/bis" }));
+            Assert.AreEqual(HttpStatusCode.BadRequest, status, body);
+            StringAssert.Contains(body, "clashes with the branch «workflow/prova/scritto-a-mano»");
+
+            // Un pezzo del nome non diventa una cartella.
+            (status, body) = await ctx.PostJson("/api/A2A/workflow/settings/variable/type", Json(new { projectPath = path, document = "workflow.md", name = "iniziativa", type = "dir" }));
+            Assert.AreEqual(HttpStatusCode.BadRequest, status, body);
+            StringAssert.Contains(body, "piece of the round branch name");
 
             // Il giro parte dal workflow pubblicato: i pezzi valgono per il nome proposto quando sono su origin.
             GitIn(path, "commit", "-q", "-am", "ramo dal valore di iniziativa e dalla data");

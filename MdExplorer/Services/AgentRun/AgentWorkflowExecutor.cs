@@ -1210,11 +1210,7 @@ namespace MdExplorer.Services.AgentRun
             var sha = source;
             if (ownBranch)
             {
-                roundBranch = RoundBranchNameFor(projectPath, chosen.JsonPath, wf, kept, branchName);
-                var push = Git(projectPath, "push", "--quiet", "origin", sha + ":refs/heads/" + roundBranch);
-                if (push.Code != 0)
-                    throw new InvalidOperationException(Say($"Il ramo del giro «{roundBranch}» non si pubblica su origin: {push.Err.Trim()}",
-                                                            $"The round branch «{roundBranch}» cannot be published on origin: {push.Err.Trim()}"));
+                roundBranch = CreateRoundBranch(projectPath, chosen.JsonPath, wf, kept, branchName, sha);
                 Git(projectPath, "update-ref", "refs/remotes/origin/" + roundBranch, sha);
                 // La copia di sicurezza delle modifiche spostate, fino alla fine del giro (D13).
                 if (carried != null) Git(projectPath, "update-ref", MovedRefPrefix + roundId, carried);
@@ -1305,44 +1301,83 @@ namespace MdExplorer.Services.AgentRun
         public const string RoundBranchPrefix = MdExplorer.Features.Agents.Workflow.Scheduler.RoundBranchName.Prefix;
 
         /// <summary>
-        /// Il nome del ramo di un giro (16/12/2026): quello scritto nella finestra di avvio, se c'è, altrimenti quello proposto,
-        /// <c>workflow/&lt;workflow&gt;/&lt;pezzi di "branch", o la data&gt;</c>. Un nome scritto che c'è già si
-        /// rifiuta; a quello proposto si aggiunge -2, -3… (chi avvia da MarkAgent non lo vede prima).
+        /// Crea su origin il ramo di un giro (16/12/2026) e ne torna il nome: quello scritto nella finestra di avvio, se c'è,
+        /// altrimenti quello proposto, <c>workflow/&lt;workflow&gt;/&lt;pezzi di "branch", o la data&gt;</c>. Il ramo nasce
+        /// solo se non c'è (<c>--force-with-lease</c> col valore atteso vuoto, e «*» nell'uscita): due avvii insieme non finiscono sullo stesso
+        /// ramo. Un nome scritto che c'è già, o che si scontra con un altro ramo, si rifiuta; a quello proposto si aggiunge
+        /// -2, -3…
         /// </summary>
-        private static string RoundBranchNameFor(string projectPath, string workflowPath, WorkflowDescriptor wf, IReadOnlyDictionary<string, string> values, string written)
+        private static string CreateRoundBranch(string projectPath, string workflowPath, WorkflowDescriptor wf, IReadOnlyDictionary<string, string> values, string written, string sha)
         {
             string Say(string it, string en) => MdExplorer.Features.Services.UiText.Say(it, en);
+            const string prefix = MdExplorer.Features.Agents.Workflow.Scheduler.RoundBranchName.Prefix;
+            // Creato davvero solo se git lo segna «*» (ramo nuovo): «=» vuol dire che c'era già, con lo stesso commit, e un push
+            // normale lo darebbe per riuscito (lo stesso ramo per due giri).
+            (int Code, string Out, string Err) Create(string name)
+            {
+                var push = Git(projectPath, "push", "--porcelain", "--force-with-lease=refs/heads/" + name + ":", "origin", sha + ":refs/heads/" + name);
+                var created = push.Code == 0 && push.Out.Split('\n').Any(l => l.StartsWith("*\t", StringComparison.Ordinal));
+                return (created ? 0 : push.Code == 0 ? 1 : push.Code, push.Out, push.Err.Trim().Length > 0 ? push.Err : push.Out);
+            }
             if (!string.IsNullOrWhiteSpace(written))
             {
                 var name = written.Trim();
-                var format = Git(projectPath, "check-ref-format", "--branch", name);
-                if (format.Code != 0)
+                if (!name.StartsWith(prefix, StringComparison.Ordinal) || name.Length == prefix.Length)
+                    throw new InvalidOperationException(Say($"Il nome del ramo di un giro comincia con «{prefix}»: «{name}» non lo fa.",
+                                                            $"A round branch name starts with «{prefix}»: «{name}» does not."));
+                if (Git(projectPath, "check-ref-format", "--branch", name).Code != 0)
                     throw new InvalidOperationException(Say($"«{name}» non è un nome di ramo valido per git (niente spazi, «..», «~», «^», «:», «?», «*», «[» e niente «/» alla fine).",
                                                             $"«{name}» is not a valid git branch name (no spaces, «..», «~», «^», «:», «?», «*», «[» and no «/» at the end)."));
-                var where = BranchTakenWhere(projectPath, name);
-                if (where != null)
-                    throw new InvalidOperationException(Say($"Il ramo «{name}» esiste già {where}: cambia l'ultimo pezzo del nome.",
-                                                            $"The branch «{name}» already exists {where}: change the last piece of the name."));
+                var clash = BranchClash(projectPath, name);
+                if (clash != null) throw new InvalidOperationException(clash);
+                var push = Create(name);
+                if (push.Code != 0)
+                    throw new InvalidOperationException(BranchClash(projectPath, name) ?? Say($"Il ramo del giro «{name}» non si pubblica su origin: {push.Err.Trim()}",
+                                                                                              $"The round branch «{name}» cannot be published on origin: {push.Err.Trim()}"));
                 return name;
             }
             var proposed = MdExplorer.Features.Agents.Workflow.Scheduler.RoundBranchName.Propose(workflowPath, wf.BranchPieces, values, DateTime.Now);
-            for (var i = 1; ; i++)
+            for (var i = 1; i <= 50; i++)
             {
                 var candidate = i == 1 ? proposed : proposed + "-" + i;
-                if (BranchTakenWhere(projectPath, candidate) == null) return candidate;
+                if (BranchClash(projectPath, candidate) != null) continue;
+                var push = Create(candidate);
+                if (push.Code == 0) return candidate;
+                // Nato altrove nel frattempo: il prossimo nome. Altrimenti è un problema di origin, e si dice.
+                if (BranchClash(projectPath, candidate) == null)
+                    throw new InvalidOperationException(Say($"Il ramo del giro «{candidate}» non si pubblica su origin: {push.Err.Trim()}",
+                                                            $"The round branch «{candidate}» cannot be published on origin: {push.Err.Trim()}"));
             }
+            throw new InvalidOperationException(Say($"Non si trova un nome libero per il ramo del giro dopo «{proposed}-50»: scrivi il nome a mano.",
+                                                    $"No free name for the round branch after «{proposed}-50»: write the name by hand."));
         }
 
-        /// <summary>Dove c'è già il ramo: «in questo computer», «su origin»; null se non c'è.</summary>
-        private static string BranchTakenWhere(string projectPath, string name)
+        /// <summary>
+        /// Perché il ramo <paramref name="name"/> non si può creare: c'è già, oppure c'è un ramo che è una sua «cartella»
+        /// (<c>workflow/gara</c> per <c>workflow/gara/x</c>) o che sta dentro di lui. Git non li tiene insieme. Null se è libero,
+        /// in questo computer e su origin.
+        /// </summary>
+        private static string BranchClash(string projectPath, string name)
         {
-            if (Git(projectPath, "rev-parse", "--verify", "--quiet", "refs/heads/" + name).Code == 0)
-                return MdExplorer.Features.Services.UiText.Say("in questo computer", "on this computer");
-            var remote = Git(projectPath, "ls-remote", "--heads", "origin", "refs/heads/" + name);
+            string Say(string it, string en) => MdExplorer.Features.Services.UiText.Say(it, en);
+            var local = Git(projectPath, "for-each-ref", "--format=%(refname)", "refs/heads/");
+            var remote = Git(projectPath, "ls-remote", "--heads", "origin");
             if (remote.Code != 0)
-                throw new InvalidOperationException(MdExplorer.Features.Services.UiText.Say($"Non si legge su origin se il ramo «{name}» c'è già: {remote.Err.Trim()}",
-                                                                                         $"Cannot read on origin whether the branch «{name}» exists: {remote.Err.Trim()}"));
-            return remote.Out.Trim().Length > 0 ? MdExplorer.Features.Services.UiText.Say("su origin", "on origin") : null;
+                throw new InvalidOperationException(Say($"Non si legge su origin se il ramo «{name}» c'è già: {remote.Err.Trim()}",
+                                                        $"Cannot read on origin whether the branch «{name}» exists: {remote.Err.Trim()}"));
+            IEnumerable<string> Heads(string text) => text.Split('\n').Select(l => l.Trim()).Where(l => l.Length > 0)
+                .Select(l => l.Contains('\t') ? l[(l.IndexOf('\t') + 1)..] : l)
+                .Where(r => r.StartsWith("refs/heads/", StringComparison.Ordinal)).Select(r => r["refs/heads/".Length..]);
+            foreach (var (heads, it, en) in new[] { (Heads(local.Out), "in questo computer", "on this computer"), (Heads(remote.Out), "su origin", "on origin") })
+                foreach (var head in heads)
+                {
+                    if (head == name)
+                        return Say($"Il ramo «{name}» esiste già {it}: cambia il nome.", $"The branch «{name}» already exists {en}: change the name.");
+                    if (name.StartsWith(head + "/", StringComparison.Ordinal) || head.StartsWith(name + "/", StringComparison.Ordinal))
+                        return Say($"Il ramo «{name}» si scontra con il ramo «{head}» {it}: git non tiene insieme un ramo e un altro che lo usa come cartella. Cambia il nome.",
+                                   $"The branch «{name}» clashes with the branch «{head}» {en}: git cannot keep a branch together with another that uses it as a folder. Change the name.");
+                }
+            return null;
         }
 
         /// <summary>La copia di sicurezza delle modifiche spostate nel ramo del giro (D13): <c>refs/mde/sposta/&lt;id del giro&gt;</c>.</summary>

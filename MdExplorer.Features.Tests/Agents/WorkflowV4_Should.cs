@@ -125,6 +125,28 @@ a2a:
             }
         }
 
+        /// <summary>16/12/2026: rinominare o togliere una variabile tiene allineati i pezzi del nome del ramo; un tipo non di testo si rifiuta.</summary>
+        [TestMethod]
+        public void Keep_the_round_branch_pieces_in_step_with_a_renamed_or_removed_variable()
+        {
+            var json = Workflow.Replace(@"""mde_workflow"": 4,", @"""mde_workflow"": 4, ""branch"": { ""from"": [""iniziativa"", ""@date""] },");
+            var root = System.Text.Json.Nodes.JsonNode.Parse(json)!.AsObject();
+            WorkflowVariableEdit.Rename(root, WorkflowParser.Parse(json).Descriptor, "iniziativa", "progetto");
+            CollectionAssert.AreEqual(new[] { "progetto", "@date" }, WorkflowBranchPieces.Of(root));
+            var renamed = WorkflowParser.Parse(root.ToJsonString());
+            Assert.IsFalse(renamed.Issues.Any(i => i.Path.StartsWith("branch")), string.Join("\n", renamed.Issues));
+
+            var refused = Assert.ThrowsExactly<InvalidOperationException>(() => WorkflowBranchPieces.RefuseNonText(root, "progetto", "dir"));
+            StringAssert.Contains(refused.Message, "Ramo del giro");
+            WorkflowBranchPieces.RefuseNonText(root, "progetto", "text");
+            WorkflowBranchPieces.RefuseNonText(root, "documenti", "dir");
+
+            WorkflowBranchPieces.Remove(root, "progetto");
+            CollectionAssert.AreEqual(new[] { "@date" }, WorkflowBranchPieces.Of(root));
+            WorkflowBranchPieces.Remove(root, "@date");
+            Assert.IsFalse(root.ContainsKey("branch"), "senza pezzi la chiave si toglie");
+        }
+
         /// <summary>16/12/2026: il nome proposto per il ramo del giro.</summary>
         [TestMethod]
         public void Propose_the_round_branch_name_from_its_pieces_or_from_the_date()

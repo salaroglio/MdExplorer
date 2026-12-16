@@ -38,7 +38,12 @@ namespace MdExplorer.Services.AgentRun
             var list = Git(projectPath, "worktree", "list", "--porcelain");
             if (list.Code != 0) return null;
             var open = MdExplorer.Services.Git.WorktreeBranches.OpenElsewhere(list.Out, projectPath);
-            return open.TryGetValue(branch, out var path) && MdExplorer.Services.Git.WorktreeBranches.RoundOfCopy(projectPath, path) != null && Directory.Exists(path) ? path : null;
+            if (open.TryGetValue(branch, out var path) && MdExplorer.Services.Git.WorktreeBranches.RoundOfCopy(projectPath, path) != null && Directory.Exists(path)) return path;
+            // I rami dei giri di prima del 16/12/2026 si chiamano workflow/<id del giro>: la loro copia si ritrova dal nome, anche
+            // se in questo momento non tiene aperto il ramo.
+            if (!branch.StartsWith(RoundBranchPrefix, StringComparison.Ordinal) || branch.IndexOf('/', RoundBranchPrefix.Length) >= 0) return null;
+            var old = RoundCopyPath(projectPath, branch.Substring(RoundBranchPrefix.Length));
+            return Directory.Exists(old) ? old : null;
         }
 
         /// <summary>
