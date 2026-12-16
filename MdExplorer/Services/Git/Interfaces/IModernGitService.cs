@@ -45,6 +45,10 @@ namespace MdExplorer.Services.Git.Interfaces
         public int CommitsAhead { get; set; }
         public int CommitsBehind { get; set; }
         public string RemoteTrackingBranch { get; set; }
+        /// <summary>La cartella in cui il ramo è già aperto (la copia di un giro o di un agente): da qui non ci si passa.</summary>
+        public string OpenIn { get; set; }
+        /// <summary>Il giro di cui <see cref="OpenIn"/> è la copia: ci si entra come con «Entra nel giro».</summary>
+        public string RoundId { get; set; }
     }
 
     /// <summary>

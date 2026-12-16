@@ -971,11 +971,15 @@ public async Task<GitOperationResult> CloneAsync(string url, string localPath, s
         {
             try
             {
+                var elsewhere = await OpenElsewhereAsync(repositoryPath);
                 using var repo = new Repository(repositoryPath);
                 var branches = includeRemote ? repo.Branches : repo.Branches.Where(b => !b.IsRemote);
 
                 return branches.Select(branch => new GitBranchInfo
                 {
+                    OpenIn = !branch.IsRemote && elsewhere.TryGetValue(branch.FriendlyName, out var openIn) ? openIn : null,
+                    RoundId = !branch.IsRemote && elsewhere.TryGetValue(branch.FriendlyName, out var copy)
+                        ? WorktreeBranches.RoundOf(repositoryPath, branch.FriendlyName, copy) : null,
                     Name = branch.FriendlyName,
                     IsCurrent = branch.IsCurrentRepositoryHead,
                     IsRemote = branch.IsRemote,
@@ -994,6 +998,18 @@ public async Task<GitOperationResult> CloneAsync(string url, string localPath, s
             }
         }
 
+        /// <summary>I rami aperti in un'altra cartella del repository (copie di git worktree), con la cartella che li tiene.</summary>
+        private async Task<Dictionary<string, string>> OpenElsewhereAsync(string repositoryPath)
+        {
+            var list = await RunNativeGitAsync(repositoryPath, "worktree list --porcelain", 30000);
+            if (list.ExitCode != 0)
+            {
+                _logger.LogWarning("git worktree list failed in {Path}: {Error}", repositoryPath, list.Stderr?.Trim());
+                return new Dictionary<string, string>();
+            }
+            return WorktreeBranches.OpenElsewhere(list.Stdout, repositoryPath);
+        }
+
         public async Task<GitOperationResult> CheckoutBranchAsync(string repositoryPath, string branchName)
         {
             var stopwatch = Stopwatch.StartNew();
@@ -1002,6 +1018,23 @@ public async Task<GitOperationResult> CloneAsync(string url, string localPath, s
             {
                 _logger.LogInformation("Starting checkout operation for repository: {RepositoryPath}, Branch: {Branch}",
                     repositoryPath, branchName);
+
+                // Git non lascia lo stesso ramo aperto in due cartelle: se lo tiene la copia di un giro (o un'altra copia), da qui
+                // non ci si passa, e si dice dove si lavora su quel ramo invece dell'errore grezzo di git.
+                if ((await OpenElsewhereAsync(repositoryPath)).TryGetValue(branchName ?? "", out var openIn))
+                {
+                    var roundId = WorktreeBranches.RoundOf(repositoryPath, branchName, openIn);
+                    return new GitOperationResult
+                    {
+                        Success = false,
+                        ErrorMessage = roundId != null
+                            ? UiText.Say($"Il ramo «{branchName}» è il ramo del giro {roundId}, aperto nella sua copia ({openIn}): ci si lavora con «Entra nel giro».",
+                                         $"The branch «{branchName}» is the branch of round {roundId}, open in its copy ({openIn}): work on it with «Enter the round».")
+                            : UiText.Say($"Il ramo «{branchName}» è già aperto nella cartella {openIn}: git non lo apre in due cartelle. Lavoraci da lì, oppure chiudi quella copia.",
+                                         $"The branch «{branchName}» is already open in the folder {openIn}: git does not open it in two folders. Work on it from there, or close that copy."),
+                        Duration = stopwatch.Elapsed
+                    };
+                }
 
                 // Si cambia ramo solo da pulito: e' l'unico caso in cui un submodule puo' andare a
                 // una versione precedente, quindi non deve avere lavoro che sparirebbe dalla vista.

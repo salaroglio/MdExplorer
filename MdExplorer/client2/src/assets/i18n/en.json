@@ -723,6 +723,10 @@
     "BODY_PLACEHOLDER": "- one bullet for each activity you are recording"
   },
   "GIT_BRANCH": {
+    "IN_ROUND_COPY": "open in the round copy",
+    "IN_OTHER_COPY": "open in another folder",
+    "ENTER_ROUND": "Enter the round",
+    "OPEN_IN_COPY": "The branch «{{branch}}» is already open in the folder {{path}}: git does not open it in two folders. Work on it from there, or close that copy.",
     "SHOWN": "{{shown}} of {{total}}",
     "SECTION_WORK": "Branches",
     "SECTION_ROUNDS": "Workflow rounds",

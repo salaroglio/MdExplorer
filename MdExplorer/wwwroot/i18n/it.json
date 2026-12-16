@@ -723,6 +723,10 @@
     "BODY_PLACEHOLDER": "- un punto per ogni attività che stai registrando"
   },
   "GIT_BRANCH": {
+    "IN_ROUND_COPY": "aperto nella copia del giro",
+    "IN_OTHER_COPY": "aperto in un'altra cartella",
+    "ENTER_ROUND": "Entra nel giro",
+    "OPEN_IN_COPY": "Il ramo «{{branch}}» è già aperto nella cartella {{path}}: git non lo apre in due cartelle. Ci si lavora da lì, oppure si chiude quella copia.",
     "SHOWN": "{{shown}} di {{total}}",
     "SECTION_WORK": "Rami",
     "SECTION_ROUNDS": "Giri dei workflow",
