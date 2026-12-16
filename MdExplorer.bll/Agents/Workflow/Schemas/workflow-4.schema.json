@@ -1,0 +1,189 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://mdexplorer.net/schemas/workflow-4.schema.json",
+  "title": "MdExplorer workflow, version 4",
+  "description": "The format of a *.workflow.json file. MdExplorer's own check (check_workflow) remains the authority: it also checks what a schema cannot see (steps and variables that exist, cycles, the agents' cards) and gives the fix for each problem.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["mde_workflow", "title", "steps"],
+  "properties": {
+    "mde_workflow": { "const": 4, "description": "The version of the format." },
+    "title": { "$ref": "#/$defs/text" },
+    "description": { "$ref": "#/$defs/text" },
+    "launch": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["by"],
+      "properties": {
+        "by": {
+          "description": "The role (or roles) of the responsibilities document that can start the workflow.",
+          "oneOf": [
+            { "$ref": "#/$defs/text" },
+            { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/text" } }
+          ]
+        }
+      }
+    },
+    "variables": {
+      "type": "object",
+      "propertyNames": { "$ref": "#/$defs/variableName" },
+      "additionalProperties": { "$ref": "#/$defs/variable" }
+    },
+    "steps": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/step" } },
+    "loops": { "type": "array", "items": { "$ref": "#/$defs/loop" } }
+  },
+  "$defs": {
+    "text": { "type": "string", "pattern": "\\S" },
+    "id": { "type": "string", "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$", "description": "kebab-case" },
+    "variableName": { "type": "string", "pattern": "^[a-z][a-z0-9_]*$" },
+    "inputName": { "type": "string", "pattern": "^[a-z][a-z0-9_-]*$" },
+    "outputRef": { "type": "string", "pattern": "^[a-z0-9]+(-[a-z0-9]+)*\\.[a-z][a-z0-9_-]*$", "description": "step.output" },
+    "path": {
+      "type": "string",
+      "description": "A path inside the project, with '/'; '*' only in the file name.",
+      "pattern": "^(?!/)(?!.*\\\\)(?!(.*/)?\\.\\.(/|$))([^/*]+/)*[^/]+$"
+    },
+    "variable": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["description", "from", "type"],
+      "properties": {
+        "description": { "$ref": "#/$defs/text" },
+        "from": {
+          "description": "\"launch\" (given by whoever starts), \"<step>\" (computed by that step's agent) or \"<step>.<button>\" (carried by a button).",
+          "anyOf": [ { "const": "launch" }, { "$ref": "#/$defs/id" }, { "$ref": "#/$defs/outputRef" } ]
+        },
+        "type": {
+          "description": "The data type: text, file (one document), dir (a folder), files (several documents, one per line).",
+          "enum": ["text", "file", "dir", "files"]
+        },
+        "default": { "$ref": "#/$defs/text", "description": "The proposed value; only for an initial variable (\"from\": \"launch\")." }
+      },
+      "if": { "properties": { "from": { "const": "launch" } } },
+      "else": { "not": { "required": ["default"] } }
+    },
+    "step": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "trigger"],
+      "properties": {
+        "id": { "$ref": "#/$defs/id" },
+        "agent": { "$ref": "#/$defs/id" },
+        "person": { "$ref": "#/$defs/text", "description": "A role of the responsibilities document." },
+        "title": { "$ref": "#/$defs/text" },
+        "trigger": { "$ref": "#/$defs/trigger" },
+        "brief": { "$ref": "#/$defs/text" },
+        "task": { "$ref": "#/$defs/text" },
+        "inputs": {
+          "type": "object",
+          "propertyNames": { "$ref": "#/$defs/inputName" },
+          "additionalProperties": { "$ref": "#/$defs/input" }
+        },
+        "values": {
+          "type": "object",
+          "propertyNames": { "$ref": "#/$defs/inputName" },
+          "additionalProperties": { "$ref": "#/$defs/variableName" }
+        },
+        "outcomes": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/outcome" } },
+        "produces": { "type": "array", "items": { "$ref": "#/$defs/personOutput" } },
+        "approval": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["by"],
+          "properties": { "by": { "$ref": "#/$defs/text" } }
+        },
+        "optional": { "type": "boolean" }
+      },
+      "oneOf": [
+        {
+          "description": "The step of an agent.",
+          "required": ["agent"],
+          "not": { "anyOf": [ { "required": ["person"] }, { "required": ["task"] }, { "required": ["outcomes"] }, { "required": ["produces"] } ] }
+        },
+        {
+          "description": "The step of a person: a role, a task and the buttons that close it; it is not launched.",
+          "required": ["person", "task", "outcomes"],
+          "not": { "anyOf": [ { "required": ["agent"] }, { "required": ["brief"] }, { "required": ["approval"] }, { "required": ["optional"] }, { "required": ["values"] } ] },
+          "properties": { "trigger": { "not": { "required": ["launch"] } } }
+        }
+      ]
+    },
+    "input": {
+      "oneOf": [
+        { "$ref": "#/$defs/text", "description": "A text, with {variables}." },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["ask"],
+          "properties": { "ask": { "enum": ["required", "optional"] }, "label": { "$ref": "#/$defs/text" } }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["from"],
+          "properties": {
+            "from": {
+              "oneOf": [
+                { "$ref": "#/$defs/outputRef" },
+                { "type": "array", "minItems": 1, "uniqueItems": true, "items": { "$ref": "#/$defs/outputRef" } }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    "trigger": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "launch": { "const": true },
+        "reply": { "$ref": "#/$defs/id" },
+        "to": { "$ref": "#/$defs/id" },
+        "after": { "type": "array", "minItems": 1, "uniqueItems": true, "items": { "$ref": "#/$defs/id" } },
+        "wait": { "enum": ["all", "any"] }
+      },
+      "oneOf": [
+        { "required": ["launch"], "not": { "anyOf": [ { "required": ["reply"] }, { "required": ["to"] }, { "required": ["after"] }, { "required": ["wait"] } ] } },
+        { "required": ["reply", "to"], "not": { "anyOf": [ { "required": ["launch"] }, { "required": ["after"] }, { "required": ["wait"] } ] } },
+        { "required": ["after"], "not": { "anyOf": [ { "required": ["launch"] }, { "required": ["reply"] }, { "required": ["to"] } ] } }
+      ]
+    },
+    "outcome": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "label"],
+      "properties": {
+        "id": { "$ref": "#/$defs/id" },
+        "label": { "$ref": "#/$defs/text" },
+        "values": { "type": "array", "uniqueItems": true, "items": { "$ref": "#/$defs/variableName" } }
+      }
+    },
+    "personOutput": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "path"],
+      "properties": {
+        "id": { "$ref": "#/$defs/text" },
+        "path": { "$ref": "#/$defs/path" },
+        "note": { "$ref": "#/$defs/text" }
+      }
+    },
+    "loop": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "steps"],
+      "properties": {
+        "id": { "$ref": "#/$defs/id" },
+        "steps": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/id" } },
+        "until": { "const": "approved" },
+        "max": { "type": "integer", "minimum": 1 },
+        "restart": { "enum": ["manual", "auto"] },
+        "times": { "type": "integer", "minimum": 2 }
+      },
+      "oneOf": [
+        { "required": ["until", "restart"], "not": { "required": ["times"] } },
+        { "required": ["times"], "not": { "anyOf": [ { "required": ["until"] }, { "required": ["max"] }, { "required": ["restart"] } ] } }
+      ]
+    }
+  }
+}

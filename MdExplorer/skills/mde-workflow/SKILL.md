@@ -3,7 +3,7 @@ name: mde-workflow
 description: Plan and change an agents' workflow for MdExplorer's agent city - the `*.workflow.json` that MdExplorer executes as a scheduler (which steps there are, which agent job or which person does each one, what starts it, what it receives, which values the round carries and where each comes from, who approves it, which steps repeat), together with the interfaces of the agent cards it connects (inputs, reads, outputs, computed values, buttons) and the markdown document that draws it. It follows MdExplorer's method - the workflow first, then the agents - and guides the user through it. Use when the user asks to design, describe, review, change or fix how the people and the agents of a project work together, to create the agents of a process, to add, remove or rewire an input, an output or a value of an agent, or when CheckWorkflow reports problems.
 mde:
   origin: mdexplorer
-  version: 19
+  version: 20
   updatePolicy: replace
 ---
 
@@ -157,9 +157,9 @@ a2a:
 ## Parameters
 
 ```params
-# @param CODE — the tender's code
+# @param CODE — the tender's code, type: text
 # @param TENDER — the tender document, type: file
-# @param CRITERION — the evaluation criterion that is yours
+# @param CRITERION — the evaluation criterion that is yours, type: text
 ```
 
 ## Task
@@ -170,7 +170,7 @@ Write the technical feasibility sheet of tender <code> from <tender>, for the cr
 
 | Key | Value |
 |---|---|
-| the prompt's parameters | what the agent **receives**: each `# @param NAME` of its prompt is an input, known in the workflow as the name in lower case with `_` (`SOURCE_DOC` → `source_doc`). The workflow gives each one a value. A card with no prompt cannot be a step: `CheckWorkflow` says so. Details in `mde-agent`. |
+| the prompt's parameters | what the agent **receives**: each `# @param NAME — …, type: …` of its prompt is an input (the type is required), known in the workflow as the name in lower case with `_` (`SOURCE_DOC` → `source_doc`). The workflow gives each one a value. A card with no prompt cannot be a step: `CheckWorkflow` says so. Details in `mde-agent`. |
 | `reads[]` | `{ path, section?, note? }`: fixed documents of the project the job reads; `section` = the title of the one chapter it reads. Checked and drawn, not written in the assignment. |
 | `outputs[]` | `{ id, path, note?, action? }`; `action` = `writes` (default), `updates`, `downloads`; `*` allowed in the file name (`search-*.md`). |
 | `values[]` | `{ id, description }`: what the job **computes** for the round (a verdict, a code, a level). The agent delivers each one to MdExplorer during its turn (the assignment tells it how, with the `SetRoundValue` tool); the step does not finish without them. The description is required, and an id is never also a parameter's. |
@@ -199,9 +199,9 @@ an outcome of a person's step.
   "description": "optional, one sentence",
   "launch": { "by": "Account manager" },
   "variables": {
-    "code":        { "description": "the code of the tender chosen with «Start the round»", "from": "search.start-round" },
-    "market":      { "description": "the market the search covers", "from": "launch" },
-    "feasibility": { "description": "the technical verdict", "from": "technical" }
+    "code":        { "description": "the code of the tender chosen with «Start the round»", "from": "search.start-round", "type": "text" },
+    "market":      { "description": "the market the search covers", "from": "launch", "type": "text" },
+    "feasibility": { "description": "the technical verdict", "from": "technical", "type": "text" }
   },
   "steps": [ ... ],
   "loops": [ ... ]
@@ -212,14 +212,14 @@ an outcome of a person's step.
 
 | `from` | Means | Who gives the value |
 |---|---|---|
-| `"launch"` | an **initial variable** | whoever starts the workflow, in its start window. Add `"type"`: `text` (default), `file`, `dir` or `files` (several documents, in order) to say what is written; without it the type is the one of the agents' parameter with the same name (`type: dir` in its prompt). Add `"default"`: the value the start window proposes, already filled in (several documents: one path per line) |
+| `"launch"` | an **initial variable** | whoever starts the workflow, in its start window. Add `"default"`: the value the start window proposes, already filled in (several documents: one path per line) |
 | `"<step>.<button>"` | carried by a **button**: a reply of that step's agent card, or an **outcome** of that person's step | whoever presses it |
 | `"<step>"` | **computed** by that step's agent | the agent, with `SetRoundValue`; it counts once the step is finished (approved, if it delivers files) |
 
-- **One variable, one origin.** Two origins are two variables, with two names.
+- **One variable, one origin.** Two origins are two variables, with two names. **Every variable declares its `"type"`, whatever its origin** (required since MdExplorer 2026.12.16): `text`, `file` (one document), `dir` (a folder) or `files` (several documents, one per line); it is **the same `type:` as every agent parameter that receives it whole** (`"{x}"` or the same name; an `out-file` parameter takes `file`), or `CheckWorkflow` gives an error and the round does not start. Choose it from those parameters; when none receives it, ask the user (a text or a path?). An old workflow without types: the user presses «Write the derived types» in «Variables and settings» (MdExplorer writes the type of the agents' parameters), then you check each against its description. The format is also in `.md/schemas/workflow-4.schema.json`; `CheckWorkflow` remains the authority.
 - A value reaches only the steps **after** its origin (following the triggers); a button's value, the steps that start
   from it and those after them. A step that uses a value before it arrives is an error.
-- **A variable that is new, renamed or with a new origin: stop and tell the user before going on** — a variable written in the workflow alone does nothing. Ask, one question at a time and without guessing: (1) *where does its value come from?* whoever starts the round → `"launch"` (with `"type"`, `"default"`); an agent works it out → `"<step>"` **and that agent's card gains** `a2a.values: - { id, description }` and says how to compute it; a person or an agent chooses it with a button → `"<step>.<button>"`, listed in that outcome's or reply's `values`; (2) *which steps after its origin must receive it?* an agent through **a parameter of its prompt with the same name** (`# @param NAME — …`, `<name>` in the task), a person as `{name}` in the `task`; (3) *does every one of them come after the origin?* Then check, read the findings on that variable to the user and list **the cards you changed: their agents must be trusted again**. A variable no step uses is a warning: remove it only if the answer to (2) is "nobody".
+- **A variable that is new, renamed or with a new origin: stop and tell the user before going on** — a variable written in the workflow alone does nothing. Ask, one question at a time and without guessing: (1) *where does its value come from?* whoever starts the round → `"launch"` (with `"type"`, `"default"`); an agent works it out → `"<step>"` **and that agent's card gains** `a2a.values: - { id, description }` and says how to compute it; a person or an agent chooses it with a button → `"<step>.<button>"`, listed in that outcome's or reply's `values`; (2) *which steps after its origin must receive it?* an agent through **a parameter of its prompt with the same name** (`# @param NAME — …, type: <the variable's type>`, `<name>` in the task), a person as `{name}` in the `task`; (3) *does every one of them come after the origin?* Then check, read the findings on that variable to the user and list **the cards you changed: their agents must be trusted again**. A variable no step uses is a warning: remove it only if the answer to (2) is "nobody".
 
 Keys are English, values are free. **Every key that is not listed here is an error.**
 
@@ -430,10 +430,10 @@ contract sheet; the summary waits for both; the account manager decides.
   "mde_workflow": 4,
   "title": "Tender: from the call to the decision",
   "variables": {
-    "code":        { "description": "the tender's code, chosen with «Start the round»", "from": "search.start-round" },
-    "tender":      { "description": "the tender document downloaded for that code", "from": "search.start-round" },
-    "research":    { "description": "the account manager's research", "from": "search.start-round" },
-    "feasibility": { "description": "the technical verdict: feasible, with conditions, or not", "from": "technical" }
+    "code":        { "description": "the tender's code, chosen with «Start the round»", "from": "search.start-round", "type": "text" },
+    "tender":      { "description": "the tender document downloaded for that code", "from": "search.start-round", "type": "file" },
+    "research":    { "description": "the account manager's research", "from": "search.start-round", "type": "file" },
+    "feasibility": { "description": "the technical verdict: feasible, with conditions, or not", "from": "technical", "type": "text" }
   },
   "steps": [
     { "id": "search", "agent": "call-searcher", "title": "Search the calls",
@@ -472,8 +472,8 @@ it. A person starts this workflow from «Start a workflow»: it has no initial v
 - [ ] Every agent step has `agent`, and its card exists; every person step has `person` (a role), `task`, `outcomes`.
 - [ ] Every input of every job gets exactly one value (by name or written); every `from` names an output of a step this
       one depends on.
-- [ ] Every variable has its `description` and one `from`; every computed value fills a variable; every value arrives
-      before the step that uses it.
+- [ ] Every variable has its `description`, one `from` and its `type`, equal to the `type:` of the parameters that receive
+      it; every computed value fills a variable; every value arrives before the step that uses it.
 - [ ] Every trigger has exactly one form, and `start` fits it.
 - [ ] Every `{variable}`, and every value of a button or an outcome, is declared in `variables`, with that origin.
 - [ ] Every role (`launch.by`, `person`, `approval.by`) is in `responsabilita.md`; every `reads` exists with its chapter; every output

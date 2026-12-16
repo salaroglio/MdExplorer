@@ -1169,6 +1169,18 @@ namespace MdExplorer.Services.AgentRun
                     : Say($"'{workflowDocument}' non è tra i workflow del ramo «{start}».", $"'{workflowDocument}' is not among the workflows of the branch «{start}»."));
             }
             var wf = chosen.Descriptor;
+            // Il tipo di dato di ogni variabile è obbligatorio per un giro nuovo (sprint 2026-12-15-Tipo-Di-Dato-Obbligatorio, D4).
+            var untyped = MdExplorer.Features.Agents.Workflow.WorkflowBinder.MissingTypes(wf);
+            if (untyped.Count > 0)
+                throw new InvalidOperationException(Say(
+                    $"«{wf.Title}» non si avvia: {(untyped.Count == 1 ? "una variabile non dichiara" : $"{untyped.Count} variabili non dichiarano")} il tipo di dato ({string.Join(", ", untyped.Select(u => "{" + u.Path.Split('.')[1] + "}"))}). Aprire «Variabili e impostazioni» del workflow e premere «Scrivi i tipi ricavati», poi controllarli.",
+                    $"«{wf.Title}» cannot start: {(untyped.Count == 1 ? "a variable does not declare" : $"{untyped.Count} variables do not declare")} its data type ({string.Join(", ", untyped.Select(u => "{" + u.Path.Split('.')[1] + "}"))}). Open the workflow's «Variables and settings», press «Write the derived types», then check them."));
+            // E i parametri degli agenti dichiarano il loro tipo, uguale a quello della variabile che ricevono (F2).
+            var badParams = MdExplorer.Features.Agents.Workflow.WorkflowBinder.ParameterTypes(wf);
+            if (badParams.Count > 0)
+                throw new InvalidOperationException(Say(
+                    $"«{wf.Title}» non si avvia: {badParams[0].Message}{(badParams.Count > 1 ? $" (e altri {badParams.Count - 1} problemi di tipo)" : "")} Rimedio: {badParams[0].Fix}. Il controllo del workflow li elenca tutti; le schede le può sistemare MarkAgent.",
+                    $"«{wf.Title}» cannot start: {badParams[0].Message}{(badParams.Count > 1 ? $" (and {badParams.Count - 1} more type problems)" : "")} Fix: {badParams[0].Fix}. The workflow check lists them all; MarkAgent can fix the cards."));
             var notLauncher = WhyNotLauncher(wf, _ownership.GetActiveOwnership(projectPath, files), Me(projectPath));
             if (notLauncher != null) throw new InvalidOperationException(notLauncher);
             if (!wf.Steps.Any(s => s.Trigger?.Kind == WorkflowTriggerKind.Launch))

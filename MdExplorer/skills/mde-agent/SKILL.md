@@ -3,7 +3,7 @@ name: mde-agent
 description: Author a `.agent.md` agent card for MdExplorer's agent city. Use when the user asks to create, review or fix an agent - name, role, summary, tools, its one job with its prompt and parameters, what it reads, computes and delivers, the buttons it offers, and the instructions it follows. The card is what the person reads before trusting the agent, so the summary and the tools must agree. How the work passes between agents and people is the `mde-workflow` skill's.
 mde:
   origin: mdexplorer
-  version: 15
+  version: 16
   updatePolicy: replace
 ---
 
@@ -91,7 +91,7 @@ After the body, at the very end of the file, the card has **its prompt**, betwee
 ## Parameters
 
 ```params
-# @param CODE — the tender's code
+# @param CODE — the tender's code, type: text
 # @param TENDER — the tender document, type: file
 ```
 
@@ -102,8 +102,14 @@ Write the economic sheet of tender <code> from the document <tender>: amounts, p
 ````
 
 - It follows the `mde-prompt-for-agents` convention: a title, `## Parameters` with one `# @param NAME — description`
-  line per parameter (`type: file | dir | out-file`, `default:` when useful), `## Task` that names each parameter **only**
-  as `<name>`. Every declared parameter appears in the task, and every `<placeholder>` is declared.
+  line per parameter, `## Task` that names each parameter **only** as `<name>`. Every declared parameter appears in the
+  task, and every `<placeholder>` is declared. `default:` when useful.
+- **Every parameter declares its `type:`** (required since MdExplorer 2026.12.16): `text`, `file` (one document), `dir`
+  (a folder), `out-file` (a document the agent writes) or `files` (several documents, one per line). Without it
+  `CheckWorkflow` and the template check give an error and a round of a workflow that uses the agent does not start.
+  In a workflow it is **the same type as the variable it receives** (`out-file` receives a `file` variable). A card
+  without types: propose the type of each parameter from its description and the workflow's variables, ask the user
+  when it is not clear (a text or a path?), then tell them the agent must be trusted again.
 - **The parameters are the agent's inputs**, declared once, here. In a workflow each one is known by its name in lower
   case with `_` (`@param SOURCE_DOC` → `source_doc`): **give a parameter the name of the workflow's variable it
   receives** (`INIZIATIVA` for `{iniziativa}`) and the link is made by itself.

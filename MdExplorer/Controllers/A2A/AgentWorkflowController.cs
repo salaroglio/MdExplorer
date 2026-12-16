@@ -348,6 +348,35 @@ namespace MdExplorer.Controllers.A2A
             catch (InvalidOperationException ex) { return BadRequest(new { error = ex.Message }); }
         }
 
+        /// <summary>Scrive il tipo di dato di una variabile, qualunque sia la sua origine.</summary>
+        [HttpPost("settings/variable/type")]
+        public IActionResult SetVariableType([FromBody] SetVariableRequest body)
+        {
+            if (string.IsNullOrWhiteSpace(body?.ProjectPath) || string.IsNullOrWhiteSpace(body.Document))
+                return BadRequest(new { error = UiText.Say("projectPath e document sono obbligatori.", "projectPath and document are required.") });
+            try
+            {
+                MdExplorer.Services.AgentRun.WorkflowSettings.SetVariableType(body.ProjectPath, body.Document, body.Name, body.Type);
+                return Ok(MdExplorer.Services.AgentRun.WorkflowSettings.Read(body.ProjectPath, body.Document, _metadata.GetAgentCity(body.ProjectPath)?.OwnershipDoc));
+            }
+            catch (InvalidOperationException ex) { return BadRequest(new { error = ex.Message }); }
+        }
+
+        /// <summary>«Scrivi i tipi ricavati»: il tipo di ogni variabile che non lo dichiara, ricavato dai parametri degli agenti.</summary>
+        [HttpPost("settings/variable/derived-types")]
+        public IActionResult WriteDerivedTypes([FromBody] SetVariableRequest body)
+        {
+            if (string.IsNullOrWhiteSpace(body?.ProjectPath) || string.IsNullOrWhiteSpace(body.Document))
+                return BadRequest(new { error = UiText.Say("projectPath e document sono obbligatori.", "projectPath and document are required.") });
+            try
+            {
+                var ownership = _metadata.GetAgentCity(body.ProjectPath)?.OwnershipDoc;
+                var written = MdExplorer.Services.AgentRun.WorkflowSettings.WriteDerivedTypes(body.ProjectPath, body.Document, ownership);
+                return Ok(new { written = written.Select(w => new { name = w.Name, type = w.Type }), settings = MdExplorer.Services.AgentRun.WorkflowSettings.Read(body.ProjectPath, body.Document, ownership) });
+            }
+            catch (InvalidOperationException ex) { return BadRequest(new { error = ex.Message }); }
+        }
+
         /// <summary>Crea una variabile con la sua origine: iniziale, da un pulsante, o calcolata da un agente.</summary>
         [HttpPost("settings/variable/create")]
         public IActionResult CreateVariable([FromBody] CreateVariableRequest body)

@@ -16,6 +16,12 @@ namespace MdExplorer.Features.Execution
         /// </summary>
         public string Picker { get; set; }
         /// <summary>
+        /// The type the author declared with <c>type:</c>, normalised: <c>text</c>, <c>file</c>, <c>dir</c>,
+        /// <c>out-file</c> or <c>files</c> (several documents, one per line). Null = no <c>type:</c> written.
+        /// An agent's card must declare it (sprint 2026-12-15-Tipo-Di-Dato-Obbligatorio, F2).
+        /// </summary>
+        public string DeclaredType { get; set; }
+        /// <summary>
         /// Closed set of admissible values, declared in the <c>@param</c> description as an
         /// alternation (<c>cobol | pli</c>). When present the UI renders a dropdown instead of a
         /// free-text input. Null = free text.
@@ -81,7 +87,7 @@ namespace MdExplorer.Features.Execution
 
         // The `type: file|dir|folder|out-file|...|text` token inside a @param description.
         private static readonly Regex TypeKeywordRegex = new(
-            @"\btype[\t ]*[:=][\t ]*(out-file|output-file|save-file|savefile|file|dir|folder|directory|text|string)\b",
+            @"\btype[\t ]*[:=][\t ]*(out-file|output-file|save-file|savefile|files|file|dir|folder|directory|text|string)\b",
             RegexOptions.Compiled | RegexOptions.IgnoreCase);
 
         // An alternation of admissible values — `cobol | pli`, `dev|staging|prod`.
@@ -116,6 +122,7 @@ namespace MdExplorer.Features.Execution
 
                 string defaultValue = null;
                 string picker = null;
+                string declaredType = null;
                 List<string> options = null;
                 var hasSecretKeyword = false;
                 if (!string.IsNullOrEmpty(description))
@@ -131,6 +138,7 @@ namespace MdExplorer.Features.Execution
                     var typeMatch = TypeKeywordRegex.Match(description);
                     if (typeMatch.Success)
                     {
+                        declaredType = NormalizeType(typeMatch.Groups[1].Value);
                         picker = NormalizePicker(typeMatch.Groups[1].Value);
                         description = TypeKeywordRegex.Replace(description, string.Empty);
                     }
@@ -179,6 +187,7 @@ namespace MdExplorer.Features.Execution
                     Description = string.IsNullOrWhiteSpace(description) ? null : description,
                     Kind = "doc",
                     Picker = picker,
+                    DeclaredType = declaredType,
                     Options = options,
                 });
             }
@@ -279,6 +288,8 @@ namespace MdExplorer.Features.Execution
                     existing.DefaultValue = incoming.DefaultValue;
                 if (string.IsNullOrEmpty(existing.Picker) && !string.IsNullOrEmpty(incoming.Picker))
                     existing.Picker = incoming.Picker;
+                if (string.IsNullOrEmpty(existing.DeclaredType) && !string.IsNullOrEmpty(incoming.DeclaredType))
+                    existing.DeclaredType = incoming.DeclaredType;
                 if ((existing.Options == null || existing.Options.Count == 0) && incoming.Options != null)
                     existing.Options = incoming.Options;
                 existing.IsSecret = existing.IsSecret || incoming.IsSecret;
@@ -323,6 +334,15 @@ namespace MdExplorer.Features.Execution
                 _ => null, // text/string/anything-else falls back to plain input
             };
         }
+
+        /// <summary>The declared type, normalised; <c>files</c> has no picker (one path per line in a text field).</summary>
+        private static string NormalizeType(string raw)
+            => raw.ToLowerInvariant() switch
+            {
+                "text" or "string" => "text",
+                "files" => "files",
+                var other => NormalizePicker(other),
+            };
 
         internal static string NormalizeKey(string raw)
         {

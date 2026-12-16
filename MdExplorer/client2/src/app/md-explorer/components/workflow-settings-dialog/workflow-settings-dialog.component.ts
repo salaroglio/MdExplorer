@@ -235,7 +235,7 @@ export class WorkflowSettingsDialogComponent implements OnInit, OnDestroy {
     const from = this.newOrigin === 'launch' ? 'launch' : (this.newOrigin === 'button' ? this.newStep + '.' + this.newButton : this.newStep);
     this.savingVariable = true;
     this.newError = null;
-    this.mailbox.createWorkflowVariable(this.data.projectPath, this.document, name, this.newDescription.trim(), from, this.newOrigin === 'launch' ? this.newType : undefined).subscribe({
+    this.mailbox.createWorkflowVariable(this.data.projectPath, this.document, name, this.newDescription.trim(), from, this.newType).subscribe({
       next: r => {
         this.savingVariable = false;
         this.createdCard = r.card || null;
@@ -248,13 +248,30 @@ export class WorkflowSettingsDialogComponent implements OnInit, OnDestroy {
     });
   }
 
-  /** Che cosa si scrive in una variabile iniziale: testo, un documento, una cartella, più documenti ('' = ricavato). */
-  setType(x: { name: string; description?: string | null }, type: string): void {
+  /** Il tipo di dato di una variabile, qualunque sia la sua origine: testo, un documento, una cartella, più documenti. */
+  setType(x: { name: string }, type: string): void {
+    if (this.savingVariable || !type) return;
+    this.savingVariable = true;
+    this.error = null;
+    this.mailbox.setWorkflowVariableType(this.data.projectPath, this.document, x.name, type).subscribe({
+      next: v => { this.savingVariable = false; this.show(v); },
+      error: err => this.fail(err),
+    });
+  }
+
+  /** Le variabili che non dichiarano il tipo di dato nel workflow. */
+  get untypedCount(): number {
+    // Solo quelle per cui gli agenti sono d'accordo: le altre le sceglie la persona.
+    return this.view?.variables.filter(x => !x.typeDeclared && !x.typeConflict).length || 0;
+  }
+
+  /** «Scrivi i tipi ricavati»: il tipo che MDE ricava dai parametri degli agenti, scritto nel workflow per ogni variabile che non lo ha. */
+  writeDerivedTypes(): void {
     if (this.savingVariable) return;
     this.savingVariable = true;
     this.error = null;
-    this.mailbox.setWorkflowVariable(this.data.projectPath, this.document, x.name, x.description || x.name, false, type).subscribe({
-      next: v => { this.savingVariable = false; this.show(v); },
+    this.mailbox.writeDerivedWorkflowTypes(this.data.projectPath, this.document).subscribe({
+      next: r => { this.savingVariable = false; this.show(r.settings); },
       error: err => this.fail(err),
     });
   }

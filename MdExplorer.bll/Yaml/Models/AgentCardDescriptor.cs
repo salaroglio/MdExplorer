@@ -152,6 +152,12 @@ namespace MdExplorer.Features.Yaml.Models
         /// </summary>
         [YamlMember(DefaultValuesHandling = DefaultValuesHandling.OmitNull)]
         public string Type { get; set; }
+        /// <summary>
+        /// Il tipo dichiarato con <c>type:</c> nel parametro del prompt: <c>text</c>, <c>file</c>, <c>dir</c>,
+        /// <c>out-file</c>, <c>files</c>; null = non scritto. Obbligatorio (sprint 2026-12-15-Tipo-Di-Dato-Obbligatorio, F2).
+        /// </summary>
+        [YamlMember(DefaultValuesHandling = DefaultValuesHandling.OmitNull)]
+        public string DeclaredType { get; set; }
     }
 
     /// <summary>Un documento fisso che il lavoro legge; <c>section</c> = il titolo del capitolo, se ne legge uno solo.</summary>

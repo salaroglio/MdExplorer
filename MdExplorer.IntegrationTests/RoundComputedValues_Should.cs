@@ -25,8 +25,8 @@ namespace MdExplorer.IntegrationTests
         private const string Workflow = @"{
   ""mde_workflow"": 4, ""title"": ""Valori calcolati"",
   ""variables"": {
-    ""iniziativa"": { ""description"": ""L'iniziativa"", ""from"": ""launch"" },
-    ""esito"":      { ""description"": ""L'esito della scheda"", ""from"": ""scheda"" }
+    ""iniziativa"": { ""description"": ""L'iniziativa"", ""from"": ""launch"", ""type"": ""text"" },
+    ""esito"":      { ""description"": ""L'esito della scheda"", ""from"": ""scheda"", ""type"": ""text"" }
   },
   ""steps"": [
     { ""id"": ""incarica"", ""agent"": ""capo"", ""trigger"": { ""launch"": true },

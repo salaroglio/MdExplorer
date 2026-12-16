@@ -19,9 +19,9 @@ namespace MdExplorer.Features.Tests.Agents
   ""title"": ""Gara: dal bando alla decisione"",
   ""description"": ""Dal bando trovato sul portale alla decisione dell'account manager."",
   ""variables"": {
-    ""codice"": { ""description"": ""il codice del bando, scelto con «Avvia il giro»"", ""from"": ""ricerca.avvia-giro"" },
-    ""capitolato"": { ""description"": ""il documento di gara scaricato per quel bando"", ""from"": ""ricerca.avvia-giro"" },
-    ""ricerca"": { ""description"": ""la ricerca dell'account manager"", ""from"": ""ricerca.avvia-giro"" }
+    ""codice"": { ""description"": ""il codice del bando, scelto con «Avvia il giro»"", ""from"": ""ricerca.avvia-giro"", ""type"": ""text"" },
+    ""capitolato"": { ""description"": ""il documento di gara scaricato per quel bando"", ""from"": ""ricerca.avvia-giro"", ""type"": ""file"" },
+    ""ricerca"": { ""description"": ""la ricerca dell'account manager"", ""from"": ""ricerca.avvia-giro"", ""type"": ""file"" }
   },
   ""steps"": [
     { ""id"": ""ricerca"", ""agent"": ""account-manager"", ""title"": ""Cerca i bandi"", ""trigger"": { ""launch"": true } },
@@ -55,9 +55,9 @@ namespace MdExplorer.Features.Tests.Agents
         public const string Plain = @"{
   ""mde_workflow"": 4, ""title"": ""Gara"",
   ""variables"": {
-    ""codice"": { ""description"": ""il bando"", ""from"": ""ricerca.avvia-giro"" },
-    ""capitolato"": { ""description"": ""il documento di gara"", ""from"": ""ricerca.avvia-giro"" },
-    ""ricerca"": { ""description"": ""la ricerca"", ""from"": ""ricerca.avvia-giro"" }
+    ""codice"": { ""description"": ""il bando"", ""from"": ""ricerca.avvia-giro"", ""type"": ""text"" },
+    ""capitolato"": { ""description"": ""il documento di gara"", ""from"": ""ricerca.avvia-giro"", ""type"": ""file"" },
+    ""ricerca"": { ""description"": ""la ricerca"", ""from"": ""ricerca.avvia-giro"", ""type"": ""file"" }
   },
   ""steps"": [
     { ""id"": ""ricerca"", ""agent"": ""account-manager"", ""trigger"": { ""launch"": true } },
@@ -107,7 +107,7 @@ a2a:
 ---
 corpo
 " + Prompt("Sintesi della gara", "Scrivi la sintesi del bando <codice> dalla ricerca <ricerca> e dalle schede <schede>.",
-            "CODICE — il codice del bando", "RICERCA — la ricerca dell'account manager", "SCHEDE — le schede approvate dei responsabili");
+            "CODICE — il codice del bando, type: text", "RICERCA — la ricerca dell'account manager, type: file", "SCHEDE — le schede approvate dei responsabili, type: files");
 
         /// <summary>La scheda di un responsabile: tutti e tre uguali, con il loro capitolo e la loro scheda.</summary>
         public static string Responsible(string name, string section, string file) => $@"---
@@ -120,7 +120,7 @@ a2a:
 ---
 corpo
 " + Prompt("Scheda di un bando", "Scrivi la scheda del bando <codice> sul documento <capitolato> e la ricerca <ricerca>, per il criterio <criterio>.",
-            "CODICE — il codice del bando", "CAPITOLATO — il documento di gara", "RICERCA — la ricerca dell'account manager", "CRITERIO — il criterio che ti spetta");
+            "CODICE — il codice del bando, type: text", "CAPITOLATO — il documento di gara, type: file", "RICERCA — la ricerca dell'account manager, type: file", "CRITERIO — il criterio che ti spetta, type: text");
 
         public static readonly (string Name, string Text)[] Cards =
         {

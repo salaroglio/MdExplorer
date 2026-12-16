@@ -170,8 +170,6 @@ namespace MdExplorer.Features.Agents.Workflow
                     if (wf.Variables.ContainsKey(input.Id))
                     {
                         step.Inputs[input.Id] = new WorkflowInput { Text = "{" + input.Id + "}", Implicit = true };
-                        var mismatch = TypeMismatch(wf, input, step.Agent, path);
-                        if (mismatch != null) issues.Add(mismatch);
                         issues.Add(Info($"{path}.inputs", UiText.Say($"l'ingresso '{input.Id}' del lavoro '{skill.Id}' riceve la variabile {{{input.Id}}}: stesso nome.", $"the input '{input.Id}' of job '{skill.Id}' receives the variable {{{input.Id}}}: same name.")));
                         continue;
                     }
@@ -325,37 +323,90 @@ namespace MdExplorer.Features.Agents.Workflow
         }
 
         /// <summary>
-        /// La variabile dice un tipo (<c>"type"</c> nel workflow) e il parametro dell'agente che la riceve per nome ne dice
-        /// un altro (<c>type:</c> nel suo prompt): la finestra di avvio chiederebbe una cosa e l'agente ne aspetterebbe
-        /// un'altra (un testo dove serve una cartella, una cartella dove serve un file). Senza tipo dichiarato nel
-        /// workflow vale quello del parametro (<see cref="WorkflowVariableSources.TypeOf"/>), e non c'è niente da dire;
-        /// un parametro senza tipo è un testo e riceve qualunque cosa.
+        /// Il tipo dei parametri degli agenti (sprint 2026-12-15-Tipo-Di-Dato-Obbligatorio, F2): ogni parametro del prompt
+        /// di un agente del workflow dichiara <c>type:</c>, e una variabile che arriva intera a un parametro
+        /// (<c>"{x}"</c>, o per stesso nome) ha il tipo che il parametro aspetta. Come <see cref="MissingTypes"/>, vale per il
+        /// controllo e per l'avvio di un giro nuovo, non per i giri aperti né per il disegno (D4).
         /// </summary>
-        private static WorkflowIssue TypeMismatch(WorkflowDescriptor wf, AgentCardInput input, string agent, string path)
+        public static IList<WorkflowIssue> ParameterTypes(WorkflowDescriptor wf)
         {
-            if (!wf.VariableTypes.TryGetValue(input.Id, out var declared)) return null;
-            var wanted = input.Type == "dir" ? "dir" : input.Type == "file" || input.Type == "out-file" ? "file" : null;
-            if (wanted == null) return null;
-            var agrees = wanted == "dir" ? declared == "dir" : declared == "file" || declared == "files";
-            if (agrees) return null;
-            string Name(string type) => type switch
+            var issues = new List<WorkflowIssue>();
+            if (wf?.Cards == null) return issues;
+            var untypedSeen = new HashSet<string>(StringComparer.Ordinal);
+            for (var i = 0; i < wf.Steps.Count; i++)
             {
-                "dir" => UiText.Say("una cartella", "a folder"),
-                "file" => UiText.Say("un file", "a file"),
-                "files" => UiText.Say("più file", "several files"),
-                _ => UiText.Say("un testo", "a text"),
-            };
-            return new WorkflowIssue
+                var step = wf.Steps[i];
+                if (step.IsPerson || step.Agent == null || !wf.Cards.Agents.TryGetValue(step.Agent, out var card)) continue;
+                var skill = step.Skill != null ? card.Skill(step.Skill) : card.Skills.Count == 1 ? card.Skills[0] : null;
+                foreach (var input in skill?.Inputs ?? new List<AgentCardInput>())
+                {
+                    var param = input.Id.ToUpperInvariant();
+                    if (input.DeclaredType == null)
+                    {
+                        if (untypedSeen.Add(step.Agent + "/" + input.Id))
+                            issues.Add(Error($"steps[{i}].agent",
+                                UiText.Say($"il parametro {param} di '{step.Agent}' non dichiara il tipo di dato ({card.Path}).",
+                                           $"the parameter {param} of '{step.Agent}' does not declare its data type ({card.Path})."),
+                                UiText.Say($"nella scheda: «# @param {param} — … , type: text|file|dir|out-file|files» (skill mde-agent)",
+                                           $"in the card: «# @param {param} — … , type: text|file|dir|out-file|files» (skill mde-agent)")));
+                        continue;
+                    }
+                    if (!step.Inputs.TryGetValue(input.Id, out var given)) continue;
+                    var variable = WorkflowVariableSources.WholeVariable(given?.Text);
+                    if (variable == null || !wf.VariableTypes.TryGetValue(variable, out var declared)) continue;
+                    var wanted = VariableTypeFor(input.DeclaredType);
+                    if (wanted == declared) continue;
+                    issues.Add(Error($"variables.{variable}.type",
+                        UiText.Say($"{{{variable}}} nel workflow è {TypeName(declared)} (\"type\": \"{declared}\"), ma il parametro {param} di '{step.Agent}' che la riceve aspetta {TypeName(wanted)} (type: {input.DeclaredType}).",
+                                   $"{{{variable}}} in the workflow is {TypeName(declared)} (\"type\": \"{declared}\"), but the parameter {param} of '{step.Agent}' that receives it expects {TypeName(wanted)} (type: {input.DeclaredType})."),
+                        UiText.Say($"metti \"type\": \"{wanted}\" nella variabile, oppure correggi «type: {input.DeclaredType}» nella scheda di '{step.Agent}' — step {step.Id}",
+                                   $"write \"type\": \"{wanted}\" in the variable, or correct «type: {input.DeclaredType}» in the card of '{step.Agent}' — step {step.Id}")));
+                }
+            }
+            return issues;
+        }
+
+        /// <summary>Il tipo di variabile che un parametro aspetta: <c>out-file</c> riceve un documento, gli altri lo stesso nome.</summary>
+        internal static string VariableTypeFor(string paramType) => paramType == "out-file" ? "file" : paramType;
+
+        private static string TypeName(string type) => type switch
+        {
+            "dir" => UiText.Say("una cartella", "a folder"),
+            "file" => UiText.Say("un documento", "a document"),
+            "files" => UiText.Say("più documenti", "several documents"),
+            _ => UiText.Say("un testo", "a text"),
+        };
+
+        /// <summary>
+        /// Ogni variabile dichiara il suo tipo di dato (sprint 2026-12-15-Tipo-Di-Dato-Obbligatorio, F1): senza, MDE lo
+        /// ricaverebbe dai parametri degli agenti, e un errore resterebbe nascosto fino all'avvio. Il rimedio propone il tipo
+        /// ricavato (<see cref="WorkflowVariableSources.TypeOf"/>), che la maschera sa scrivere.
+        /// Vale per il controllo e per l'avvio di un giro nuovo, non per i giri già aperti né per il disegno (D4).
+        /// </summary>
+        public static IList<WorkflowIssue> MissingTypes(WorkflowDescriptor wf)
+        {
+            var issues = new List<WorkflowIssue>();
+            if (wf == null) return issues;
+            foreach (var name in wf.Variables.Keys.Where(n => !wf.VariableTypes.ContainsKey(n)))
             {
-                Severity = WorkflowSeverity.Warning,
-                Path = $"variables.{input.Id}",
-                Message = UiText.Say(
-                    $"{{{input.Id}}} nel workflow è {Name(declared)} (\"type\": \"{declared}\"), ma il parametro di '{agent}' che la riceve aspetta {Name(wanted)} (type: {input.Type}): all'avvio si chiederebbe una cosa e l'agente ne aspetterebbe un'altra.",
-                    $"{{{input.Id}}} in the workflow is {Name(declared)} (\"type\": \"{declared}\"), but the parameter of '{agent}' that receives it expects {Name(wanted)} (type: {input.Type}): the launch would ask for one thing and the agent would expect another."),
-                Fix = UiText.Say(
-                    $"metti \"type\": \"{wanted}\" nella variabile (o togli \"type\": vale quello del parametro), oppure correggi «type: {input.Type}» nel prompt di '{agent}' — step {path}",
-                    $"write \"type\": \"{wanted}\" in the variable (or remove \"type\": the parameter's one applies), or correct «type: {input.Type}» in the prompt of '{agent}' — step {path}"),
-            };
+                var question = UiText.Say($"{{{name}}} non dichiara il tipo di dato: è un testo, un documento, una cartella o più documenti?",
+                                          $"{{{name}}} does not declare its data type: is it a text, a document, a folder or several documents?");
+                var derived = WorkflowVariableSources.DerivedType(wf, name);
+                if (derived == null)
+                {
+                    // I parametri che la ricevono non sono d'accordo: il pulsante non sceglie, lo dice.
+                    var who = string.Join(", ", WorkflowVariableSources.Receivers(wf, name)
+                        .Select(r => UiText.Say($"{r.Parameter} di '{r.Agent}' (step {r.Step}) aspetta {TypeName(r.Type)}", $"{r.Parameter} of '{r.Agent}' (step {r.Step}) expects {TypeName(r.Type)}")));
+                    issues.Add(Error($"variables.{name}.type", question,
+                        UiText.Say($"gli agenti che la ricevono non sono d'accordo: {who}. Correggi la scheda sbagliata, oppure scegli il tipo nella maschera «Variabili e impostazioni»",
+                                   $"the agents that receive it disagree: {who}. Correct the wrong card, or choose the type in the «Variables and settings» mask")));
+                    continue;
+                }
+                issues.Add(Error($"variables.{name}.type", question,
+                    UiText.Say($"\"type\": \"{derived}\" ({(derived == "text" ? "nessun agente la riceve come documento o cartella" : "ricavato dai parametri degli agenti")}); nella maschera «Variabili e impostazioni»: «Scrivi i tipi ricavati»",
+                               $"\"type\": \"{derived}\" ({(derived == "text" ? "no agent receives it as a document or a folder" : "derived from the agents' parameters")}); in the «Variables and settings» mask: «Write the derived types»")));
+            }
+            return issues;
         }
 
         private static WorkflowIssue Error(string path, string message, string fix = null) =>

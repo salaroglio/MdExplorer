@@ -141,7 +141,7 @@ a2a:
 
         /// <summary>14/12/2026: la variabile dice un tipo, il parametro dell'agente che la riceve per nome ne dice un altro.</summary>
         [TestMethod]
-        public void Warn_when_the_variable_and_the_parameter_that_receives_it_disagree_on_the_type()
+        public void Refuse_a_variable_whose_type_differs_from_the_parameter_that_receives_it()
         {
             var capoConCartella = Capo.Replace("INIZIATIVA — l'iniziativa", "INIZIATIVA — la cartella dell'iniziativa, type: dir");
             WorkflowCardSet WithCapo()
@@ -155,18 +155,72 @@ a2a:
             const string plain = "\"L'iniziativa da collaudare\", \"from\": \"launch\"";
             string Typed(string type) => Workflow.Replace(plain, plain + ", \"type\": \"" + type + "\"");
 
-            var (_, disagree) = Bind(Typed("file"), WithCapo());
-            var warning = disagree.Single(i => i.Severity == WorkflowSeverity.Warning);
-            Assert.AreEqual("variables.iniziativa", warning.Path);
-            StringAssert.Contains(warning.Message, "'capo'");
-            StringAssert.Contains(warning.Fix, "\"type\": \"dir\"");
+            // Il disegno e i giri aperti non si fermano: l'unione non dice niente (D4).
+            var (wf, disagree) = Bind(Typed("file"), WithCapo());
+            Assert.IsFalse(disagree.Any(i => i.Severity != WorkflowSeverity.Info && i.Path.StartsWith("variables.iniziativa")), string.Join("\n", disagree));
+            // Il controllo sì: è un errore, con il rimedio.
+            var error = WorkflowBinder.ParameterTypes(wf).Single(i => i.Path == "variables.iniziativa.type");
+            Assert.AreEqual(WorkflowSeverity.Error, error.Severity);
+            StringAssert.Contains(error.Message, "'capo'");
+            StringAssert.Contains(error.Fix, "\"type\": \"dir\"");
 
-            var (_, agree) = Bind(Typed("dir"), WithCapo());
-            Assert.IsFalse(agree.Any(i => i.Severity != WorkflowSeverity.Info), string.Join("\n", agree));
+            Assert.IsFalse(WorkflowBinder.ParameterTypes(Bind(Typed("dir"), WithCapo()).Wf).Any(i => i.Path == "variables.iniziativa.type"));
+        }
 
-            // Senza tipo nel workflow vale quello del parametro: niente da dire.
-            var (_, undeclared) = Bind(Workflow, WithCapo());
-            Assert.IsFalse(undeclared.Any(i => i.Severity != WorkflowSeverity.Info), string.Join("\n", undeclared));
+        [TestMethod]
+        public void Require_the_data_type_of_every_parameter_of_the_agents()
+        {
+            // Le schede di prova non scrivono type: — un errore per parametro, una volta sola anche se l'agente torna.
+            var errors = WorkflowBinder.ParameterTypes(Bind(Workflow).Wf);
+            var capo = errors.Where(e => e.Message.Contains("'capo'")).ToList();
+            Assert.AreEqual(2, capo.Count, string.Join("\n", errors));
+            Assert.IsTrue(capo.All(e => e.Severity == WorkflowSeverity.Error));
+            StringAssert.Contains(capo[0].Message, "INIZIATIVA");
+            StringAssert.Contains(capo[0].Fix, "type: text|file|dir|out-file|files");
+        }
+
+        private static WorkflowCardSet Typed(string capoTypes, string analistaTypes)
+        {
+            var set = Cards(Analista.Replace("INIZIATIVA — l'iniziativa", "INIZIATIVA — l'iniziativa, type: " + analistaTypes));
+            var capo = new YamlAgentCardParser().GetDescriptor(Capo
+                .Replace("INIZIATIVA — l'iniziativa", "INIZIATIVA — l'iniziativa, type: " + capoTypes)
+                .Replace("REQUISITI — i documenti dei requisiti", "REQUISITI — i documenti dei requisiti, type: dir"));
+            set.Agents["capo"] = new WorkflowCard { Path = ".github/agents/capo.agent.md", Skills = capo.Card.Skills.ToList(), Replies = capo.Card.Replies?.ToList() ?? new(), Prompt = capo.Prompt };
+            return set;
+        }
+
+        [TestMethod]
+        public void Derive_the_type_from_every_parameter_that_receives_the_variable_also_under_another_name()
+        {
+            // «requisiti»: "{documenti}" — il parametro REQUISITI (type: dir) riceve {documenti} con un altro nome.
+            var wf = Bind(Workflow, Typed("text", "text")).Wf;
+            Assert.AreEqual("dir", WorkflowVariableSources.DerivedType(wf, "documenti"));
+            Assert.AreEqual("dir", WorkflowVariableSources.TypeOf(wf, "documenti"));
+            StringAssert.Contains(WorkflowBinder.MissingTypes(wf).Single(i => i.Path == "variables.documenti.type").Fix, "\"type\": \"dir\"");
+            Assert.AreEqual("text", WorkflowVariableSources.DerivedType(wf, "iniziativa"), "capo e analista: tutti e due testo");
+        }
+
+        [TestMethod]
+        public void Leave_the_choice_to_the_person_when_the_agents_that_receive_the_variable_disagree()
+        {
+            var wf = Bind(Workflow, Typed("dir", "text")).Wf;
+            Assert.IsNull(WorkflowVariableSources.DerivedType(wf, "iniziativa"), "una cartella per capo, un testo per analista");
+            var issue = WorkflowBinder.MissingTypes(wf).Single(i => i.Path == "variables.iniziativa.type");
+            StringAssert.Contains(issue.Fix, "INIZIATIVA di 'capo' (step perimetro) aspetta una cartella");
+            StringAssert.Contains(issue.Fix, "INIZIATIVA di 'analista' (step rischi) aspetta un testo");
+        }
+
+        [TestMethod]
+        public void Match_out_file_with_a_document_and_files_with_several_documents()
+        {
+            Assert.AreEqual("file", WorkflowBinder.VariableTypeFor("out-file"));
+            Assert.AreEqual("files", WorkflowBinder.VariableTypeFor("files"));
+            var p = MdExplorer.Features.Execution.ParameterExtractor.Extract("# @param ALLEGATI — i documenti, type: files\n# @param NOTE — le note, type: text\n# @param VECCHIO — senza tipo\n", "markdown");
+            Assert.AreEqual("files", p.Single(x => x.Name == "ALLEGATI").DeclaredType);
+            Assert.IsNull(p.Single(x => x.Name == "ALLEGATI").Picker, "più documenti: una riga per documento, niente selettore");
+            Assert.AreEqual("i documenti", p.Single(x => x.Name == "ALLEGATI").Description);
+            Assert.AreEqual("text", p.Single(x => x.Name == "NOTE").DeclaredType);
+            Assert.IsNull(p.Single(x => x.Name == "VECCHIO").DeclaredType);
         }
 
         [TestMethod]
@@ -585,7 +639,7 @@ a2a:
 
         // ── Creare una variabile con la sua origine (15/12/2026) ──
 
-        private static (System.Text.Json.Nodes.JsonObject Root, string Card) Created(string name, string from, string type = null)
+        private static (System.Text.Json.Nodes.JsonObject Root, string Card) Created(string name, string from, string type = "text")
         {
             var root = System.Text.Json.Nodes.JsonNode.Parse(Workflow).AsObject();
             var card = WorkflowVariableEdit.Create(root, Bind(Workflow).Wf, name, "che cos'è", from, type);
@@ -626,6 +680,29 @@ a2a:
             StringAssert.Contains(Why("nuova", "decidi.boh"), "procedi");
             StringAssert.Contains(Why("nuova", "rischi.boh"), "non è una risposta dichiarata");
             StringAssert.Contains(Why("Nuova", "launch"), "non è un nome di variabile");
+            // Il tipo di dato è obbligatorio per ogni origine (sprint 2026-12-15-Tipo-Di-Dato-Obbligatorio, F1).
+            StringAssert.Contains(Assert.ThrowsExactly<InvalidOperationException>(() => Created("nuova", "comunica.fatto", null)).Message, "tipo di dato");
+            StringAssert.Contains(Assert.ThrowsExactly<InvalidOperationException>(() => Created("nuova", "launch", "numero")).Message, "non è un tipo di dato");
+        }
+
+        [TestMethod]
+        public void Require_the_data_type_of_every_variable_and_propose_the_one_derived_from_the_agents()
+        {
+            var wf = Bind(Workflow).Wf;
+            var missing = WorkflowBinder.MissingTypes(wf);
+            var untyped = wf.Variables.Keys.Where(n => !wf.VariableTypes.ContainsKey(n)).ToList();
+            Assert.IsTrue(untyped.Count > 0, "il workflow di prova ha variabili senza tipo");
+            CollectionAssert.AreEquivalent(untyped.Select(n => $"variables.{n}.type").ToList(), missing.Select(i => i.Path).ToList());
+            Assert.IsTrue(missing.All(i => i.Severity == WorkflowSeverity.Error), "senza tipo è un errore");
+            foreach (var issue in missing)
+            {
+                var name = issue.Path.Split('.')[1];
+                StringAssert.Contains(issue.Fix, $"\"type\": \"{WorkflowVariableSources.TypeOf(wf, name)}\"", "il rimedio propone il tipo ricavato");
+            }
+            // Una variabile con il tipo scritto non dà errore.
+            var typed = System.Text.Json.Nodes.JsonNode.Parse(Workflow).AsObject();
+            foreach (var v in (System.Text.Json.Nodes.JsonObject)typed["variables"]) ((System.Text.Json.Nodes.JsonObject)v.Value)["type"] ??= "text";
+            Assert.AreEqual(0, WorkflowBinder.MissingTypes(Bind(typed.ToJsonString()).Wf).Count);
         }
 
         // ── L'avvio proposto da MarkAgent (15/12/2026) ──────────────────────────────────────────────

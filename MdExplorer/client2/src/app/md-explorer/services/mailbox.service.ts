@@ -138,7 +138,7 @@ export interface WorkflowVariableUse {
 
 export interface WorkflowSettingsVariable {
   name: string; description?: string | null; from?: string | null; initial: boolean;
-  type?: string; typeDeclared?: boolean; default?: string | null;
+  type?: string; typeDeclared?: boolean; typeConflict?: boolean; default?: string | null;
   uses?: WorkflowVariableUse[];
 }
 
@@ -442,6 +442,16 @@ export class MailboxService {
   /** Crea una variabile con la sua origine: `launch`, `step.pulsante` o `step`. `card` = la scheda dell'agente da aggiornare, se serve. */
   createWorkflowVariable(projectPath: string, document: string, name: string, description: string, from: string, type?: string): Observable<{ view: WorkflowSettingsView; card?: string | null }> {
     return this.http.post<{ view: WorkflowSettingsView; card?: string | null }>('/api/A2A/workflow/settings/variable/create', { projectPath, document, name, description, from, type: type || null });
+  }
+
+  /** Il tipo di dato di una variabile, qualunque sia la sua origine. */
+  setWorkflowVariableType(projectPath: string, document: string, name: string, type: string): Observable<WorkflowSettingsView> {
+    return this.http.post<WorkflowSettingsView>('/api/A2A/workflow/settings/variable/type', { projectPath, document, name, type });
+  }
+
+  /** «Scrivi i tipi ricavati»: a ogni variabile senza tipo quello ricavato dai parametri degli agenti. */
+  writeDerivedWorkflowTypes(projectPath: string, document: string): Observable<{ written: { name: string; type: string }[]; settings: WorkflowSettingsView }> {
+    return this.http.post<{ written: { name: string; type: string }[]; settings: WorkflowSettingsView }>('/api/A2A/workflow/settings/variable/derived-types', { projectPath, document });
   }
 
   setWorkflowVariable(projectPath: string, document: string, name: string, description: string, remove: boolean, type?: string): Observable<WorkflowSettingsView> {

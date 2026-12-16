@@ -43,6 +43,11 @@ namespace MdExplorer.Features.Tests.Agents
             Assert.IsTrue(parsed.Descriptor.Steps.Any(s => s.IsPerson), "l'esempio mostra lo step di una persona");
             Assert.IsTrue(parsed.Descriptor.Steps.Any(s => s.ApprovalBy != null), "e un'approvazione per ruolo");
             Assert.IsTrue(parsed.Descriptor.Steps.Any(s => s.Inputs.Values.Any(i => i.From.Count > 1)), "e un ingresso da più uscite");
+            // Il tipo di dato è obbligatorio (sprint 2026-12-15-Tipo-Di-Dato-Obbligatorio): l'esempio lo scrive ovunque e rispetta lo schema.
+            Assert.AreEqual(0, WorkflowBinder.MissingTypes(parsed.Descriptor).Count, "ogni variabile dichiara il tipo");
+            Assert.IsTrue(Json.Schema.JsonSchema.FromText(WorkflowSchema.Json).Evaluate(System.Text.Json.Nodes.JsonNode.Parse(examples[0])).IsValid, "l'esempio rispetta lo schema");
+            foreach (Match p in Regex.Matches(text, @"^# @param [A-Z_]+ — .*$", RegexOptions.Multiline))
+                StringAssert.Contains(p.Value, "type:", "ogni parametro degli esempi dichiara il tipo");
         }
     }
 }

@@ -115,7 +115,7 @@ namespace MdExplorer.Features.Yaml
             result.Prompt = MdExplorer.Features.Execution.AgentPromptComposer.ExtractPromptTemplate(markdown);
             var inputs = result.Prompt == null ? new List<AgentCardInput>()
                 : MdExplorer.Features.Execution.ParameterExtractor.Extract(result.Prompt, "markdown")
-                    .Select(p => new AgentCardInput { Id = InputId(p.Name), Description = p.Description, Type = p.Picker }).ToList();
+                    .Select(p => new AgentCardInput { Id = InputId(p.Name), Description = p.Description, Type = p.Picker, DeclaredType = p.DeclaredType }).ToList();
             card.Skills = new List<AgentCardSkill>
             {
                 new AgentCardSkill

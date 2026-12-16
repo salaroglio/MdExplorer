@@ -40,23 +40,59 @@ namespace MdExplorer.Features.Agents.Workflow
             public string Default { get; init; }
         }
 
+        /// <summary>Un parametro di un agente che riceve la variabile intera, con il tipo che aspetta.</summary>
+        public sealed record Receiver(string Step, string Agent, string Parameter, string Type);
+
         /// <summary>
-        /// Che cosa si scrive in una variabile: il tipo dichiarato nel workflow, oppure quello del parametro di un agente
-        /// con lo stesso nome (<c>type: dir</c> nel suo prompt → una cartella), oppure un testo. Dichiarato una volta sola.
+        /// I parametri che ricevono la variabile intera — <c>"{x}"</c> o lo stesso nome senza un valore scritto — con il
+        /// tipo di variabile che aspettano (<c>out-file</c> → <c>file</c>). Sono gli stessi che confronta
+        /// <see cref="WorkflowBinder.ParameterTypes"/>; un parametro senza <c>type:</c> non dice niente.
+        /// </summary>
+        public static IReadOnlyList<Receiver> Receivers(WorkflowDescriptor wf, string name)
+        {
+            var found = new List<Receiver>();
+            if (wf?.Cards == null) return found;
+            foreach (var step in wf.Steps.Where(s => !s.IsPerson && s.Agent != null && wf.Cards.Agents.ContainsKey(s.Agent)))
+            {
+                var card = wf.Cards.Agents[step.Agent];
+                var skill = step.Skill != null ? card.Skill(step.Skill) : card.Skills.Count == 1 ? card.Skills[0] : null;
+                foreach (var input in skill?.Inputs ?? new List<MdExplorer.Features.Yaml.Models.AgentCardInput>())
+                {
+                    var receives = step.Inputs.TryGetValue(input.Id, out var given)
+                        ? WholeVariable(given?.Text) == name
+                        : input.Id == name;
+                    if (receives && input.DeclaredType != null)
+                        found.Add(new Receiver(step.Id, step.Agent, input.Id.ToUpperInvariant(), WorkflowBinder.VariableTypeFor(input.DeclaredType)));
+                }
+            }
+            return found;
+        }
+
+        /// <summary>
+        /// Il tipo ricavato dai parametri che ricevono la variabile: quello su cui sono tutti d'accordo; <c>text</c> se
+        /// nessuno la riceve con un tipo; null se non sono d'accordo (va deciso dalla persona o corretta una scheda).
+        /// </summary>
+        public static string DerivedType(WorkflowDescriptor wf, string name)
+        {
+            var types = Receivers(wf, name).Select(r => r.Type).Distinct().ToList();
+            return types.Count switch { 0 => "text", 1 => types[0], _ => null };
+        }
+
+        /// <summary>
+        /// Che cosa si scrive in una variabile: il tipo dichiarato nel workflow, oppure quello ricavato dai parametri che la
+        /// ricevono (<see cref="DerivedType"/>; se non sono d'accordo, il primo), oppure un testo.
         /// </summary>
         public static string TypeOf(WorkflowDescriptor wf, string name)
         {
             if (wf.VariableTypes.TryGetValue(name, out var declared)) return declared;
-            if (wf.Cards != null)
-                foreach (var step in wf.Steps.Where(s => s.Agent != null && wf.Cards.Agents.ContainsKey(s.Agent)))
-                {
-                    var card = wf.Cards.Agents[step.Agent];
-                    var skill = step.Skill != null ? card.Skill(step.Skill) : card.Skills.Count == 1 ? card.Skills[0] : null;
-                    var type = skill?.Inputs?.FirstOrDefault(i => i.Id == name)?.Type;
-                    if (type == "dir") return "dir";
-                    if (type == "file" || type == "out-file") return "file";
-                }
-            return "text";
+            return DerivedType(wf, name) ?? Receivers(wf, name).First().Type;
+        }
+
+        /// <summary>Il nome della variabile se il testo è solo <c>{x}</c>; null se c'è dell'altro intorno.</summary>
+        internal static string WholeVariable(string text)
+        {
+            var m = Regex.Match(text?.Trim() ?? "", @"^\{([A-Za-z_][A-Za-z0-9_]*)\}$");
+            return m.Success ? m.Groups[1].Value : null;
         }
 
         /// <summary>Un passo che usa una variabile che non può arrivargli.</summary>

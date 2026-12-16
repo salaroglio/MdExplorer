@@ -120,3 +120,7 @@
 
 .wf-toolbar { display: flex; align-items: center; gap: 8px; margin: 0 0 10px; }
 .wf-new { display: flex; flex-direction: column; gap: 10px; min-width: 0; .wf-field .wf-input, .wf-field .wf-select { width: 100%; box-sizing: border-box; } }
+
+// Il tipo non è scritto nel workflow: si vede quello ricavato, in corsivo, con la nota sotto (sprint 2026-12-15, F1).
+.wf-select--derived { font-style: italic; border-style: dashed; }
+.wf-derived { display: block; margin-top: 4px; font-size: 11px; line-height: 1.3; color: var(--mat-sys-on-surface-variant, #666); font-style: italic; }
