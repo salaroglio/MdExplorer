@@ -28,7 +28,9 @@ namespace MdExplorer.Features.Agents.Workflow
         /// </summary>
         public static WorkflowCheckResult WithRequiredTypes(WorkflowCheckResult result)
         {
-            if (result?.Descriptor != null) result.Issues.AddRange(WorkflowBinder.MissingTypes(result.Descriptor));
+            if (result?.Descriptor == null) return result;
+            result.Issues.AddRange(WorkflowBinder.MissingTypes(result.Descriptor));
+            result.Issues.AddRange(WorkflowBinder.ParameterTypes(result.Descriptor));
             return result;
         }
 

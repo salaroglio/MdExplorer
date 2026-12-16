@@ -141,7 +141,7 @@ a2a:
 
         /// <summary>14/12/2026: la variabile dice un tipo, il parametro dell'agente che la riceve per nome ne dice un altro.</summary>
         [TestMethod]
-        public void Warn_when_the_variable_and_the_parameter_that_receives_it_disagree_on_the_type()
+        public void Refuse_a_variable_whose_type_differs_from_the_parameter_that_receives_it()
         {
             var capoConCartella = Capo.Replace("INIZIATIVA — l'iniziativa", "INIZIATIVA — la cartella dell'iniziativa, type: dir");
             WorkflowCardSet WithCapo()
@@ -155,18 +155,41 @@ a2a:
             const string plain = "\"L'iniziativa da collaudare\", \"from\": \"launch\"";
             string Typed(string type) => Workflow.Replace(plain, plain + ", \"type\": \"" + type + "\"");
 
-            var (_, disagree) = Bind(Typed("file"), WithCapo());
-            var warning = disagree.Single(i => i.Severity == WorkflowSeverity.Warning);
-            Assert.AreEqual("variables.iniziativa", warning.Path);
-            StringAssert.Contains(warning.Message, "'capo'");
-            StringAssert.Contains(warning.Fix, "\"type\": \"dir\"");
+            // Il disegno e i giri aperti non si fermano: l'unione non dice niente (D4).
+            var (wf, disagree) = Bind(Typed("file"), WithCapo());
+            Assert.IsFalse(disagree.Any(i => i.Severity != WorkflowSeverity.Info && i.Path.StartsWith("variables.iniziativa")), string.Join("\n", disagree));
+            // Il controllo sì: è un errore, con il rimedio.
+            var error = WorkflowBinder.ParameterTypes(wf).Single(i => i.Path == "variables.iniziativa.type");
+            Assert.AreEqual(WorkflowSeverity.Error, error.Severity);
+            StringAssert.Contains(error.Message, "'capo'");
+            StringAssert.Contains(error.Fix, "\"type\": \"dir\"");
 
-            var (_, agree) = Bind(Typed("dir"), WithCapo());
-            Assert.IsFalse(agree.Any(i => i.Severity != WorkflowSeverity.Info), string.Join("\n", agree));
+            Assert.IsFalse(WorkflowBinder.ParameterTypes(Bind(Typed("dir"), WithCapo()).Wf).Any(i => i.Path == "variables.iniziativa.type"));
+        }
 
-            // Senza tipo nel workflow vale quello del parametro: niente da dire.
-            var (_, undeclared) = Bind(Workflow, WithCapo());
-            Assert.IsFalse(undeclared.Any(i => i.Severity != WorkflowSeverity.Info), string.Join("\n", undeclared));
+        [TestMethod]
+        public void Require_the_data_type_of_every_parameter_of_the_agents()
+        {
+            // Le schede di prova non scrivono type: — un errore per parametro, una volta sola anche se l'agente torna.
+            var errors = WorkflowBinder.ParameterTypes(Bind(Workflow).Wf);
+            var capo = errors.Where(e => e.Message.Contains("'capo'")).ToList();
+            Assert.AreEqual(2, capo.Count, string.Join("\n", errors));
+            Assert.IsTrue(capo.All(e => e.Severity == WorkflowSeverity.Error));
+            StringAssert.Contains(capo[0].Message, "INIZIATIVA");
+            StringAssert.Contains(capo[0].Fix, "type: text|file|dir|out-file|files");
+        }
+
+        [TestMethod]
+        public void Match_out_file_with_a_document_and_files_with_several_documents()
+        {
+            Assert.AreEqual("file", WorkflowBinder.VariableTypeFor("out-file"));
+            Assert.AreEqual("files", WorkflowBinder.VariableTypeFor("files"));
+            var p = MdExplorer.Features.Execution.ParameterExtractor.Extract("# @param ALLEGATI — i documenti, type: files\n# @param NOTE — le note, type: text\n# @param VECCHIO — senza tipo\n", "markdown");
+            Assert.AreEqual("files", p.Single(x => x.Name == "ALLEGATI").DeclaredType);
+            Assert.IsNull(p.Single(x => x.Name == "ALLEGATI").Picker, "più documenti: una riga per documento, niente selettore");
+            Assert.AreEqual("i documenti", p.Single(x => x.Name == "ALLEGATI").Description);
+            Assert.AreEqual("text", p.Single(x => x.Name == "NOTE").DeclaredType);
+            Assert.IsNull(p.Single(x => x.Name == "VECCHIO").DeclaredType);
         }
 
         [TestMethod]

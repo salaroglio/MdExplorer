@@ -344,6 +344,11 @@ namespace MdExplorer.Services.Templates
                         UiText.Say($"L'agente '{name}' non comincia con l'id della metodologia: un'altra metodologia potrebbe portarne uno con lo stesso nome.",
                                    $"The agent '{name}' does not start with the methodology's id: another methodology could carry one with the same name."),
                         UiText.Say($"Chiamalo '{manifest.Id}-…', nel file e in a2a.name.", $"Name it '{manifest.Id}-…', in the file and in a2a.name.")));
+                // Ogni parametro del prompt dichiara il suo tipo di dato (sprint 2026-12-15-Tipo-Di-Dato-Obbligatorio, F2).
+                foreach (var input in parsed.Card.Skills?.SelectMany(s => s.Inputs ?? Enumerable.Empty<MdExplorer.Features.Yaml.Models.AgentCardInput>()).Where(x => x.DeclaredType == null) ?? Enumerable.Empty<MdExplorer.Features.Yaml.Models.AgentCardInput>())
+                    issues.Add(Err(branch, card,
+                        UiText.Say($"Il parametro {input.Id.ToUpperInvariant()} non dichiara il tipo di dato.", $"The parameter {input.Id.ToUpperInvariant()} does not declare its data type."),
+                        UiText.Say($"«# @param {input.Id.ToUpperInvariant()} — … , type: text|file|dir|out-file|files» (skill mde-agent).", $"«# @param {input.Id.ToUpperInvariant()} — … , type: text|file|dir|out-file|files» (skill mde-agent).")));
                 if (!names.Add(name))
                     issues.Add(Err(branch, card, UiText.Say($"Due schede '{name}': MDE non sa quale usare.", $"Two cards '{name}': MDE does not know which to use."), null));
             }

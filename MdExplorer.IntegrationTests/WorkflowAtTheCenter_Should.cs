@@ -25,8 +25,8 @@ namespace MdExplorer.IntegrationTests
         private const string Workflow = @"{
   ""mde_workflow"": 4, ""title"": ""Collaudo"",
   ""variables"": {
-    ""iniziativa"": { ""description"": ""L'iniziativa da collaudare"", ""from"": ""launch"" },
-    ""documenti"":  { ""description"": ""I documenti guida"", ""from"": ""launch"" }
+    ""iniziativa"": { ""description"": ""L'iniziativa da collaudare"", ""from"": ""launch"", ""type"": ""text"" },
+    ""documenti"":  { ""description"": ""I documenti guida"", ""from"": ""launch"", ""type"": ""dir"" }
   },
   ""steps"": [
     { ""id"": ""perimetro"", ""agent"": ""capo"", ""title"": ""Delimitare"", ""trigger"": { ""launch"": true },
@@ -48,10 +48,10 @@ namespace MdExplorer.IntegrationTests
             ctx.WriteLlmCitizen(path, "capo", "Chi delimita", new[] { "user" });
             ctx.WriteLlmCitizen(path, "tecnico", "Chi valuta", new[] { "user" });
             File.AppendAllText(Path.Combine(path, "capo.agent.md"), Prompt("Delimita il collaudo",
-                "# @param INIZIATIVA — l'iniziativa\n# @param DOCUMENTI — i documenti guida, type: dir\n# @param TAGLIO — il taglio del perimetro\n# @param NOTA — una nota\n",
+                "# @param INIZIATIVA — l'iniziativa, type: text\n# @param DOCUMENTI — i documenti guida, type: dir\n# @param TAGLIO — il taglio del perimetro, type: text\n# @param NOTA — una nota, type: text\n",
                 "Delimita il collaudo di <iniziativa> leggendo <documenti>, con taglio <taglio>. Nota: <nota>."));
             File.AppendAllText(Path.Combine(path, "tecnico.agent.md"), Prompt("Valuta i rischi",
-                "# @param INIZIATIVA — l'iniziativa\n", "Valuta i rischi di <iniziativa>."));
+                "# @param INIZIATIVA — l'iniziativa, type: text\n", "Valuta i rischi di <iniziativa>."));
             ctx.IndexAgentFiles(path);
             if (trust)
             {
@@ -221,7 +221,7 @@ namespace MdExplorer.IntegrationTests
             // Il ramo del cliente: un agente in più, il suo passo nel workflow e la sua riga nelle responsabilità.
             GitIn(path, "checkout", "-q", "-b", "cliente");
             ctx.WriteLlmCitizen(path, "revisore", "Chi rilegge", new[] { "user" });
-            File.AppendAllText(Path.Combine(path, "revisore.agent.md"), Prompt("Rileggi", "# @param INIZIATIVA — l'iniziativa\n", "Rileggi il perimetro di <iniziativa>."));
+            File.AppendAllText(Path.Combine(path, "revisore.agent.md"), Prompt("Rileggi", "# @param INIZIATIVA — l'iniziativa, type: text\n", "Rileggi il perimetro di <iniziativa>."));
             File.WriteAllText(Path.Combine(path, "prova.workflow.json"), Workflow.Replace(
                 "{ \"id\": \"rischi\"",
                 "{ \"id\": \"revisione\", \"agent\": \"revisore\", \"title\": \"Revisione\", \"trigger\": { \"after\": [\"perimetro\"] } },\n    { \"id\": \"rischi\""));
@@ -981,7 +981,7 @@ namespace MdExplorer.IntegrationTests
             var original = File.ReadAllText(Path.Combine(path, "capo.agent.md"));
             var head = original.Substring(0, original.IndexOf("<!-- mde:prompt-template:start -->", StringComparison.Ordinal));
             var copy = head + Prompt("Delimita il collaudo",
-                "# @param INIZIATIVA — l'iniziativa\n# @param DOCUMENTI — i documenti guida, type: dir\n# @param TAGLIO — il taglio del perimetro\n# @param NOTA — una nota\n# @param ESCLUSI — che cosa resta fuori\n",
+                "# @param INIZIATIVA — l'iniziativa, type: text\n# @param DOCUMENTI — i documenti guida, type: dir\n# @param TAGLIO — il taglio del perimetro, type: text\n# @param NOTA — una nota, type: text\n# @param ESCLUSI — che cosa resta fuori, type: text\n",
                 "Delimita SOLO il collaudo di <iniziativa> leggendo <documenti>, con taglio <taglio>, lasciando fuori <esclusi>.");
 
             var asked = executor.RedoInCopy(started, copy, null);

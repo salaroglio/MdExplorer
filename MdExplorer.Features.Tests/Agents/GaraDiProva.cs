@@ -107,7 +107,7 @@ a2a:
 ---
 corpo
 " + Prompt("Sintesi della gara", "Scrivi la sintesi del bando <codice> dalla ricerca <ricerca> e dalle schede <schede>.",
-            "CODICE — il codice del bando", "RICERCA — la ricerca dell'account manager", "SCHEDE — le schede approvate dei responsabili");
+            "CODICE — il codice del bando, type: text", "RICERCA — la ricerca dell'account manager, type: file", "SCHEDE — le schede approvate dei responsabili, type: files");
 
         /// <summary>La scheda di un responsabile: tutti e tre uguali, con il loro capitolo e la loro scheda.</summary>
         public static string Responsible(string name, string section, string file) => $@"---
@@ -120,7 +120,7 @@ a2a:
 ---
 corpo
 " + Prompt("Scheda di un bando", "Scrivi la scheda del bando <codice> sul documento <capitolato> e la ricerca <ricerca>, per il criterio <criterio>.",
-            "CODICE — il codice del bando", "CAPITOLATO — il documento di gara", "RICERCA — la ricerca dell'account manager", "CRITERIO — il criterio che ti spetta");
+            "CODICE — il codice del bando, type: text", "CAPITOLATO — il documento di gara, type: file", "RICERCA — la ricerca dell'account manager, type: file", "CRITERIO — il criterio che ti spetta, type: text");
 
         public static readonly (string Name, string Text)[] Cards =
         {

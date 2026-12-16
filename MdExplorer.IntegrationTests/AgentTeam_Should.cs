@@ -27,7 +27,7 @@ namespace MdExplorer.IntegrationTests
 
         private const string Workflow = @"{
   ""mde_workflow"": 4, ""title"": ""Gara"",
-  ""variables"": { ""codice"": { ""description"": ""il bando"", ""from"": ""ricerca.avvia-giro"" } },
+  ""variables"": { ""codice"": { ""description"": ""il bando"", ""from"": ""ricerca.avvia-giro"", ""type"": ""text"" } },
   ""steps"": [
     { ""id"": ""ricerca"", ""agent"": ""capo"", ""trigger"": { ""launch"": true } },
     { ""id"": ""scheda"", ""agent"": ""tecnico"", ""title"": ""Scheda tecnica"", ""trigger"": { ""reply"": ""avvia-giro"", ""to"": ""ricerca"" }, ""brief"": ""Scrivi la scheda tecnica sul bando {codice}."" }

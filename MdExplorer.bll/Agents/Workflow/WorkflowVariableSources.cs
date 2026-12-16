@@ -52,8 +52,10 @@ namespace MdExplorer.Features.Agents.Workflow
                 {
                     var card = wf.Cards.Agents[step.Agent];
                     var skill = step.Skill != null ? card.Skill(step.Skill) : card.Skills.Count == 1 ? card.Skills[0] : null;
-                    var type = skill?.Inputs?.FirstOrDefault(i => i.Id == name)?.Type;
+                    var input = skill?.Inputs?.FirstOrDefault(i => i.Id == name);
+                    var type = input?.DeclaredType ?? input?.Type;
                     if (type == "dir") return "dir";
+                    if (type == "files") return "files";
                     if (type == "file" || type == "out-file") return "file";
                 }
             return "text";
