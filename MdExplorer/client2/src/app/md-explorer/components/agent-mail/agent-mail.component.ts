@@ -697,7 +697,10 @@ export class AgentMailComponent implements OnInit, OnDestroy {
         const toChoose = (res.targets || []).filter(t => t.needsChoice);
         const valueNames = message.personStep ? Object.keys(r.values || {}) : [];
         if (!toChoose.length && !valueNames.length) { this.send(r.message, true, undefined, workflow); return; }
-        this.choosing = { reply: r, targets: toChoose, picks: {}, values: {}, valueNames };
+        // Lo step di un agente parte da «Il primo disponibile» (17/12/2026): chi preme può scegliere una persona.
+        const picks: { [step: string]: string } = {};
+        for (const t of toChoose) if (!t.person) picks[t.step] = '@any';
+        this.choosing = { reply: r, targets: toChoose, picks, values: {}, valueNames };
       },
       error: (err) => this.showError(err),
     });

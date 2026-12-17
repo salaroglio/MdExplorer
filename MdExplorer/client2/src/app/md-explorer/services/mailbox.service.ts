@@ -176,6 +176,8 @@ export interface StartableWorkflow {
   branchBase?: string;
   /** I pezzi dell'ultima parte del nome del ramo (`"branch": { "from": [ … ] }`): variabili e `@date`; vuoto: la data. */
   branchPieces?: string[];
+  /** Gli step che partono con l'avvio e hanno più responsabili: a chi vanno (17/12/2026). */
+  choices?: { step: string; label: string; agent: string; owners: { email: string; name?: string | null }[] }[];
 }
 
 /** Una persona che risponde di un agente. */
@@ -486,8 +488,8 @@ export class MailboxService {
   /** Avvia un workflow; con `ownBranch` il giro lavora in un ramo suo, nato da `baseBranch` (assente = il ramo corrente). */
   startWorkflow(projectPath: string, workflow: string, values: { [name: string]: string }, remember = false,
                 ownBranch = false, baseBranch: string | null = null, carryChanges = false,
-                branchName: string | null = null): Observable<StartedWorkflow> {
-    return this.http.post<StartedWorkflow>('/api/A2A/workflow/start', { projectPath, workflow, values, remember, ownBranch, baseBranch, carryChanges, branchName });
+                branchName: string | null = null, assign: { [step: string]: string } | null = null): Observable<StartedWorkflow> {
+    return this.http.post<StartedWorkflow>('/api/A2A/workflow/start', { projectPath, workflow, values, remember, ownBranch, baseBranch, carryChanges, branchName, assign });
   }
 
   /** I valori proposti delle variabili iniziali, scritti nel workflow (vuoto = tolto). */

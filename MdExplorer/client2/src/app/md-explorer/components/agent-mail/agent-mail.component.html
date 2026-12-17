@@ -330,6 +330,7 @@
                     <label [for]="'owner-' + t.step">{{ 'AGENT_MAIL.CHOOSE_OWNER_STEP' | translate: { step: t.label, agent: t.agent || t.person } }}</label>
                     <select [id]="'owner-' + t.step" [(ngModel)]="choosing.picks[t.step]">
                       <option [ngValue]="undefined" disabled>{{ 'AGENT_MAIL.CHOOSE_OWNER_PICK' | translate }}</option>
+                      <option *ngIf="!t.person" ngValue="@any">{{ 'AGENT_MAIL.CHOOSE_OWNER_ANY' | translate }}</option>
                       <option *ngFor="let o of t.owners" [ngValue]="o.email">{{ o.name ? o.name + ' (' + o.email + ')' : o.email }}</option>
                     </select>
                   </div>

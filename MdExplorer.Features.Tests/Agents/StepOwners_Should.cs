@@ -98,12 +98,36 @@ namespace MdExplorer.Features.Tests.Agents
         }
 
         [TestMethod]
-        public void Ask_who_when_the_agent_has_a_team_and_nobody_chose()
+        public void Open_the_step_to_the_whole_team_when_nobody_chose()
         {
+            // 17/12/2026, «il primo disponibile»: prima il passo aspettava una scelta che nessuno faceva.
             var owner = Owner(Round(Launched, ("pianifica", "team-manager", new RoundEvent { Type = RoundEventType.Replied, By = "tm@x.it", Reply = "assegna" })), "sviluppa");
-            Assert.IsNull(owner.Email, "non si indovina tra Mario e Lucia");
-            Assert.IsTrue(owner.NeedsChoice);
-            StringAssert.Contains(owner.Problem, "mario@x.it, lucia@x.it");
+            Assert.IsNull(owner.Email, "non è ancora di nessuno");
+            Assert.IsTrue(owner.Open);
+            Assert.IsFalse(owner.NeedsChoice);
+            CollectionAssert.AreEquivalent(new[] { "mario@x.it", "lucia@x.it" }, owner.Offered.ToList());
+            Assert.IsTrue(owner.IsFor("Lucia@x.it") && owner.IsFor("mario@x.it") && !owner.IsFor("tm@x.it"));
+        }
+
+        [TestMethod]
+        public void Open_the_step_when_the_button_said_the_first_available()
+        {
+            var pressed = new RoundEvent { Type = RoundEventType.Replied, By = "tm@x.it", Reply = "assegna",
+                Assign = new Dictionary<string, string> { ["sviluppa"] = StepOwners.AnyOne } };
+            Assert.IsTrue(Owner(Round(Launched, ("pianifica", "team-manager", pressed)), "sviluppa").Open);
+        }
+
+        [TestMethod]
+        public void Give_the_open_step_to_the_first_claim_of_the_team()
+        {
+            var round = Round(Launched, ("pianifica", "team-manager", new RoundEvent { Type = RoundEventType.Replied, By = "tm@x.it", Reply = "assegna" }));
+            // Le prese sono nell'ordine della storia del registro: chi le carica le ordina.
+            round.Claims.Add(new RoundClaim { Step = "sviluppa", By = "paolo@x.it" });   // non è del team: non conta
+            round.Claims.Add(new RoundClaim { Step = "sviluppa", By = "lucia@x.it" });
+            round.Claims.Add(new RoundClaim { Step = "sviluppa", By = "mario@x.it" });
+            var owner = Owner(round, "sviluppa");
+            Assert.AreEqual("lucia@x.it", owner.Email, "vince la prima presa del team");
+            Assert.IsFalse(owner.Open);
         }
 
         [TestMethod]

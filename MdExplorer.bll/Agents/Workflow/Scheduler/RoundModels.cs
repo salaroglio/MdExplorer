@@ -200,6 +200,21 @@ namespace MdExplorer.Features.Agents.Workflow.Scheduler
         [JsonPropertyName("commit")] public string Commit { get; set; }
     }
 
+    /// <summary>
+    /// La presa di uno step aperto (17/12/2026, «il primo disponibile»): chi risponde dell'agente ha premuto «Avvia». Un file per
+    /// persona (<c>&lt;step&gt;.&lt;persona&gt;.presa</c>), perché ogni file del registro abbia un solo scrittore; vince la prima presa
+    /// entrata nella storia del registro.
+    /// </summary>
+    public class RoundClaim
+    {
+        public string Step { get; set; }
+        public string By { get; set; }
+        public DateTime At { get; set; }
+        /// <summary>Il nome del file, per ordinarle come la storia del registro.</summary>
+        [System.Text.Json.Serialization.JsonIgnore]
+        public string File { get; set; }
+    }
+
     public class RoundState
     {
         /// <summary>Come è finito il ramo del giro; null finché non è finito.</summary>
@@ -212,6 +227,9 @@ namespace MdExplorer.Features.Agents.Workflow.Scheduler
         public Dictionary<string, StepRecord> Steps { get; } = new();
         /// <summary>I ritorni a un passo precedente (D17), dal primo all'ultimo.</summary>
         public List<RoundReturn> Returns { get; } = new();
+
+        /// <summary>Le prese degli step aperti, nell'ordine in cui sono entrate nella storia del registro (chi le carica le ordina).</summary>
+        public List<RoundClaim> Claims { get; } = new();
 
         public StepRecord Record(string stepId) => Steps.TryGetValue(stepId, out var r) ? r : null;
 

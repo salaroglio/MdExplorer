@@ -524,6 +524,14 @@ namespace MdExplorer.Features.Agents.Workflow.Scheduler
         {
             var views = Views(wf, round);
             var v = views[step.Id];
+            // Uno step aperto (17/12/2026, «il primo disponibile») è «da avviare» solo nella posta: nel registro non è scritto
+            // finché qualcuno non lo prende. Si compone come lo comporrebbe lo schedulatore.
+            if (v.Status == StepStatus.NotStarted && TriggerSatisfied(wf, round, views, step))
+            {
+                var open = Begin(wf, step, views, round.Variables, round: 1, attempt: round.FloorOf(step.Id), reworkNote: null, entries ?? round.EntriesOf(step.Id));
+                if (open.Kind == SchedulerActionKind.Start) open.Kind = SchedulerActionKind.Hold;
+                return open;
+            }
             if (v.Status != StepStatus.Held)
                 throw new InvalidOperationException(UiText.Say($"«{step.Label}» non è «da avviare» ({v.Status}): non c'è niente da riprendere.", $"«{step.Label}» is not «to start» ({v.Status}): there is nothing to resume."));
             var action = Begin(wf, step, views, round.Variables, v.Round, v.Attempt, v.Last?.Note, entries ?? round.EntriesOf(step.Id));

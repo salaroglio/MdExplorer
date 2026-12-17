@@ -388,16 +388,15 @@ namespace MdExplorer.Controllers
             // Il nome della cartella non dice più chi ci lavora: i posti si chiamano slot-1,
             // slot-2, e l'occupante lo si chiede a git (il branch in checkout).
             var slots = (await _worktree.ListSlotsAsync(projectPath)).Where(x => x.Agent != null).ToList();
-            // Il giro di ogni copia: l'ultima parte del ramo agent/<agente>/<attività> è l'attività, il suo messaggio sa giro e passo.
+            // Il giro di ogni copia: l'attività del posto (configurazione del ramo), il suo messaggio sa giro e passo.
             var executor = HttpContext.RequestServices.GetService(typeof(MdExplorer.Services.AgentRun.IAgentWorkflowExecutor))
                 as MdExplorer.Services.AgentRun.IAgentWorkflowExecutor;
-            static string ActivityOf(string branch) => string.IsNullOrEmpty(branch) ? null : branch.Substring(branch.LastIndexOf('/') + 1);
-            var steps = executor?.RoundStepsOfActivities(projectPath, slots.Select(x => ActivityOf(x.Branch)))
+            var steps = executor?.RoundStepsOfActivities(projectPath, slots.Select(x => x.Activity))
                         ?? new Dictionary<string, MdExplorer.Services.AgentRun.CopyRoundStep>();
             var summaries = executor?.Rounds(projectPath) ?? Array.Empty<MdExplorer.Services.AgentRun.RoundSummary>();
             var list = slots.Select(x =>
                 {
-                    var activity = ActivityOf(x.Branch);
+                    var activity = x.Activity;
                     steps.TryGetValue(activity ?? "", out var rs);
                     var step = rs == null ? null : summaries.FirstOrDefault(r => r.Id == rs.RoundId)?.Steps.FirstOrDefault(p => p.Step == rs.StepId);
                     return new

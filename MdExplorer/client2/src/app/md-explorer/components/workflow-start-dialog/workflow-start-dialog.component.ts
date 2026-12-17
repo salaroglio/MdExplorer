@@ -122,6 +122,8 @@ export class WorkflowStartDialogComponent implements OnInit {
   pick(w: StartableWorkflow | null): void {
     this.workflow = w;
     this.values = {};
+    this.assign = {};
+    for (const c of this.workflow?.choices || []) this.assign[c.step] = '@any';
     this.lists = {};
     // La finestra si apre già compilata con i valori proposti del workflow.
     for (const v of w?.variables || []) {
@@ -264,6 +266,11 @@ export class WorkflowStartDialogComponent implements OnInit {
       && (!this.ownBranch || this.branchNameReady());
   }
 
+  /** A chi va ogni step che parte con l'avvio e ha più responsabili: «@any» = il primo disponibile. */
+  assign: { [step: string]: string } = {};
+
+  trackByStep = (_: number, c: { step: string }) => c.step;
+
   start(): void {
     const w = this.workflow;
     if (!w || !this.canStart()) return;
@@ -273,7 +280,8 @@ export class WorkflowStartDialogComponent implements OnInit {
     for (const v of w.variables) values[v.name] = this.valueOf(v);
     // Il nome del ramo va al servizio solo se scritto a mano: quello proposto lo calcola il servizio, che aggiunge -2 se c'è già.
     this.mailbox.startWorkflow(this.data.projectPath, w.document, values, this.remember && this.fromCurrent(), this.ownBranch, this.baseBranch,
-      this.showChanges() && this.carryChanges, this.ownBranch && this.branchEdited !== null ? this.branchEdited.trim() : null).subscribe({
+      this.showChanges() && this.carryChanges, this.ownBranch && this.branchEdited !== null ? this.branchEdited.trim() : null,
+      this.assign).subscribe({
       next: r => {
         // Dove lavora il giro, da aggiungere all'avviso di chi ha aperto la finestra; e che cosa non è andato.
         const where = [this.translate.instant(r.ownBranch ? 'WORKFLOW_START.STARTED_OWN' : 'WORKFLOW_START.STARTED_SAME', { branch: r.branch }), ...(r.notes || [])].join(' ');

@@ -197,6 +197,8 @@ namespace MdExplorer.Controllers.A2A
                     document = w.Document, title = w.Title, description = w.Description, firstSteps = w.FirstSteps,
                     launchBy = w.LaunchBy, canLaunch = w.CanLaunch, launchNote = w.LaunchNote, branchBase = w.BranchBase, branchPieces = w.BranchPieces,
                     variables = w.Variables.Select(v => new { name = v.Name, description = v.Description, type = v.Type, @default = v.Default }).ToList(),
+                    choices = w.Choices.Select(c => new { step = c.Step, label = c.Label, agent = c.Agent,
+                        owners = c.Owners.Select(o => new { email = o.Email, name = o.Name }).ToList() }).ToList(),
                 }).ToList(),
             });
         }
@@ -292,7 +294,7 @@ namespace MdExplorer.Controllers.A2A
                         return BadRequest(new { error = UiText.Say("«Ricorda questi valori» vale solo partendo dal ramo corrente.", "«Remember these values» only works when starting from the current branch.") });
                     MdExplorer.Services.AgentRun.WorkflowSettings.SetDefaults(body.ProjectPath, body.Workflow, body.Values);
                 }
-                var started = _executor.StartWorkflow(body.ProjectPath, body.Workflow, body.Values, body.OwnBranch, body.BaseBranch, body.CarryChanges, body.BranchName);
+                var started = _executor.StartWorkflow(body.ProjectPath, body.Workflow, body.Values, body.OwnBranch, body.BaseBranch, body.CarryChanges, body.BranchName, body.Assign);
                 return Ok(new { started = true, round = started.Round, branch = started.Branch, ownBranch = started.OwnBranch, notes = started.Notes });
             }
             catch (InvalidOperationException ex) { return BadRequest(new { error = ex.Message }); }
@@ -535,6 +537,8 @@ namespace MdExplorer.Controllers.A2A
             public string? BaseBranch { get; set; }
         /// <summary>D13: le modifiche non salvate si spostano nel ramo del giro, o si salvano nel ramo corrente. La finestra la spunta.</summary>
         public bool CarryChanges { get; set; }
+            /// <summary>A chi va ogni step che parte con l'avvio e ha più responsabili: email, o «@any» / assente = il primo disponibile.</summary>
+            public System.Collections.Generic.Dictionary<string, string>? Assign { get; set; }
             /// <summary>Il nome del ramo del giro scritto nella finestra; assente = quello proposto (16/12/2026).</summary>
             public string? BranchName { get; set; }
         }

@@ -34,7 +34,7 @@ namespace MdExplorer.IntegrationTests
   ]
 }";
 
-        private static string Setup(AgentCityContext ctx, string name, bool produces = false)
+        private static string Setup(AgentCityContext ctx, string name, bool produces = false, bool capoTeam = false)
         {
             var (_, path) = ctx.SeedProject(name);
             var origin = Path.Combine(ctx.Factory.DataDir, "origins", name + ".git");
@@ -59,7 +59,8 @@ namespace MdExplorer.IntegrationTests
 
             File.WriteAllText(Path.Combine(path, "responsabilita.md"),
                 "---\nmde_type: ownership\n---\n# Chi risponde\n\n| Ruolo | Responsabile | Git Email | Agenti |\n|---|---|---|---|\n" +
-                $"| Commerciale | Io | {Me} | capo |\n| Tecnica | Io | {Me} | tecnico |\n| Tecnica (2) | Marco | {Marco} | tecnico |\n");
+                $"| Commerciale | Io | {Me} | capo |\n| Tecnica | Io | {Me} | tecnico |\n| Tecnica (2) | Marco | {Marco} | tecnico |\n" +
+                (capoTeam ? $"| Commerciale (2) | Marco | {Marco} | capo |\n" : ""));
             File.WriteAllText(Path.Combine(path, "workflow.md"), "---\nmde_type: workflow\nworkflow: prova.workflow.json\n---\n# Prova\n");
             File.WriteAllText(Path.Combine(path, "prova.workflow.json"),
                 Workflow);
@@ -116,10 +117,6 @@ namespace MdExplorer.IntegrationTests
             CollectionAssert.AreEquivalent(new[] { Me, Marco },
                 target.GetProperty("owners").EnumerateArray().Select(o => o.GetProperty("email").GetString()).ToList());
 
-            var (unchosen, why) = await Press(ctx, conversation, null);
-            Assert.AreEqual(System.Net.HttpStatusCode.UnprocessableEntity, unchosen, "con un team non si indovina");
-            StringAssert.Contains(why, "choose who gets it");
-
             var (status, body) = await Press(ctx, conversation, Marco);
             Assert.AreEqual(System.Net.HttpStatusCode.OK, status, body);
             await Task.Delay(2000);
@@ -133,6 +130,112 @@ namespace MdExplorer.IntegrationTests
             Assert.IsFalse(Directory.Exists(Path.Combine(path, ".mde", "giri")), "niente registro nella copia della persona");
             StringAssert.Contains(Git(path, "ls-tree", "-r", "--name-only", "origin/mde/giri"), "/ricerca.json");
             Assert.AreEqual("", Git(path, "status", "--porcelain", "--", ".mde").Trim());
+        }
+
+        /// <summary>17/12/2026, «il primo disponibile»: senza scelta lo step è di tutti, chi lo avvia per primo lo prende.</summary>
+        [TestMethod]
+        public async Task Give_an_unchosen_step_to_the_first_who_starts_it()
+        {
+            using var ctx = new AgentCityContext();
+            var path = Setup(ctx, "team-primo");
+            var (conversation, _) = await Search(ctx, path);
+            var (status, body) = await Press(ctx, conversation, null);
+            Assert.AreEqual(System.Net.HttpStatusCode.OK, status, body);
+
+            var held = (await ctx.WaitForMessages(m => m.Any(x => x.ToAgent == "tecnico"))).Single(x => x.ToAgent == "tecnico");
+            StringAssert.Contains(held.Body, Marco, "dice chi altro lo può avviare");
+            var root = Ledger(ctx, path);
+            var round = RoundLedger.Load(root, held.WorkflowRound);
+            Assert.AreEqual(StepOwners.AnyOne, round.EventsOf("ricerca").Single(e => e.Type == RoundEventType.Replied).Assign["scheda"]);
+            Assert.IsFalse(round.EventsOf("scheda").Any(), "finché è aperto il file dello step non lo scrive nessuno");
+
+            var (started, startBody) = await ctx.PostJson($"/api/A2A/mailbox/to-start/{held.Id}/start", "{}");
+            Assert.AreEqual(System.Net.HttpStatusCode.OK, started, startBody);
+            round = RoundLedger.Load(root, held.WorkflowRound);
+            Assert.AreEqual(Me, round.Claims.Single().By, "la mia presa");
+            Assert.AreEqual(Me, round.EventsOf("scheda").Single(e => e.Type == RoundEventType.Started).By);
+            StringAssert.Contains(Git(path, "ls-tree", "-r", "--name-only", "origin/mde/giri"), "scheda." , "la presa è pubblicata");
+        }
+
+        /// <summary>17/12/2026: la finestra di avvio chiede a chi va un primo step con più responsabili.</summary>
+        [TestMethod]
+        public async Task Let_whoever_starts_the_workflow_choose_who_gets_a_first_step_or_leave_it_to_the_first_available()
+        {
+            using var ctx = new AgentCityContext();
+            var path = Setup(ctx, "team-avvio", capoTeam: true);
+            var (_, startable) = await ctx.GetJson("/api/A2A/workflow/startable?projectPath=" + Uri.EscapeDataString(path));
+            var choice = startable.RootElement.GetProperty("workflows")[0].GetProperty("choices").EnumerateArray().Single();
+            Assert.AreEqual("ricerca", choice.GetProperty("step").GetString());
+            CollectionAssert.AreEquivalent(new[] { Me, Marco }, choice.GetProperty("owners").EnumerateArray().Select(o => o.GetProperty("email").GetString()).ToList());
+
+            // A Marco: il registro lo dice, e sul mio computer non parte niente.
+            var (status, body) = await ctx.PostJson("/api/A2A/workflow/start", System.Text.Json.JsonSerializer.Serialize(new
+            {
+                projectPath = path, workflow = "workflow.md", values = new { }, assign = new System.Collections.Generic.Dictionary<string, string> { ["ricerca"] = Marco },
+            }));
+            Assert.AreEqual(System.Net.HttpStatusCode.OK, status, body);
+            var roundId = System.Text.Json.JsonDocument.Parse(body).RootElement.GetProperty("round").GetString();
+            var assigned = RoundLedger.Load(Ledger(ctx, path), roundId).EventsOf("ricerca").Single();
+            Assert.AreEqual(RoundEventType.Assigned, assigned.Type);
+            Assert.AreEqual(Marco, assigned.Owner);
+            await Task.Delay(1500);
+            Assert.IsFalse(ctx.Messages().Any(m => m.ToAgent == "capo" && m.WorkflowRound == roundId), "è di Marco");
+
+            // Una persona che non ne risponde: si dice.
+            var (bad, badBody) = await ctx.PostJson("/api/A2A/workflow/start", System.Text.Json.JsonSerializer.Serialize(new
+            {
+                projectPath = path, workflow = "workflow.md", values = new { }, assign = new System.Collections.Generic.Dictionary<string, string> { ["ricerca"] = "paolo@test.local" },
+            }));
+            Assert.AreEqual(System.Net.HttpStatusCode.BadRequest, bad, badBody);
+            StringAssert.Contains(badBody, "does not answer for agent 'capo'");
+
+            // Il primo disponibile: nella mia posta, da avviare, e nel registro ancora niente.
+            var (any, anyBody) = await ctx.PostJson("/api/A2A/workflow/start", System.Text.Json.JsonSerializer.Serialize(new
+            {
+                projectPath = path, workflow = "workflow.md", values = new { }, assign = new System.Collections.Generic.Dictionary<string, string> { ["ricerca"] = StepOwners.AnyOne },
+            }));
+            Assert.AreEqual(System.Net.HttpStatusCode.OK, any, anyBody);
+            var open = System.Text.Json.JsonDocument.Parse(anyBody).RootElement.GetProperty("round").GetString();
+            var held = (await ctx.WaitForMessages(m => m.Any(x => x.ToAgent == "capo" && x.WorkflowRound == open))).Single(x => x.ToAgent == "capo" && x.WorkflowRound == open);
+            Assert.AreEqual(AgentMessage.DeferredReasonEnum.AwaitingOwner, held.DeferredReason);
+            Assert.IsFalse(RoundLedger.Load(Ledger(ctx, path), open).EventsOf("ricerca").Any());
+        }
+
+        [TestMethod]
+        public async Task Withdraw_an_unchosen_step_that_a_colleague_took_first()
+        {
+            using var ctx = new AgentCityContext();
+            var path = Setup(ctx, "team-preso");
+            var (conversation, _) = await Search(ctx, path);
+            var (status, body) = await Press(ctx, conversation, null);
+            Assert.AreEqual(System.Net.HttpStatusCode.OK, status, body);
+            var held = (await ctx.WaitForMessages(m => m.Any(x => x.ToAgent == "tecnico"))).Single(x => x.ToAgent == "tecnico");
+
+            // Marco lo prende per primo dal suo computer: la sua presa arriva su origin, il mio registro non la ha ancora.
+            var root = Ledger(ctx, path);
+            var marco = Path.Combine(Path.GetTempPath(), "mde-marco-" + Guid.NewGuid().ToString("N")[..8]);
+            Git(Path.GetTempPath(), "clone", "--quiet", "--branch", "mde/giri", Git(root, "remote", "get-url", "origin").Trim(), marco);
+            try
+            {
+                Git(marco, "config", "user.email", Marco);
+                Git(marco, "config", "user.name", "Marco");
+                RoundLedger.Claim(marco, held.WorkflowRound, new RoundClaim { Step = "scheda", By = Marco, At = DateTime.UtcNow });
+                Git(marco, "add", "-A");
+                Git(marco, "commit", "--quiet", "-m", "presa di Marco");
+                Git(marco, "push", "--quiet", "origin", "mde/giri");
+            }
+            finally { try { Directory.Delete(marco, true); } catch (IOException) { } catch (UnauthorizedAccessException) { } }
+            Assert.IsFalse(RoundLedger.Load(root, held.WorkflowRound).Claims.Any(), "qui la presa di Marco non è ancora arrivata");
+
+            var (late, lateBody) = await ctx.PostJson($"/api/A2A/mailbox/to-start/{held.Id}/start", "{}");
+            Assert.AreEqual(System.Net.HttpStatusCode.Conflict, late, lateBody);
+            StringAssert.Contains(lateBody, "already taken by " + Marco);
+            var gone = ctx.Messages().Single(m => m.Id == held.Id);
+            Assert.AreEqual(AgentMessage.StateEnum.Failed, gone.State, "esce dalla mia posta");
+            StringAssert.Contains(gone.Error, "was taken by " + Marco);
+            var round = RoundLedger.Load(root, held.WorkflowRound);
+            Assert.IsFalse(round.EventsOf("scheda").Any(), "non è partito niente qui");
+            Assert.AreEqual(2, round.Claims.Count, "le due prese restano scritte: vince la prima della storia");
         }
 
         [TestMethod]

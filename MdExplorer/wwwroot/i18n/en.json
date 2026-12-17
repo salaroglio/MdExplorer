@@ -2797,6 +2797,9 @@
     "CHOOSE": "Choose"
   },
   "WORKFLOW_START": {
+    "ASSIGN": "Who gets «{{step}}»",
+    "ASSIGN_HINT": "Agent {{agent}} has more than one owner: whoever starts it first takes it, or it goes to the chosen person.",
+    "ASSIGN_ANY": "The first available",
     "BRANCH_MADE_OF": "Made of: {{recipe}}.",
     "BRANCH_DATE": "date",
     "ROUND_BRANCH_NAME": "Round branch name",
@@ -3156,6 +3159,7 @@
     "CHOOSE_OWNER_TITLE": "Who does it? More than one person can do it: from here on the step belongs to whom you choose, and works on their computer.",
     "OUTCOME_VALUE": "Write {{name}}",
     "CHOOSE_OWNER_STEP": "«{{step}}» ({{agent}})",
+    "CHOOSE_OWNER_ANY": "The first available",
     "CHOOSE_OWNER_PICK": "Choose a person",
     "TOSTART_PASS": "Pass to a colleague",
     "TOSTART_PASS_TO": "Who you pass it to (answers for the same agent)",
