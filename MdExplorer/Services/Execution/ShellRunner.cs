@@ -74,6 +74,62 @@ namespace MdExplorer.Services.Execution
             // that never picks up user-level env, etc.).
             ShellEnvironment.RefreshEnvironmentFromRegistry(psi, _logger);
 
+            try
+            {
+                return await RunProcessAsync(psi, environment, onStdout, onStderr, timeout, cancellationToken);
+            }
+            finally
+            {
+                try { File.Delete(tempFile); }
+                catch (Exception ex)
+                {
+                    _logger.LogDebug(ex, "[ShellRunner] Could not delete temp script {TempFile}", tempFile);
+                }
+            }
+        }
+
+        /// <summary>
+        /// Lancia un eseguibile con gli argomenti uno per voce (<see cref="ProcessStartInfo.ArgumentList"/>): nessuna shell li
+        /// rilegge, quindi spazi, virgolette, <c>&amp;</c>, <c>|</c>, <c>%</c> arrivano intatti (sprint «Lo step programma»).
+        /// Stessa uscita, stesso tempo massimo e stesso arresto dell'albero dei processi degli script.
+        /// </summary>
+        public Task<ExecutionResult> RunProgramAsync(
+            string executable,
+            IReadOnlyList<string> arguments,
+            string workingDirectory,
+            IReadOnlyDictionary<string, string> environment,
+            Func<string, Task> onStdout,
+            Func<string, Task> onStderr,
+            TimeSpan timeout,
+            CancellationToken cancellationToken)
+        {
+            if (string.IsNullOrWhiteSpace(executable)) throw new ArgumentException("executable is required", nameof(executable));
+            if (!Directory.Exists(workingDirectory)) throw new DirectoryNotFoundException(workingDirectory);
+            var psi = new ProcessStartInfo
+            {
+                FileName = executable,
+                WorkingDirectory = workingDirectory,
+                RedirectStandardOutput = true,
+                RedirectStandardError = true,
+                RedirectStandardInput = false,
+                UseShellExecute = false,
+                CreateNoWindow = true,
+                StandardOutputEncoding = Encoding.UTF8,
+                StandardErrorEncoding = Encoding.UTF8,
+            };
+            foreach (var a in arguments ?? Array.Empty<string>()) psi.ArgumentList.Add(a ?? "");
+            ShellEnvironment.RefreshEnvironmentFromRegistry(psi, _logger);
+            return RunProcessAsync(psi, environment, onStdout, onStderr, timeout, cancellationToken);
+        }
+
+        private async Task<ExecutionResult> RunProcessAsync(
+            ProcessStartInfo psi,
+            IReadOnlyDictionary<string, string> environment,
+            Func<string, Task> onStdout,
+            Func<string, Task> onStderr,
+            TimeSpan timeout,
+            CancellationToken cancellationToken)
+        {
             if (environment != null)
             {
                 foreach (var kv in environment)
@@ -98,7 +154,6 @@ namespace MdExplorer.Services.Execution
             };
 
             var started = Stopwatch.StartNew();
-            try
             {
                 process.Start();
                 process.BeginOutputReadLine();
@@ -131,14 +186,6 @@ namespace MdExplorer.Services.Execution
                     ExitCode: process.HasExited ? process.ExitCode : -1,
                     Duration: started.Elapsed,
                     TimedOut: timedOut);
-            }
-            finally
-            {
-                try { File.Delete(tempFile); }
-                catch (Exception ex)
-                {
-                    _logger.LogDebug(ex, "[ShellRunner] Could not delete temp script {TempFile}", tempFile);
-                }
             }
         }
 

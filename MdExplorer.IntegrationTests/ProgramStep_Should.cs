@@ -1,0 +1,163 @@
+using System;
+using System.IO;
+using System.Linq;
+using System.Threading.Tasks;
+using MdExplorer.Abstractions.Entities.UserDB;
+using MdExplorer.Features.Agents;
+using MdExplorer.Features.Agents.Workflow.Scheduler;
+using MdExplorer.IntegrationTests.Infrastructure;
+using MdExplorer.Services;
+using MdExplorer.Services.AgentRun;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.VisualStudio.TestTools.UnitTesting;
+
+namespace MdExplorer.IntegrationTests
+{
+    /// <summary>
+    /// Lo step programma nel servizio (sprint 2026-12-17-Lo-Step-Programma, F2): arriva in posta a chi ne risponde con
+    /// «Avvia»; il programma gira in una copia sua con gli argomenti intatti, i soli file di <c>produces</c> entrano nel ramo
+    /// del giro con un commit pubblicato, e il codice di uscita chiude lo step.
+    /// </summary>
+    [TestClass]
+    public class ProgramStep_Should
+    {
+        private const string Workflow = @"{
+  ""mde_workflow"": 4, ""title"": ""Estrazione"",
+  ""variables"": { ""codice"": { ""description"": ""il codice"", ""from"": ""launch"", ""type"": ""text"" } },
+  ""steps"": [
+    { ""id"": ""estrai"", ""title"": ""Estrai"", ""run"": ""tools/estrai.sh"", ""args"": [""{codice}"", ""a & b | c %PATH% \""q\"" $HOME""],
+      ""owner"": ""Direzione"", ""sandbox"": ""SANDBOX"", ""trigger"": { ""launch"": true },
+      ""produces"": [ { ""id"": ""esito"", ""path"": ""esiti/esito.md"" } ] }
+  ]
+}";
+
+        private const string Writes = "#!/bin/bash\nmkdir -p esiti\nprintf '%s\\n' \"$@\" > esiti/esito.md\necho scarto > scarto.txt\n";
+        private const string Fails = "#!/bin/bash\necho 'riga uno' >&2\necho 'boom finale' >&2\nexit 3\n";
+
+        private static string Setup(AgentCityContext ctx, string name, string script, string sandbox = "off")
+        {
+            var (_, path) = ctx.SeedProject(name);
+            ctx.SetGitEmail(path, "io@test.local");
+            var meta = ctx.Factory.Services.GetRequiredService<IProjectMetadataService>();
+            meta.SetAgentCity(path, new MdExplorer.Service.Models.AgentCityConfig { Enabled = true, UseAgentWorktrees = false });
+            ctx.OwnAgents(path);
+            File.AppendAllText(Path.Combine(path, "ownership.md"), "| Direzione | Io | io@test.local | |\n");
+
+            Directory.CreateDirectory(Path.Combine(path, "tools"));
+            File.WriteAllText(Path.Combine(path, "tools", "estrai.sh"), script);
+            Directory.CreateDirectory(Path.Combine(path, "esiti"));
+            File.WriteAllText(Path.Combine(path, "esiti", "README.md"), "# Esiti\n");
+            File.WriteAllText(Path.Combine(path, "workflow.md"), "---\nmde_type: workflow\nworkflow: estrazione.workflow.json\n---\n# Estrazione\n");
+            File.WriteAllText(Path.Combine(path, "estrazione.workflow.json"), Workflow.Replace("SANDBOX", sandbox));
+            var city = meta.GetAgentCity(path);
+            city.WorkflowDocs = new System.Collections.Generic.List<string> { "workflow.md" };
+            meta.SetAgentCity(path, city);
+
+            var origin = Path.Combine(Path.GetTempPath(), "origin-" + Guid.NewGuid().ToString("N") + ".git");
+            Git(Path.GetTempPath(), "init", "--bare", "-b", "main", origin);
+            Git(path, "config", "user.name", "Io");
+            Git(path, "remote", "add", "origin", origin);
+            Git(path, "add", "-A");
+            Git(path, "commit", "-q", "-m", "progetto");
+            Git(path, "push", "-q", "-u", "origin", "main");
+            return path;
+        }
+
+        private static string Git(string cwd, params string[] args)
+        {
+            var info = new System.Diagnostics.ProcessStartInfo("git") { WorkingDirectory = cwd, RedirectStandardOutput = true, RedirectStandardError = true, UseShellExecute = false };
+            foreach (var a in args) info.ArgumentList.Add(a);
+            using var p = System.Diagnostics.Process.Start(info);
+            var output = p.StandardOutput.ReadToEnd();
+            var error = p.StandardError.ReadToEnd();
+            p.WaitForExit();
+            Assert.AreEqual(0, p.ExitCode, $"git {string.Join(' ', args)}: {error}");
+            return output;
+        }
+
+        private static RoundState Round(AgentCityContext ctx, string path, string roundId)
+            => RoundLedger.Load(ctx.Factory.Services.GetRequiredService<IRoundStore>().Root(path), roundId);
+
+        private static Task<(System.Net.HttpStatusCode Status, string Body)> Trust(AgentCityContext ctx, string path)
+            => ctx.PostJson("/api/MdExecution/SetTrust", System.Text.Json.JsonSerializer.Serialize(new { projectPath = path, trusted = true }));
+
+        private static Task<(System.Net.HttpStatusCode Status, string Body)> Start(AgentCityContext ctx, AgentMessage turn)
+            => ctx.PostJson("/api/A2A/mailbox/reply", System.Text.Json.JsonSerializer.Serialize(new
+            {
+                conversationId = turn.ConversationId.ToString(), messageId = turn.Id.ToString(), body = "Start", choice = true,
+            }));
+
+        private static async Task<RoundEvent> WaitForEnd(AgentCityContext ctx, string path, string roundId)
+        {
+            var deadline = DateTime.UtcNow.AddSeconds(30);
+            while (DateTime.UtcNow < deadline)
+            {
+                var last = Round(ctx, path, roundId).EventsOf("estrai").LastOrDefault();
+                if (last?.Type is RoundEventType.Done or RoundEventType.Failed) return last;
+                await Task.Delay(250);
+            }
+            Assert.Fail("lo step programma non è finito: " + string.Join(", ", Round(ctx, path, roundId).EventsOf("estrai").Select(e => e.Type)));
+            return null;
+        }
+
+        [TestMethod]
+        public async Task Run_the_program_with_its_arguments_intact_and_deliver_only_its_products()
+        {
+            using var ctx = new AgentCityContext();
+            var path = Setup(ctx, "programma-consegna", Writes);
+            var (roundId, turn) = await ctx.StartRound(path, firstAgent: "user", values: new { codice = "X 1" });
+            Assert.AreEqual(AgentTexts.PersonStepSource, turn.TriggerSource);
+            StringAssert.Contains(turn.Body, "tools/estrai.sh");
+            StringAssert.Contains(turn.Body, "`X 1`", "gli argomenti già sostituiti");
+            Assert.AreEqual(RoundEventType.Asked, Round(ctx, path, roundId).EventsOf("estrai").Single().Type);
+
+            var (untrusted, untrustedBody) = await Start(ctx, turn);
+            Assert.AreEqual(System.Net.HttpStatusCode.UnprocessableEntity, untrusted, "non isolato: serve «esegui codice»");
+            StringAssert.Contains(untrustedBody, "run code");
+
+            Assert.AreEqual(System.Net.HttpStatusCode.OK, (await Trust(ctx, path)).Status);
+            var (status, body) = await Start(ctx, turn);
+            Assert.AreEqual(System.Net.HttpStatusCode.OK, status, body);
+
+            var end = await WaitForEnd(ctx, path, roundId);
+            Assert.AreEqual(RoundEventType.Done, end.Type, end.Note);
+            CollectionAssert.AreEqual(new[] { "esiti/esito.md" }, end.Files);
+            Git(path, "fetch", "-q", "origin");
+            Assert.AreEqual(Git(path, "rev-parse", "origin/main").Trim(), end.Commit, "il commit è pubblicato sul ramo del giro");
+            var written = Git(path, "show", "origin/main:esiti/esito.md").Replace("\r\n", "\n");
+            Assert.AreEqual("X 1\na & b | c %PATH% \"q\" $HOME\n", written, "nessuna shell ha riletto gli argomenti");
+            StringAssert.DoesNotMatch(Git(path, "ls-tree", "-r", "--name-only", "origin/main"), new System.Text.RegularExpressions.Regex("scarto"),
+                "fuori da produces non entra");
+            Assert.IsFalse(Directory.Exists(Path.Combine(Path.GetTempPath(), "mde-program", end.Run)), "la copia si butta");
+        }
+
+        [TestMethod]
+        public async Task Fail_with_the_exit_code_and_the_last_error_lines()
+        {
+            using var ctx = new AgentCityContext();
+            var path = Setup(ctx, "programma-fallisce", Fails);
+            Assert.AreEqual(System.Net.HttpStatusCode.OK, (await Trust(ctx, path)).Status);
+            var (roundId, turn) = await ctx.StartRound(path, firstAgent: "user", values: new { codice = "X" });
+            var (status, body) = await Start(ctx, turn);
+            Assert.AreEqual(System.Net.HttpStatusCode.OK, status, body);
+
+            var end = await WaitForEnd(ctx, path, roundId);
+            Assert.AreEqual(RoundEventType.Failed, end.Type);
+            StringAssert.Contains(end.Note, "exit code 3");
+            StringAssert.Contains(end.Note, "boom finale", "le ultime righe dell'errore");
+        }
+
+        [TestMethod]
+        public async Task Not_start_without_the_isolation_it_asks_for()
+        {
+            using var ctx = new AgentCityContext();
+            var path = Setup(ctx, "programma-isolato", Writes, sandbox: "strict");
+            Assert.AreEqual(System.Net.HttpStatusCode.OK, (await Trust(ctx, path)).Status);
+            var (roundId, turn) = await ctx.StartRound(path, firstAgent: "user", values: new { codice = "X" });
+            var (status, body) = await Start(ctx, turn);
+            Assert.AreEqual(System.Net.HttpStatusCode.UnprocessableEntity, status);
+            StringAssert.Contains(body, "requires isolation");
+            Assert.AreEqual(RoundEventType.Asked, Round(ctx, path, roundId).EventsOf("estrai").Last().Type, "resta da avviare");
+        }
+    }
+}

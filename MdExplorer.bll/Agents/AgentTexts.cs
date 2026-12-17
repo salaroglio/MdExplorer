@@ -165,6 +165,45 @@ namespace MdExplorer.Features.Agents
             return text.ToString();
         }
 
+        /// <summary>Il pulsante che avvia uno step programma, sotto il suo messaggio.</summary>
+        public const string ProgramRunReply = "run";
+
+        /// <summary>
+        /// Lo step programma da avviare (sprint «Lo step programma»): programma, argomenti già sostituiti, isolamento, file che
+        /// entrano nel ramo del giro. Termini da workflow, forma impersonale.
+        /// </summary>
+        public static string ProgramTurn(string lang, SchedulerAction action, string roundId)
+        {
+            var it = IsItalian(lang);
+            string Say(string i, string e) => it ? i : e;
+            var step = action.Step;
+            var text = new StringBuilder(Say($"Step programma da avviare: «{step.Label}» (responsabile {step.Owner}).",
+                                             $"Program step to start: «{step.Label}» (owner {step.Owner})."));
+            text.Append(Say("\n\nProgramma: ", "\n\nProgram: ") + step.Run);
+            if (action.Args.Count > 0)
+            {
+                text.Append(Say("\nArgomenti:", "\nArguments:"));
+                foreach (var a in action.Args) text.Append($"\n- `{a}`");
+            }
+            text.Append(Say("\nIsolamento: ", "\nIsolation: ") + step.Sandbox switch
+            {
+                Workflow.WorkflowSandbox.Strict => Say("isolato, senza rete", "isolated, no network"),
+                Workflow.WorkflowSandbox.Network => Say("isolato, con la rete", "isolated, with network"),
+                Workflow.WorkflowSandbox.Off => Say("non isolato (richiede «esegui codice» nel progetto)", "not isolated (requires «run code» in the project)"),
+                _ => step.Sandbox,
+            });
+            if (action.Outputs.Count > 0)
+            {
+                text.Append(Say("\n\nFile che entrano nel ramo del giro:", "\n\nFiles that enter the round branch:"));
+                foreach (var o in action.Outputs)
+                    text.Append($"\n- {o.Id}: {o.Path}" + (string.IsNullOrWhiteSpace(o.Note) ? "" : " — " + o.Note.Trim()));
+            }
+            text.Append(Say("\n\nEsito dal codice di uscita: 0 = completato, altro = non riuscito. Tempo massimo: 10 minuti.",
+                            "\n\nOutcome from the exit code: 0 = done, anything else = failed. Time limit: 10 minutes."));
+            text.Append(Say($"\n\nGiro {roundId}, step «{step.Label}».", $"\n\nRound {roundId}, step «{step.Label}»."));
+            return text.ToString();
+        }
+
         /// <summary>«Rifai o tieni?» (D17): che cosa è stato rifatto prima del passo, la nota del ritorno, che cosa fanno i due pulsanti.</summary>
         public static string RecheckQuestion(string lang, SchedulerAction action, string roundId)
         {

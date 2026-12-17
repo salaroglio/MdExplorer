@@ -138,6 +138,8 @@ namespace MdExplorer.Features.Agents.Workflow.Scheduler
         /// <summary><see cref="SchedulerActionKind.Recheck"/>: il ritorno (D17) e i passi rifatti da cui il passo dipende.</summary>
         public RoundReturn Return { get; set; }
         public IReadOnlyList<WorkflowStep> ChangedBy { get; set; } = Array.Empty<WorkflowStep>();
+        /// <summary>Step programma (sprint «Lo step programma»): gli argomenti, con le variabili sostituite.</summary>
+        public IReadOnlyList<string> Args { get; set; } = Array.Empty<string>();
         /// <summary><see cref="SchedulerActionKind.Blocked"/>: le variabili del giro che mancano (per dire come darle).</summary>
         public IReadOnlyList<string> Missing { get; set; } = Array.Empty<string>();
         /// <summary><see cref="SchedulerActionKind.Blocked"/>: perché.</summary>
@@ -354,17 +356,12 @@ namespace MdExplorer.Features.Agents.Workflow.Scheduler
                         actions.Add(BeginPerson(wf, step, views, variables, round.FloorOf(step.Id)));
                     continue;
                 }
-                // Lo step programma (sprint «Lo step programma»): il formato c'è (F1), l'esecuzione arriva con F2. Finché manca,
-                // lo step si ferma e lo dice, invece di passare per lo step di un agente.
+                // Lo step programma (sprint «Lo step programma», F2): come lo step di una persona, tocca a chi ne risponde, che
+                // lo avvia dalla posta; il programma gira sul suo computer e il suo codice di uscita chiude lo step.
                 if (step.IsProgram)
                 {
                     if (view.Status == StepStatus.NotStarted && TriggerSatisfied(wf, round, views, step))
-                        actions.Add(new SchedulerAction
-                        {
-                            Kind = SchedulerActionKind.Blocked, Step = step, Round = 1, Attempt = round.FloorOf(step.Id),
-                            Reason = UiText.Say($"«{step.Label}» è uno step programma: questa versione di MDE non lo esegue ancora.",
-                                                $"«{step.Label}» is a program step: this version of MDE does not run it yet."),
-                        });
+                        actions.Add(BeginProgram(step, variables, round.FloorOf(step.Id)));
                     continue;
                 }
                 // Un lancio a mano lo fa la persona: lo schedulatore non apre i giri, li prosegue. In un giro nato dall'avvio
@@ -594,8 +591,27 @@ namespace MdExplorer.Features.Agents.Workflow.Scheduler
         /// </summary>
         public static SchedulerAction Ask(WorkflowDescriptor wf, RoundState round, WorkflowStep step)
         {
+            if (step.IsProgram) return BeginProgram(step, round.Variables, Views(wf, round)[step.Id].Attempt);
             if (!step.IsPerson) throw new InvalidOperationException($"step '{step.Id}' is an agent's step, not a person's.");
             return BeginPerson(wf, step, Views(wf, round), round.Variables);
+        }
+
+        /// <summary>
+        /// Lo step programma da avviare: gli argomenti con le variabili del giro sostituite, uno per voce (nessuna shell li
+        /// rilegge). Una variabile che manca ferma lo step e lo dice, come per gli altri step.
+        /// </summary>
+        public static SchedulerAction BeginProgram(WorkflowStep step, IReadOnlyDictionary<string, string> variables, int attempt = 1)
+        {
+            if (!step.IsProgram) throw new InvalidOperationException($"step '{step.Id}' is not a program step ({step.Kind}).");
+            var missing = new List<string>();
+            var args = step.Args.Select(a => Placeholder.Replace(a ?? "", m =>
+            {
+                if (variables.TryGetValue(m.Groups[1].Value, out var v)) return v;
+                missing.Add(m.Groups[1].Value);
+                return m.Value;
+            })).ToList();
+            if (missing.Count > 0) return Blocked(step, 1, attempt, missing, new List<string>());
+            return new SchedulerAction { Kind = SchedulerActionKind.Ask, Step = step, Args = args, Outputs = step.Outputs.ToList(), Attempt = attempt };
         }
 
         /// <summary>
@@ -623,6 +639,13 @@ namespace MdExplorer.Features.Agents.Workflow.Scheduler
             if (v.Status != StepStatus.Recheck)
                 throw new InvalidOperationException(UiText.Say($"«{step.Label}» non è da decidere ({v.Status}).", $"«{step.Label}» is not waiting for a decision ({v.Status})."));
             var back = round.LastReturnFor(step.Id);
+            if (step.IsProgram)
+            {
+                // «Rifai» sullo step programma: torna da avviare al suo responsabile, dal tentativo dopo.
+                var again = BeginProgram(step, round.Variables, round.MaxAttemptOf(step.Id) + 1);
+                if (again.Kind == SchedulerActionKind.Blocked) throw new InvalidOperationException(again.Reason);
+                return again;
+            }
             if (step.IsPerson)
             {
                 // «Rifai» sul passo di una persona: le torna il «tocca a te», dal tentativo dopo.
@@ -650,7 +673,9 @@ namespace MdExplorer.Features.Agents.Workflow.Scheduler
             var v = views[step.Id];
             if (v.Status != StepStatus.Failed)
                 throw new InvalidOperationException(UiText.Say($"«{step.Label}» non è uno step non riuscito ({v.Status}): non c'è niente da far ripartire.", $"«{step.Label}» is not a failed step ({v.Status}): there is nothing to restart."));
-            var action = Begin(wf, step, views, round.Variables, v.Round, v.Attempt + 1, null);
+            var action = step.IsProgram
+                ? BeginProgram(step, round.Variables, v.Attempt + 1)
+                : Begin(wf, step, views, round.Variables, v.Round, v.Attempt + 1, null);
             if (action.Kind == SchedulerActionKind.Blocked) throw new InvalidOperationException(action.Reason);
             return action;
         }

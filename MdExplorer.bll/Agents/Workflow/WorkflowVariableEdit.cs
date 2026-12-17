@@ -11,7 +11,7 @@ namespace MdExplorer.Features.Agents.Workflow
     public sealed class WorkflowVariableUse
     {
         public const string Parameter = "parameter", Input = "input", Task = "task", Brief = "brief",
-                            Outcome = "outcome", Computed = "computed", Reply = "reply";
+                            Outcome = "outcome", Computed = "computed", Reply = "reply", Argument = "argument";
 
         public string Step { get; init; }
         public string StepLabel { get; init; }
@@ -132,6 +132,9 @@ namespace MdExplorer.Features.Agents.Workflow
                 if (Cites(step.Brief, name)) uses.Add(Use(WorkflowVariableUse.Brief));
                 foreach (var (id, input) in step.Inputs.Where(kv => !kv.Value.Implicit && Cites(kv.Value.Text, name)))
                     uses.Add(Use(WorkflowVariableUse.Input, id));
+                // Lo step programma la riceve in un argomento (sprint «Lo step programma»): detail = la posizione, da 1.
+                for (var i = 0; i < step.Args.Count; i++)
+                    if (Cites(step.Args[i], name)) uses.Add(Use(WorkflowVariableUse.Argument, (i + 1).ToString()));
                 // Il legame «per nome»: il parametro dell'agente si chiama come la variabile e lo step non scrive altro.
                 if (ByName(step, name)) uses.Add(Use(WorkflowVariableUse.Parameter, name, viaCard: true));
                 foreach (var outcome in step.Outcomes.Where(o => o.Values.Contains(name, StringComparer.Ordinal)))
@@ -193,6 +196,10 @@ namespace MdExplorer.Features.Agents.Workflow
                 foreach (var key in new[] { "task", "brief" })
                     if (step[key] is JsonValue text && text.TryGetValue<string>(out var s) && Cites(s, from))
                         step[key] = JsonValue.Create(Replace(s, from, to));
+                if (step["args"] is JsonArray args)
+                    for (var i = 0; i < args.Count; i++)
+                        if (args[i] is JsonValue a && a.TryGetValue<string>(out var s) && Cites(s, from))
+                            args[i] = JsonValue.Create(Replace(s, from, to));
                 if (step["inputs"] is JsonObject written)
                     foreach (var kv in written.ToList())
                         if (kv.Value is JsonValue v && v.TryGetValue<string>(out var s) && Cites(s, from))

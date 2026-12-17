@@ -112,18 +112,65 @@ namespace MdExplorer.Features.Tests.Agents
             StringAssert.Contains(map, "tools/estrai.py");
         }
 
+        private static RoundState NewRound(Dictionary<string, string> values) => new()
+        {
+            Header = new RoundHeader { Id = "2026-12-17-estrazione-abc123", Workflow = "estrazione.workflow.json", StartedAt = DateTime.UtcNow, Values = values },
+        };
+
         [TestMethod]
-        public void Stop_the_program_step_until_it_can_run()
+        public void Ask_its_owner_with_the_arguments_filled_in()
         {
             var wf = Parse(Workflow(Estrai)).Descriptor;
-            var round = new RoundState
-            {
-                Header = new RoundHeader { Id = "2026-12-17-estrazione-abc123", Workflow = "estrazione.workflow.json", StartedAt = DateTime.UtcNow,
-                                           Values = new Dictionary<string, string> { ["codice"] = "X1" } },
-            };
-            var action = WorkflowScheduler.Decide(wf, round, (WorkflowStep _) => true).Single(a => a.Step.Id == "estrai");
+            var action = WorkflowScheduler.Decide(wf, NewRound(new Dictionary<string, string> { ["codice"] = "X 1 & y" }), (WorkflowStep _) => true)
+                .Single(a => a.Step.Id == "estrai");
+            Assert.AreEqual(SchedulerActionKind.Ask, action.Kind, action.Reason);
+            CollectionAssert.AreEqual(new[] { "--codice", "X 1 & y", "--uscita", "esiti/X 1 & y.md" }, action.Args.ToArray(), "un argomento per voce, il valore intero");
+            CollectionAssert.AreEqual(new[] { "requisiti" }, action.Outputs.Select(o => o.Id).ToArray());
+        }
+
+        [TestMethod]
+        public void Stop_when_a_variable_of_the_arguments_is_missing()
+        {
+            var wf = Parse(Workflow(Estrai)).Descriptor;
+            var action = WorkflowScheduler.Decide(wf, NewRound(new Dictionary<string, string>()), (WorkflowStep _) => true).Single(a => a.Step.Id == "estrai");
             Assert.AreEqual(SchedulerActionKind.Blocked, action.Kind);
-            StringAssert.Contains(action.Reason, "program step");
+            CollectionAssert.AreEqual(new[] { "codice" }, action.Missing.ToArray());
+        }
+
+        [TestMethod]
+        public void Close_on_done_without_approval_and_restart_after_a_failure()
+        {
+            var wf = Parse(Workflow(Estrai)).Descriptor;
+            var round = NewRound(new Dictionary<string, string> { ["codice"] = "X" });
+            var step = wf.Step("estrai");
+            void Add(string type, int attempt = 1) => (round.Steps.TryGetValue("estrai", out var r) ? r : round.Steps["estrai"] = new StepRecord { Step = "estrai" })
+                .Events.Add(new RoundEvent { Type = type, At = DateTime.UtcNow, By = "io@test.local", Attempt = attempt, Files = type == RoundEventType.Done ? new List<string> { "esiti/requisiti.md" } : null });
+            Add(RoundEventType.Asked);
+            Add(RoundEventType.Started);
+            Add(RoundEventType.Failed);
+            var retry = WorkflowScheduler.Retry(wf, round, step);
+            Assert.AreEqual(SchedulerActionKind.Ask, retry.Kind, "torna da avviare");
+            Assert.AreEqual(2, retry.Attempt);
+            Add(RoundEventType.Asked, 2);
+            Add(RoundEventType.Started, 2);
+            Add(RoundEventType.Done, 2);
+            var view = WorkflowScheduler.View(wf, round, step);
+            Assert.AreEqual(StepStatus.Finished, view.Status, "completato senza approvazione");
+            CollectionAssert.AreEqual(new[] { "esiti/requisiti.md" }, view.ApprovedFiles.ToArray(), "i suoi file valgono per chi viene dopo");
+        }
+
+        [TestMethod]
+        public void Count_and_rename_the_variables_of_the_arguments()
+        {
+            var json = Workflow(Estrai);
+            var wf = Parse(json).Descriptor;
+            var uses = WorkflowVariableEdit.Uses(wf, "codice").Where(u => u.Step == "estrai").ToList();
+            CollectionAssert.AreEqual(new[] { "2", "4" }, uses.Where(u => u.Kind == WorkflowVariableUse.Argument).Select(u => u.Detail).ToArray());
+
+            var root = System.Text.Json.Nodes.JsonNode.Parse(json)!.AsObject();
+            WorkflowVariableEdit.Rename(root, wf, "codice", "sigla");
+            var renamed = Parse(root.ToJsonString()).Descriptor;
+            CollectionAssert.AreEqual(new[] { "--codice", "{sigla}", "--uscita", "esiti/{sigla}.md" }, renamed.Step("estrai").Args);
         }
     }
 }

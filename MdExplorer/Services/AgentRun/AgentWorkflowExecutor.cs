@@ -906,6 +906,11 @@ namespace MdExplorer.Services.AgentRun
             var wf = WorkflowFor(projectPath, message.WorkflowRound)
                 ?? throw new InvalidOperationException(MdExplorer.Features.Services.UiText.Say("Il progetto non ha un workflow attivo.", "The project has no active workflow."));
             var step = wf.Step(message.WorkflowStep);
+            if (step?.IsProgram == true)
+            {
+                StartProgram(message, wf, step, chosen);
+                return;
+            }
             if (step?.IsPerson != true)
                 throw new InvalidOperationException(MdExplorer.Features.Services.UiText.Say($"Lo step '{message.WorkflowStep}' non è lo step di una persona nel workflow del giro.", $"Step '{message.WorkflowStep}' is not a person's step in the round's workflow."));
             var outcome = step.Outcomes.FirstOrDefault(o => string.Equals(o.Id, chosen.Id, StringComparison.Ordinal))
@@ -1724,6 +1729,7 @@ namespace MdExplorer.Services.AgentRun
                                     taken: round.Claims.Any(c => c.Step == step.Id && Same(c.By, owner.Email)));
                                 continue;
                             }
+                            FailInterruptedProgram(projectPath, id, step, view, me);
                             if (view.Status == StepStatus.Asked && !HasPersonMessage(projectPath, id, step.Id))
                                 Execute(projectPath, id, WorkflowScheduler.Ask(wf, round, step), startedBy: null, resumed: true);
                             else if (view.Status == StepStatus.Held && !HasPendingAssignment(projectPath, id, step.Id))
@@ -2453,7 +2459,13 @@ namespace MdExplorer.Services.AgentRun
         private void AskPerson(string projectPath, string roundId, SchedulerAction action, bool resumed)
         {
             var step = action.Step;
-            var replies = step.Outcomes.Select(o => new ResolvedReply
+            // Lo step programma ha un pulsante solo: «Avvia» (sprint «Lo step programma», F2).
+            var replies = step.IsProgram
+                ? new List<ResolvedReply> { new() { Id = MdExplorer.Features.Agents.AgentTexts.ProgramRunReply,
+                    Label = MdExplorer.Features.Agents.AgentTexts.Pick(_language.Current, "Avvia", "Start"),
+                    Message = MdExplorer.Features.Agents.AgentTexts.Pick(_language.Current, "Avvia", "Start"), Description = "",
+                    Values = new Dictionary<string, string>(StringComparer.Ordinal) } }
+                : step.Outcomes.Select(o => new ResolvedReply
             {
                 Id = o.Id, Label = o.Label, Message = o.Label,
                 Description = o.Values.Count == 0 ? "" : MdExplorer.Features.Agents.AgentTexts.Pick(_language.Current,
@@ -2486,7 +2498,9 @@ namespace MdExplorer.Services.AgentRun
                 ProjectPath = projectPath,
                 FromAgent = MdExplorer.Features.Agents.AgentTexts.PersonStepSender,
                 ToAgent = ConversationHopGuard.UserRecipient,
-                Body = MdExplorer.Features.Agents.AgentTexts.PersonTurn(_language.Current, action, roundId),
+                Body = step.IsProgram
+                    ? MdExplorer.Features.Agents.AgentTexts.ProgramTurn(_language.Current, action, roundId)
+                    : MdExplorer.Features.Agents.AgentTexts.PersonTurn(_language.Current, action, roundId),
                 Replies = System.Text.Json.JsonSerializer.Serialize(replies),
                 TriggerSource = MdExplorer.Features.Agents.AgentTexts.PersonStepSource,
                 WorkflowRound = roundId,

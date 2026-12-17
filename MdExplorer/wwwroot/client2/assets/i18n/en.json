@@ -2902,6 +2902,7 @@
     "USE_outcome": "step «{{step}}»: carried by outcome {{detail}}",
     "USE_computed": "step «{{step}}»: computed by agent {{agent}} (value {{detail}})",
     "USE_reply": "step «{{step}}»: carried by reply {{detail}} of agent {{agent}}",
+    "USE_argument": "step «{{step}}»: it is in argument {{detail}} of the program",
     "TITLE": "Workflow settings",
     "DEFAULT": "Proposed value",
     "DEFAULT_NONE": "none: whoever starts writes it",
