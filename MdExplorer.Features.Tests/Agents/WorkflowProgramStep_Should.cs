@@ -34,6 +34,28 @@ namespace MdExplorer.Features.Tests.Agents
 
         private static WorkflowCheckResult Parse(string json) => WorkflowParser.Parse(json);
 
+        [TestMethod]
+        public void Start_from_an_outcome_and_hand_its_files_to_a_later_step()
+        {
+            // Come lo descrive la skill mde-workflow: lo step programma parte anche dall'esito di una persona, e uno step
+            // dopo riceve i suoi file con { "from": "<step>.<produces>" }.
+            var r = Parse(@"{
+  ""mde_workflow"": 4,
+  ""title"": ""Estrazione"",
+  ""variables"": { ""codice"": { ""description"": ""il codice"", ""from"": ""launch"", ""type"": ""text"" } },
+  ""steps"": [
+    { ""id"": ""prepara"", ""run"": ""tools/prepara.py"", ""owner"": ""Test Leader"", ""trigger"": { ""launch"": true } },
+    { ""id"": ""scegli"", ""person"": ""Test Leader"", ""task"": ""Conferma {codice}."", ""trigger"": { ""after"": [""prepara""] },
+      ""outcomes"": [ { ""id"": ""ok"", ""label"": ""Ok"" } ] },
+    { ""id"": ""estrai"", ""run"": ""tools/estrai.py"", ""args"": [""{codice}""], ""owner"": ""Test Leader"",
+      ""trigger"": { ""reply"": ""ok"", ""to"": ""scegli"" }, ""produces"": [ { ""id"": ""requisiti"", ""path"": ""esiti/requisiti.md"" } ] },
+    { ""id"": ""leggi"", ""person"": ""Test Leader"", ""task"": ""Leggi i requisiti di {codice}."", ""trigger"": { ""after"": [""estrai""] },
+      ""inputs"": { ""requisiti"": { ""from"": ""estrai.requisiti"" } }, ""outcomes"": [ { ""id"": ""fatto"", ""label"": ""Fatto"" } ] }
+  ]
+}");
+            Assert.IsFalse(r.Issues.Any(i => i.Severity == WorkflowSeverity.Error), string.Join("\n", r.Issues));
+        }
+
         private static void AssertError(WorkflowCheckResult r, string path, string fragment)
             => Assert.IsTrue(r.Issues.Any(i => i.Severity == WorkflowSeverity.Error && i.Path == path && i.Message.Contains(fragment)),
                 $"atteso un errore in '{path}' con «{fragment}». Trovati:\n" + string.Join("\n", r.Issues));
