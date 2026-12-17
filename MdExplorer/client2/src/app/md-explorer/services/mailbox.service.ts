@@ -2,6 +2,16 @@ import { HttpClient, HttpParams } from '@angular/common/http';
 import { Injectable } from '@angular/core';
 import { Observable } from 'rxjs';
 
+/** Il testo di «già in carico a …» da un 409 del primo disponibile; null se l'errore è un altro. */
+export function takenMessage(err: any, translate: { instant(key: string, params?: object): string }): string | null {
+  const taken = err?.error?.taken;
+  if (!taken) return null;
+  return translate.instant(taken.at ? 'AGENT_MAIL.TAKEN_BY_AT' : 'AGENT_MAIL.TAKEN_BY', {
+    who: taken.name || taken.by,
+    at: taken.at ? new Date(taken.at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : '',
+  });
+}
+
 /** Un messaggio della inbox dell'umano (agente→user), §13 Fase 4a. */
 export interface MailboxMessage {
   id: string;
@@ -179,7 +189,7 @@ export interface StartableWorkflow {
   /** I pezzi dell'ultima parte del nome del ramo (`"branch": { "from": [ … ] }`): variabili e `@date`; vuoto: la data. */
   branchPieces?: string[];
   /** Gli step che partono con l'avvio e hanno più responsabili: a chi vanno (17/12/2026). */
-  choices?: { step: string; label: string; agent: string; owners: { email: string; name?: string | null }[] }[];
+  choices?: { step: string; label: string; agent: string; owners: TeamMember[] }[];
 }
 
 /** Una persona che risponde di un agente. */

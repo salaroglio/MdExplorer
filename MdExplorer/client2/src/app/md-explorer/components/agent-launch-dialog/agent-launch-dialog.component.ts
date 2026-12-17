@@ -13,7 +13,7 @@ import { TranslateService } from '@ngx-translate/core';
 import { firstValueFrom } from 'rxjs';
 
 import { AgentEngineInfo, AgentLaunchService, AgentParam } from '../../services/agent-launch.service';
-import { MailboxService } from '../../services/mailbox.service';
+import { MailboxService, takenMessage } from '../../services/mailbox.service';
 import { ProjectSettingsService } from '../../../projects/services/project-settings.service';
 import { AgentScheduleService } from '../../services/agent-schedule.service';
 import { AgentQueue, AgentQueueService } from '../../services/agent-queue.service';
@@ -553,11 +553,10 @@ export class AgentLaunchDialogComponent implements OnInit {
         this.dialogRef.close({ started: true });
       },
       error: (err) => {
-        const taken = err?.error?.taken;
+        const taken = takenMessage(err, this.translate);
         if (taken) {
           // L'ha preso un altro prima: non è un guasto. La richiesta è già ritirata, la finestra si chiude con chi e quando.
-          this.snackBar.open(this.translate.instant(taken.at ? 'AGENT_MAIL.TAKEN_BY_AT' : 'AGENT_MAIL.TAKEN_BY',
-            { who: taken.name || taken.by, at: taken.at ? new Date(taken.at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : '' }), 'OK', { duration: 8000 });
+          this.snackBar.open(taken, 'OK', { duration: 8000 });
           this.dialogRef.close({ started: false });
           return;
         }

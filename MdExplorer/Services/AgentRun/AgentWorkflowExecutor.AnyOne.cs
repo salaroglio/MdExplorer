@@ -20,18 +20,20 @@ namespace MdExplorer.Services.AgentRun
     /// </summary>
     public partial class AgentWorkflowExecutor
     {
-        private readonly ConcurrentDictionary<string, IReadOnlyList<string>> _claimOrder = new(StringComparer.Ordinal);
+        /// <summary>L'ordine delle prese di un giro, per progetto e giro: la punta di origin a cui vale, e i file in ordine.</summary>
+        private readonly ConcurrentDictionary<string, (string Tip, List<string> Order)> _claimOrder = new(StringComparer.Ordinal);
 
         /// <summary>
-        /// Mette le prese del giro nell'ordine in cui sono entrate nella storia del registro (quelle non ancora registrate in
-        /// fondo, per nome). Si ricalcola solo quando arriva una presa nuova.
+        /// Tiene solo le prese pubblicate (con un origin, quelle nella storia di <c>origin/mde/giri</c>; senza, del ramo locale)
+        /// e le mette nell'ordine in cui ci sono entrate. Una volta per giro caricato (<see cref="RoundState.ClaimsOrdered"/>);
+        /// la storia si rilegge solo se c'è una presa che l'ordine già noto non ha. Una voce per giro, sostituita sul posto.
         /// </summary>
         private void OrderClaims(string projectPath, RoundState round)
         {
-            if (round.Claims.Count == 0) return;
+            if (round.ClaimsOrdered || round.Claims.Count == 0) { round.ClaimsOrdered = true; return; }
+            round.ClaimsOrdered = true;
             var root = _store.Root(projectPath);
-            // Con un origin conta solo quello che c'è arrivato (revisione del 17/12): una presa rimasta locale per un push
-            // fallito non vale, né per chi la fa né per lo schedulatore. Senza origin, il ramo locale.
+            var key = root + "|" + round.Header.Id;
             var remote = Git(root, "remote", "get-url", "origin").Code == 0;
             var tip = Git(root, "rev-parse", "--verify", "--quiet", remote ? "refs/remotes/origin/" + RoundStore.Branch : "HEAD");
             if (tip.Code != 0)
@@ -40,8 +42,8 @@ namespace MdExplorer.Services.AgentRun
                 return;
             }
             var at = tip.Out.Trim();
-            var key = root + "|" + at + "|" + round.Header.Id + "|" + string.Join(",", round.Claims.Select(c => c.File).OrderBy(f => f, StringComparer.Ordinal));
-            var order = _claimOrder.GetOrAdd(key, _ =>
+            if (!_claimOrder.TryGetValue(key, out var known)
+                || (known.Tip != at && round.Claims.Any(c => !known.Order.Contains(c.File))))
             {
                 var log = Git(root, "log", "--reverse", "--diff-filter=A", "--format=%x01", "--name-only", at, "--",
                     RoundLedger.Folder + "/" + round.Header.Id);
@@ -49,12 +51,12 @@ namespace MdExplorer.Services.AgentRun
                     throw new InvalidOperationException(UiText.Say(
                         $"Non riesco a leggere la storia del registro del giro {round.Header.Id}: senza, non si sa chi ha preso per primo uno step ({log.Err.Trim()}).",
                         $"Cannot read the history of the log of round {round.Header.Id}: without it, nobody knows who took a step first ({log.Err.Trim()})."));
-                return log.Out.Split('\n').Select(l => l.Trim().TrimStart('\u0001'))
+                known = (at, log.Out.Split('\n').Select(l => l.Trim().TrimStart('\u0001'))
                     .Where(l => l.EndsWith(RoundLedger.ClaimExtension, StringComparison.Ordinal))
-                    .Select(l => l[(l.LastIndexOf('/') + 1)..]).Distinct().ToList();
-            });
-            int Position(RoundClaim c) => ((List<string>)order).IndexOf(c.File);
-            var sorted = round.Claims.Where(c => Position(c) >= 0).OrderBy(Position).ToList();
+                    .Select(l => l[(l.LastIndexOf('/') + 1)..]).Distinct().ToList());
+                _claimOrder[key] = known;
+            }
+            var sorted = round.Claims.Where(c => known.Order.Contains(c.File)).OrderBy(c => known.Order.IndexOf(c.File)).ToList();
             round.Claims.Clear();
             round.Claims.AddRange(sorted);
         }
@@ -67,6 +69,7 @@ namespace MdExplorer.Services.AgentRun
         {
             var me = Me(projectPath);
             var views = WorkflowScheduler.Views(wf, round);
+            Dictionary<string, SchedulerAction> decided = null;   // lo schedulatore, una volta sola, per gli step aperti a me
             foreach (var step in wf.Steps.Where(s => !s.IsPerson && views[s.Id].Status == StepStatus.NotStarted))
             {
                 var owner = owners[step.Id];
@@ -80,9 +83,9 @@ namespace MdExplorer.Services.AgentRun
                 }
                 if (!owner.Offered.Contains(me ?? "", StringComparer.OrdinalIgnoreCase)) continue;
                 if (HasPendingAssignment(projectPath, roundId, step.Id)) continue;
-                var action = WorkflowScheduler.Decide(wf, round, (WorkflowStep s) => s.Id == step.Id)
-                    .FirstOrDefault(a => a.Step.Id == step.Id);
-                if (action == null) continue;
+                decided ??= WorkflowScheduler.Decide(wf, round, (WorkflowStep s) => owners[s.Id].Open && owners[s.Id].IsFor(me))
+                    .GroupBy(a => a.Step.Id).ToDictionary(g => g.Key, g => g.First(), StringComparer.Ordinal);
+                if (!decided.TryGetValue(step.Id, out var action)) continue;
                 if (action.Kind is not (SchedulerActionKind.Start or SchedulerActionKind.Hold))
                 {
                     Execute(projectPath, roundId, action, startedBy: null, resumed: false);   // fermo: lo si dice, come agli altri
@@ -135,17 +138,14 @@ namespace MdExplorer.Services.AgentRun
         private bool Claim(string projectPath, string roundId, WorkflowDescriptor wf, WorkflowStep step)
         {
             var round = RoundLedger.Load(_store.Root(projectPath), roundId);
-            OrderClaims(projectPath, round);
             var owner = OwnerOf(projectPath, wf, round, step);
             var me = Me(projectPath);
             if (!owner.Open)
             {
                 // Uno step che era aperto ed è già stato preso: mio (da un tentativo di prima) si va avanti; di un altro ci si
                 // ferma qui, anche se la mia richiesta non era ancora stata ritirata. Uno step mai aperto non ha prese.
-                if (!round.Claims.Any(c => c.Step == step.Id)) return false;
-                if (Same(owner.Email, me)) return true;
-                Withdraw(projectPath, roundId, step, owner.Email ?? owner.Problem, taken: true);
-                throw Taken(step, owner, round);
+                if (TakenByOther(projectPath, roundId, step, round, owner) is { } taken) throw taken;
+                return round.Claims.Any(c => c.Step == step.Id);
             }
             if (!owner.Offered.Contains(me ?? "", StringComparer.OrdinalIgnoreCase))
                 throw new InvalidOperationException(owner.Problem);
@@ -159,24 +159,23 @@ namespace MdExplorer.Services.AgentRun
                     $"Claim of «{step.Label}» failed: origin unreachable ({problem})."));
             }
             var after = RoundLedger.Load(_store.Root(projectPath), roundId);
-            OrderClaims(projectPath, after);
-            var winner = OwnerOf(projectPath, wf, after, step);
-            if (!Same(winner.Email, me))
-            {
-                // Ha vinto un altro: la mia richiesta esce subito dalla posta, con chi l'ha presa.
-                Withdraw(projectPath, roundId, step, winner.Email ?? winner.Problem, taken: true);
-                throw Taken(step, winner, after);
-            }
+            // Ha vinto un altro: la mia richiesta esce subito dalla posta, con chi l'ha presa.
+            if (TakenByOther(projectPath, roundId, step, after, OwnerOf(projectPath, wf, after, step)) is { } lost) throw lost;
             _logger.LogInformation("[Workflow] giro {Round}: «{Step}» preso da {Me}, il primo disponibile", roundId, step.Label, me);
             return true;
         }
 
-        private static StepTakenException Taken(WorkflowStep step, StepOwner owner, RoundState round = null)
+        /// <summary>
+        /// Lo step aperto che intanto ha preso un altro: la mia richiesta esce dalla posta e torna l'errore da lanciare, con chi
+        /// e da quando. Null se lo step non ha prese o è mio. Prese già ordinate (passate da <see cref="OwnerOf"/>).
+        /// </summary>
+        private StepTakenException TakenByOther(string projectPath, string roundId, WorkflowStep step, RoundState round, StepOwner owner)
         {
-            var at = round?.Claims.FirstOrDefault(c => c.Step == step.Id && Same(c.By, owner.Email))?.At;
-            return new StepTakenException(owner.Email, at, UiText.Say(
-                $"«{step.Label}» già in carico a {owner.Email ?? owner.Problem}.",
-                $"«{step.Label}» already claimed by {owner.Email ?? owner.Problem}."));
+            if (owner.Open || !round.Claims.Any(c => c.Step == step.Id) || (owner.Email != null && Same(owner.Email, Me(projectPath)))) return null;
+            var who = owner.Email ?? owner.Problem;
+            Withdraw(projectPath, roundId, step, who, taken: true);
+            var at = round.Claims.FirstOrDefault(c => c.Step == step.Id && Same(c.By, owner.Email))?.At;
+            return new StepTakenException(owner.Email, at, UiText.Say($"«{step.Label}» già in carico a {who}.", $"«{step.Label}» already claimed by {who}."));
         }
 
         /// <summary>Le persone a cui è aperto lo step della richiesta; vuoto se lo step non è aperto (ne risponde uno solo).</summary>
@@ -187,7 +186,6 @@ namespace MdExplorer.Services.AgentRun
             var step = wf?.Step(held.WorkflowStep);
             if (step == null) return Array.Empty<string>();
             var round = RoundLedger.Load(_store.Root(held.ProjectPath), held.WorkflowRound);
-            OrderClaims(held.ProjectPath, round);
             var owner = OwnerOf(held.ProjectPath, wf, round, step);
             return owner.Open ? owner.Offered.ToList() : Array.Empty<string>();
         }

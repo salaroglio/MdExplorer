@@ -625,10 +625,7 @@ namespace MdExplorer.Controllers.A2A
             if (held != null)
             {
                 try { body = _workflow.StartBody(held, request?.Entries ?? new Dictionary<string, string>()); }   // l'avvio vero: un facoltativo vuoto resta «non indicato»
-                catch (MdExplorer.Services.AgentRun.StepTakenException taken)
-                {
-                    return Conflict(new { error = taken.Message, taken = new { by = taken.By, name = NameOf(held.ProjectPath, held.ToAgent, taken.By), at = taken.At } });
-                }
+                catch (MdExplorer.Services.AgentRun.StepTakenException taken) { return TakenConflict(taken, held); }
                 catch (InvalidOperationException ex) { return BadRequest(new { error = ex.Message }); }
                 if (request?.AutoStart != null)
                     _workflow.SetAutoStart(held.ProjectPath, held.ToAgent, request.AutoStart.Value);
@@ -751,11 +748,7 @@ namespace MdExplorer.Controllers.A2A
                 };
                 change(intent);
                 try { recorded(intent); }
-                catch (MdExplorer.Services.AgentRun.StepTakenException taken)
-                {
-                    // Il primo disponibile: l'ha preso un altro. Non è un guasto: chi e quando, e la richiesta è già ritirata.
-                    return Conflict(new { error = taken.Message, taken = new { by = taken.By, name = NameOf(peek.ProjectPath, peek.ToAgent, taken.By), at = taken.At } });
-                }
+                catch (MdExplorer.Services.AgentRun.StepTakenException taken) { return TakenConflict(taken, peek); }
                 catch (MdExplorer.Services.AgentRun.ClaimNotPublishedException offline)
                 {
                     return Conflict(new { error = offline.Message, offline = true });
@@ -896,6 +889,7 @@ namespace MdExplorer.Controllers.A2A
             {
                 _logger.LogWarning(ex, "[Mailbox] step del workflow per {Id} non letto: la riga resta senza titolo", m.Id);
             }
+            var team = m.WorkflowRound == null ? Array.Empty<AgentOwnerPerson>() : Team(m);
             return new
             {
                 id = m.Id,
@@ -912,9 +906,9 @@ namespace MdExplorer.Controllers.A2A
                 step,
                 agentFilePath = agent?.AgentFilePath,
                 // A chi lo si può passare: chi risponde dello stesso agente con te (W22).
-                passTo = m.WorkflowRound == null ? new List<object>() : TeamMates(m),
+                passTo = m.WorkflowRound == null ? new List<object>() : TeamMates(m, team),
                 // Il primo disponibile (17/12/2026): a chi è aperto lo step, me compreso; vuoto se ne risponde uno solo.
-                openTo = OpenTo(m),
+                openTo = OpenTo(m, team),
                 // Gli entry point del passo: che cosa il responsabile deve (o può) scrivere prima di avviarlo (01/12/2026).
                 entries = _workflow.EntryPoints(m).Select(e => new { id = e.Id, label = e.Label, required = e.Required, value = e.Value }).ToList(),
                 // La scheda del passo per chi ne risponde (11/12/2026): chi passa il lavoro, ingressi con l'origine, consegne.
@@ -924,12 +918,40 @@ namespace MdExplorer.Controllers.A2A
             };
         }
 
-        private List<object> OpenTo(AgentMessage m)
+        /// <summary>
+        /// Il primo disponibile: l'ha preso un altro. Non è un guasto: 409 con chi e da quando; la richiesta è già ritirata.
+        /// </summary>
+        private IActionResult TakenConflict(MdExplorer.Services.AgentRun.StepTakenException taken, AgentMessage m)
+            => Conflict(new { error = taken.Message, taken = new { by = taken.By, name = NameOf(Team(m), taken.By), at = taken.At } });
+
+        /// <summary>Chi risponde dell'agente del messaggio, dalla tabella dei responsabili (letta una volta).</summary>
+        private IReadOnlyList<AgentOwnerPerson> Team(AgentMessage m)
+        {
+            try
+            {
+                var ownership = HttpContext?.RequestServices?.GetService(typeof(MdExplorer.Services.IProjectOwnershipService)) as MdExplorer.Services.IProjectOwnershipService;
+                return AgentOwnerRule.Decide(ownership?.GetActiveOwnership(m.ProjectPath), m.ToAgent, Me(m.ProjectPath)).Owners;
+            }
+            catch (Exception ex)
+            {
+                _logger.LogWarning(ex, "[Mailbox] responsabili di '{Agent}' per {Id} non letti", m.ToAgent, m.Id);
+                return Array.Empty<AgentOwnerPerson>();
+            }
+        }
+
+        private string Me(string projectPath)
+            => (HttpContext?.RequestServices?.GetService(typeof(MdExplorer.Services.Federation.IEffectiveOwnerIdentity)) as MdExplorer.Services.Federation.IEffectiveOwnerIdentity)
+                ?.ResolveEmail(projectPath);
+
+        private static string NameOf(IReadOnlyList<AgentOwnerPerson> team, string email)
+            => string.IsNullOrWhiteSpace(email) ? null : team.FirstOrDefault(o => string.Equals(o.Email, email, StringComparison.OrdinalIgnoreCase))?.Name;
+
+        private List<object> OpenTo(AgentMessage m, IReadOnlyList<AgentOwnerPerson> team)
         {
             try
             {
                 return (_workflow?.OpenTo(m) ?? Array.Empty<string>())
-                    .Select(e => (object)new { name = NameOf(m.ProjectPath, m.ToAgent, e), email = e }).ToList();
+                    .Select(e => (object)new { name = NameOf(team, e), email = e }).ToList();
             }
             catch (Exception ex)
             {
@@ -938,31 +960,11 @@ namespace MdExplorer.Controllers.A2A
             }
         }
 
-        /// <summary>Il nome di chi risponde dell'agente, dalla tabella dei responsabili; null se non c'è.</summary>
-        private string NameOf(string projectPath, string agent, string email)
+        private List<object> TeamMates(AgentMessage m, IReadOnlyList<AgentOwnerPerson> team)
         {
-            if (string.IsNullOrWhiteSpace(email)) return null;
-            var ownership = HttpContext?.RequestServices?.GetService(typeof(MdExplorer.Services.IProjectOwnershipService)) as MdExplorer.Services.IProjectOwnershipService;
-            return AgentOwnerRule.Decide(ownership?.GetActiveOwnership(projectPath), agent, email).Owners
-                .FirstOrDefault(o => string.Equals(o.Email, email, StringComparison.OrdinalIgnoreCase))?.Name;
-        }
-
-        private List<object> TeamMates(AgentMessage m)
-        {
-            try
-            {
-                var ownership = HttpContext?.RequestServices?.GetService(typeof(MdExplorer.Services.IProjectOwnershipService)) as MdExplorer.Services.IProjectOwnershipService;
-                var identity = HttpContext?.RequestServices?.GetService(typeof(MdExplorer.Services.Federation.IEffectiveOwnerIdentity)) as MdExplorer.Services.Federation.IEffectiveOwnerIdentity;
-                var me = identity?.ResolveEmail(m.ProjectPath);
-                return AgentOwnerRule.Decide(ownership?.GetActiveOwnership(m.ProjectPath), m.ToAgent, me).Owners
-                    .Where(o => !string.Equals(o.Email, me, StringComparison.OrdinalIgnoreCase))
-                    .Select(o => (object)new { name = o.Name, email = o.Email }).ToList();
-            }
-            catch (Exception ex)
-            {
-                _logger.LogWarning(ex, "[Mailbox] colleghi per {Id} non letti", m.Id);
-                return new List<object>();
-            }
+            var me = Me(m.ProjectPath);
+            return team.Where(o => !string.Equals(o.Email, me, StringComparison.OrdinalIgnoreCase))
+                .Select(o => (object)new { name = o.Name, email = o.Email }).ToList();
         }
 
         [HttpGet("conversations")]

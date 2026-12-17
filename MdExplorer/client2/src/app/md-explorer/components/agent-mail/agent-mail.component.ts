@@ -14,7 +14,7 @@ import { EMPTY, forkJoin, Observable, of, Subscription } from 'rxjs';
 import { catchError, finalize, map, switchMap } from 'rxjs/operators';
 
 import { RoundStructureDialogComponent } from '../round-structure-dialog/round-structure-dialog.component';
-import { MailboxMessage, MailboxService, MailReply, AwaitedWork, ToStartAssignment, ReplyTarget, MailRound, MemFact, StartableWorkflow, RoundStructure, StepSheet, StepSheetInput, StepSheetPerson, StepSheetNeighbour, WorkflowChangeRequest } from '../../services/mailbox.service';
+import { MailboxMessage, MailboxService, MailReply, AwaitedWork, ToStartAssignment, ReplyTarget, MailRound, MemFact, StartableWorkflow, RoundStructure, StepSheet, StepSheetInput, StepSheetPerson, StepSheetNeighbour, WorkflowChangeRequest, takenMessage } from '../../services/mailbox.service';
 import { AiChatService } from '../../../services/ai-chat.service';
 import { WorkflowSettingsDialogComponent } from '../workflow-settings-dialog/workflow-settings-dialog.component';
 import { WorkflowStartDialogComponent } from '../workflow-start-dialog/workflow-start-dialog.component';
@@ -1108,13 +1108,7 @@ export class AgentMailComponent implements OnInit, OnDestroy {
   trackItem = (_: number, i: MailItem) => i.kind + ':' + (i.parentRound ? i.parentRound + '/' : '') + i.id;
 
   private showError(err: any): void {
-    const taken = err?.error?.taken;
-    if (taken) {
-      // Il primo disponibile: non è un guasto, l'ha preso un altro prima.
-      this.snackBar.open(this.translate.instant(taken.at ? 'AGENT_MAIL.TAKEN_BY_AT' : 'AGENT_MAIL.TAKEN_BY',
-        { who: taken.name || taken.by, at: taken.at ? new Date(taken.at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : '' }), 'OK', { duration: 8000 });
-      return;
-    }
-    this.snackBar.open(err?.error?.error || err?.message || this.translate.instant('AGENT_MAIL.ACTION_ERROR'), 'OK', { duration: 8000 });
+    // Il primo disponibile: «già in carico a …» non è un guasto, l'ha preso un altro prima.
+    this.snackBar.open(takenMessage(err, this.translate) || err?.error?.error || err?.message || this.translate.instant('AGENT_MAIL.ACTION_ERROR'), 'OK', { duration: 8000 });
   }
 }

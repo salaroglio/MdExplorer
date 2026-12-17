@@ -67,10 +67,8 @@ namespace MdExplorer.Features.Agents.Workflow.Scheduler
         /// </summary>
         public static string ClaimFile(string stepId, string email)
         {
-            var who = (email ?? "").Trim().ToLowerInvariant();
-            if (who.Length == 0) throw new ArgumentException(UiText.Say("Manca chi prende lo step.", "Who takes the step is missing."));
-            var hash = System.Security.Cryptography.SHA256.HashData(System.Text.Encoding.UTF8.GetBytes(who));
-            return stepId + "." + Convert.ToHexString(hash, 0, 6).ToLowerInvariant() + ClaimExtension;
+            if (string.IsNullOrWhiteSpace(email)) throw new ArgumentException(UiText.Say("Manca chi prende lo step.", "Who takes the step is missing."));
+            return stepId + "." + MdExplorer.Features.Federation.FederationRoom.ComputeUserId(email) + ClaimExtension;
         }
 
         /// <summary>Scrive la presa di <paramref name="claim"/>.By sullo step. Se c'è già, resta quella di prima.</summary>

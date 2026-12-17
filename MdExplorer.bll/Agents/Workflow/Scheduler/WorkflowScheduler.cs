@@ -529,7 +529,7 @@ namespace MdExplorer.Features.Agents.Workflow.Scheduler
             // finché qualcuno non lo prende. Si compone come lo comporrebbe lo schedulatore.
             if (open && v.Status == StepStatus.NotStarted && TriggerSatisfied(wf, round, views, step))
             {
-                var composed = Begin(wf, step, views, round.Variables, round: 1, attempt: round.FloorOf(step.Id), reworkNote: null, entries ?? round.EntriesOf(step.Id));
+                var composed = Begin(wf, step, views, round.Variables, round: 1, attempt: round.FloorOf(step.Id), reworkNote: ReturnNote(wf, round, step), entries ?? round.EntriesOf(step.Id));
                 if (composed.Kind == SchedulerActionKind.Start) composed.Kind = SchedulerActionKind.Hold;
                 return composed;
             }
