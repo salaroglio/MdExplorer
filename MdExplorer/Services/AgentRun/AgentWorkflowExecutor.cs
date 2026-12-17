@@ -2151,6 +2151,7 @@ namespace MdExplorer.Services.AgentRun
         /// <summary>Chi approva le consegne del passo: il responsabile, o chi ha il ruolo di <c>approval.by</c> (F5).</summary>
         private StepOwner ApproverOf(string projectPath, WorkflowDescriptor wf, RoundState round, WorkflowStep step)
         {
+            OrderClaims(projectPath, round);   // chi approva uno step preso dal primo disponibile segue la prima presa pubblicata
             var table = TableOf(projectPath, round.Header.Id, round.Header.BaseBranch != null && round.Cancelled == null && round.Ended == null ? round.Header.Branch : null);
             return StepOwners.Approver(wf, round, step, agent => Team(projectPath, table, agent).Select(o => o.Email).ToList(),
                 role => AgentOwnerRule.Members(table, role).Select(o => o.Email).ToList());

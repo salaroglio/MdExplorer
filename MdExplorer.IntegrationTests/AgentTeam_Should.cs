@@ -273,6 +273,57 @@ namespace MdExplorer.IntegrationTests
             Assert.AreEqual(Me, ev.By);
         }
 
+        /// <summary>
+        /// Revisione del 17/12: una presa rimasta locale (push fallito) non vale. Intanto Marco prende lo step su origin: al
+        /// secondo «Avvia» vince lui, e qui l'agente non parte.
+        /// </summary>
+        [TestMethod]
+        public async Task Not_count_a_claim_that_never_reached_origin()
+        {
+            using var ctx = new AgentCityContext();
+            var path = Setup(ctx, "team-offline");
+            var (conversation, _) = await Search(ctx, path);
+            var (status, body) = await Press(ctx, conversation, null);
+            Assert.AreEqual(System.Net.HttpStatusCode.OK, status, body);
+            var held = (await ctx.WaitForMessages(m => m.Any(x => x.ToAgent == "tecnico"))).Single(x => x.ToAgent == "tecnico");
+            var root = Ledger(ctx, path);
+            var origin = Git(root, "remote", "get-url", "origin").Trim();
+
+            Git(path, "remote", "set-url", "origin", origin + "-non-raggiungibile");
+            var (offline, offlineBody) = await ctx.PostJson($"/api/A2A/mailbox/to-start/{held.Id}/start", "{}");
+            Git(path, "remote", "set-url", "origin", origin);
+            Assert.AreEqual(System.Net.HttpStatusCode.Conflict, offline, offlineBody);
+            Assert.IsTrue(System.Text.Json.JsonDocument.Parse(offlineBody).RootElement.GetProperty("offline").GetBoolean(), offlineBody);
+            Assert.AreEqual(Me, RoundLedger.Load(root, held.WorkflowRound).Claims.Single().By, "la mia presa è rimasta scritta qui");
+
+            ClaimFromAnotherComputer(root, held.WorkflowRound, "scheda", Marco);
+            var (late, lateBody) = await ctx.PostJson($"/api/A2A/mailbox/to-start/{held.Id}/start", "{}");
+            Assert.AreEqual(System.Net.HttpStatusCode.Conflict, late, lateBody);
+            StringAssert.Contains(lateBody, "already claimed by " + Marco);
+            Assert.IsFalse(RoundLedger.Load(root, held.WorkflowRound).EventsOf("scheda").Any(), "qui non è partito niente");
+        }
+
+        /// <summary>Revisione del 17/12: «Esegui ora» nella coda dell'agente non avvia uno step di un workflow.</summary>
+        [TestMethod]
+        public async Task Refuse_to_force_a_workflow_step_from_the_agent_queue()
+        {
+            using var ctx = new AgentCityContext();
+            var path = Setup(ctx, "team-forza");
+            var (conversation, _) = await Search(ctx, path);
+            var (status, body) = await Press(ctx, conversation, null);
+            Assert.AreEqual(System.Net.HttpStatusCode.OK, status, body);
+            var held = (await ctx.WaitForMessages(m => m.Any(x => x.ToAgent == "tecnico"))).Single(x => x.ToAgent == "tecnico");
+
+            var (_, queue) = await ctx.GetJson("/api/A2A/agents/tecnico/queue?projectPath=" + Uri.EscapeDataString(path));
+            var item = queue.RootElement.GetProperty("messages").EnumerateArray().Single(m => m.GetProperty("id").GetGuid() == held.Id);
+            Assert.IsTrue(item.GetProperty("workflowStep").GetBoolean(), "la coda dice che parte dalla posta");
+            var (forced, forcedBody) = await ctx.PostJson($"/api/A2A/agents/queue/{held.Id}/force", "{}");
+            Assert.AreEqual(System.Net.HttpStatusCode.Conflict, forced, forcedBody);
+            var still = ctx.Messages().Single(m => m.Id == held.Id);
+            Assert.AreEqual(AgentMessage.DeferredReasonEnum.AwaitingOwner, still.DeferredReason, "resta da avviare");
+            Assert.IsNull(still.ForcedAt);
+        }
+
         [TestMethod]
         public async Task Withdraw_an_unchosen_step_that_a_colleague_took_first()
         {

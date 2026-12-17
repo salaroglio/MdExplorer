@@ -61,7 +61,18 @@ namespace MdExplorer.Features.Agents.Workflow.Scheduler
         /// </summary>
         private static StepOwner OpenOrClaimed(RoundState round, WorkflowStep step, IReadOnlyList<string> team)
         {
+            var first = round.Claims.FirstOrDefault(c => c.Step == step.Id);
             var winner = round.Claims.FirstOrDefault(c => c.Step == step.Id && team.Contains(c.By ?? "", StringComparer.OrdinalIgnoreCase));
+            // Preso, avviato, e chi l'ha preso non risponde più dell'agente (revisione del 17/12): non torna «non assegnato»,
+            // che nessuno riprenderebbe; si dice, e uno del team lo prende con «Prendo io».
+            if (first != null && !ReferenceEquals(first, winner) && round.EventsOf(step.Id).Any())
+                return new StepOwner
+                {
+                    Problem = UiText.Say(
+                        $"«{step.Label}» è in carico a {first.By}, che non risponde più dell'agente '{step.Agent}' (team: {string.Join(", ", team)}): uno del team lo prende con «Prendo io».",
+                        $"«{step.Label}» is claimed by {first.By}, who is no longer an owner of agent '{step.Agent}' (team: {string.Join(", ", team)}): one of them takes it with «I'll take it»."),
+                    CanTake = team.Select(e => e.Trim().ToLowerInvariant()).ToList(),
+                };
             if (winner != null) return new StepOwner { Email = winner.By.Trim().ToLowerInvariant() };
             return new StepOwner
             {

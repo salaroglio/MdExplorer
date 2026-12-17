@@ -66,6 +66,8 @@ namespace MdExplorer.Controllers.A2A
                         fromAgent = m.FromAgent,
                         state = m.State,
                         deferredReason = m.DeferredReason,
+                        // Uno step di un workflow in attesa di «Avvia»: parte solo dalla posta, con la presa in carico.
+                        workflowStep = m.WorkflowRound != null && m.DeferredReason == AgentMessage.DeferredReasonEnum.AwaitingOwner,
                         topics = AgentTopics.Split(m.Topics),
                         bodyPreview = Preview(m.Body),
                         attempts = m.Attempts,
@@ -129,6 +131,14 @@ namespace MdExplorer.Controllers.A2A
                     return UnprocessableEntity(new { error = UiText.Say($"Solo un messaggio 'pending' può essere forzato (stato: '{msg.State}').", $"Only a 'pending' message can be forced (state: '{msg.State}').") });
                 }
 
+                // Uno step di un workflow parte solo con «Avvia» nella posta: lì si prende in carico e il registro scrive «avviato».
+                if (msg.WorkflowRound != null && msg.DeferredReason == AgentMessage.DeferredReasonEnum.AwaitingOwner)
+                {
+                    _session.Commit();
+                    return Conflict(new { error = UiText.Say(
+                        "Step di un workflow: avvio dalla posta.",
+                        "Workflow step: start it from the mail.") });
+                }
                 msg.NextAttemptAt = null;
                 msg.DeferredReason = null;
                 msg.ForcedAt = DateTime.UtcNow;
