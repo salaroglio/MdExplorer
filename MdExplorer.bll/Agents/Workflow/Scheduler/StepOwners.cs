@@ -19,6 +19,20 @@ namespace MdExplorer.Features.Agents.Workflow.Scheduler
         /// responsabili: lo prende uno di loro («Prendo io»). Vuoto negli altri casi.
         /// </summary>
         public IReadOnlyList<string> CanTake { get; init; } = Array.Empty<string>();
+
+        /// <summary>
+        /// Lo step è aperto (17/12/2026, «il primo disponibile»): l'agente ha più responsabili e nessuno ha scelto a chi va.
+        /// Arriva «da avviare» a tutti quelli di <see cref="Offered"/>; il primo che lo avvia lo prende.
+        /// </summary>
+        public bool Open { get; init; }
+        /// <summary>A chi è offerto uno step aperto (email in minuscolo); vuoto negli altri casi.</summary>
+        public IReadOnlyList<string> Offered { get; init; } = Array.Empty<string>();
+
+        /// <summary>Lo step è di <paramref name="email"/>: suo, o aperto e offerto anche a lui.</summary>
+        public bool IsFor(string email)
+            => !string.IsNullOrWhiteSpace(email)
+               && (string.Equals(Email, email.Trim(), StringComparison.OrdinalIgnoreCase)
+                   || Open && Offered.Contains(email.Trim(), StringComparer.OrdinalIgnoreCase));
     }
 
     /// <summary>
@@ -38,6 +52,25 @@ namespace MdExplorer.Features.Agents.Workflow.Scheduler
     /// </summary>
     public static class StepOwners
     {
+        /// <summary>La scelta «Il primo disponibile» sul pulsante che fa partire uno step (17/12/2026).</summary>
+        public const string AnyOne = "@any";
+
+        /// <summary>
+        /// Lo step di un agente con più responsabili e nessuna scelta: di chi l'ha preso per primo (la prima presa nella storia
+        /// del registro, <see cref="RoundState.Claims"/>), altrimenti aperto a tutti loro.
+        /// </summary>
+        private static StepOwner OpenOrClaimed(RoundState round, WorkflowStep step, IReadOnlyList<string> team)
+        {
+            var winner = round.Claims.FirstOrDefault(c => c.Step == step.Id && team.Contains(c.By ?? "", StringComparer.OrdinalIgnoreCase));
+            if (winner != null) return new StepOwner { Email = winner.By.Trim().ToLowerInvariant() };
+            return new StepOwner
+            {
+                Open = true, Offered = team.Select(e => e.Trim().ToLowerInvariant()).ToList(),
+                Problem = UiText.Say($"«{step.Label}»: non assegnato, team: {string.Join(", ", team)}.",
+                                     $"«{step.Label}»: unassigned, team: {string.Join(", ", team)}."),
+            };
+        }
+
         /// <param name="responsiblesOf">Le email di chi risponde di un agente, dal documento delle responsabilità.</param>
         /// <param name="membersOf">Le email di chi ha un ruolo: per i passi delle persone (workflow v3, F4).</param>
         public static StepOwner Of(WorkflowDescriptor wf, RoundState round, WorkflowStep step, Func<string, IReadOnlyList<string>> responsiblesOf,
@@ -47,6 +80,12 @@ namespace MdExplorer.Features.Agents.Workflow.Scheduler
                 $"step '{step.Id}' is a person's step: who has the role «{step.Person}» is needed."));
             var team = responsiblesOf(step.Agent) ?? Array.Empty<string>();
             var chosen = Chosen(wf, round, step, new HashSet<string>(StringComparer.Ordinal));
+            if (string.Equals(chosen, AnyOne, StringComparison.Ordinal))
+                return team.Count == 1 ? new StepOwner { Email = team[0].ToLowerInvariant() }
+                     : team.Count == 0 ? new StepOwner { Problem = UiText.Say(
+                           $"«{step.Label}»: l'agente '{step.Agent}' non ha un responsabile nel documento delle responsabilità.",
+                           $"«{step.Label}»: agent '{step.Agent}' has no owner in the responsibilities document.") }
+                     : OpenOrClaimed(round, step, team);
             if (chosen != null)
             {
                 if (team.Contains(chosen, StringComparer.OrdinalIgnoreCase))
@@ -71,15 +110,9 @@ namespace MdExplorer.Features.Agents.Workflow.Scheduler
                 return new StepOwner { Problem = UiText.Say(
                     $"«{step.Label}»: l'agente '{step.Agent}' non ha un responsabile nel documento delle responsabilità.",
                     $"«{step.Label}»: agent '{step.Agent}' has no owner in the responsibilities document.") };
-            return new StepOwner
-            {
-                NeedsChoice = true,
-                Problem = UiText.Say(
-                    $"«{step.Label}»: l'agente '{step.Agent}' ha più responsabili ({string.Join(", ", team)}) e nessuno ha scelto a chi va. " +
-                    "Lo sceglie chi fa partire lo step; se parte da solo, l'autore del workflow lo deve far venire da uno step dello stesso agente.",
-                    $"«{step.Label}»: agent '{step.Agent}' has more than one owner ({string.Join(", ", team)}) and no one has chosen who gets it. " +
-                    "Whoever starts the step chooses; if it starts by itself, the workflow author must make it follow a step of the same agent."),
-            };
+            // Più responsabili e nessuno ha scelto: il primo disponibile (17/12/2026). Prima il passo aspettava una scelta che,
+            // per gli step che partono con l'avvio, nessuna finestra chiedeva: il giro restava fermo senza dirlo.
+            return OpenOrClaimed(round, step, team);
         }
 
         /// <summary>

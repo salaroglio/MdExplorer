@@ -73,6 +73,19 @@ namespace MdExplorer.Features.Tests.Agents
             Assert.AreEqual(StepStatus.Finished, WorkflowScheduler.View(wf, round, wf.Step("ricerca")).Status);
         }
 
+        /// <summary>17/12/2026: uno step mai scritto si riprende solo se è aperto («il primo disponibile»).</summary>
+        [TestMethod]
+        public void Resume_a_step_not_in_the_ledger_only_when_it_is_open()
+        {
+            var wf = Parse(Gara);
+            var round = RoundStarted();
+            var step = wf.Step("tecnica");
+            Assert.ThrowsExactly<InvalidOperationException>(() => WorkflowScheduler.Resume(wf, round, step), "non è «da avviare» nel registro");
+            var open = WorkflowScheduler.Resume(wf, round, step, open: true);
+            Assert.AreEqual(SchedulerActionKind.Hold, open.Kind);
+            Assert.AreEqual("Scrivi la scheda tecnica sul bando NC-1.", open.Brief);
+        }
+
         [TestMethod]
         public void Let_each_computer_decide_only_for_its_own_agents()
         {
@@ -321,6 +334,28 @@ namespace MdExplorer.Features.Tests.Agents
                 File.WriteAllText(tecnica, File.ReadAllText(tecnica).Replace("\"in-attesa\"", "\"held\"").Replace("\"step\"", "\"colore\": \"blu\", \"step\""));
                 ex = Assert.ThrowsExactly<InvalidDataException>(() => RoundLedger.Load(root, id));
                 StringAssert.Contains(ex.Message, "tecnica.json");
+            }
+            finally { Directory.Delete(root, true); }
+        }
+
+        /// <summary>17/12/2026: le prese di due email che differiscono per «.» e «-» non si scontrano.</summary>
+        [TestMethod]
+        public void Keep_apart_the_claims_of_two_similar_emails()
+        {
+            var root = Path.Combine(Path.GetTempPath(), "giri-" + Guid.NewGuid().ToString("N"));
+            Directory.CreateDirectory(root);
+            try
+            {
+                var id = RoundLedger.NewRoundId("gara/gara.workflow.json", T0, new Random(2));
+                RoundLedger.Open(root, new RoundHeader { Id = id, Workflow = "gara/gara.workflow.json", StartedAt = T0, StartedBy = "am@test.local" });
+                Assert.AreNotEqual(RoundLedger.ClaimFile("tecnica", "mario.rossi@x.it"), RoundLedger.ClaimFile("tecnica", "mario-rossi@x.it"));
+                Assert.AreEqual(RoundLedger.ClaimFile("tecnica", "Mario.Rossi@x.it"), RoundLedger.ClaimFile("tecnica", "mario.rossi@x.it"), "l'email non conta le maiuscole");
+                var first = RoundLedger.Claim(root, id, new RoundClaim { Step = "tecnica", By = "mario.rossi@x.it", At = T0 });
+                var second = RoundLedger.Claim(root, id, new RoundClaim { Step = "tecnica", By = "mario-rossi@x.it", At = T0 });
+                Assert.AreEqual("mario-rossi@x.it", second.By, "la seconda è sua, non quella dell'altro");
+                Assert.AreEqual("mario.rossi@x.it", RoundLedger.Claim(root, id, new RoundClaim { Step = "tecnica", By = "mario.rossi@x.it", At = T0.AddHours(1) }).By);
+                CollectionAssert.AreEquivalent(new[] { "mario.rossi@x.it", "mario-rossi@x.it" }, RoundLedger.Load(root, id).Claims.Select(c => c.By).ToList());
+                Assert.AreNotEqual(first.File, second.File);
             }
             finally { Directory.Delete(root, true); }
         }

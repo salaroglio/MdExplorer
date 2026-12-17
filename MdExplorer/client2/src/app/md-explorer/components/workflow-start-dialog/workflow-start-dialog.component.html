@@ -31,6 +31,16 @@
     <p class="wf-hint wf-launch-by" *ngIf="w.canLaunch !== false && w.launchBy?.length">{{ 'WORKFLOW_START.LAUNCH_BY' | translate: { roles: w.launchBy.join(', ') } }}</p>
     <p class="wf-hint">{{ 'WORKFLOW_START.HINT' | translate: { steps: w.firstSteps.join(', ') } }}</p>
 
+    <!-- Uno step che parte con l'avvio e ha più responsabili: il primo disponibile, o una persona (17/12/2026). -->
+    <div class="wf-field" *ngFor="let c of w.choices || []; trackBy: trackByStep">
+      <label class="wf-name" [for]="'wf-assign-' + c.step">{{ 'WORKFLOW_START.ASSIGN' | translate: { step: c.label } }}</label>
+      <div class="wf-description">{{ 'WORKFLOW_START.ASSIGN_HINT' | translate: { agent: c.agent } }}</div>
+      <select class="wf-input wf-assign" [id]="'wf-assign-' + c.step" [(ngModel)]="assign[c.step]" [disabled]="busy">
+        <option value="@any">{{ 'WORKFLOW_START.ASSIGN_ANY' | translate }}</option>
+        <option *ngFor="let o of c.owners" [value]="o.email">{{ o.name || o.email }} ({{ o.email }})</option>
+      </select>
+    </div>
+
     <p class="wf-section" *ngIf="w.variables.length">{{ 'WORKFLOW_START.VALUES' | translate }}</p>
     <p class="wf-hint" *ngIf="hasProposed()">{{ 'WORKFLOW_START.PROPOSED_HINT' | translate }}</p>
     <p class="wf-hint" *ngIf="!w.variables.length">{{ 'WORKFLOW_START.NO_VALUES' | translate }}</p>

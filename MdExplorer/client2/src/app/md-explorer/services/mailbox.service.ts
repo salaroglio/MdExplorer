@@ -60,6 +60,8 @@ export interface ToStartAssignment {
   agentFilePath?: string | null;
   /** A chi lo si può passare: chi risponde dello stesso agente con te (un team). */
   passTo?: TeamMember[];
+  /** Il primo disponibile (17/12/2026): a chi è aperto lo step, me compreso; vuoto se ne risponde uno solo. */
+  openTo?: TeamMember[];
   /** Gli entry point del passo: i valori che il responsabile dà avviandolo (01/12/2026). */
   entries?: { id: string; label: string; required: boolean; value?: string | null }[];
   /** La scelta del responsabile: i passi di questo agente partono da soli. */
@@ -176,6 +178,8 @@ export interface StartableWorkflow {
   branchBase?: string;
   /** I pezzi dell'ultima parte del nome del ramo (`"branch": { "from": [ … ] }`): variabili e `@date`; vuoto: la data. */
   branchPieces?: string[];
+  /** Gli step che partono con l'avvio e hanno più responsabili: a chi vanno (17/12/2026). */
+  choices?: { step: string; label: string; agent: string; owners: { email: string; name?: string | null }[] }[];
 }
 
 /** Una persona che risponde di un agente. */
@@ -486,8 +490,8 @@ export class MailboxService {
   /** Avvia un workflow; con `ownBranch` il giro lavora in un ramo suo, nato da `baseBranch` (assente = il ramo corrente). */
   startWorkflow(projectPath: string, workflow: string, values: { [name: string]: string }, remember = false,
                 ownBranch = false, baseBranch: string | null = null, carryChanges = false,
-                branchName: string | null = null): Observable<StartedWorkflow> {
-    return this.http.post<StartedWorkflow>('/api/A2A/workflow/start', { projectPath, workflow, values, remember, ownBranch, baseBranch, carryChanges, branchName });
+                branchName: string | null = null, assign: { [step: string]: string } | null = null): Observable<StartedWorkflow> {
+    return this.http.post<StartedWorkflow>('/api/A2A/workflow/start', { projectPath, workflow, values, remember, ownBranch, baseBranch, carryChanges, branchName, assign });
   }
 
   /** I valori proposti delle variabili iniziali, scritti nel workflow (vuoto = tolto). */

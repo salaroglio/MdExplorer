@@ -2619,6 +2619,9 @@
     "STOP_ERROR": "The turn could not be stopped:"
   },
   "AGENT_LAUNCH": {
+    "TAKING": "Claiming…",
+    "INCOMING_TAKEN": "Step claimed. Starting {{agent}}.",
+    "OPEN_HINT": "Starting assigns the step to the current user. Requires a connection to origin.",
     "ENTRIES_HEADER": "To give before starting the step",
     "ENTRY_REQUIRED": "required",
     "AUTO_START": "From now on start the steps of {{agent}} automatically",
@@ -2797,6 +2800,9 @@
     "CHOOSE": "Choose"
   },
   "WORKFLOW_START": {
+    "ASSIGN": "Assignee — {{step}}",
+    "ASSIGN_HINT": "{{agent}} has more than one owner.",
+    "ASSIGN_ANY": "First available",
     "BRANCH_MADE_OF": "Made of: {{recipe}}.",
     "BRANCH_DATE": "date",
     "ROUND_BRANCH_NAME": "Round branch name",
@@ -2947,6 +2953,9 @@
     "RELOAD": "Reload"
   },
   "AGENT_MAIL": {
+    "OPEN_TO": "Unassigned · Team: {{people}}",
+    "TAKEN_BY": "Already claimed by {{who}}.",
+    "TAKEN_BY_AT": "Already claimed by {{who}} (since {{at}}).",
     "ROUND_ENTER": "Enter the round",
     "ROUND_ENTER_TIP": "The MDE window works in the round copy: write the documents of your steps there. The copy is created the first time on this computer.",
     "ROUND_INSIDE": "You are in this round's copy",
@@ -3156,6 +3165,7 @@
     "CHOOSE_OWNER_TITLE": "Who does it? More than one person can do it: from here on the step belongs to whom you choose, and works on their computer.",
     "OUTCOME_VALUE": "Write {{name}}",
     "CHOOSE_OWNER_STEP": "«{{step}}» ({{agent}})",
+    "CHOOSE_OWNER_ANY": "First available",
     "CHOOSE_OWNER_PICK": "Choose a person",
     "TOSTART_PASS": "Pass to a colleague",
     "TOSTART_PASS_TO": "Who you pass it to (answers for the same agent)",

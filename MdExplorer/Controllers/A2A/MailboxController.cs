@@ -625,6 +625,10 @@ namespace MdExplorer.Controllers.A2A
             if (held != null)
             {
                 try { body = _workflow.StartBody(held, request?.Entries ?? new Dictionary<string, string>()); }   // l'avvio vero: un facoltativo vuoto resta «non indicato»
+                catch (MdExplorer.Services.AgentRun.StepTakenException taken)
+                {
+                    return Conflict(new { error = taken.Message, taken = new { by = taken.By, name = NameOf(held.ProjectPath, held.ToAgent, taken.By), at = taken.At } });
+                }
                 catch (InvalidOperationException ex) { return BadRequest(new { error = ex.Message }); }
                 if (request?.AutoStart != null)
                     _workflow.SetAutoStart(held.ProjectPath, held.ToAgent, request.AutoStart.Value);
@@ -747,6 +751,15 @@ namespace MdExplorer.Controllers.A2A
                 };
                 change(intent);
                 try { recorded(intent); }
+                catch (MdExplorer.Services.AgentRun.StepTakenException taken)
+                {
+                    // Il primo disponibile: l'ha preso un altro. Non è un guasto: chi e quando, e la richiesta è già ritirata.
+                    return Conflict(new { error = taken.Message, taken = new { by = taken.By, name = NameOf(peek.ProjectPath, peek.ToAgent, taken.By), at = taken.At } });
+                }
+                catch (MdExplorer.Services.AgentRun.ClaimNotPublishedException offline)
+                {
+                    return Conflict(new { error = offline.Message, offline = true });
+                }
                 catch (Exception ex)
                 {
                     _logger.LogError(ex, "[Mailbox] gesto sull'incarico {Id} non registrato nel giro {Round}: l'incarico resta com'era", messageId, peek.WorkflowRound);
@@ -900,6 +913,8 @@ namespace MdExplorer.Controllers.A2A
                 agentFilePath = agent?.AgentFilePath,
                 // A chi lo si può passare: chi risponde dello stesso agente con te (W22).
                 passTo = m.WorkflowRound == null ? new List<object>() : TeamMates(m),
+                // Il primo disponibile (17/12/2026): a chi è aperto lo step, me compreso; vuoto se ne risponde uno solo.
+                openTo = OpenTo(m),
                 // Gli entry point del passo: che cosa il responsabile deve (o può) scrivere prima di avviarlo (01/12/2026).
                 entries = _workflow.EntryPoints(m).Select(e => new { id = e.Id, label = e.Label, required = e.Required, value = e.Value }).ToList(),
                 // La scheda del passo per chi ne risponde (11/12/2026): chi passa il lavoro, ingressi con l'origine, consegne.
@@ -907,6 +922,29 @@ namespace MdExplorer.Controllers.A2A
                 // La sua scelta: i passi di questo agente partono da soli (D7).
                 autoStart = _workflow.AutoStart(m.ProjectPath, m.ToAgent),
             };
+        }
+
+        private List<object> OpenTo(AgentMessage m)
+        {
+            try
+            {
+                return (_workflow?.OpenTo(m) ?? Array.Empty<string>())
+                    .Select(e => (object)new { name = NameOf(m.ProjectPath, m.ToAgent, e), email = e }).ToList();
+            }
+            catch (Exception ex)
+            {
+                _logger.LogWarning(ex, "[Mailbox] a chi è aperto lo step di {Id}: non letto", m.Id);
+                return new List<object>();
+            }
+        }
+
+        /// <summary>Il nome di chi risponde dell'agente, dalla tabella dei responsabili; null se non c'è.</summary>
+        private string NameOf(string projectPath, string agent, string email)
+        {
+            if (string.IsNullOrWhiteSpace(email)) return null;
+            var ownership = HttpContext?.RequestServices?.GetService(typeof(MdExplorer.Services.IProjectOwnershipService)) as MdExplorer.Services.IProjectOwnershipService;
+            return AgentOwnerRule.Decide(ownership?.GetActiveOwnership(projectPath), agent, email).Owners
+                .FirstOrDefault(o => string.Equals(o.Email, email, StringComparison.OrdinalIgnoreCase))?.Name;
         }
 
         private List<object> TeamMates(AgentMessage m)

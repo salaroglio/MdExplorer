@@ -388,17 +388,25 @@ namespace MdExplorer.Controllers
             // Il nome della cartella non dice più chi ci lavora: i posti si chiamano slot-1,
             // slot-2, e l'occupante lo si chiede a git (il branch in checkout).
             var slots = (await _worktree.ListSlotsAsync(projectPath)).Where(x => x.Agent != null).ToList();
-            // Il giro di ogni copia: l'ultima parte del ramo agent/<agente>/<attività> è l'attività, il suo messaggio sa giro e passo.
+            // Il giro di ogni copia: l'attività del posto (configurazione del ramo), il suo messaggio sa giro e passo.
             var executor = HttpContext.RequestServices.GetService(typeof(MdExplorer.Services.AgentRun.IAgentWorkflowExecutor))
                 as MdExplorer.Services.AgentRun.IAgentWorkflowExecutor;
-            static string ActivityOf(string branch) => string.IsNullOrEmpty(branch) ? null : branch.Substring(branch.LastIndexOf('/') + 1);
-            var steps = executor?.RoundStepsOfActivities(projectPath, slots.Select(x => ActivityOf(x.Branch)))
+            var steps = executor?.RoundStepsOfActivities(projectPath, slots.Select(x => x.Activity))
                         ?? new Dictionary<string, MdExplorer.Services.AgentRun.CopyRoundStep>();
             var summaries = executor?.Rounds(projectPath) ?? Array.Empty<MdExplorer.Services.AgentRun.RoundSummary>();
             var list = slots.Select(x =>
                 {
-                    var activity = ActivityOf(x.Branch);
+                    var activity = x.Activity;
                     steps.TryGetValue(activity ?? "", out var rs);
+                    // Copia del 16/12/2026: ramo agent/<ramo del giro senza workflow/>/<agente>, attività non salvata. Il giro è
+                    // quello del ramo; lo step, l'ultimo dato all'agente in quel giro.
+                    if (rs == null && activity == null && x.Agent != null && x.Branch != null && x.Branch.StartsWith("agent/", StringComparison.Ordinal)
+                        && x.Branch.EndsWith("/" + x.Agent, StringComparison.OrdinalIgnoreCase))
+                    {
+                        var target = "workflow/" + x.Branch.Substring("agent/".Length, x.Branch.Length - "agent/".Length - x.Agent.Length - 1);
+                        var byBranch = summaries.FirstOrDefault(r => string.Equals(r.Branch, target, StringComparison.Ordinal));
+                        if (byBranch != null) rs = executor?.LatestRoundStepOf(projectPath, x.Agent, byBranch.Id);
+                    }
                     var step = rs == null ? null : summaries.FirstOrDefault(r => r.Id == rs.RoundId)?.Steps.FirstOrDefault(p => p.Step == rs.StepId);
                     return new
                     {

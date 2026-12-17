@@ -12,6 +12,7 @@
     </p>
     <label class="field-label">{{ 'AGENT_LAUNCH.INCOMING_BODY' | translate: { from: incoming.fromAgent } }}</label>
     <div class="incoming-body">{{ incoming.body }}</div>
+    <p class="incoming-hint" *ngIf="incoming.open">{{ 'AGENT_LAUNCH.OPEN_HINT' | translate }}</p>
     <!-- Gli entry point del passo: i valori che dà il responsabile avviandolo (obbligatori o facoltativi). -->
     <section *ngIf="incoming.entries?.length" class="params-card">
       <header class="params-card__header">
@@ -240,6 +241,6 @@
     (click)="launchNow()"
     [disabled]="!canLaunch()">
     <mat-icon>play_arrow</mat-icon>
-    {{ (isLaunching ? 'AGENT_LAUNCH.LAUNCHING' : data.incoming ? 'AGENT_LAUNCH.INCOMING_START' : 'AGENT_LAUNCH.LAUNCH_NOW') | translate }}
+    {{ (isLaunching ? (data.incoming?.open ? 'AGENT_LAUNCH.TAKING' : 'AGENT_LAUNCH.LAUNCHING') : data.incoming ? 'AGENT_LAUNCH.INCOMING_START' : 'AGENT_LAUNCH.LAUNCH_NOW') | translate }}
   </button>
 </mat-dialog-actions>

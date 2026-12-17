@@ -77,6 +77,8 @@
 .chips { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
 .chip { font-size: 11px; padding: 2px 8px; border-radius: 10px; background: rgba(127, 127, 127, 0.18); }
 .detail-hint { font-size: 13px; opacity: 0.75; margin: 0 0 12px; }
+.open-to { display: flex; align-items: center; gap: 6px; font-size: 13px; margin: -4px 0 12px; padding: 4px 8px; border-radius: 4px;
+  background: rgba(127, 127, 127, 0.12); mat-icon { font-size: 18px; width: 18px; height: 18px; } }
 .detail-text {
   white-space: pre-wrap; word-break: break-word; font-size: 14px; line-height: 1.5; box-sizing: border-box;
   padding: 14px 16px; border-radius: 8px; max-width: 900px;

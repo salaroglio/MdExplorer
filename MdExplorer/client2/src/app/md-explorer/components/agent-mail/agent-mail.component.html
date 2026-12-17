@@ -330,6 +330,7 @@
                     <label [for]="'owner-' + t.step">{{ 'AGENT_MAIL.CHOOSE_OWNER_STEP' | translate: { step: t.label, agent: t.agent || t.person } }}</label>
                     <select [id]="'owner-' + t.step" [(ngModel)]="choosing.picks[t.step]">
                       <option [ngValue]="undefined" disabled>{{ 'AGENT_MAIL.CHOOSE_OWNER_PICK' | translate }}</option>
+                      <option *ngIf="!t.person" ngValue="@any">{{ 'AGENT_MAIL.CHOOSE_OWNER_ANY' | translate }}</option>
                       <option *ngFor="let o of t.owners" [ngValue]="o.email">{{ o.name ? o.name + ' (' + o.email + ')' : o.email }}</option>
                     </select>
                   </div>
@@ -390,6 +391,11 @@
           </div>
           <p class="detail-hint">
             {{ 'AGENT_MAIL.TOSTART_HINT' | translate: { from: requester(selected.assignment), agent: selected.assignment.toAgent, step: selected.assignment.step || selected.assignment.toAgent } }}
+          </p>
+          <!-- Il primo disponibile (17/12/2026): a chi è aperto, e che lo prende chi lo avvia per primo. -->
+          <p class="open-to" *ngIf="selected.assignment.openTo?.length">
+            <mat-icon>group</mat-icon>
+            <span>{{ 'AGENT_MAIL.OPEN_TO' | translate: { people: namesOf(selected.assignment.openTo) } }}</span>
           </p>
           <ng-container *ngIf="selected.assignment.sheet as sheet; else plainAssignment">
             <div class="step-sheet">

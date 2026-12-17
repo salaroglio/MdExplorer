@@ -520,10 +520,19 @@ namespace MdExplorer.Features.Agents.Workflow.Scheduler
         /// Un passo «da avviare» che passa a un altro computer (una delega, W17): lo stesso incarico che lo schedulatore aveva
         /// preparato, ricostruito dal registro (brief con le variabili del giro, file dei passi da cui parte, motivo di un rifiuto).
         /// </summary>
-        public static SchedulerAction Resume(WorkflowDescriptor wf, RoundState round, WorkflowStep step, IReadOnlyDictionary<string, string> entries = null)
+        public static SchedulerAction Resume(WorkflowDescriptor wf, RoundState round, WorkflowStep step, IReadOnlyDictionary<string, string> entries = null,
+            bool open = false)
         {
             var views = Views(wf, round);
             var v = views[step.Id];
+            // Uno step aperto (17/12/2026, «il primo disponibile») è «da avviare» solo nella posta: nel registro non è scritto
+            // finché qualcuno non lo prende. Si compone come lo comporrebbe lo schedulatore.
+            if (open && v.Status == StepStatus.NotStarted && TriggerSatisfied(wf, round, views, step))
+            {
+                var composed = Begin(wf, step, views, round.Variables, round: 1, attempt: round.FloorOf(step.Id), reworkNote: null, entries ?? round.EntriesOf(step.Id));
+                if (composed.Kind == SchedulerActionKind.Start) composed.Kind = SchedulerActionKind.Hold;
+                return composed;
+            }
             if (v.Status != StepStatus.Held)
                 throw new InvalidOperationException(UiText.Say($"«{step.Label}» non è «da avviare» ({v.Status}): non c'è niente da riprendere.", $"«{step.Label}» is not «to start» ({v.Status}): there is nothing to resume."));
             var action = Begin(wf, step, views, round.Variables, v.Round, v.Attempt, v.Last?.Note, entries ?? round.EntriesOf(step.Id));

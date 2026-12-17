@@ -57,6 +57,38 @@ namespace MdExplorer.Features.Agents.Workflow.Scheduler
         /// </summary>
         public const string EndingFile = "fine.giro";
 
+        /// <summary>La presa di uno step aperto: <c>&lt;step&gt;.&lt;persona&gt;.presa</c>, una per persona (17/12/2026).</summary>
+        public const string ClaimExtension = ".presa";
+
+        /// <summary>
+        /// Il nome del file della presa di <paramref name="email"/> sullo step: <c>&lt;step&gt;.&lt;impronta&gt;.presa</c>, con le
+        /// prime 12 cifre dello SHA-256 dell'email in minuscolo. Due email diverse non danno lo stesso nome (con i caratteri
+        /// sostituiti, «mario.rossi» e «mario-rossi» si scontravano).
+        /// </summary>
+        public static string ClaimFile(string stepId, string email)
+        {
+            var who = (email ?? "").Trim().ToLowerInvariant();
+            if (who.Length == 0) throw new ArgumentException(UiText.Say("Manca chi prende lo step.", "Who takes the step is missing."));
+            var hash = System.Security.Cryptography.SHA256.HashData(System.Text.Encoding.UTF8.GetBytes(who));
+            return stepId + "." + Convert.ToHexString(hash, 0, 6).ToLowerInvariant() + ClaimExtension;
+        }
+
+        /// <summary>Scrive la presa di <paramref name="claim"/>.By sullo step. Se c'è già, resta quella di prima.</summary>
+        public static RoundClaim Claim(string projectRoot, string roundId, RoundClaim claim)
+        {
+            if (claim == null) throw new ArgumentNullException(nameof(claim));
+            var folder = RoundFolder(projectRoot, roundId);
+            if (!File.Exists(Path.Combine(folder, HeaderFile)))
+                throw new InvalidOperationException(UiText.Say($"Il giro '{roundId}' non esiste: va aperto prima di scriverci.", $"The round '{roundId}' does not exist: it must be opened before writing to it."));
+            if (string.IsNullOrWhiteSpace(claim.Step) || !RoundId.IsMatch(claim.Step))
+                throw new ArgumentException(UiText.Say($"'{claim.Step}' non è l'id di uno step.", $"'{claim.Step}' is not a step id."));
+            var file = Path.Combine(folder, ClaimFile(claim.Step, claim.By));
+            if (File.Exists(file)) { var old = Read<RoundClaim>(file); old.File = Path.GetFileName(file); return old; }
+            WriteAtomically(file, JsonSerializer.Serialize(claim, Strict));
+            claim.File = Path.GetFileName(file);
+            return claim;
+        }
+
         /// <summary>I ritorni a un passo precedente (D17): <c>ritorno-&lt;id&gt;.giro</c>, uno per ritorno, scritti da chi torna indietro.</summary>
         public const string ReturnPrefix = "ritorno-";
         public const string ReturnExtension = ".giro";
@@ -271,6 +303,14 @@ namespace MdExplorer.Features.Agents.Workflow.Scheduler
                 if (record.Step != expected)
                     throw new InvalidDataException(UiText.Say($"{Relative(projectRoot, file)}: lo step dentro ('{record.Step}') non è quello del nome del file.", $"{Relative(projectRoot, file)}: the step inside ('{record.Step}') is not the one in the file name."));
                 state.Steps[record.Step] = record;
+            }
+            foreach (var file in Directory.EnumerateFiles(folder, "*" + ClaimExtension).OrderBy(f => f, StringComparer.Ordinal))
+            {
+                var claim = Read<RoundClaim>(file);
+                claim.File = Path.GetFileName(file);
+                if (claim.File != ClaimFile(claim.Step ?? "", claim.By))
+                    throw new InvalidDataException(UiText.Say($"{Relative(projectRoot, file)}: la presa dentro ('{claim.Step}', {claim.By}) non è quella del nome del file.", $"{Relative(projectRoot, file)}: the claim inside ('{claim.Step}', {claim.By}) does not match the file name."));
+                state.Claims.Add(claim);
             }
             foreach (var file in Directory.EnumerateFiles(folder, "*" + DecisionsExtension).OrderBy(f => f, StringComparer.Ordinal))
             {

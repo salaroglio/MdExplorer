@@ -359,6 +359,11 @@ namespace MdExplorer.Services.AgentRun
         public string Agent { get; init; }
         /// <summary>Branch in checkout, o <c>null</c> se detached/indeterminato.</summary>
         public string Branch { get; init; }
+        /// <summary>
+        /// L'attività per cui lavora (RequestId o Id del messaggio che l'ha fatto partire): la configurazione del ramo
+        /// (<c>branch.&lt;ramo&gt;.mdeActivity</c>, 17/12/2026); per i rami di prima, l'ultima parte di <c>agent/&lt;agente&gt;/&lt;attività&gt;</c>.
+        /// </summary>
+        public string Activity { get; init; }
         /// <summary>Data dell'ultimo commit visibile dal posto: dice quale posto è fermo da più tempo.</summary>
         public DateTimeOffset LastActivityUtc { get; init; }
         /// <summary>C'è una sessione d'intervento umana aperta: il posto non si tocca.</summary>
@@ -607,11 +612,15 @@ namespace MdExplorer.Services.AgentRun
                 if (branch.Length == 0 || branch == "HEAD") branch = null;
 
                 // L'agente lo dice la configurazione del ramo (16/12/2026); i rami di prima, agent/<agente>/<attività>, il nome.
-                string agent = null;
+                string agent = null, activity = null;
                 if (branch != null)
                 {
                     var (kc, kout, _) = await GitAsync(dir, new[] { "config", "--get", AgentKey(branch) }, ct);
-                    agent = kc == 0 && !string.IsNullOrWhiteSpace(kout) ? kout.Trim() : AgentOfBranch(branch);
+                    var configured = kc == 0 && !string.IsNullOrWhiteSpace(kout);
+                    agent = configured ? kout.Trim() : AgentOfBranch(branch);
+                    var (ac, aout, _) = await GitAsync(dir, new[] { "config", "--get", ActivityKey(branch) }, ct);
+                    activity = ac == 0 && !string.IsNullOrWhiteSpace(aout) ? aout.Trim()
+                        : configured ? null : branch.Substring(branch.LastIndexOf('/') + 1);
                 }
 
                 var when = DateTimeOffset.MinValue;
@@ -625,6 +634,7 @@ namespace MdExplorer.Services.AgentRun
                     Path = dir,
                     Agent = agent,
                     Branch = branch,
+                    Activity = activity,
                     LastActivityUtc = when,
                     Held = agent != null && _hold.IsHeld(projectPath, agent),
                     Running = IsLeased(dir),
@@ -707,6 +717,7 @@ namespace MdExplorer.Services.AgentRun
 
         /// <summary>L'agente che lavora nel ramo (16/12/2026): il nome del ramo non lo dice più in una posizione fissa.</summary>
         private static string AgentKey(string localBranch) => "branch." + localBranch + ".mdeAgent";
+        private static string ActivityKey(string localBranch) => "branch." + localBranch + ".mdeActivity";
 
         /// <summary>
         /// Il nome libero per il ramo di lavoro: <c>agent/&lt;destinazione&gt;/&lt;agente&gt;</c>, o con -2, -3… Un nome è occupato
@@ -1135,6 +1146,8 @@ namespace MdExplorer.Services.AgentRun
                 if (cc != 0) return WorktreePrepareResult.Fail(MdExplorer.Features.Services.UiText.Say($"git checkout -B '{branch}' da 'origin/{resolvedBase}' fallito: {Describe(cc, ce)}", $"git checkout -B '{branch}' from 'origin/{resolvedBase}' failed: {Describe(cc, ce)}"));
                 var (tc, _, te) = await GitAsync(worktreePath, new[] { "config", TargetKey(branch), resolvedBase }, ct);
                 if (tc == 0) (tc, _, te) = await GitAsync(worktreePath, new[] { "config", AgentKey(branch), agentName }, ct);
+                // L'attività non sta più nel nome del ramo (16/12/2026): la legge il sottomenu «Worktree» per sapere giro e passo.
+                if (tc == 0) (tc, _, te) = await GitAsync(worktreePath, new[] { "config", ActivityKey(branch), activityId }, ct);
                 if (tc != 0) return WorktreePrepareResult.Fail(MdExplorer.Features.Services.UiText.Say($"non riesco a scrivere il ramo di destinazione di '{branch}': {Describe(tc, te)}", $"cannot write the target branch of '{branch}': {Describe(tc, te)}"));
 
                 // 4) merge dell'handoff (ref COMPLETO): sync fallita (ref assente) → git-sync-failed;

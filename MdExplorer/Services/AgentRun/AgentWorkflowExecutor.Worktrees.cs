@@ -52,6 +52,25 @@ namespace MdExplorer.Services.AgentRun
             return result;
         }
 
+        /// <summary>
+        /// L'ultimo step del giro <paramref name="roundId"/> dato a <paramref name="agent"/>, dai messaggi del giro. Serve alle
+        /// copie nate il 16/12/2026, con il ramo <c>agent/&lt;ramo del giro&gt;/&lt;agente&gt;</c> ma senza l'attività salvata.
+        /// </summary>
+        public CopyRoundStep LatestRoundStepOf(string projectPath, string agent, string roundId)
+        {
+            if (string.IsNullOrWhiteSpace(agent) || string.IsNullOrWhiteSpace(roundId)) return null;
+            using var scope = _scopeFactory.CreateScope();
+            var db = scope.ServiceProvider.GetRequiredService<IUserSettingsDB>();
+            db.BeginTransaction();
+            var messages = db.GetDal<AgentMessage>().GetList()
+                .Where(m => m.WorkflowRound == roundId && m.WorkflowStep != null && m.ToAgent == agent)
+                .Select(m => new { m.WorkflowStep, m.ProjectPath, m.CreatedAt })
+                .ToList();
+            db.Commit();
+            var last = messages.Where(m => AgentPathComparer.Equals(m.ProjectPath, projectPath)).OrderBy(m => m.CreatedAt).LastOrDefault();
+            return last == null ? null : new CopyRoundStep { RoundId = roundId, StepId = last.WorkflowStep };
+        }
+
         /// <summary>I giri che hanno la loro copia su questo computer (<c>.worktrees/giro-&lt;id&gt;</c>).</summary>
         public IReadOnlyList<string> RoundsWithCopy(string projectPath)
         {

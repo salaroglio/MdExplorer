@@ -3,7 +3,7 @@ name: mde-workflow
 description: Plan and change an agents' workflow for MdExplorer's agent city - the `*.workflow.json` that MdExplorer executes as a scheduler (which steps there are, which agent job or which person does each one, what starts it, what it receives, which values the round carries and where each comes from, who approves it, which steps repeat), together with the interfaces of the agent cards it connects (inputs, reads, outputs, computed values, buttons) and the markdown document that draws it. It follows MdExplorer's method - the workflow first, then the agents - and guides the user through it. Use when the user asks to design, describe, review, change or fix how the people and the agents of a project work together, to create the agents of a process, to add, remove or rewire an input, an output or a value of an agent, or when CheckWorkflow reports problems.
 mde:
   origin: mdexplorer
-  version: 22
+  version: 23
   updatePolicy: replace
 ---
 
@@ -100,8 +100,12 @@ agentCity:
 - **Approval**: an agent's delivery is approved by the agent's owner, or — with `"approval": { "by": "<role>" }` — by whoever
   has that role, **from their own computer**. A rejection is restarted by the agent's owner, because the agent works on
   their computer.
-- **A team** (the same role on several rows of `responsabilita.md`): who presses the button that starts the step chooses
-  the person; otherwise the first who already acted on the steps it comes from; otherwise MdExplorer asks.
+- **A team** (the same role on several rows of `responsabilita.md`): who presses the button that starts the step — or, for
+  a step that starts at launch, who launches the workflow — chooses a person or **«the first available»** (the default);
+  otherwise the first who already acted on the steps it comes from; otherwise the first available. «The first available»
+  puts the step «to start» in the mail of every owner: the first who presses «Start» takes it, the others see it withdrawn
+  with who took it. Nothing to write in the workflow for this. A step of a **person** with several people in the role still
+  needs a choice.
 - A message between agents that the workflow does not describe is **refused**: hand-overs are the workflow's.
 - **Loops are yours.** With no loop, "Restart" after a rejection is always possible; with a loop, MdExplorer does exactly
   what it says.

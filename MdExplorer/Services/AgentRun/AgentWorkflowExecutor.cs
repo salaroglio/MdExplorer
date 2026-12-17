@@ -139,8 +139,11 @@ namespace MdExplorer.Services.AgentRun
         /// partono da soli, se l'hanno scelto). Torna l'id del giro. Throws <see cref="InvalidOperationException"/>, con che
         /// cosa fare, se il workflow non si può avviare o manca un valore.
         /// </summary>
+        /// <param name="assign">Per gli step che partono con l'avvio e hanno più responsabili: a chi va (un'email), o
+        /// <c>@any</c> / assente = il primo disponibile (17/12/2026).</param>
         StartedRound StartWorkflow(string projectPath, string workflowDocument, IReadOnlyDictionary<string, string> values,
-            bool ownBranch = false, string baseBranch = null, bool carryChanges = false, string branchName = null);
+            bool ownBranch = false, string baseBranch = null, bool carryChanges = false, string branchName = null,
+            IReadOnlyDictionary<string, string> assign = null);
 
         /// <summary>Il ramo corrente del progetto, quello che la finestra di avvio propone come ramo di partenza. Null con HEAD staccato.</summary>
         string CurrentBranchOf(string projectPath);
@@ -191,6 +194,10 @@ namespace MdExplorer.Services.AgentRun
         /// <summary>D20: il giro in cui si può entrare (ha un ramo suo, non è finito né annullato); throws con il perché.</summary>
         RoundCopy RoundToEnter(string projectPath, string roundId);
         IReadOnlyDictionary<string, CopyRoundStep> RoundStepsOfActivities(string projectPath, IEnumerable<string> activityIds);
+        /// <summary>L'ultimo step del giro dato a <paramref name="agent"/>: per le copie del 16/12 senza attività salvata.</summary>
+        CopyRoundStep LatestRoundStepOf(string projectPath, string agent, string roundId);
+        /// <summary>A chi è aperto lo step della richiesta («il primo disponibile»); vuoto se non è aperto.</summary>
+        IReadOnlyList<string> OpenTo(AgentMessage held);
         IReadOnlyList<string> RoundsWithCopy(string projectPath);
 
         /// <summary>D20: crea la copia del giro su questo computer, se non c'è; throws con il perché.</summary>
@@ -336,6 +343,15 @@ namespace MdExplorer.Services.AgentRun
         public string Plantuml { get; init; }
     }
 
+    /// <summary>Uno step che parte con l'avvio e ha più responsabili: il primo disponibile, o una persona scelta.</summary>
+    public sealed class StartChoice
+    {
+        public string Step { get; init; }
+        public string Label { get; init; }
+        public string Agent { get; init; }
+        public IReadOnlyList<AgentOwnerPerson> Owners { get; init; }
+    }
+
     public sealed class StartableWorkflow
     {
         /// <summary>Il documento del workflow, dalla radice del progetto: è il suo nome per chi lo avvia.</summary>
@@ -345,6 +361,8 @@ namespace MdExplorer.Services.AgentRun
         public IReadOnlyList<MdExplorer.Features.Agents.Workflow.WorkflowVariableSources.LaunchVariable> Variables { get; init; }
         /// <summary>I passi che partono con l'avvio, con il loro agente.</summary>
         public IReadOnlyList<string> FirstSteps { get; init; }
+        /// <summary>Gli step che partono con l'avvio e hanno più responsabili: si sceglie a chi vanno (17/12/2026).</summary>
+        public IReadOnlyList<StartChoice> Choices { get; init; } = Array.Empty<StartChoice>();
         /// <summary>I ruoli che lo avviano (<c>launch.by</c>); vuoto: chiunque.</summary>
         public IReadOnlyList<string> LaunchBy { get; init; } = Array.Empty<string>();
         /// <summary>Chi guarda lo può avviare.</summary>
@@ -856,12 +874,15 @@ namespace MdExplorer.Services.AgentRun
                     : MdExplorer.Features.Services.UiText.Say($"l'agente '{t.Agent}'", $"agent '{t.Agent}'");
                 string to = null;
                 assign?.TryGetValue(t.Step, out to);
-                if (string.IsNullOrWhiteSpace(to))
+                // Senza scelta, o con «Il primo disponibile»: lo step di un agente va a chi lo avvia per primo (17/12/2026). Il ruolo
+                // di uno step di una persona, invece, va ancora scelto (D6 dello sprint «Il primo disponibile»).
+                if (string.IsNullOrWhiteSpace(to) || to.Trim() == StepOwners.AnyOne)
                 {
-                    if (t.NeedsChoice)
+                    if (t.NeedsChoice && t.Person != null)
                         throw new InvalidOperationException(MdExplorer.Features.Services.UiText.Say(
                             $"«{t.Label}»: {who} è di più persone ({string.Join(", ", t.Owners.Select(o => o.Email))}): scegli a chi va.",
                             $"«{t.Label}»: {who} belongs to more than one person ({string.Join(", ", t.Owners.Select(o => o.Email))}): choose who gets it."));
+                    if (t.NeedsChoice) assignments[t.Step] = StepOwners.AnyOne;
                     continue;
                 }
                 if (!t.Owners.Any(o => string.Equals(o.Email, to.Trim(), StringComparison.OrdinalIgnoreCase)))
@@ -1046,6 +1067,9 @@ namespace MdExplorer.Services.AgentRun
                         Variables = MdExplorer.Features.Agents.Workflow.WorkflowVariableSources.AskedAtLaunch(w.Descriptor),
                         FirstSteps = w.Descriptor.Steps.Where(s => s.Trigger?.Kind == WorkflowTriggerKind.Launch)
                             .Select(s => s.Label + " (" + (s.Agent ?? s.Person) + ")").ToList(),
+                        Choices = w.Descriptor.Steps.Where(s => s.Trigger?.Kind == WorkflowTriggerKind.Launch && !s.IsPerson)
+                            .Select(s => new StartChoice { Step = s.Id, Label = s.Label, Agent = s.Agent, Owners = AgentOwnerRule.Decide(table, s.Agent, me).Owners })
+                            .Where(c => c.Owners.Count > 1).ToList(),
                         LaunchBy = w.Descriptor.LaunchBy, CanLaunch = note == null, LaunchNote = note,
                         BranchBase = MdExplorer.Features.Agents.Workflow.Scheduler.RoundBranchName.Base(w.JsonPath), BranchPieces = w.Descriptor.BranchPieces,
                     };
@@ -1124,7 +1148,8 @@ namespace MdExplorer.Services.AgentRun
         }
 
         public StartedRound StartWorkflow(string projectPath, string workflowDocument, IReadOnlyDictionary<string, string> values,
-            bool ownBranch = false, string baseBranch = null, bool carryChanges = false, string branchName = null)
+            bool ownBranch = false, string baseBranch = null, bool carryChanges = false, string branchName = null,
+            IReadOnlyDictionary<string, string> assign = null)
         {
             string Say(string it, string en) => MdExplorer.Features.Services.UiText.Say(it, en);
             if (!_store.IsAvailable(projectPath))
@@ -1186,8 +1211,24 @@ namespace MdExplorer.Services.AgentRun
                 throw new InvalidOperationException(Say(
                     $"«{wf.Title}» non si avvia: {badParams[0].Message}{(badParams.Count > 1 ? $" (e altri {badParams.Count - 1} problemi di tipo)" : "")} Rimedio: {badParams[0].Fix}. Il controllo del workflow li elenca tutti; le schede le può sistemare MarkAgent.",
                     $"«{wf.Title}» cannot start: {badParams[0].Message}{(badParams.Count > 1 ? $" (and {badParams.Count - 1} more type problems)" : "")} Fix: {badParams[0].Fix}. The workflow check lists them all; MarkAgent can fix the cards."));
-            var notLauncher = WhyNotLauncher(wf, _ownership.GetActiveOwnership(projectPath, files), Me(projectPath));
+            var launchTable = _ownership.GetActiveOwnership(projectPath, files);
+            var notLauncher = WhyNotLauncher(wf, launchTable, Me(projectPath));
             if (notLauncher != null) throw new InvalidOperationException(notLauncher);
+            // A chi va ogni step che parte con l'avvio, se chi avvia l'ha scelto (17/12/2026); senza scelta, il primo disponibile.
+            var chosenOwners = new Dictionary<string, string>(StringComparer.Ordinal);
+            foreach (var (stepId, to) in assign ?? new Dictionary<string, string>())
+            {
+                if (string.IsNullOrWhiteSpace(to) || to.Trim() == StepOwners.AnyOne) continue;
+                var s = wf.Step(stepId);
+                if (s == null || s.IsPerson || s.Trigger?.Kind != WorkflowTriggerKind.Launch)
+                    throw new InvalidOperationException(Say($"'{stepId}' non è uno step di un agente che parte con l'avvio: non c'è da scegliere a chi va.",
+                                                            $"'{stepId}' is not an agent step that starts with the launch: there is no one to choose."));
+                var team = AgentOwnerRule.Decide(launchTable, s.Agent, Me(projectPath)).Owners;
+                if (!team.Any(o => Same(o.Email, to.Trim())))
+                    throw new InvalidOperationException(Say($"«{s.Label}»: {to.Trim()} non risponde dell'agente '{s.Agent}' ({string.Join(", ", team.Select(o => o.Email))}).",
+                                                            $"«{s.Label}»: {to.Trim()} does not answer for agent '{s.Agent}' ({string.Join(", ", team.Select(o => o.Email))})."));
+                chosenOwners[s.Id] = to.Trim().ToLowerInvariant();
+            }
             if (!wf.Steps.Any(s => s.Trigger?.Kind == WorkflowTriggerKind.Launch))
                 throw new InvalidOperationException(Say($"«{wf.Title}» non ha uno step che parte con l'avvio (\"trigger\": {{ \"launch\": true }}).",
                                                         $"«{wf.Title}» has no step that starts with the workflow (\"trigger\": {{ \"launch\": true }})."));
@@ -1241,6 +1282,12 @@ namespace MdExplorer.Services.AgentRun
                         Branch = roundBranch ?? start, BaseBranch = roundBranch == null ? null : start,
                     });
                     SnapshotWorkflowText(projectPath, roundId, files.ReadText(chosen.JsonPath), wf);
+                    foreach (var (stepId, to) in chosenOwners)
+                        RoundLedger.Append(_store.Root(projectPath), roundId, stepId, wf.Step(stepId).Agent, new RoundEvent
+                        {
+                            Type = RoundEventType.Assigned, At = now, By = Me(projectPath), Owner = to, Round = 1, Attempt = 1,
+                            Note = "scelto da chi ha avviato il workflow",
+                        });
                     CommitAndPublish(projectPath, roundId, $"giro {roundId}: «{wf.Title}» avviato");
                     _logger.LogInformation("[Workflow] giro {Round} aperto: workflow «{Title}» avviato da {Me}, nel ramo {Branch}", roundId, wf.Title, Me(projectPath), roundBranch ?? start);
                     return roundId;
@@ -1496,7 +1543,15 @@ namespace MdExplorer.Services.AgentRun
             // Si ricompone sempre: anche il workflow del giro può essere cambiato da quando l'incarico è entrato in posta (D8).
             if (step == null) return null;
             var round = RoundLedger.Load(_store.Root(held.ProjectPath), held.WorkflowRound);
-            var action = WorkflowScheduler.Resume(wf, round, step, entries);
+            OrderClaims(held.ProjectPath, round);
+            var owner = OwnerOf(held.ProjectPath, wf, round, step);
+            // Uno step aperto che intanto ha preso un altro (la sua presa è arrivata, la mia richiesta non è ancora ritirata).
+            if (!owner.Open && round.Claims.Any(c => c.Step == step.Id) && !Same(owner.Email, Me(held.ProjectPath)))
+            {
+                Withdraw(held.ProjectPath, held.WorkflowRound, step, owner.Email ?? owner.Problem, taken: true);
+                throw Taken(step, owner, round);
+            }
+            var action = WorkflowScheduler.Resume(wf, round, step, entries, owner.Open);
             if (action.Kind == SchedulerActionKind.Blocked) throw new InvalidOperationException(action.Reason);
             var missing = action.MissingEntries;
             if (missing.Count > 0)
@@ -1583,14 +1638,20 @@ namespace MdExplorer.Services.AgentRun
             if (step == null) return;
             if (CancellationOf(message.ProjectPath, message.WorkflowRound) is { } cancelled)
                 throw new InvalidOperationException(WhyCancelled(cancelled));
-            Locked(message.ProjectPath, () => Write(message.ProjectPath, message.WorkflowRound, step, new RoundEvent
+            var swf = WorkflowFor(message.ProjectPath, message.WorkflowRound);
+            Locked(message.ProjectPath, () =>
+            {
+                // Uno step aperto si prende prima di avviarlo: se l'ha preso un altro, qui ci si ferma e l'agente non parte.
+                Claim(message.ProjectPath, message.WorkflowRound, swf, step);
+                Write(message.ProjectPath, message.WorkflowRound, step, new RoundEvent
             {
                 Type = RoundEventType.Started, At = DateTime.UtcNow, By = Me(message.ProjectPath),
                 Round = message.WorkflowRoundNo ?? 1, Attempt = message.WorkflowAttempt ?? 1,
                 Note = message.OwnerNote, Engine = message.StartProvider, Model = message.StartModel,
                 Inputs = entries == null ? null : entries.Where(kv => step.Inputs.TryGetValue(kv.Key, out var i) && i.Ask != null && !string.IsNullOrWhiteSpace(kv.Value))
                     .ToDictionary(kv => kv.Key, kv => kv.Value.Trim(), StringComparer.Ordinal) is { Count: > 0 } given ? given : null,
-            }, $"giro {message.WorkflowRound}: «{step.Label}» avviato dal responsabile"));
+            }, $"giro {message.WorkflowRound}: «{step.Label}» avviato dal responsabile");
+            });
         }
 
         public void OnOwnerDeclined(AgentMessage message, string reason)
@@ -1604,8 +1665,10 @@ namespace MdExplorer.Services.AgentRun
                 // Un incarico «da avviare» rimasto nella posta per un passo che intanto è andato avanti (consegnato,
                 // approvato): rifiutarlo chiude solo quell'incarico. Scritto nel registro, il «non avviato» copriva
                 // l'approvazione e il giro mostrava il passo come rifiutato (01/12/2026).
+                // Uno step aperto (D5): chi non lo avvia lo prende e lo rifiuta, come farebbe il responsabile unico.
+                var claimed = Claim(message.ProjectPath, message.WorkflowRound, wf, step);
                 var status = WorkflowScheduler.Views(wf, RoundLedger.Load(_store.Root(message.ProjectPath), message.WorkflowRound))[step.Id].Status;
-                if (status != StepStatus.Held)
+                if (status != StepStatus.Held && !(claimed && status == StepStatus.NotStarted))
                 {
                     _logger.LogWarning("[Workflow] giro {Round}: «{Step}» è già {Status}: il rifiuto dell'incarico {Id} non va nel registro",
                         message.WorkflowRound, step.Label, status, message.Id);
@@ -1658,9 +1721,12 @@ namespace MdExplorer.Services.AgentRun
                             // Una consegna da approvare si decide sul computer di chi approva (il responsabile, o il ruolo di approval.by).
                             if (view.Status == StepStatus.Delivered && Same(approver.Email, me))
                                 AdoptDelivery(projectPath, id, step, view.Last);
+                            if (owner.Open) continue;   // aperto: è nella posta di chi può prenderlo (OfferOpenSteps)
                             if (!Same(owner.Email, me))
                             {
-                                Withdraw(projectPath, id, step, owner.Email ?? owner.Problem);
+                                // Preso da un altro (presa e avvio arrivati insieme): il ritiro dice «lo ha preso».
+                                Withdraw(projectPath, id, step, owner.Email ?? owner.Problem,
+                                    taken: round.Claims.Any(c => c.Step == step.Id && Same(c.By, owner.Email)));
                                 continue;
                             }
                             if (view.Status == StepStatus.Asked && !HasPersonMessage(projectPath, id, step.Id))
@@ -1693,6 +1759,10 @@ namespace MdExplorer.Services.AgentRun
             {
                 var round = RoundLedger.Load(_store.Root(projectPath), held.WorkflowRound);
                 var now = OwnerOf(projectPath, wf, round, step);
+                if (now.Open)
+                    throw new InvalidOperationException(MdExplorer.Features.Services.UiText.Say(
+                        $"«{step.Label}» non assegnato: è già nella posta del team ({string.Join(", ", now.Offered)}).",
+                        $"«{step.Label}» is unassigned and already in the team's mail ({string.Join(", ", now.Offered)})."));
                 if (!Same(now.Email, me))
                     throw new InvalidOperationException(MdExplorer.Features.Services.UiText.Say($"«{step.Label}» non è tuo ({now.Email ?? now.Problem}): lo passa chi ne risponde.", $"«{step.Label}» is not yours ({now.Email ?? now.Problem}): its owner hands it over."));
                 var team = Team(projectPath, TableOf(projectPath, held.WorkflowRound), step.Agent);
@@ -1768,7 +1838,7 @@ namespace MdExplorer.Services.AgentRun
             var step = wf?.Step(stepId);
             if (step == null) return null;
             var owner = OwnerOf(projectPath, wf, RoundLedger.Load(_store.Root(projectPath), roundId), step);
-            if (Same(owner.Email, Me(projectPath))) return null;
+            if (owner.IsFor(Me(projectPath))) return null;
             return owner.Email != null
                 ? MdExplorer.Features.Services.UiText.Say($"«{step.Label}» è di {owner.Email}: lo decide chi ne risponde, dal suo computer.", $"«{step.Label}» belongs to {owner.Email}: the owner decides, from their own computer.")
                 : owner.Problem;
@@ -2073,6 +2143,7 @@ namespace MdExplorer.Services.AgentRun
         private StepOwner OwnerOf(string projectPath, WorkflowDescriptor wf, RoundState round, WorkflowStep step)
         {
             var table = TableOf(projectPath, round.Header.Id, round.Header.BaseBranch != null && round.Cancelled == null && round.Ended == null ? round.Header.Branch : null);
+            OrderClaims(projectPath, round);
             return StepOwners.Of(wf, round, step, agent => Team(projectPath, table, agent).Select(o => o.Email).ToList(),
                 role => AgentOwnerRule.Members(table, role).Select(o => o.Email).ToList());
         }
@@ -2129,7 +2200,7 @@ namespace MdExplorer.Services.AgentRun
             => AgentOwnerRule.Decide(table, agent, Me(projectPath)).Owners;
 
         /// <summary>Un incarico «da avviare» di un passo che non è più mio esce dalla posta, con il perché. Sotto il lock.</summary>
-        private void Withdraw(string projectPath, string roundId, WorkflowStep step, string who)
+        private void Withdraw(string projectPath, string roundId, WorkflowStep step, string who, bool taken = false)
         {
             using var scope = _scopeFactory.CreateScope();
             var db = scope.ServiceProvider.GetRequiredService<IUserSettingsDB>();
@@ -2150,7 +2221,8 @@ namespace MdExplorer.Services.AgentRun
                     continue;
                 }
                 m.State = AgentMessage.StateEnum.Failed;
-                m.Error = MdExplorer.Features.Services.UiText.Say($"«{step.Label}» ora è di {who}: lo riprende il suo MdExplorer.", $"«{step.Label}» now belongs to {who}: their MdExplorer picks it up.");
+                m.Error = taken ? MdExplorer.Features.Services.UiText.Say($"Ritirato: «{step.Label}» in carico a {who}.", $"Withdrawn: «{step.Label}» claimed by {who}.")
+                    : MdExplorer.Features.Services.UiText.Say($"«{step.Label}» ora è di {who}: lo riprende il suo MdExplorer.", $"«{step.Label}» now belongs to {who}: their MdExplorer picks it up.");
                 m.ProcessedAt = DateTime.UtcNow;
                 m.DeferredReason = null;
                 m.NextAttemptAt = null;
@@ -2257,7 +2329,10 @@ namespace MdExplorer.Services.AgentRun
                     var actions = WorkflowScheduler.Decide(wf, round, (WorkflowStep s) => Same(owners[s.Id].Email, me));
                     // Un passo pronto a partire di cui non si sa chi risponde: non si indovina, si dice (una volta).
                     var views = WorkflowScheduler.Views(wf, round);
-                    foreach (var s in wf.Steps.Where(s => owners[s.Id].Email == null && s.Trigger?.Kind != WorkflowTriggerKind.Launch
+                    // Anche gli step che partono con l'avvio, in un giro nato dall'avvio del workflow (17/12/2026): prima un passo
+                    // così, fermo, non lo diceva nessuno. Uno step aperto non è fermo: è nella posta di chi può prenderlo.
+                    foreach (var s in wf.Steps.Where(s => owners[s.Id].Email == null && !owners[s.Id].Open
+                                                          && (s.Trigger?.Kind != WorkflowTriggerKind.Launch || round.StartedFromWorkflow)
                                                           && views[s.Id].Status == StepStatus.NotStarted
                                                           && WorkflowScheduler.TriggerSatisfied(wf, round, views, s)))
                         if (_told.TryAdd($"{projectPath}|{roundId}|{s.Id}|owner|{owners[s.Id].Problem}", 0))
@@ -2274,6 +2349,7 @@ namespace MdExplorer.Services.AgentRun
                     }
                     foreach (var action in actions)
                         Execute(projectPath, roundId, action, startedBy: null, resumed: false);
+                    OfferOpenSteps(projectPath, roundId, wf, round, owners);
                     return 0;
                 });
             }
