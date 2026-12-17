@@ -99,6 +99,12 @@ namespace MdExplorer
 
         public static void Main(string[] args)
         {
+            // Il lanciatore dello step programma isolato (F3, Windows): crea il programma in un AppContainer e ne torna il codice di uscita.
+            if (OperatingSystem.IsWindows() && args is { Length: > 0 } && args[0] == Services.Execution.AppContainerLauncher.Verb)
+            {
+                Environment.Exit(Services.Execution.AppContainerLauncher.Run(args));
+                return;
+            }
             try
             {
                 var logPath = ResolveLogDirectory();

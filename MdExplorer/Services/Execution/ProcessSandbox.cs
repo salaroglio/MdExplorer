@@ -32,10 +32,13 @@ namespace MdExplorer.Services.Execution
 
     public static class ProcessSandbox
     {
-        public static IProcessSandbox ForThisSystem() => OperatingSystem.IsLinux() ? new BubblewrapSandbox() : new UnavailableSandbox();
+        public static IProcessSandbox ForThisSystem()
+            => OperatingSystem.IsLinux() ? new BubblewrapSandbox()
+             : OperatingSystem.IsWindows() ? new AppContainerSandbox()
+             : new UnavailableSandbox();
     }
 
-    /// <summary>Dove l'isolamento non c'è ancora (Windows fino ad AppContainer, macOS): lo step isolato non parte.</summary>
+    /// <summary>Dove l'isolamento non c'è (macOS): lo step isolato non parte.</summary>
     public sealed class UnavailableSandbox : IProcessSandbox
     {
         public SandboxedCommand Wrap(SandboxRequest request) { Check(); return null; }
