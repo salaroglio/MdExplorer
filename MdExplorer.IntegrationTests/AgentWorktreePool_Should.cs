@@ -321,7 +321,9 @@ namespace MdExplorer.IntegrationTests
             Assert.IsTrue(second.Success, second.Error);
 
             Assert.IsFalse(File.Exists(Path.Combine(second.WorktreePath, "bozza.md")), "la scrivania riparte pulita");
-            var (code, saved) = Git(path, "show agent/alfa/att1:bozza.md");
+            var (code, saved) = Git(path, "show agent/main/alfa:bozza.md");
+            // Il ramo con la bozza non si riusa: il turno nuovo prende il nome successivo.
+            Assert.AreEqual("agent/main/alfa-2", Git(second.WorktreePath, "rev-parse --abbrev-ref HEAD").Out.Trim());
             Assert.AreEqual(0, code, "la bozza deve essere ritrovabile sul ramo del turno interrotto");
             StringAssert.Contains(saved, "lavoro a metà");
         }

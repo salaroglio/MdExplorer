@@ -64,8 +64,8 @@ namespace MdExplorer.IntegrationTests
 
             var request = pending[0];
             Assert.AreEqual("worker", request.AgentName);
-            StringAssert.Contains(request.PublishedBranch, "llm-wiki",
-                "il nome pubblicato racconta dove ha lavorato");
+            StringAssert.EndsWith(request.PublishedBranch, "/worker", "agent/<ramo di destinazione>/<agente>");
+            Assert.AreEqual(request.LocalBranch, request.PublishedBranch, "in locale e su origin lo stesso nome");
 
             // I file toccati sono fotografati: e' cio' che l'umano guarda per decidere.
             var files = svc.FilesOf(request);
