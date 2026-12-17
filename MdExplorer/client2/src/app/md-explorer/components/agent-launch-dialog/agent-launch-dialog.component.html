@@ -63,7 +63,8 @@
       </span>
       <span class="q-preview" [title]="m.bodyPreview">{{ m.bodyPreview }}</span>
       <span class="flexExpand"></span>
-      <button mat-icon-button [matTooltip]="'AGENT_LAUNCH.QUEUE_FORCE' | translate" (click)="forceQueued(m.id)">
+      <span *ngIf="m.workflowStep" class="q-deferred">{{ 'AGENT_LAUNCH.QUEUE_FROM_MAIL' | translate }}</span>
+      <button *ngIf="!m.workflowStep" mat-icon-button [matTooltip]="'AGENT_LAUNCH.QUEUE_FORCE' | translate" (click)="forceQueued(m.id)">
         <mat-icon>play_arrow</mat-icon>
       </button>
       <button mat-icon-button [matTooltip]="'AGENT_LAUNCH.QUEUE_DISCARD' | translate" (click)="discardQueued(m.id)">

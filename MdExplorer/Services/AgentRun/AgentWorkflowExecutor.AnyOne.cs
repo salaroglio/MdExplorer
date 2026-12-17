@@ -28,12 +28,22 @@ namespace MdExplorer.Services.AgentRun
         /// </summary>
         private void OrderClaims(string projectPath, RoundState round)
         {
-            if (round.Claims.Count < 2) return;
+            if (round.Claims.Count == 0) return;
             var root = _store.Root(projectPath);
-            var key = root + "|" + round.Header.Id + "|" + string.Join(",", round.Claims.Select(c => c.File).OrderBy(f => f, StringComparer.Ordinal));
+            // Con un origin conta solo quello che c'è arrivato (revisione del 17/12): una presa rimasta locale per un push
+            // fallito non vale, né per chi la fa né per lo schedulatore. Senza origin, il ramo locale.
+            var remote = Git(root, "remote", "get-url", "origin").Code == 0;
+            var tip = Git(root, "rev-parse", "--verify", "--quiet", remote ? "refs/remotes/origin/" + RoundStore.Branch : "HEAD");
+            if (tip.Code != 0)
+            {
+                round.Claims.Clear();   // il ramo del registro non è ancora su origin: nessuna presa è pubblicata
+                return;
+            }
+            var at = tip.Out.Trim();
+            var key = root + "|" + at + "|" + round.Header.Id + "|" + string.Join(",", round.Claims.Select(c => c.File).OrderBy(f => f, StringComparer.Ordinal));
             var order = _claimOrder.GetOrAdd(key, _ =>
             {
-                var log = Git(root, "log", "--reverse", "--diff-filter=A", "--format=%x01", "--name-only", "--",
+                var log = Git(root, "log", "--reverse", "--diff-filter=A", "--format=%x01", "--name-only", at, "--",
                     RoundLedger.Folder + "/" + round.Header.Id);
                 if (log.Code != 0)
                     throw new InvalidOperationException(UiText.Say(
@@ -43,8 +53,8 @@ namespace MdExplorer.Services.AgentRun
                     .Where(l => l.EndsWith(RoundLedger.ClaimExtension, StringComparison.Ordinal))
                     .Select(l => l[(l.LastIndexOf('/') + 1)..]).Distinct().ToList();
             });
-            int Position(RoundClaim c) { var i = ((List<string>)order).IndexOf(c.File); return i < 0 ? int.MaxValue : i; }
-            var sorted = round.Claims.OrderBy(Position).ThenBy(c => c.File, StringComparer.Ordinal).ToList();
+            int Position(RoundClaim c) => ((List<string>)order).IndexOf(c.File);
+            var sorted = round.Claims.Where(c => Position(c) >= 0).OrderBy(Position).ToList();
             round.Claims.Clear();
             round.Claims.AddRange(sorted);
         }

@@ -130,6 +130,20 @@ namespace MdExplorer.Features.Tests.Agents
             Assert.IsFalse(owner.Open);
         }
 
+        /// <summary>Revisione del 17/12: lo step avviato da chi poi è uscito dal team non torna «non assegnato».</summary>
+        [TestMethod]
+        public void Offer_to_take_a_started_step_claimed_by_someone_who_left_the_team()
+        {
+            var round = Round(Launched, ("pianifica", "team-manager", new RoundEvent { Type = RoundEventType.Replied, By = "tm@x.it", Reply = "assegna" }),
+                ("sviluppa", "sviluppatore", new RoundEvent { Type = RoundEventType.Started, By = "paolo@x.it" }));
+            round.Claims.Add(new RoundClaim { Step = "sviluppa", By = "paolo@x.it" });
+            var owner = Owner(round, "sviluppa");
+            Assert.IsFalse(owner.Open, "avviato: non si riapre");
+            Assert.IsNull(owner.Email);
+            StringAssert.Contains(owner.Problem, "paolo@x.it, who is no longer an owner");
+            CollectionAssert.AreEquivalent(new[] { "mario@x.it", "lucia@x.it" }, owner.CanTake.ToList(), "«Prendo io» per il team");
+        }
+
         [TestMethod]
         public void Refuse_a_person_who_no_longer_answers_for_the_agent()
         {
