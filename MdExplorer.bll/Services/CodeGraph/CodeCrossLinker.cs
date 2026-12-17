@@ -325,6 +325,7 @@ namespace MdExplorer.Features.Services.CodeGraph
                         var arities = ParseArities(e.Written);
                         var linked = new List<ScriptEdge>();
                         ScriptEdge inherited = null;
+                        var platform = false;
                         if (owner != null && index.TypesByFqn.TryGetValue(owner, out var ot) && ot.Count == 1)
                             foreach (var (argc, at) in arities.Count == 0 ? new[] { (-1, e.Line ?? 0) } : arities)
                             {
@@ -333,7 +334,8 @@ namespace MdExplorer.Features.Services.CodeGraph
                                 {
                                     // ereditato da una madre di libreria: la chiamata è sua (come ExternalCall dell'estrattore), non un
                                     // metodo inventato sulla classe del progetto
-                                    if (library == null) continue;
+                                    // un metodo della piattaforma (di Object, o di Enum per un enum): nessun arco, come l'estrattore
+                                    if (library == null) { platform |= TreeSitterJavaExtractor.ObjectMethods.Contains(name); continue; }
                                     var qn = library + "." + name;
                                     var x = External("method", qn, name);
                                     inherited ??= new ScriptEdge { SourceId = e.SourceId, TargetId = x.Id, Relation = e.Relation, Confidence = "inferred", Line = e.Line, Guard = e.Guard };
@@ -347,6 +349,7 @@ namespace MdExplorer.Features.Services.CodeGraph
                             }
                         if (inherited != null) linked.Add(inherited);
                         if (linked.Count > 0) { result.AddRange(linked); continue; }
+                        if (platform) continue;
                     }
                     result.Add(e);
                     continue;

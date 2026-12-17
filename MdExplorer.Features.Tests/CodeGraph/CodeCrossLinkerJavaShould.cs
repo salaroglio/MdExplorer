@@ -101,6 +101,24 @@ namespace MdExplorer.Features.Tests.CodeGraph
                 "Pane con NumberType nello stesso contesto o in un altro: lo stesso script");
         }
 
+        private const string Color = "package com.acme.ui;\n\npublic enum Color {\n    RED, GREEN;\n    public String label() { return name().toLowerCase(); }\n}\n";
+        private const string Painter = "package com.acme.app;\n\nimport com.acme.ui.Color;\n\npublic class Painter {\n    void go() {\n        Color c = Color.valueOf(\"RED\");\n        c.name();\n        c.ordinal();\n        c.label();\n        for (Color x : Color.values()) { x.compareTo(Color.GREEN); }\n    }\n}\n";
+
+        [TestMethod]
+        public void Drop_the_platform_methods_of_an_enum_of_another_context()
+        {
+            var together = Analyse(("app/Painter.java", Painter), ("ui/Color.java", Color));
+            CodeCrossLinker.LinkAllJava("java", together, Array.Empty<(string, CodeScript)>(), None);
+            var ui = Analyse(("ui/Color.java", Color));
+            CodeCrossLinker.LinkAllJava("java", ui, Array.Empty<(string, CodeScript)>(), None);
+            var app = Analyse(("app/Painter.java", Painter));
+            CodeCrossLinker.LinkAllJava("java", app, ui, None);
+            var externals = Of(app, "Painter.java").Symbols.Where(s => s.Kind == "external").Select(s => s.QualifiedName).ToList();
+            CollectionAssert.AreEqual(Array.Empty<string>(), externals, "valueOf, name, ordinal, values, compareTo: di Enum, non metodi inventati su Color");
+            Assert.AreEqual(CodeScriptWriter.Serialize(Of(together, "Painter.java")), CodeScriptWriter.Serialize(Of(app, "Painter.java")),
+                "Painter con Color nello stesso contesto o in un altro: lo stesso script");
+        }
+
         [TestMethod]
         public void Correct_the_inherited_call_of_a_context_analysed_before_the_library()
         {

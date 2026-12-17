@@ -196,6 +196,13 @@ namespace MdExplorer.Features.Services.CodeGraph
         private enum TypeRefKind { Project, External, Platform, Unknown }
 
         /// <summary>
+        /// I metodi che ogni tipo ha dalla piattaforma: quelli di <c>Object</c> e quelli che un enum ha da <c>java.lang.Enum</c>.
+        /// Chiamati su un tipo del perimetro che non li dichiara non fanno archi; lo stesso nel ricollegamento fra contesti.
+        /// </summary>
+        internal static readonly HashSet<string> ObjectMethods = new(StringComparer.Ordinal)
+            { "toString", "equals", "hashCode", "getClass", "notify", "notifyAll", "wait", "clone", "finalize", "name", "ordinal", "values", "valueOf", "compareTo" };
+
+        /// <summary>
         /// Un nome di tipo risolto: tipi del perimetro (più d'uno se omonimi), un external con il suo nome qualificato, la
         /// piattaforma (<c>java.*</c>: nessun nodo), o sconosciuto. La confidenza dice quanto lo dice il codice.
         /// </summary>
@@ -1520,9 +1527,6 @@ namespace MdExplorer.Features.Services.CodeGraph
                 // un tipo del perimetro senza quel metodo né madri esterne: è di Object (toString, equals…) → piattaforma
                 if (!found && !ObjectMethods.Contains(name)) CallByName(ownerId, name, line);
             }
-
-            private static readonly HashSet<string> ObjectMethods = new(StringComparer.Ordinal)
-                { "toString", "equals", "hashCode", "getClass", "notify", "notifyAll", "wait", "clone", "finalize", "name", "ordinal", "values", "valueOf", "compareTo" };
 
             private IEnumerable<string> ImplementorsOf(string fqn)
             {
