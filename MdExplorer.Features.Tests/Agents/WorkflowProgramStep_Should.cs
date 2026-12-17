@@ -56,6 +56,27 @@ namespace MdExplorer.Features.Tests.Agents
             Assert.IsFalse(r.Issues.Any(i => i.Severity == WorkflowSeverity.Error), string.Join("\n", r.Issues));
         }
 
+        [TestMethod]
+        public void Draw_its_files_as_done_not_approved_and_keep_a_leading_star()
+        {
+            // Visto nel demo (17/12/2026): «*-capitolato.md» diventava un elenco puntato, e la freccia dal file di un programma
+            // diceva «approvato», ma un programma non si approva.
+            var wf = Parse(@"{
+  ""mde_workflow"": 4,
+  ""title"": ""Estrazione"",
+  ""variables"": { ""codice"": { ""description"": ""il codice"", ""from"": ""launch"", ""type"": ""text"" } },
+  ""steps"": [
+    { ""id"": ""estrai"", ""run"": ""tools/estrai.py"", ""args"": [""{codice}""], ""owner"": ""Test Leader"",
+      ""trigger"": { ""launch"": true }, ""produces"": [ { ""id"": ""requisiti"", ""path"": ""*-requisiti.md"" } ] },
+    { ""id"": ""leggi"", ""person"": ""Test Leader"", ""task"": ""Leggi {codice}."", ""trigger"": { ""after"": [""estrai""] },
+      ""inputs"": { ""requisiti"": { ""from"": ""estrai.requisiti"" } }, ""outcomes"": [ { ""id"": ""fatto"", ""label"": ""Fatto"" } ] }
+  ]
+}").Descriptor;
+            var diagram = WorkflowPlantuml.Render(wf, _ => null);
+            StringAssert.Contains(diagram, "file \"~*-requisiti.md\"");
+            StringAssert.Contains(diagram, "f_estrai_0 --> s_leggi : done");
+        }
+
         private static void AssertError(WorkflowCheckResult r, string path, string fragment)
             => Assert.IsTrue(r.Issues.Any(i => i.Severity == WorkflowSeverity.Error && i.Path == path && i.Message.Contains(fragment)),
                 $"atteso un errore in '{path}' con «{fragment}». Trovati:\n" + string.Join("\n", r.Issues));

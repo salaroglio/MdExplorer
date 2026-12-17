@@ -206,7 +206,9 @@ namespace MdExplorer.Features.Agents.Workflow
                     var look = exists ? "" : " #FFFFFF;line.dashed;line:9AA0A6";
                     // Il link sta sul nome, dentro il riquadro (01/12/2026): un clic sul riquadro evidenzia i suoi collegamenti,
                     // come in ogni diagramma; per aprire il documento si preme il nome.
+                    // «*» in testa a una riga, per PlantUML, è un elenco puntato: «~*» lo lascia com'è.
                     var name = family || !exists ? Text(Shorten(o.Path, folder)) : InlineLink(o.Path, Shorten(o.Path, folder));
+                    if (name.StartsWith('*')) name = "~" + name;
                     sb.AppendLine($"file \"{name}{Note(o.Note)}\" as {OutputNode(s.Id, i)}{look}");
                 }
 
@@ -702,8 +704,9 @@ namespace MdExplorer.Features.Agents.Workflow
                 sb.AppendLine($"{Node(of)} --> {target} : {Done(wf, of)}{(brief == null ? "" : "\\n" + brief)}");
                 return;
             }
+            // Approvato solo il documento che si approva: quello di uno step programma o di una persona è pronto quando lo step è fatto.
             foreach (var (source, index) in files)
-                sb.AppendLine($"{OutputNode(source.Id, index)} --> {target} : {Say("approvato", "approved")}{(brief == null ? "" : "\\n" + brief)}");
+                sb.AppendLine($"{OutputNode(source.Id, index)} --> {target} : {(source.RequiresApproval ? Say("approvato", "approved") : Say("fatto", "done"))}{(brief == null ? "" : "\\n" + brief)}");
         }
 
         /// <summary>Le uscite di altri passi che il passo riceve con <c>from</c>, senza ripetizioni.</summary>
