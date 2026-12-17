@@ -129,8 +129,9 @@ namespace MdExplorer.Services.AgentRun
 
                 var program = ProgramFile(copy, step);
                 var launch = ProgramInterpreters.Resolve(program, shells, Environment.GetEnvironmentVariable("PATH"),
-                    Environment.GetEnvironmentVariable(MdExplorer.Features.E2e.E2eEnvironment.ElectronVariable));
-                var args = launch.Prefix.Concat(action.Args).ToList();
+                    Environment.GetEnvironmentVariable(MdExplorer.Features.E2e.E2eEnvironment.ElectronVariable),
+                    isolated: step.Sandbox != WorkflowSandbox.Off);
+                var args = launch.Prefix.Concat(ProgramInterpreters.Anchor(copy, action.Args, step.Outputs.Select(o => o.Path))).ToList();
                 diary?.Append(turn.Activity.Id, "command", launch.Executable + " " + string.Join(" ", args.Select(a => a.Contains(' ') ? $"\"{a}\"" : a)));
                 // isolato: lo stesso comando dentro l'isolamento del sistema (bubblewrap su Linux); se non si può, throw (D8)
                 var command = step.Sandbox == WorkflowSandbox.Off

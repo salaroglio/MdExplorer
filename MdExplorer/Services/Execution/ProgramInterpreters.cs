@@ -1,6 +1,8 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Linq;
+using MdExplorer.Features.Agents.Workflow.Scheduler;
 using MdExplorer.Features.Services;
 using MdExplorer.Features.Utilities;
 
@@ -20,7 +22,10 @@ namespace MdExplorer.Services.Execution
         /// <param name="program">Il programma, percorso completo nella copia di lavoro.</param>
         /// <param name="pathValue">Il PATH con cui cercare gli interpreti.</param>
         /// <param name="electron">L'eseguibile di Electron, se MDE gira dentro Electron (lancia i <c>.js</c> senza Node).</param>
-        public static ProgramLaunch Resolve(string program, ShellRegistry shells, string pathValue, string electron)
+        /// <param name="isolated">Il programma gira isolato. Su Windows l'AppContainer non può leggere <c>C:\</c> né le
+        /// cartelle sopra la copia: Node, che ricostruisce il percorso dello script dalla radice, parte solo con
+        /// <c>--preserve-symlinks-main</c> (e <c>--preserve-symlinks</c> per i moduli). Provato sull'host il 17/12.</param>
+        public static ProgramLaunch Resolve(string program, ShellRegistry shells, string pathValue, string electron, bool isolated = false)
         {
             string Say(string it, string en) => UiText.Say(it, en);
             var ext = Path.GetExtension(program).ToLowerInvariant();
@@ -51,10 +56,11 @@ namespace MdExplorer.Services.Execution
                 case ".js":
                 case ".mjs":
                 {
+                    var script = isolated && windows ? new[] { "--preserve-symlinks", "--preserve-symlinks-main", program } : new[] { program };
                     var node = Find(windows ? "node.exe" : "node");
-                    if (node != null) return new ProgramLaunch(node, new[] { program }, none);
+                    if (node != null) return new ProgramLaunch(node, script, none);
                     if (!string.IsNullOrWhiteSpace(electron) && File.Exists(electron))
-                        return new ProgramLaunch(electron, new[] { program }, new Dictionary<string, string> { ["ELECTRON_RUN_AS_NODE"] = "1" });
+                        return new ProgramLaunch(electron, script, new Dictionary<string, string> { ["ELECTRON_RUN_AS_NODE"] = "1" });
                     throw new InvalidOperationException(Say("Node.js non è installato su questo computer: installalo (nodejs.org) e riavvia MDE.",
                                                             "Node.js is not installed on this computer: install it (nodejs.org) and restart MDE."));
                 }
@@ -68,6 +74,32 @@ namespace MdExplorer.Services.Execution
                 default:
                     throw new InvalidOperationException(Say($"MDE non sa lanciare un programma '{ext}'.", $"MDE does not know how to run a '{ext}' program."));
             }
+        }
+
+        /// <summary>
+        /// Gli argomenti che sono percorsi nella copia diventano percorsi completi: un argomento che corrisponde a un file di
+        /// <c>produces</c>, o che nomina un file o una cartella che nella copia c'è. Così il programma non dipende dalla sua
+        /// cartella corrente, che isolato su Windows non sempre vede (PowerShell ripiega su <c>C:\</c>). Un'opzione
+        /// (<c>-…</c>), un percorso già completo o che esce dalla copia (<c>..</c>) e ogni altro testo restano come sono.
+        /// </summary>
+        public static IReadOnlyList<string> Anchor(string copy, IEnumerable<string> args, IEnumerable<string> outputs)
+        {
+            var patterns = outputs?.ToList() ?? new List<string>();
+            return args.Select(a =>
+            {
+                if (string.IsNullOrWhiteSpace(a) || a.StartsWith('-') || Path.IsPathRooted(a)) return a;
+                var rel = a.Replace('\\', '/');
+                if (rel.Split('/').Contains("..")) return a;
+                try
+                {
+                    var full = Path.GetFullPath(Path.Combine(copy, rel));
+                    return patterns.Any(o => WorkflowScheduler.Matches(o, rel)) || File.Exists(full) || Directory.Exists(full) ? full : a;
+                }
+                catch (Exception e) when (e is ArgumentException or NotSupportedException or PathTooLongException)
+                {
+                    return a; // non è un percorso
+                }
+            }).ToList();
         }
     }
 }
