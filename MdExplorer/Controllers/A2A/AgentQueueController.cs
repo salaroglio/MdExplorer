@@ -67,7 +67,7 @@ namespace MdExplorer.Controllers.A2A
                         state = m.State,
                         deferredReason = m.DeferredReason,
                         // Uno step di un workflow in attesa di «Avvia»: parte solo dalla posta, con la presa in carico.
-                        workflowStep = m.WorkflowRound != null && m.DeferredReason == AgentMessage.DeferredReasonEnum.AwaitingOwner,
+                        workflowStep = IsHeldWorkflowStep(m),
                         topics = AgentTopics.Split(m.Topics),
                         bodyPreview = Preview(m.Body),
                         attempts = m.Attempts,
@@ -132,7 +132,7 @@ namespace MdExplorer.Controllers.A2A
                 }
 
                 // Uno step di un workflow parte solo con «Avvia» nella posta: lì si prende in carico e il registro scrive «avviato».
-                if (msg.WorkflowRound != null && msg.DeferredReason == AgentMessage.DeferredReasonEnum.AwaitingOwner)
+                if (IsHeldWorkflowStep(msg))
                 {
                     _session.Commit();
                     return Conflict(new { error = UiText.Say(
@@ -216,5 +216,8 @@ namespace MdExplorer.Controllers.A2A
             => string.IsNullOrEmpty(body) || body.Length <= BodyPreviewMax
                 ? body
                 : body.Substring(0, BodyPreviewMax) + "…";
+        /// <summary>Step di un workflow che aspetta «Avvia» nella posta: non si forza dalla coda.</summary>
+        private static bool IsHeldWorkflowStep(AgentMessage m)
+            => m.WorkflowRound != null && m.DeferredReason == AgentMessage.DeferredReasonEnum.AwaitingOwner;
     }
 }

@@ -230,6 +230,11 @@ namespace MdExplorer.Features.Agents.Workflow.Scheduler
 
         /// <summary>Le prese degli step aperti, nell'ordine in cui sono entrate nella storia del registro (chi le carica le ordina).</summary>
         public List<RoundClaim> Claims { get; } = new();
+        /// <summary>
+        /// Le prese sono già filtrate (solo quelle pubblicate) e in ordine di storia: chi le ordina lo segna, e non si rifà
+        /// per lo stesso giro caricato. Non si scrive.
+        /// </summary>
+        [System.Text.Json.Serialization.JsonIgnore] public bool ClaimsOrdered { get; set; }
 
         public StepRecord Record(string stepId) => Steps.TryGetValue(stepId, out var r) ? r : null;
 

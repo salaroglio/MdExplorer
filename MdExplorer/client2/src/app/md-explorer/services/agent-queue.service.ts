@@ -7,9 +7,9 @@ export interface AgentQueueMessage {
   conversationId: string;
   fromAgent: string;
   state: string;
-  deferredReason: string | null;
+  deferredReason: string | null;   // resources | maintenance | user | null
   /** Step di un workflow in attesa di «Avvia»: parte solo dalla posta. */
-  workflowStep?: boolean;   // resources | maintenance | user | null
+  workflowStep?: boolean;
   topics: string[];
   bodyPreview: string;
   attempts: number;

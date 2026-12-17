@@ -1223,7 +1223,7 @@ namespace MdExplorer.Services.AgentRun
                 if (s == null || s.IsPerson || s.Trigger?.Kind != WorkflowTriggerKind.Launch)
                     throw new InvalidOperationException(Say($"'{stepId}' non è uno step di un agente che parte con l'avvio: non c'è da scegliere a chi va.",
                                                             $"'{stepId}' is not an agent step that starts with the launch: there is no one to choose."));
-                var team = AgentOwnerRule.Decide(launchTable, s.Agent, Me(projectPath)).Owners;
+                var team = Team(projectPath, launchTable, s.Agent);
                 if (!team.Any(o => Same(o.Email, to.Trim())))
                     throw new InvalidOperationException(Say($"«{s.Label}»: {to.Trim()} non risponde dell'agente '{s.Agent}' ({string.Join(", ", team.Select(o => o.Email))}).",
                                                             $"«{s.Label}»: {to.Trim()} does not answer for agent '{s.Agent}' ({string.Join(", ", team.Select(o => o.Email))})."));
@@ -1543,14 +1543,9 @@ namespace MdExplorer.Services.AgentRun
             // Si ricompone sempre: anche il workflow del giro può essere cambiato da quando l'incarico è entrato in posta (D8).
             if (step == null) return null;
             var round = RoundLedger.Load(_store.Root(held.ProjectPath), held.WorkflowRound);
-            OrderClaims(held.ProjectPath, round);
             var owner = OwnerOf(held.ProjectPath, wf, round, step);
             // Uno step aperto che intanto ha preso un altro (la sua presa è arrivata, la mia richiesta non è ancora ritirata).
-            if (!owner.Open && round.Claims.Any(c => c.Step == step.Id) && !Same(owner.Email, Me(held.ProjectPath)))
-            {
-                Withdraw(held.ProjectPath, held.WorkflowRound, step, owner.Email ?? owner.Problem, taken: true);
-                throw Taken(step, owner, round);
-            }
+            if (TakenByOther(held.ProjectPath, held.WorkflowRound, step, round, owner) is { } taken) throw taken;
             var action = WorkflowScheduler.Resume(wf, round, step, entries, owner.Open);
             if (action.Kind == SchedulerActionKind.Blocked) throw new InvalidOperationException(action.Reason);
             var missing = action.MissingEntries;

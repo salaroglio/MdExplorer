@@ -61,6 +61,7 @@ namespace MdExplorer.Features.Agents.Workflow.Scheduler
         /// </summary>
         private static StepOwner OpenOrClaimed(RoundState round, WorkflowStep step, IReadOnlyList<string> team)
         {
+            var members = team.Select(e => e.Trim().ToLowerInvariant()).ToList();
             var first = round.Claims.FirstOrDefault(c => c.Step == step.Id);
             var winner = round.Claims.FirstOrDefault(c => c.Step == step.Id && team.Contains(c.By ?? "", StringComparer.OrdinalIgnoreCase));
             // Preso, avviato, e chi l'ha preso non risponde più dell'agente (revisione del 17/12): non torna «non assegnato»,
@@ -71,12 +72,12 @@ namespace MdExplorer.Features.Agents.Workflow.Scheduler
                     Problem = UiText.Say(
                         $"«{step.Label}» è in carico a {first.By}, che non risponde più dell'agente '{step.Agent}' (team: {string.Join(", ", team)}): uno del team lo prende con «Prendo io».",
                         $"«{step.Label}» is claimed by {first.By}, who is no longer an owner of agent '{step.Agent}' (team: {string.Join(", ", team)}): one of them takes it with «I'll take it»."),
-                    CanTake = team.Select(e => e.Trim().ToLowerInvariant()).ToList(),
+                    CanTake = members,
                 };
             if (winner != null) return new StepOwner { Email = winner.By.Trim().ToLowerInvariant() };
             return new StepOwner
             {
-                Open = true, Offered = team.Select(e => e.Trim().ToLowerInvariant()).ToList(),
+                Open = true, Offered = members,
                 Problem = UiText.Say($"«{step.Label}»: non assegnato, team: {string.Join(", ", team)}.",
                                      $"«{step.Label}»: unassigned, team: {string.Join(", ", team)}."),
             };
@@ -91,12 +92,8 @@ namespace MdExplorer.Features.Agents.Workflow.Scheduler
                 $"step '{step.Id}' is a person's step: who has the role «{step.Person}» is needed."));
             var team = responsiblesOf(step.Agent) ?? Array.Empty<string>();
             var chosen = Chosen(wf, round, step, new HashSet<string>(StringComparer.Ordinal));
-            if (string.Equals(chosen, AnyOne, StringComparison.Ordinal))
-                return team.Count == 1 ? new StepOwner { Email = team[0].ToLowerInvariant() }
-                     : team.Count == 0 ? new StepOwner { Problem = UiText.Say(
-                           $"«{step.Label}»: l'agente '{step.Agent}' non ha un responsabile nel documento delle responsabilità.",
-                           $"«{step.Label}»: agent '{step.Agent}' has no owner in the responsibilities document.") }
-                     : OpenOrClaimed(round, step, team);
+            // «Primo disponibile» ferma l'eredità dagli step di prima, poi vale come nessuna scelta (la coda del metodo).
+            if (string.Equals(chosen, AnyOne, StringComparison.Ordinal)) chosen = null;
             if (chosen != null)
             {
                 if (team.Contains(chosen, StringComparer.OrdinalIgnoreCase))
