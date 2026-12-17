@@ -147,17 +147,57 @@ namespace MdExplorer.IntegrationTests
             StringAssert.Contains(end.Note, "boom finale", "le ultime righe dell'errore");
         }
 
-        [TestMethod]
-        public async Task Not_start_without_the_isolation_it_asks_for()
+        /// <summary>
+        /// Lo script prova a uscire dalla sua copia: scrivere nella cartella del progetto, leggere un file fuori, collegarsi a
+        /// una porta del computer. Scrive nel prodotto che cosa gli è riuscito.
+        /// </summary>
+        private static string Escapes(string project, string secret, int port) =>
+            "#!/bin/bash\nmkdir -p esiti\nr=''\n" +
+            $"echo x > '{project}/fuori.txt' 2>/dev/null && r=\"$r scrive-progetto\"\n" +
+            $"cat '{secret}' >/dev/null 2>&1 && r=\"$r legge-fuori\"\n" +
+            $"(exec 3<>/dev/tcp/127.0.0.1/{port}) 2>/dev/null && r=\"$r rete\"\n" +
+            "echo x > \"$HOME/casa.txt\" && r=\"$r scrive-tmp\"\n" +
+            "echo \"esito:$r\" > esiti/esito.md\n";
+
+        private static async Task<string> RunIsolated(string sandbox)
         {
             using var ctx = new AgentCityContext();
-            var path = Setup(ctx, "programma-isolato", Writes, sandbox: "strict");
-            Assert.AreEqual(System.Net.HttpStatusCode.OK, (await Trust(ctx, path)).Status);
-            var (roundId, turn) = await ctx.StartRound(path, firstAgent: "user", values: new { codice = "X" });
-            var (status, body) = await Start(ctx, turn);
-            Assert.AreEqual(System.Net.HttpStatusCode.UnprocessableEntity, status);
-            StringAssert.Contains(body, "requires isolation");
-            Assert.AreEqual(RoundEventType.Asked, Round(ctx, path, roundId).EventsOf("estrai").Last().Type, "resta da avviare");
+            var listener = new System.Net.Sockets.TcpListener(System.Net.IPAddress.Loopback, 0);
+            listener.Start();
+            try
+            {
+                var port = ((System.Net.IPEndPoint)listener.LocalEndpoint).Port;
+                var secret = Path.Combine(ctx.Factory.DataDir, "segreto.txt");
+                File.WriteAllText(secret, "token");
+                var name = "programma-" + sandbox;
+                var project = Path.Combine(ctx.Factory.DataDir, "projects", name);
+                var path = Setup(ctx, name, Escapes(project, secret, port), sandbox);
+                Assert.AreEqual(project, path);
+                // isolato: non serve «esegui codice»
+                var (roundId, turn) = await ctx.StartRound(path, firstAgent: "user", values: new { codice = "X" });
+                var (status, body) = await Start(ctx, turn);
+                Assert.AreEqual(System.Net.HttpStatusCode.OK, status, body);
+                var end = await WaitForEnd(ctx, path, roundId);
+                Assert.AreEqual(RoundEventType.Done, end.Type, end.Note);
+                Assert.IsFalse(File.Exists(Path.Combine(path, "fuori.txt")), "la cartella del progetto non si tocca");
+                Git(path, "fetch", "-q", "origin");
+                return Git(path, "show", "origin/main:esiti/esito.md").Trim();
+            }
+            finally { listener.Stop(); }
+        }
+
+        [TestMethod]
+        public async Task Keep_an_isolated_program_inside_its_copy_and_off_the_network()
+        {
+            if (!OperatingSystem.IsLinux()) Assert.Inconclusive("l'isolamento si prova su Linux (bubblewrap); Windows sull'host");
+            Assert.AreEqual("esito: scrive-tmp", await RunIsolated("strict"), "solo la sua copia e il suo /tmp");
+        }
+
+        [TestMethod]
+        public async Task Let_an_isolated_program_use_the_network_when_the_step_asks_for_it()
+        {
+            if (!OperatingSystem.IsLinux()) Assert.Inconclusive("l'isolamento si prova su Linux (bubblewrap); Windows sull'host");
+            Assert.AreEqual("esito: rete scrive-tmp", await RunIsolated("network"), "la rete sì, il resto del computer no");
         }
     }
 }

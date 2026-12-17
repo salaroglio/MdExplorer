@@ -38,12 +38,13 @@ namespace MdExplorer.Services.AgentRun
             var roundId = message.WorkflowRound;
             if (!string.Equals(chosen.Id, AgentTexts.ProgramRunReply, StringComparison.Ordinal))
                 throw new InvalidOperationException(Say($"'{chosen.Id}' non è un pulsante di «{step.Label}».", $"'{chosen.Id}' is not a button of «{step.Label}»."));
-            // L'isolamento arriva con F3 (D8): finché manca, uno step che lo chiede non parte, mai senza.
+            // Isolato (F3, D8): se qui l'isolamento non si può avere lo step non parte, e lo si dice prima di avviare.
             if (step.Sandbox != WorkflowSandbox.Off)
-                throw new InvalidOperationException(Say(
-                    $"«{step.Label}» richiede l'isolamento («{step.Sandbox}»), non ancora disponibile in questa versione di MDE: lo step non parte senza. In alternativa: \"sandbox\": \"off\" nel workflow, con «esegui codice» attivo nel progetto.",
-                    $"«{step.Label}» requires isolation («{step.Sandbox}»), not yet available in this version of MDE: the step does not start without it. Alternatively: \"sandbox\": \"off\" in the workflow, with «run code» enabled in the project."));
-            if (!ExecutionTrusted(projectPath))
+            {
+                using var check = _scopeFactory.CreateScope();
+                check.ServiceProvider.GetRequiredService<IProcessSandbox>().Check();
+            }
+            else if (!ExecutionTrusted(projectPath))
                 throw new InvalidOperationException(Say(
                     $"«{step.Label}» non è isolato e il progetto non ha «esegui codice» attivo: attivarlo dalle impostazioni del progetto, poi avviare lo step.",
                     $"«{step.Label}» is not isolated and the project does not have «run code» enabled: enable it in the project settings, then start the step."));
@@ -131,8 +132,13 @@ namespace MdExplorer.Services.AgentRun
                     Environment.GetEnvironmentVariable(MdExplorer.Features.E2e.E2eEnvironment.ElectronVariable));
                 var args = launch.Prefix.Concat(action.Args).ToList();
                 diary?.Append(turn.Activity.Id, "command", launch.Executable + " " + string.Join(" ", args.Select(a => a.Contains(' ') ? $"\"{a}\"" : a)));
+                // isolato: lo stesso comando dentro l'isolamento del sistema (bubblewrap su Linux); se non si può, throw (D8)
+                var command = step.Sandbox == WorkflowSandbox.Off
+                    ? new SandboxedCommand(launch.Executable, args, launch.Environment)
+                    : scope.ServiceProvider.GetRequiredService<IProcessSandbox>().Wrap(
+                        new SandboxRequest(launch.Executable, args, copy, launch.Environment, Network: step.Sandbox == WorkflowSandbox.Network));
 
-                var result = await runner.RunProgramAsync(launch.Executable, args, copy, launch.Environment,
+                var result = await runner.RunProgramAsync(command.Executable, command.Arguments, copy, command.Environment,
                     line => { diary?.Append(turn.Activity.Id, "output", line.TrimEnd('\r', '\n')); return Task.CompletedTask; },
                     line => { Keep(line); diary?.Append(turn.Activity.Id, "error", line.TrimEnd('\r', '\n')); return Task.CompletedTask; },
                     ProgramTimeout, turn.StopRequested);
