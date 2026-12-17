@@ -60,12 +60,17 @@ namespace MdExplorer.Features.Agents.Workflow.Scheduler
         /// <summary>La presa di uno step aperto: <c>&lt;step&gt;.&lt;persona&gt;.presa</c>, una per persona (17/12/2026).</summary>
         public const string ClaimExtension = ".presa";
 
-        /// <summary>Il nome del file della presa di <paramref name="email"/> sullo step.</summary>
+        /// <summary>
+        /// Il nome del file della presa di <paramref name="email"/> sullo step: <c>&lt;step&gt;.&lt;impronta&gt;.presa</c>, con le
+        /// prime 12 cifre dello SHA-256 dell'email in minuscolo. Due email diverse non danno lo stesso nome (con i caratteri
+        /// sostituiti, «mario.rossi» e «mario-rossi» si scontravano).
+        /// </summary>
         public static string ClaimFile(string stepId, string email)
         {
-            var who = new string((email ?? "").Trim().ToLowerInvariant().Select(c => char.IsLetterOrDigit(c) && c < 128 ? c : '-').ToArray()).Trim('-');
+            var who = (email ?? "").Trim().ToLowerInvariant();
             if (who.Length == 0) throw new ArgumentException(UiText.Say("Manca chi prende lo step.", "Who takes the step is missing."));
-            return stepId + "." + who + ClaimExtension;
+            var hash = System.Security.Cryptography.SHA256.HashData(System.Text.Encoding.UTF8.GetBytes(who));
+            return stepId + "." + Convert.ToHexString(hash, 0, 6).ToLowerInvariant() + ClaimExtension;
         }
 
         /// <summary>Scrive la presa di <paramref name="claim"/>.By sullo step. Se c'è già, resta quella di prima.</summary>

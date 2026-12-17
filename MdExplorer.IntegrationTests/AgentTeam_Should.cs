@@ -143,7 +143,10 @@ namespace MdExplorer.IntegrationTests
             Assert.AreEqual(System.Net.HttpStatusCode.OK, status, body);
 
             var held = (await ctx.WaitForMessages(m => m.Any(x => x.ToAgent == "tecnico"))).Single(x => x.ToAgent == "tecnico");
-            StringAssert.Contains(held.Body, Marco, "dice chi altro lo può avviare");
+            var (_, inbox) = await ctx.GetJson("/api/A2A/mailbox/inbox?projectPath=" + Uri.EscapeDataString(path));
+            var openTo = inbox.RootElement.GetProperty("toStart").EnumerateArray().Single(t => t.GetProperty("id").GetGuid() == held.Id).GetProperty("openTo");
+            CollectionAssert.AreEquivalent(new[] { Me, Marco }, openTo.EnumerateArray().Select(o => o.GetProperty("email").GetString()).ToList(), "la posta dice a chi è aperto");
+            Assert.AreEqual("Marco", openTo.EnumerateArray().Single(o => o.GetProperty("email").GetString() == Marco).GetProperty("name").GetString());
             var root = Ledger(ctx, path);
             var round = RoundLedger.Load(root, held.WorkflowRound);
             Assert.AreEqual(StepOwners.AnyOne, round.EventsOf("ricerca").Single(e => e.Type == RoundEventType.Replied).Assign["scheda"]);
@@ -199,6 +202,75 @@ namespace MdExplorer.IntegrationTests
             var held = (await ctx.WaitForMessages(m => m.Any(x => x.ToAgent == "capo" && x.WorkflowRound == open))).Single(x => x.ToAgent == "capo" && x.WorkflowRound == open);
             Assert.AreEqual(AgentMessage.DeferredReasonEnum.AwaitingOwner, held.DeferredReason);
             Assert.IsFalse(RoundLedger.Load(Ledger(ctx, path), open).EventsOf("ricerca").Any());
+        }
+
+        /// <summary>Una presa da un'altra copia di origin: Marco la scrive e la pubblica (il mio registro non la ha ancora).</summary>
+        private static void ClaimFromAnotherComputer(string root, string roundId, string step, string by)
+        {
+            var other = Path.Combine(Path.GetTempPath(), "mde-altro-" + Guid.NewGuid().ToString("N")[..8]);
+            Git(Path.GetTempPath(), "clone", "--quiet", "--branch", "mde/giri", Git(root, "remote", "get-url", "origin").Trim(), other);
+            try
+            {
+                Git(other, "config", "user.email", by);
+                Git(other, "config", "user.name", "Altro");
+                RoundLedger.Claim(other, roundId, new RoundClaim { Step = step, By = by, At = DateTime.UtcNow });
+                Git(other, "add", "-A");
+                Git(other, "commit", "--quiet", "-m", "presa di " + by);
+                Git(other, "push", "--quiet", "origin", "mde/giri");
+            }
+            finally { try { Directory.Delete(other, true); } catch (IOException) { } catch (UnauthorizedAccessException) { } }
+        }
+
+        /// <summary>
+        /// Revisione del 17/12: la presa di Marco è già arrivata nel mio registro, la mia richiesta non è ancora stata ritirata.
+        /// «Avvia» non deve far partire l'agente anche qui.
+        /// </summary>
+        [TestMethod]
+        public async Task Refuse_to_start_an_open_step_already_taken_by_a_colleague()
+        {
+            using var ctx = new AgentCityContext();
+            var path = Setup(ctx, "team-gia-preso");
+            var (conversation, _) = await Search(ctx, path);
+            var (status, body) = await Press(ctx, conversation, null);
+            Assert.AreEqual(System.Net.HttpStatusCode.OK, status, body);
+            var held = (await ctx.WaitForMessages(m => m.Any(x => x.ToAgent == "tecnico"))).Single(x => x.ToAgent == "tecnico");
+            var root = Ledger(ctx, path);
+            ClaimFromAnotherComputer(root, held.WorkflowRound, "scheda", Marco);
+            Git(root, "pull", "--quiet", "--rebase", "origin", "mde/giri");
+            Assert.AreEqual(Marco, RoundLedger.Load(root, held.WorkflowRound).Claims.Single().By, "la presa di Marco è arrivata");
+            Assert.AreEqual(AgentMessage.StateEnum.Pending, ctx.Messages().Single(m => m.Id == held.Id).State, "la mia richiesta è ancora lì");
+
+            var (late, lateBody) = await ctx.PostJson($"/api/A2A/mailbox/to-start/{held.Id}/start", "{}");
+            Assert.AreEqual(System.Net.HttpStatusCode.Conflict, late, lateBody);
+            StringAssert.Contains(lateBody, "already taken by " + Marco);
+            var taken = System.Text.Json.JsonDocument.Parse(lateBody).RootElement.GetProperty("taken");
+            Assert.AreEqual(Marco, taken.GetProperty("by").GetString());
+            Assert.AreEqual("Marco", taken.GetProperty("name").GetString());
+            Assert.AreEqual(System.Text.Json.JsonValueKind.String, taken.GetProperty("at").ValueKind, "l'ora della sua presa");
+            Assert.IsFalse(RoundLedger.Load(root, held.WorkflowRound).EventsOf("scheda").Any(), "nessun «avviato» mio");
+            Assert.AreEqual(1, RoundLedger.Load(root, held.WorkflowRound).Claims.Count, "nessuna presa mia");
+            StringAssert.Contains(ctx.Messages().Single(m => m.Id == held.Id).Error, "was taken by " + Marco);
+        }
+
+        /// <summary>Revisione del 17/12: la presa è già mia da un tentativo di prima; «Non lo avvio» va comunque nel registro.</summary>
+        [TestMethod]
+        public async Task Write_the_decline_of_an_open_step_already_claimed_by_me()
+        {
+            using var ctx = new AgentCityContext();
+            var path = Setup(ctx, "team-rifiuto");
+            var (conversation, _) = await Search(ctx, path);
+            var (status, body) = await Press(ctx, conversation, null);
+            Assert.AreEqual(System.Net.HttpStatusCode.OK, status, body);
+            var held = (await ctx.WaitForMessages(m => m.Any(x => x.ToAgent == "tecnico"))).Single(x => x.ToAgent == "tecnico");
+            var root = Ledger(ctx, path);
+            ClaimFromAnotherComputer(root, held.WorkflowRound, "scheda", Me);   // la mia presa di prima, pubblicata
+            Git(root, "pull", "--quiet", "--rebase", "origin", "mde/giri");
+
+            var (declined, declinedBody) = await ctx.PostJson($"/api/A2A/mailbox/to-start/{held.Id}/decline", "{\"reason\":\"non è il mio bando\"}");
+            Assert.AreEqual(System.Net.HttpStatusCode.OK, declined, declinedBody);
+            var ev = RoundLedger.Load(root, held.WorkflowRound).EventsOf("scheda").Single();
+            Assert.AreEqual(RoundEventType.Declined, ev.Type);
+            Assert.AreEqual(Me, ev.By);
         }
 
         [TestMethod]

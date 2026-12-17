@@ -60,6 +60,8 @@ export interface ToStartAssignment {
   agentFilePath?: string | null;
   /** A chi lo si può passare: chi risponde dello stesso agente con te (un team). */
   passTo?: TeamMember[];
+  /** Il primo disponibile (17/12/2026): a chi è aperto lo step, me compreso; vuoto se ne risponde uno solo. */
+  openTo?: TeamMember[];
   /** Gli entry point del passo: i valori che il responsabile dà avviandolo (01/12/2026). */
   entries?: { id: string; label: string; required: boolean; value?: string | null }[];
   /** La scelta del responsabile: i passi di questo agente partono da soli. */

@@ -37,6 +37,8 @@ export interface AgentLaunchDialogData {
     entries?: { id: string; label: string; required: boolean; value?: string | null }[];
     /** La scelta del responsabile: i passi di questo agente partono da soli. */
     autoStart?: boolean;
+    /** Il primo disponibile (17/12/2026): «Avvia» prima prende lo step. */
+    open?: boolean;
   };
 }
 
@@ -547,10 +549,18 @@ export class AgentLaunchDialogComponent implements OnInit {
       finalize(() => { this.isLaunching = false; }),
     ).subscribe({
       next: () => {
-        this.snackBar.open(this.translate.instant('AGENT_LAUNCH.INCOMING_STARTED', { agent: this.data.agentName }), undefined, { duration: 4000 });
+        this.snackBar.open(this.translate.instant(incoming.open ? 'AGENT_LAUNCH.INCOMING_TAKEN' : 'AGENT_LAUNCH.INCOMING_STARTED', { agent: this.data.agentName }), undefined, { duration: 4000 });
         this.dialogRef.close({ started: true });
       },
       error: (err) => {
+        const taken = err?.error?.taken;
+        if (taken) {
+          // L'ha preso un altro prima: non è un guasto. La richiesta è già ritirata, la finestra si chiude con chi e quando.
+          this.snackBar.open(this.translate.instant(taken.at ? 'AGENT_MAIL.TAKEN_BY_AT' : 'AGENT_MAIL.TAKEN_BY',
+            { who: taken.name || taken.by, at: taken.at ? new Date(taken.at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : '' }), 'OK', { duration: 8000 });
+          this.dialogRef.close({ started: false });
+          return;
+        }
         this.aiError = err?.error?.error || this.translate.instant('AGENT_LAUNCH.LAUNCH_ERROR');
       },
     });

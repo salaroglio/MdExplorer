@@ -194,6 +194,10 @@ namespace MdExplorer.Services.AgentRun
         /// <summary>D20: il giro in cui si può entrare (ha un ramo suo, non è finito né annullato); throws con il perché.</summary>
         RoundCopy RoundToEnter(string projectPath, string roundId);
         IReadOnlyDictionary<string, CopyRoundStep> RoundStepsOfActivities(string projectPath, IEnumerable<string> activityIds);
+        /// <summary>L'ultimo step del giro dato a <paramref name="agent"/>: per le copie del 16/12 senza attività salvata.</summary>
+        CopyRoundStep LatestRoundStepOf(string projectPath, string agent, string roundId);
+        /// <summary>A chi è aperto lo step della richiesta («il primo disponibile»); vuoto se non è aperto.</summary>
+        IReadOnlyList<string> OpenTo(AgentMessage held);
         IReadOnlyList<string> RoundsWithCopy(string projectPath);
 
         /// <summary>D20: crea la copia del giro su questo computer, se non c'è; throws con il perché.</summary>
@@ -1539,7 +1543,15 @@ namespace MdExplorer.Services.AgentRun
             // Si ricompone sempre: anche il workflow del giro può essere cambiato da quando l'incarico è entrato in posta (D8).
             if (step == null) return null;
             var round = RoundLedger.Load(_store.Root(held.ProjectPath), held.WorkflowRound);
-            var action = WorkflowScheduler.Resume(wf, round, step, entries);
+            OrderClaims(held.ProjectPath, round);
+            var owner = OwnerOf(held.ProjectPath, wf, round, step);
+            // Uno step aperto che intanto ha preso un altro (la sua presa è arrivata, la mia richiesta non è ancora ritirata).
+            if (!owner.Open && round.Claims.Any(c => c.Step == step.Id) && !Same(owner.Email, Me(held.ProjectPath)))
+            {
+                Withdraw(held.ProjectPath, held.WorkflowRound, step, owner.Email ?? owner.Problem, taken: true);
+                throw Taken(step, owner, round);
+            }
+            var action = WorkflowScheduler.Resume(wf, round, step, entries, owner.Open);
             if (action.Kind == SchedulerActionKind.Blocked) throw new InvalidOperationException(action.Reason);
             var missing = action.MissingEntries;
             if (missing.Count > 0)
@@ -1654,7 +1666,7 @@ namespace MdExplorer.Services.AgentRun
                 // approvato): rifiutarlo chiude solo quell'incarico. Scritto nel registro, il «non avviato» copriva
                 // l'approvazione e il giro mostrava il passo come rifiutato (01/12/2026).
                 // Uno step aperto (D5): chi non lo avvia lo prende e lo rifiuta, come farebbe il responsabile unico.
-                var claimed = Claim(message.ProjectPath, message.WorkflowRound, wf, step) != null;
+                var claimed = Claim(message.ProjectPath, message.WorkflowRound, wf, step);
                 var status = WorkflowScheduler.Views(wf, RoundLedger.Load(_store.Root(message.ProjectPath), message.WorkflowRound))[step.Id].Status;
                 if (status != StepStatus.Held && !(claimed && status == StepStatus.NotStarted))
                 {
@@ -1712,7 +1724,9 @@ namespace MdExplorer.Services.AgentRun
                             if (owner.Open) continue;   // aperto: è nella posta di chi può prenderlo (OfferOpenSteps)
                             if (!Same(owner.Email, me))
                             {
-                                Withdraw(projectPath, id, step, owner.Email ?? owner.Problem);
+                                // Preso da un altro (presa e avvio arrivati insieme): il ritiro dice «lo ha preso».
+                                Withdraw(projectPath, id, step, owner.Email ?? owner.Problem,
+                                    taken: round.Claims.Any(c => c.Step == step.Id && Same(c.By, owner.Email)));
                                 continue;
                             }
                             if (view.Status == StepStatus.Asked && !HasPersonMessage(projectPath, id, step.Id))

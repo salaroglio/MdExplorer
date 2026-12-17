@@ -2619,6 +2619,9 @@
     "STOP_ERROR": "The turn could not be stopped:"
   },
   "AGENT_LAUNCH": {
+    "TAKING": "Taking the step…",
+    "INCOMING_TAKEN": "Taken: it is yours. {{agent}} starts.",
+    "OPEN_HINT": "Starting it takes it: if a colleague took it a moment before, they start it and nothing starts here. It needs the connection.",
     "ENTRIES_HEADER": "To give before starting the step",
     "ENTRY_REQUIRED": "required",
     "AUTO_START": "From now on start the steps of {{agent}} automatically",
@@ -2950,6 +2953,9 @@
     "RELOAD": "Reload"
   },
   "AGENT_MAIL": {
+    "OPEN_TO": "Open to: {{people}} · whoever starts it first takes it",
+    "TAKEN_BY": "{{who}} took it: they start it from their computer.",
+    "TAKEN_BY_AT": "{{who}} took it at {{at}}: they start it from their computer.",
     "ROUND_ENTER": "Enter the round",
     "ROUND_ENTER_TIP": "The MDE window works in the round copy: write the documents of your steps there. The copy is created the first time on this computer.",
     "ROUND_INSIDE": "You are in this round's copy",

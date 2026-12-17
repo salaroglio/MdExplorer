@@ -87,11 +87,7 @@ namespace MdExplorer.Services.AgentRun
         {
             var step = action.Step;
             var me = Me(projectPath);
-            var others = owner.Offered.Where(e => !Same(e, me)).ToList();
-            var body = MdExplorer.Features.Agents.AgentTexts.Assignment(_language.Current, action, roundId) + "\n\n" +
-                       MdExplorer.Features.Agents.AgentTexts.Pick(_language.Current,
-                           $"Lo possono avviare anche {string.Join(", ", others)}: il primo che lo avvia lo prende, agli altri si ritira.",
-                           $"{string.Join(", ", others)} can start it too: whoever starts it first takes it, and it is withdrawn from the others.");
+            var body = MdExplorer.Features.Agents.AgentTexts.Assignment(_language.Current, action, roundId);
             var result = _mailbox.Enqueue(new EnqueueRequest
             {
                 ProjectPath = projectPath,
@@ -124,23 +120,34 @@ namespace MdExplorer.Services.AgentRun
         /// <summary>
         /// Prendo uno step aperto (chi lo avvia, o lo rifiuta): scrivo la mia presa, la pubblico, e guardo chi è arrivato
         /// primo. Throws se lo ha preso un altro, o se la presa non si pubblica: senza, due computer potrebbero far partire
-        /// lo stesso agente. Va chiamato sotto il lock. Null se lo step non era aperto (non c'era niente da prendere).
+        /// lo stesso agente. Va chiamato sotto il lock. True se lo step è mio per una presa (ora o prima); false se non è mai stato aperto.
         /// </summary>
-        private string Claim(string projectPath, string roundId, WorkflowDescriptor wf, WorkflowStep step)
+        private bool Claim(string projectPath, string roundId, WorkflowDescriptor wf, WorkflowStep step)
         {
             var round = RoundLedger.Load(_store.Root(projectPath), roundId);
             OrderClaims(projectPath, round);
             var owner = OwnerOf(projectPath, wf, round, step);
             var me = Me(projectPath);
-            if (!owner.Open) return null;
+            if (!owner.Open)
+            {
+                // Uno step che era aperto ed è già stato preso: mio (da un tentativo di prima) si va avanti; di un altro ci si
+                // ferma qui, anche se la mia richiesta non era ancora stata ritirata. Uno step mai aperto non ha prese.
+                if (!round.Claims.Any(c => c.Step == step.Id)) return false;
+                if (Same(owner.Email, me)) return true;
+                Withdraw(projectPath, roundId, step, owner.Email ?? owner.Problem, taken: true);
+                throw Taken(step, owner, round);
+            }
             if (!owner.Offered.Contains(me ?? "", StringComparer.OrdinalIgnoreCase))
                 throw new InvalidOperationException(owner.Problem);
             RoundLedger.Claim(_store.Root(projectPath), roundId, new RoundClaim { Step = step.Id, By = me, At = DateTime.UtcNow });
             var problem = _store.Publish(projectPath, roundId, $"giro {roundId}: «{step.Label}» preso da {me}");
             if (problem != null)
-                throw new InvalidOperationException(UiText.Say(
-                    $"La presa di «{step.Label}» non si è pubblicata ({problem}): finché non si pubblica non si sa se è tua. Riprova fra qualche secondo.",
-                    $"Taking «{step.Label}» was not published ({problem}): until it is, nobody knows whether it is yours. Try again in a few seconds."));
+            {
+                // La presa resta scritta qui: al prossimo tentativo si ripubblica. Finché non è su origin non si sa chi è primo.
+                throw new ClaimNotPublishedException(UiText.Say(
+                    $"Per prendere «{step.Label}» serve la connessione: finché la presa non arriva su origin non si sa chi è arrivato primo ({problem}). Riprova quando c'è la rete.",
+                    $"Taking «{step.Label}» needs the connection: until the claim reaches origin nobody knows who came first ({problem}). Try again when the network is back."));
+            }
             var after = RoundLedger.Load(_store.Root(projectPath), roundId);
             OrderClaims(projectPath, after);
             var winner = OwnerOf(projectPath, wf, after, step);
@@ -148,12 +155,45 @@ namespace MdExplorer.Services.AgentRun
             {
                 // Ha vinto un altro: la mia richiesta esce subito dalla posta, con chi l'ha presa.
                 Withdraw(projectPath, roundId, step, winner.Email ?? winner.Problem, taken: true);
-                throw new InvalidOperationException(UiText.Say(
-                    $"«{step.Label}» lo ha già preso {winner.Email ?? winner.Problem}: lo avvia dal suo computer.",
-                    $"«{step.Label}» was already taken by {winner.Email ?? winner.Problem}: they start it from their computer."));
+                throw Taken(step, winner, after);
             }
             _logger.LogInformation("[Workflow] giro {Round}: «{Step}» preso da {Me}, il primo disponibile", roundId, step.Label, me);
-            return me;
+            return true;
         }
+
+        private static StepTakenException Taken(WorkflowStep step, StepOwner owner, RoundState round = null)
+        {
+            var at = round?.Claims.FirstOrDefault(c => c.Step == step.Id && Same(c.By, owner.Email))?.At;
+            return new StepTakenException(owner.Email, at, UiText.Say(
+                $"«{step.Label}» lo ha già preso {owner.Email ?? owner.Problem}: lo avvia dal suo computer.",
+                $"«{step.Label}» was already taken by {owner.Email ?? owner.Problem}: they start it from their computer."));
+        }
+
+        /// <summary>Le persone a cui è aperto lo step della richiesta; vuoto se lo step non è aperto (ne risponde uno solo).</summary>
+        public IReadOnlyList<string> OpenTo(AgentMessage held)
+        {
+            if (held?.WorkflowRound == null || held.WorkflowStep == null) return Array.Empty<string>();
+            var wf = WorkflowFor(held.ProjectPath, held.WorkflowRound);
+            var step = wf?.Step(held.WorkflowStep);
+            if (step == null) return Array.Empty<string>();
+            var round = RoundLedger.Load(_store.Root(held.ProjectPath), held.WorkflowRound);
+            OrderClaims(held.ProjectPath, round);
+            var owner = OwnerOf(held.ProjectPath, wf, round, step);
+            return owner.Open ? owner.Offered.ToList() : Array.Empty<string>();
+        }
+    }
+
+    /// <summary>Uno step aperto che ha già preso un altro (17/12/2026): chi e quando, per dirlo nella posta.</summary>
+    public sealed class StepTakenException : InvalidOperationException
+    {
+        public string By { get; }
+        public DateTime? At { get; }
+        public StepTakenException(string by, DateTime? at, string message) : base(message) { By = by; At = at; }
+    }
+
+    /// <summary>La presa di uno step aperto non è arrivata su origin (niente rete): non si sa ancora chi è primo.</summary>
+    public sealed class ClaimNotPublishedException : InvalidOperationException
+    {
+        public ClaimNotPublishedException(string message) : base(message) { }
     }
 }

@@ -381,7 +381,8 @@ export class AgentMailComponent implements OnInit, OnDestroy {
         projectPath: this.data?.projectPath || '',
         agentFilePath: a.agentFilePath,
         agentName: a.toAgent,
-        incoming: { messageId: a.id, fromAgent: this.requester(a), body: a.body, step: a.step, round: a.workflowRound, entries: a.entries || [], autoStart: !!a.autoStart },
+        incoming: { messageId: a.id, fromAgent: this.requester(a), body: a.body, step: a.step, round: a.workflowRound, entries: a.entries || [], autoStart: !!a.autoStart,
+                    open: !!a.openTo?.length },
       },
     }).afterClosed().subscribe(res => {
       if (res?.started) this.expectingUntil = Date.now() + 10 * 60 * 1000;
@@ -446,8 +447,13 @@ export class AgentMailComponent implements OnInit, OnDestroy {
         this.snackBar.open(this.translate.instant('AGENT_MAIL.TOSTART_DECLINED', { agent: item.assignment.toAgent }), 'OK', { duration: 4000 });
         this.reload();
       },
-      error: (err) => this.showError(err),
+      error: (err) => { this.showError(err); if (err?.error?.taken) { this.declining = false; this.reload(); } },
     });
+  }
+
+  /** «Alfonso, Francesco»: i nomi, o le email di chi non ha un nome nella tabella. */
+  namesOf(people: { name?: string | null; email: string }[]): string {
+    return (people || []).map(p => p.name || p.email).join(', ');
   }
 
   private fromFederation(f: FederationRequest): MailItem {
@@ -1102,6 +1108,13 @@ export class AgentMailComponent implements OnInit, OnDestroy {
   trackItem = (_: number, i: MailItem) => i.kind + ':' + (i.parentRound ? i.parentRound + '/' : '') + i.id;
 
   private showError(err: any): void {
+    const taken = err?.error?.taken;
+    if (taken) {
+      // Il primo disponibile: non è un guasto, l'ha preso un altro prima.
+      this.snackBar.open(this.translate.instant(taken.at ? 'AGENT_MAIL.TAKEN_BY_AT' : 'AGENT_MAIL.TAKEN_BY',
+        { who: taken.name || taken.by, at: taken.at ? new Date(taken.at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : '' }), 'OK', { duration: 8000 });
+      return;
+    }
     this.snackBar.open(err?.error?.error || err?.message || this.translate.instant('AGENT_MAIL.ACTION_ERROR'), 'OK', { duration: 8000 });
   }
 }

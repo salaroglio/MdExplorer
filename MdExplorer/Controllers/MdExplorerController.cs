@@ -398,6 +398,15 @@ namespace MdExplorer.Controllers
                 {
                     var activity = x.Activity;
                     steps.TryGetValue(activity ?? "", out var rs);
+                    // Copia del 16/12/2026: ramo agent/<ramo del giro senza workflow/>/<agente>, attività non salvata. Il giro è
+                    // quello del ramo; lo step, l'ultimo dato all'agente in quel giro.
+                    if (rs == null && activity == null && x.Agent != null && x.Branch != null && x.Branch.StartsWith("agent/", StringComparison.Ordinal)
+                        && x.Branch.EndsWith("/" + x.Agent, StringComparison.OrdinalIgnoreCase))
+                    {
+                        var target = "workflow/" + x.Branch.Substring("agent/".Length, x.Branch.Length - "agent/".Length - x.Agent.Length - 1);
+                        var byBranch = summaries.FirstOrDefault(r => string.Equals(r.Branch, target, StringComparison.Ordinal));
+                        if (byBranch != null) rs = executor?.LatestRoundStepOf(projectPath, x.Agent, byBranch.Id);
+                    }
                     var step = rs == null ? null : summaries.FirstOrDefault(r => r.Id == rs.RoundId)?.Steps.FirstOrDefault(p => p.Step == rs.StepId);
                     return new
                     {
