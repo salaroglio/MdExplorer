@@ -88,8 +88,8 @@ namespace MdExplorer.Features.Agents.Workflow.Scheduler
         public static StepOwner Of(WorkflowDescriptor wf, RoundState round, WorkflowStep step, Func<string, IReadOnlyList<string>> responsiblesOf,
             Func<string, IReadOnlyList<string>> membersOf = null)
         {
-            if (step.IsPerson) return OfPerson(wf, round, step, membersOf ?? throw new ArgumentNullException(nameof(membersOf),
-                $"step '{step.Id}' is a person's step: who has the role «{step.Person}» is needed."));
+            if (!step.IsAgent) return OfPerson(wf, round, step, membersOf ?? throw new ArgumentNullException(nameof(membersOf),
+                $"step '{step.Id}' answers to a role: who has the role «{step.Role}» is needed."));
             var team = responsiblesOf(step.Agent) ?? Array.Empty<string>();
             var chosen = Chosen(wf, round, step, new HashSet<string>(StringComparer.Ordinal));
             // «Primo disponibile» ferma l'eredità dagli step di prima, poi vale come nessuna scelta (la coda del metodo).
@@ -173,11 +173,11 @@ namespace MdExplorer.Features.Agents.Workflow.Scheduler
         /// </summary>
         private static StepOwner OfPerson(WorkflowDescriptor wf, RoundState round, WorkflowStep step, Func<string, IReadOnlyList<string>> membersOf)
         {
-            var team = membersOf(step.Person) ?? Array.Empty<string>();
+            var team = membersOf(step.Role) ?? Array.Empty<string>();
             if (team.Count == 0)
                 return new StepOwner { Problem = UiText.Say(
-                    $"«{step.Label}»: nessuno ha il ruolo «{step.Person}» nel documento delle responsabilità.",
-                    $"«{step.Label}»: no one has the role «{step.Person}» in the responsibilities document.") };
+                    $"«{step.Label}»: nessuno ha il ruolo «{step.Role}» nel documento delle responsabilità.",
+                    $"«{step.Label}»: no one has the role «{step.Role}» in the responsibilities document.") };
             if (team.Count == 1) return new StepOwner { Email = team[0].ToLowerInvariant() };
 
             bool InTeam(string email) => !string.IsNullOrWhiteSpace(email) && team.Contains(email.Trim(), StringComparer.OrdinalIgnoreCase);
@@ -188,8 +188,8 @@ namespace MdExplorer.Features.Agents.Workflow.Scheduler
                     : new StepOwner
                     {
                         Problem = UiText.Say(
-                            $"«{step.Label}» è di {written}, che non ha più il ruolo «{step.Person}» (ce l'hanno {string.Join(", ", team)}): uno di loro lo prende con «Prendo io».",
-                            $"«{step.Label}» belongs to {written}, who no longer has the role «{step.Person}» (it belongs to {string.Join(", ", team)}): one of them takes it with «I'll take it»."),
+                            $"«{step.Label}» è di {written}, che non ha più il ruolo «{step.Role}» (ce l'hanno {string.Join(", ", team)}): uno di loro lo prende con «Prendo io».",
+                            $"«{step.Label}» belongs to {written}, who no longer has the role «{step.Role}» (it belongs to {string.Join(", ", team)}): one of them takes it with «I'll take it»."),
                         CanTake = team.Select(e => e.ToLowerInvariant()).ToList(),
                     };
 
@@ -209,9 +209,9 @@ namespace MdExplorer.Features.Agents.Workflow.Scheduler
             {
                 NeedsChoice = true,
                 Problem = UiText.Say(
-                    $"«{step.Label}»: il ruolo «{step.Person}» è di più persone ({string.Join(", ", team)}) e nessuno ha scelto a chi tocca. " +
+                    $"«{step.Label}»: il ruolo «{step.Role}» è di più persone ({string.Join(", ", team)}) e nessuno ha scelto a chi tocca. " +
                     "Lo sceglie chi fa partire lo step; se parte da solo, deve venire da uno step in cui una di loro ha già agito.",
-                    $"«{step.Label}»: the role «{step.Person}» belongs to more than one person ({string.Join(", ", team)}) and no one has chosen whose turn it is. " +
+                    $"«{step.Label}»: the role «{step.Role}» belongs to more than one person ({string.Join(", ", team)}) and no one has chosen whose turn it is. " +
                     "Whoever starts the step chooses; if it starts by itself, it must follow a step one of them has already acted on."),
             };
         }

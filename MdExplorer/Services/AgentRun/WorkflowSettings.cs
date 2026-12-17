@@ -148,7 +148,7 @@ namespace MdExplorer.Services.AgentRun
                 var rawInputs = rawSteps.FirstOrDefault(s => (string)s["id"] == step.Id)?["inputs"] as JsonObject;
                 string problem = null;
                 var parameters = new List<ParameterView>();
-                if (!step.IsPerson)
+                if (step.IsAgent)
                 {
                     var card = wf.Cards != null && step.Agent != null && wf.Cards.Agents.TryGetValue(step.Agent, out var c) ? c : null;
                     var skill = card?.Skills.FirstOrDefault();

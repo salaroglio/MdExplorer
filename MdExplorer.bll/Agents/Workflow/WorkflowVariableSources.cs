@@ -52,7 +52,7 @@ namespace MdExplorer.Features.Agents.Workflow
         {
             var found = new List<Receiver>();
             if (wf?.Cards == null) return found;
-            foreach (var step in wf.Steps.Where(s => !s.IsPerson && s.Agent != null && wf.Cards.Agents.ContainsKey(s.Agent)))
+            foreach (var step in wf.Steps.Where(s => s.IsAgent && s.Agent != null && wf.Cards.Agents.ContainsKey(s.Agent)))
             {
                 var card = wf.Cards.Agents[step.Agent];
                 var skill = step.Skill != null ? card.Skill(step.Skill) : card.Skills.Count == 1 ? card.Skills[0] : null;
@@ -175,7 +175,7 @@ namespace MdExplorer.Features.Agents.Workflow
                 var list = result[name] = new List<ButtonSource>();
                 var step = wf.Step(origin.Step);
                 if (step == null) continue;
-                if (origin.Kind == WorkflowVariableOriginKind.Step || step.IsPerson)
+                if (origin.Kind == WorkflowVariableOriginKind.Step || !step.IsAgent)
                 {
                     list.Add(new ButtonSource { ButtonStep = step.Id, Button = origin.Button });
                     continue;

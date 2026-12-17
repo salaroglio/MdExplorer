@@ -28,7 +28,7 @@ namespace MdExplorer.Features.Agents.Workflow
             foreach (var (name, origin) in wf.Origins)
             {
                 var step = origin.Kind == WorkflowVariableOriginKind.Launch ? null : wf.Step(origin.Step);
-                if (step == null || step.IsPerson || !Bound(wf, step)) continue;   // passo che non c'è o persona: lo dice la lettura
+                if (step == null || !step.IsAgent || !Bound(wf, step)) continue;   // passo che non c'è o persona: lo dice la lettura
                 if (origin.Kind == WorkflowVariableOriginKind.Step)
                     ComputedBy(wf, name, step, issues);
                 else
@@ -40,7 +40,7 @@ namespace MdExplorer.Features.Agents.Workflow
                 var i = wf.Steps.FindIndex(s => s.Id == gap.StepId);
                 var from = gap.Origin == null ? null : wf.Step(gap.Origin.Step);
                 // Una risposta da cui non parte nessun passo l'ha già detto CarriedByReply: il valore non entra nel giro.
-                if (from == null || gap.Origin.Kind == WorkflowVariableOriginKind.Button && !from.IsPerson
+                if (from == null || gap.Origin.Kind == WorkflowVariableOriginKind.Button && from.IsAgent
                     && !WorkflowVariableSources.StartedBy(wf, from.Id, gap.Origin.Button).Any()) continue;
                 var what = gap.Origin.Kind == WorkflowVariableOriginKind.Step
                     ? UiText.Say($"che calcola '{from.Id}'", $"which '{from.Id}' computes")
@@ -55,7 +55,7 @@ namespace MdExplorer.Features.Agents.Workflow
             for (var i = 0; i < wf.Steps.Count; i++)
             {
                 var step = wf.Steps[i];
-                if (step.IsPerson || !Bound(wf, step)) continue;
+                if (!step.IsAgent || !Bound(wf, step)) continue;
                 var skill = wf.Cards.Agents[step.Agent].Skill(step.Skill);
                 foreach (var value in (skill.Values ?? new List<Yaml.Models.AgentCardValue>()).Where(v => !step.Computes.ContainsKey(v.Id)))
                     issues.Add(Warning($"steps[{i}].values",
@@ -87,7 +87,7 @@ namespace MdExplorer.Features.Agents.Workflow
             var values = skill.Values ?? new List<Yaml.Models.AgentCardValue>();
             var free = values.Where(v => !step.Computes.ContainsKey(v.Id)).Select(v => v.Id).ToList();
             // Un altro passo la calcola già, con lo stesso nome: quasi sempre è l'origine scritta male (prova con MarkAgent, 30/11).
-            var other = wf.Steps.FirstOrDefault(s => s != step && !s.IsPerson && Bound(wf, s)
+            var other = wf.Steps.FirstOrDefault(s => s != step && s.IsAgent && Bound(wf, s)
                 && (wf.Cards.Agents[s.Agent].Skill(s.Skill).Values ?? new List<Yaml.Models.AgentCardValue>()).Any(v => v.Id == name));
             issues.Add(Error($"variables.{name}.from",
                 UiText.Say($"{{{name}}} la calcola '{step.Id}', ma il lavoro '{skill.Id}' di '{step.Agent}' non calcola nessun valore per lei.",

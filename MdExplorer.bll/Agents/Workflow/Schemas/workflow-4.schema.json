@@ -107,19 +107,33 @@
           "required": ["by"],
           "properties": { "by": { "$ref": "#/$defs/text" } }
         },
-        "optional": { "type": "boolean" }
+        "optional": { "type": "boolean" },
+        "run": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "^(?![/\\\\])(?!.*(^|/)\\.\\.(/|$))(?!.*\\*)(?!.*\\.(cmd|bat|CMD|BAT)$)[^\\\\]+$",
+          "description": "The program, a path from the repository root: .py, .ps1, .sh, .js, .mjs, .exe or an executable without extension; never .cmd/.bat."
+        },
+        "args": { "type": "array", "items": { "type": "string" }, "description": "The arguments, one per item, with {variables}." },
+        "owner": { "$ref": "#/$defs/text", "description": "The role (or person) of the responsibilities document that answers for the program step." },
+        "sandbox": { "enum": ["strict", "network", "off"], "description": "strict: only its own copy, no network (default); network: with the network; off: no isolation, needs «run code» in the project." }
       },
       "oneOf": [
         {
           "description": "The step of an agent.",
           "required": ["agent"],
-          "not": { "anyOf": [ { "required": ["person"] }, { "required": ["task"] }, { "required": ["outcomes"] }, { "required": ["produces"] } ] }
+          "not": { "anyOf": [ { "required": ["person"] }, { "required": ["task"] }, { "required": ["outcomes"] }, { "required": ["produces"] }, { "required": ["run"] }, { "required": ["args"] }, { "required": ["owner"] }, { "required": ["sandbox"] } ] }
         },
         {
           "description": "The step of a person: a role, a task and the buttons that close it; it is not launched.",
           "required": ["person", "task", "outcomes"],
-          "not": { "anyOf": [ { "required": ["agent"] }, { "required": ["brief"] }, { "required": ["approval"] }, { "required": ["optional"] }, { "required": ["values"] } ] },
+          "not": { "anyOf": [ { "required": ["agent"] }, { "required": ["brief"] }, { "required": ["approval"] }, { "required": ["optional"] }, { "required": ["values"] }, { "required": ["run"] }, { "required": ["args"] }, { "required": ["owner"] }, { "required": ["sandbox"] } ] },
           "properties": { "trigger": { "not": { "required": ["launch"] } } }
+        },
+        {
+          "description": "A program step: a program of the repository, run by MDE with the round variables in its arguments; a role answers for it.",
+          "required": ["run", "owner"],
+          "not": { "anyOf": [ { "required": ["agent"] }, { "required": ["person"] }, { "required": ["brief"] }, { "required": ["approval"] }, { "required": ["optional"] }, { "required": ["values"] }, { "required": ["task"] }, { "required": ["outcomes"] }, { "required": ["inputs"] } ] }
         }
       ]
     },

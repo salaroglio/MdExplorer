@@ -177,11 +177,11 @@ namespace MdExplorer.Features.Agents.Workflow.Scheduler
 
             // Un giro conta quando è approvato (con artefatto) o concluso (senza). Il passo di una persona si chiude con il
             // suo esito: i suoi documenti non passano da un'approvazione (se serve, è un altro passo, decisione A di F0).
-            var producing = step.Produces.Count > 0 && !step.IsPerson;
+            var producing = step.Produces.Count > 0 && step.RequiresApproval;
             var closing = producing ? RoundEventType.Approved : RoundEventType.Done;
             var closedRounds = events.Where(e => e.Type == closing).Select(e => e.Round).Distinct().Count();
 
-            var lastApprovedDelivery = step.IsPerson
+            var lastApprovedDelivery = !step.RequiresApproval
                 ? events.LastOrDefault(e => e.Type == RoundEventType.Done)
                 : events.Where(e => e.Type == RoundEventType.Delivered
                                     && events.Any(a => a.Type == RoundEventType.Approved && a.Round == e.Round && a.Attempt == e.Attempt))
@@ -352,6 +352,19 @@ namespace MdExplorer.Features.Agents.Workflow.Scheduler
                 {
                     if (view.Status == StepStatus.NotStarted && TriggerSatisfied(wf, round, views, step))
                         actions.Add(BeginPerson(wf, step, views, variables, round.FloorOf(step.Id)));
+                    continue;
+                }
+                // Lo step programma (sprint «Lo step programma»): il formato c'è (F1), l'esecuzione arriva con F2. Finché manca,
+                // lo step si ferma e lo dice, invece di passare per lo step di un agente.
+                if (step.IsProgram)
+                {
+                    if (view.Status == StepStatus.NotStarted && TriggerSatisfied(wf, round, views, step))
+                        actions.Add(new SchedulerAction
+                        {
+                            Kind = SchedulerActionKind.Blocked, Step = step, Round = 1, Attempt = round.FloorOf(step.Id),
+                            Reason = UiText.Say($"«{step.Label}» è uno step programma: questa versione di MDE non lo esegue ancora.",
+                                                $"«{step.Label}» is a program step: this version of MDE does not run it yet."),
+                        });
                     continue;
                 }
                 // Un lancio a mano lo fa la persona: lo schedulatore non apre i giri, li prosegue. In un giro nato dall'avvio
@@ -553,7 +566,7 @@ namespace MdExplorer.Features.Agents.Workflow.Scheduler
         {
             if (string.IsNullOrWhiteSpace(copyPrompt))
                 throw new ArgumentException("the card of the copy has no prompt: there is nothing to redo with.", nameof(copyPrompt));
-            if (step.IsPerson) throw new InvalidOperationException($"step '{step.Id}' is a person's step, not an agent's.");
+            if (!step.IsAgent) throw new InvalidOperationException($"step '{step.Id}' is not an agent's step ({step.Kind}).");
             var views = Views(wf, round);
             var v = views[step.Id];
             var action = Begin(wf, step, views, round.Variables, v.Round, v.Attempt, null, round.EntriesOf(step.Id));
@@ -665,7 +678,7 @@ namespace MdExplorer.Features.Agents.Workflow.Scheduler
         /// </summary>
         public static SchedulerAction Outline(WorkflowDescriptor wf, WorkflowStep step)
         {
-            if (step == null || step.IsPerson) throw new ArgumentException("an agent's step is required", nameof(step));
+            if (step == null || !step.IsAgent) throw new ArgumentException("an agent's step is required", nameof(step));
             var skill = SkillOf(wf, step);
             var inputs = new List<AssignmentInput>();
             foreach (var declared in skill.Inputs ?? new List<Yaml.Models.AgentCardInput>())

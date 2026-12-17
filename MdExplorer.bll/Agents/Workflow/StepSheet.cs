@@ -285,7 +285,7 @@ namespace MdExplorer.Features.Agents.Workflow
         {
             var source = wf.Step(stepId);
             if (source == null || button == null) return button;
-            if (source.IsPerson)
+            if (!source.IsAgent)
                 return source.Outcomes.FirstOrDefault(o => string.Equals(o.Id, button, StringComparison.OrdinalIgnoreCase))?.Label ?? button;
             var label = wf.Cards != null && wf.Cards.Agents.TryGetValue(source.Agent, out var card) ? card.Reply(button)?.Label : null;
             if (string.IsNullOrWhiteSpace(label)) return button;
@@ -305,7 +305,7 @@ namespace MdExplorer.Features.Agents.Workflow
 
         private static StepSheetNeighbour Neighbour(WorkflowStep s) => new()
         {
-            Step = s.Id, Label = s.Label, Person = s.IsPerson, Who = s.IsPerson ? s.Person : s.Agent,
+            Step = s.Id, Label = s.Label, Person = s.IsPerson, Who = s.Kind switch { WorkflowStepKind.Person => s.Person, WorkflowStepKind.Program => s.Run, _ => s.Agent },
         };
 
         private static string Clean(string text) => string.IsNullOrWhiteSpace(text) ? null : text.Trim();

@@ -18,11 +18,13 @@ namespace MdExplorer.Features.Agents.Workflow
         /// <param name="folderExists">Se una cartella esiste, dato il percorso dalla radice del progetto con '/'.</param>
         /// <param name="readFile">Il testo di un file dalla radice del progetto con '/'; null se non c'è.</param>
         /// <param name="roles">I ruoli di <c>responsabilita.md</c>; null se il progetto non ha il documento.</param>
+        /// <param name="fileExists">Se un file esiste, dalla radice del progetto con '/'; null = non si controlla.</param>
         public static IList<WorkflowIssue> Check(
             WorkflowDescriptor wf,
             Func<string, bool> folderExists,
             Func<string, string> readFile,
-            IReadOnlyCollection<string> roles)
+            IReadOnlyCollection<string> roles,
+            Func<string, bool> fileExists = null)
         {
             var issues = new List<WorkflowIssue>();
             if (wf == null) return issues;
@@ -40,7 +42,7 @@ namespace MdExplorer.Features.Agents.Workflow
                     var slash = file?.LastIndexOf('/') ?? -1;
                     var folder = slash < 0 ? "" : file.Substring(0, slash);
                     if (folder.Length > 0 && !folderExists(folder))
-                        issues.Add(Error(step.IsPerson ? $"{path}.produces[{j}]" : $"{path}.skill", UiText.Say($"la cartella '{folder}' dell'uscita '{step.Outputs[j].Id}' non esiste.", $"the folder '{folder}' of output '{step.Outputs[j].Id}' does not exist."),
+                        issues.Add(Error(!step.IsAgent ? $"{path}.produces[{j}]" : $"{path}.skill", UiText.Say($"la cartella '{folder}' dell'uscita '{step.Outputs[j].Id}' non esiste.", $"the folder '{folder}' of output '{step.Outputs[j].Id}' does not exist."),
                             UiText.Say("creala nel progetto, con un README.md: non tutti i motori creano le cartelle da soli",
                                 "create it in the project, with a README.md: not every engine creates folders by itself")));
                 }
@@ -64,6 +66,10 @@ namespace MdExplorer.Features.Agents.Workflow
                 }
 
                 if (step.Person != null) CheckRole(step.Person, $"{path}.person", roles, issues);
+                if (step.IsProgram && step.Owner != null) CheckRole(step.Owner, $"{path}.owner", roles, issues);
+                if (step.IsProgram && !string.IsNullOrEmpty(step.Run) && fileExists != null && !fileExists(step.Run))
+                    issues.Add(Error($"{path}.run", UiText.Say($"il programma '{step.Run}' non c'è nel progetto.", $"the program '{step.Run}' is not in the project."),
+                        UiText.Say("aggiungilo al repository o correggi il percorso, dalla radice del progetto", "add it to the repository or fix the path, from the project root")));
                 if (step.ApprovalBy != null) CheckRole(step.ApprovalBy, $"{path}.approval.by", roles, issues);
             }
             return issues;

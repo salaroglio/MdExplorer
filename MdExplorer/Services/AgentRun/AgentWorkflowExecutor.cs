@@ -776,7 +776,7 @@ namespace MdExplorer.Services.AgentRun
             if (wf == null) return Array.Empty<ReplyTarget>();
             return wf.Steps.Where(s => s.Trigger?.Kind == WorkflowTriggerKind.Reply && s.Trigger.FromStep == link.Step
                                        && string.Equals(s.Trigger.ReplyId, replyId, StringComparison.OrdinalIgnoreCase))
-                .Select(s => new ReplyTarget { Step = s.Id, Label = s.Label, Agent = s.Agent, Person = s.Person, Owners = TeamOf(projectPath, link.RoundId, s) })
+                .Select(s => new ReplyTarget { Step = s.Id, Label = s.Label, Agent = s.Agent, Person = s.Role, Owners = TeamOf(projectPath, link.RoundId, s) })
                 .ToList();
         }
 
@@ -1066,8 +1066,8 @@ namespace MdExplorer.Services.AgentRun
                         Document = w.Document, Title = w.Descriptor.Title, Description = w.Descriptor.Description,
                         Variables = MdExplorer.Features.Agents.Workflow.WorkflowVariableSources.AskedAtLaunch(w.Descriptor),
                         FirstSteps = w.Descriptor.Steps.Where(s => s.Trigger?.Kind == WorkflowTriggerKind.Launch)
-                            .Select(s => s.Label + " (" + (s.Agent ?? s.Person) + ")").ToList(),
-                        Choices = w.Descriptor.Steps.Where(s => s.Trigger?.Kind == WorkflowTriggerKind.Launch && !s.IsPerson)
+                            .Select(s => s.Label + " (" + (s.Agent ?? s.Role) + ")").ToList(),
+                        Choices = w.Descriptor.Steps.Where(s => s.Trigger?.Kind == WorkflowTriggerKind.Launch && s.IsAgent)
                             .Select(s => new StartChoice { Step = s.Id, Label = s.Label, Agent = s.Agent, Owners = AgentOwnerRule.Decide(table, s.Agent, me).Owners })
                             .Where(c => c.Owners.Count > 1).ToList(),
                         LaunchBy = w.Descriptor.LaunchBy, CanLaunch = note == null, LaunchNote = note,
@@ -1220,7 +1220,7 @@ namespace MdExplorer.Services.AgentRun
             {
                 if (string.IsNullOrWhiteSpace(to) || to.Trim() == StepOwners.AnyOne) continue;
                 var s = wf.Step(stepId);
-                if (s == null || s.IsPerson || s.Trigger?.Kind != WorkflowTriggerKind.Launch)
+                if (s == null || !s.IsAgent || s.Trigger?.Kind != WorkflowTriggerKind.Launch)
                     throw new InvalidOperationException(Say($"'{stepId}' non è uno step di un agente che parte con l'avvio: non c'è da scegliere a chi va.",
                                                             $"'{stepId}' is not an agent step that starts with the launch: there is no one to choose."));
                 var team = Team(projectPath, launchTable, s.Agent);
@@ -1464,7 +1464,7 @@ namespace MdExplorer.Services.AgentRun
             {
                 var wf = WorkflowFor(held.ProjectPath, held.WorkflowRound);
                 var step = wf?.Step(held.WorkflowStep);
-                if (step == null || step.IsPerson) return null;
+                if (step == null || !step.IsAgent) return null;
                 var round = RoundLedger.Load(_store.Root(held.ProjectPath), held.WorkflowRound);
                 // Un incarico rimasto in posta per un passo che nel registro non è più «da avviare» (l'ha avviato un altro
                 // computer): la scheda non c'è, e non è un errore.
@@ -1484,7 +1484,7 @@ namespace MdExplorer.Services.AgentRun
             var set = Workflows(projectPath);
             if (set == null || string.IsNullOrWhiteSpace(agent)) return Array.Empty<AgentWorkflowStep>();
             return set.SelectMany(w => w.Descriptor.Steps
-                    .Where(s => s.Id != null && !s.IsPerson && string.Equals(s.Agent, agent, StringComparison.OrdinalIgnoreCase))
+                    .Where(s => s.Id != null && s.IsAgent && string.Equals(s.Agent, agent, StringComparison.OrdinalIgnoreCase))
                     .Select(s => new AgentWorkflowStep { Document = w.Document, Workflow = w.Descriptor.Title ?? w.Document, Step = s.Id, Label = s.Label ?? s.Id }))
                 .ToList();
         }
@@ -1511,7 +1511,7 @@ namespace MdExplorer.Services.AgentRun
             if (closeUp)
             {
                 var target = here == null ? null : wf.Step(here);
-                if (target == null || target.IsPerson)
+                if (target == null || !target.IsAgent)
                     throw new InvalidOperationException(MdExplorer.Features.Services.UiText.Say("Lo step da vicino si apre sullo step di un agente.", "The close view opens on an agent's step."));
                 // In un giro, se il passo aspetta l'avvio, la scheda porta i valori del giro; altrimenti il workflow com'è scritto.
                 var action = round != null && WorkflowScheduler.View(wf, round, target).Status == StepStatus.Held
@@ -1712,7 +1712,7 @@ namespace MdExplorer.Services.AgentRun
                             var view = views[step.Id];
                             if (view.Status == StepStatus.NotStarted) continue;
                             var owner = OwnerOf(projectPath, wf, round, step);
-                            var approver = step.IsPerson ? owner : ApproverOf(projectPath, wf, round, step);
+                            var approver = step.RequiresApproval ? ApproverOf(projectPath, wf, round, step) : owner;
                             // Una consegna da approvare si decide sul computer di chi approva (il responsabile, o il ruolo di approval.by).
                             if (view.Status == StepStatus.Delivered && Same(approver.Email, me))
                                 AdoptDelivery(projectPath, id, step, view.Last);
@@ -2108,7 +2108,7 @@ namespace MdExplorer.Services.AgentRun
                 StepStatus.Delivered => "approval",
                 StepStatus.Rejected => "rejected",
                 StepStatus.Failed => "failed",
-                StepStatus.Finished => step.Produces.Count > 0 && !step.IsPerson ? "approved" : "done",
+                StepStatus.Finished => step.Produces.Count > 0 && step.RequiresApproval ? "approved" : "done",
                 // D17: dopo un ritorno, un passo già fatto che il suo responsabile deve decidere, o che aspetta i passi rifatti.
                 StepStatus.Recheck => "recheck",
                 StepStatus.RecheckWaiting => "recheckwaiting",
@@ -2188,7 +2188,7 @@ namespace MdExplorer.Services.AgentRun
         private IReadOnlyList<AgentOwnerPerson> TeamOf(string projectPath, string roundId, WorkflowStep step)
         {
             var table = TableOf(projectPath, roundId);
-            return step.IsPerson ? AgentOwnerRule.Members(table, step.Person) : Team(projectPath, table, step.Agent);
+            return step.IsAgent ? Team(projectPath, table, step.Agent) : AgentOwnerRule.Members(table, step.Role);
         }
 
         /// <summary>Chi risponde di un agente: una persona o un team.</summary>

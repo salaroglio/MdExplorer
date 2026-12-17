@@ -133,7 +133,7 @@ namespace MdExplorer.Features.Agents.Workflow
             foreach (var old in before)
             {
                 var current = now.Step(old.Id);
-                if (!string.Equals(old.Agent, current.Agent, StringComparison.OrdinalIgnoreCase) || old.IsPerson != current.IsPerson || Trigger(old) != Trigger(current))
+                if (!string.Equals(old.Agent, current.Agent, StringComparison.OrdinalIgnoreCase) || old.Kind != current.Kind || !string.Equals(old.Run, current.Run, StringComparison.Ordinal) || Trigger(old) != Trigger(current))
                 {
                     result.Refused = UiText.Say($"è cambiato chi fa lo step «{old.Label}» o che cosa lo fa partire: vale dal giro dopo",
                                                 $"who does the step «{old.Label}», or what starts it, changed: it applies from the next round");

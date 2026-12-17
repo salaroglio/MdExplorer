@@ -44,7 +44,7 @@ namespace MdExplorer.Services.AgentRun
             if (wf == null) return Array.Empty<ReturnTarget>();
             var me = Me(request.ProjectPath);
             var before = AncestorsOf(wf, link.Step);
-            return wf.Steps.Where(s => s.Id != null && before.Contains(s.Id) && !s.IsPerson)
+            return wf.Steps.Where(s => s.Id != null && before.Contains(s.Id) && s.IsAgent)
                 .Select(s =>
                 {
                     var owner = OwnerOf(request.ProjectPath, wf, round, s);
@@ -60,7 +60,7 @@ namespace MdExplorer.Services.AgentRun
             if (wf == null) throw new InvalidOperationException(why);
             var from = wf.Step(link.Step);
             var to = wf.Step(toStep);
-            if (to == null || to.IsPerson || !AncestorsOf(wf, from.Id).Contains(to.Id))
+            if (to == null || !to.IsAgent || !AncestorsOf(wf, from.Id).Contains(to.Id))
                 throw new InvalidOperationException(UiText.Say($"«{to?.Label ?? toStep}» non è uno step di un agente che viene prima di «{from.Label}».",
                                                             $"«{to?.Label ?? toStep}» is not an agent's step that comes before «{from.Label}»."));
             var projectPath = request.ProjectPath;

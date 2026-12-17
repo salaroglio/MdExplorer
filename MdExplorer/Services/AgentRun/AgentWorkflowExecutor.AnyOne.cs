@@ -70,7 +70,7 @@ namespace MdExplorer.Services.AgentRun
             var me = Me(projectPath);
             var views = WorkflowScheduler.Views(wf, round);
             Dictionary<string, SchedulerAction> decided = null;   // lo schedulatore, una volta sola, per gli step aperti a me
-            foreach (var step in wf.Steps.Where(s => !s.IsPerson && views[s.Id].Status == StepStatus.NotStarted))
+            foreach (var step in wf.Steps.Where(s => s.IsAgent && views[s.Id].Status == StepStatus.NotStarted))
             {
                 var owner = owners[step.Id];
                 if (!owner.Open)

@@ -65,9 +65,33 @@ namespace MdExplorer.Features.Agents.Workflow
             Loops.FirstOrDefault(l => l.Kind == kind && l.Steps.Contains(stepId));
     }
 
+    /// <summary>Di chi è uno step: lo decide la chiave che lo apre (<c>agent</c>, <c>person</c> o <c>run</c>), una sola.</summary>
+    public enum WorkflowStepKind
+    {
+        /// <summary>Il turno di lavoro di un agente (un LLM), con la sua scheda.</summary>
+        Agent,
+        /// <summary>Il compito di una persona, chiuso con un esito.</summary>
+        Person,
+        /// <summary>Un programma del repository, eseguito da MDE con gli argomenti presi dalle variabili del giro (17/12/2026).</summary>
+        Program,
+    }
+
+    /// <summary>Come gira il programma di uno step programma (D8 dello sprint «Lo step programma»).</summary>
+    public static class WorkflowSandbox
+    {
+        /// <summary>Scrive solo nella sua copia, senza rete. Di partenza.</summary>
+        public const string Strict = "strict";
+        /// <summary>Come <see cref="Strict"/>, con la rete.</summary>
+        public const string Network = "network";
+        /// <summary>Senza isolamento: parte solo con «esegui codice» acceso nel progetto.</summary>
+        public const string Off = "off";
+        public static readonly string[] All = { Strict, Network, Off };
+    }
+
     /// <summary>
-    /// Un passo: il turno di lavoro di un agente (<see cref="Agent"/> + <see cref="Skill"/>) oppure il compito di una persona
-    /// (<see cref="Person"/>, un ruolo di <c>responsabilita.md</c>). Che cosa lo fa partire, che cosa riceve, che cosa produce.
+    /// Un passo: il turno di lavoro di un agente (<see cref="Agent"/> + <see cref="Skill"/>), il compito di una persona
+    /// (<see cref="Person"/>, un ruolo di <c>responsabilita.md</c>) oppure un programma (<see cref="Run"/>). Che cosa lo fa
+    /// partire, che cosa riceve, che cosa produce.
     /// </summary>
     public class WorkflowStep
     {
@@ -76,8 +100,16 @@ namespace MdExplorer.Features.Agents.Workflow
         public string Agent { get; set; }
         /// <summary>Passo di un agente: il suo lavoro, l'unico della scheda (lo scrive l'unione con la scheda, non il workflow).</summary>
         public string Skill { get; set; }
-        /// <summary>Passo di una persona: il ruolo che lo fa. Null per il passo di un agente.</summary>
+        /// <summary>Passo di una persona: il ruolo che lo fa. Null per gli altri.</summary>
         public string Person { get; set; }
+        /// <summary>Passo programma: il programma, dalla radice del repository. Null per gli altri.</summary>
+        public string Run { get; set; }
+        /// <summary>Passo programma: gli argomenti, uno per voce, con le variabili del giro (<c>{codice}</c>).</summary>
+        public List<string> Args { get; } = new();
+        /// <summary>Passo programma: il ruolo (o la persona) del documento delle responsabilità che ne risponde.</summary>
+        public string Owner { get; set; }
+        /// <summary>Passo programma: <see cref="WorkflowSandbox"/>; di partenza <see cref="WorkflowSandbox.Strict"/>.</summary>
+        public string Sandbox { get; set; } = WorkflowSandbox.Strict;
         /// <summary>L'etichetta nel diagramma; senza, l'id.</summary>
         public string Title { get; set; }
         public WorkflowTrigger Trigger { get; set; }
@@ -121,7 +153,26 @@ namespace MdExplorer.Features.Agents.Workflow
         /// <summary>I percorsi delle uscite, dalla radice del progetto. «*» nel nome del file è ammesso.</summary>
         public List<string> Produces { get; } = new();
 
-        public bool IsPerson => Person != null;
+        public WorkflowStepKind Kind => Person != null ? WorkflowStepKind.Person : Run != null ? WorkflowStepKind.Program : WorkflowStepKind.Agent;
+        public bool IsPerson => Kind == WorkflowStepKind.Person;
+        public bool IsAgent => Kind == WorkflowStepKind.Agent;
+        public bool IsProgram => Kind == WorkflowStepKind.Program;
+        /// <summary>
+        /// Chi ne risponde per ruolo: la persona di uno step di una persona, il responsabile di uno step programma. Null per
+        /// uno step di un agente (ne risponde chi risponde dell'agente).
+        /// </summary>
+        public string Role => Kind switch
+        {
+            WorkflowStepKind.Person => Person,
+            WorkflowStepKind.Program => Owner,
+            WorkflowStepKind.Agent => null,
+            _ => throw new InvalidOperationException($"step '{Id}': kind {Kind}"),
+        };
+        /// <summary>
+        /// I file che produce passano da un'approvazione: solo quelli di un agente. Quelli di una persona e di un programma
+        /// entrano con l'esito (chi vuole un controllo mette dopo lo step di una persona).
+        /// </summary>
+        public bool RequiresApproval => IsAgent;
         public string Label => string.IsNullOrWhiteSpace(Title) ? Id : Title;
     }
 

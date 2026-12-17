@@ -90,7 +90,9 @@ namespace MdExplorer.Features.Agents.Workflow
                     }
                     else
                     {
-                        doneBy = string.IsNullOrWhiteSpace(step.Person) ? "—" : Role(step.Person);
+                        // Una persona o un programma: ne risponde un ruolo, e i documenti entrano con l'esito.
+                        doneBy = string.IsNullOrWhiteSpace(step.Role) ? "—"
+                            : step.IsProgram ? $"`{step.Run}` — {Role(step.Role)}" : Role(step.Role);
                         approvedBy = "—";
                     }
                     sb.AppendLine($"| {Cell(step.Label)} | {doneBy} | {approvedBy} |");
