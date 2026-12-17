@@ -148,7 +148,7 @@ namespace MdExplorer.Services.Execution
         private static IntPtr ProfileSid()
         {
             var hr = CreateAppContainerProfile(ProfileName, "MdExplorer program step", "Programs run by MdExplorer workflow steps", IntPtr.Zero, 0, out var sid);
-            if (hr == unchecked((int)0x800700B7)) hr = DeriveAppContainerSidFromAppContainerProfile(ProfileName, out sid);   // ERROR_ALREADY_EXISTS
+            if (hr == unchecked((int)0x800700B7)) hr = DeriveAppContainerSidFromAppContainerName(ProfileName, out sid);   // ERROR_ALREADY_EXISTS
             if (hr != 0) throw new Win32Exception(hr, $"AppContainer profile (0x{hr:X8})");
             return sid;
         }
@@ -323,7 +323,7 @@ namespace MdExplorer.Services.Execution
         }
 
         [DllImport("userenv.dll", CharSet = CharSet.Unicode)] private static extern int CreateAppContainerProfile(string name, string displayName, string description, IntPtr capabilities, uint count, out IntPtr sid);
-        [DllImport("userenv.dll", CharSet = CharSet.Unicode)] private static extern int DeriveAppContainerSidFromAppContainerProfile(string name, out IntPtr sid);
+        [DllImport("userenv.dll", CharSet = CharSet.Unicode)] private static extern int DeriveAppContainerSidFromAppContainerName(string name, out IntPtr sid);
         [DllImport("advapi32.dll")] private static extern IntPtr FreeSid(IntPtr sid);
         [DllImport("advapi32.dll", CharSet = CharSet.Unicode, SetLastError = true)] private static extern bool ConvertStringSidToSid(string sid, out IntPtr result);
         [DllImport("kernel32.dll")] private static extern IntPtr LocalFree(IntPtr mem);
