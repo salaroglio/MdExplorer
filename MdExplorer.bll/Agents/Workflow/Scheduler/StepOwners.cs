@@ -66,8 +66,8 @@ namespace MdExplorer.Features.Agents.Workflow.Scheduler
             return new StepOwner
             {
                 Open = true, Offered = team.Select(e => e.Trim().ToLowerInvariant()).ToList(),
-                Problem = UiText.Say($"«{step.Label}» è aperto a {string.Join(", ", team)}: lo prende il primo che lo avvia.",
-                                     $"«{step.Label}» is open to {string.Join(", ", team)}: whoever starts it first takes it."),
+                Problem = UiText.Say($"«{step.Label}»: non assegnato, team: {string.Join(", ", team)}.",
+                                     $"«{step.Label}»: unassigned, team: {string.Join(", ", team)}."),
             };
         }
 

@@ -242,14 +242,14 @@ namespace MdExplorer.IntegrationTests
 
             var (late, lateBody) = await ctx.PostJson($"/api/A2A/mailbox/to-start/{held.Id}/start", "{}");
             Assert.AreEqual(System.Net.HttpStatusCode.Conflict, late, lateBody);
-            StringAssert.Contains(lateBody, "already taken by " + Marco);
+            StringAssert.Contains(lateBody, "already claimed by " + Marco);
             var taken = System.Text.Json.JsonDocument.Parse(lateBody).RootElement.GetProperty("taken");
             Assert.AreEqual(Marco, taken.GetProperty("by").GetString());
             Assert.AreEqual("Marco", taken.GetProperty("name").GetString());
             Assert.AreEqual(System.Text.Json.JsonValueKind.String, taken.GetProperty("at").ValueKind, "l'ora della sua presa");
             Assert.IsFalse(RoundLedger.Load(root, held.WorkflowRound).EventsOf("scheda").Any(), "nessun «avviato» mio");
             Assert.AreEqual(1, RoundLedger.Load(root, held.WorkflowRound).Claims.Count, "nessuna presa mia");
-            StringAssert.Contains(ctx.Messages().Single(m => m.Id == held.Id).Error, "was taken by " + Marco);
+            StringAssert.Contains(ctx.Messages().Single(m => m.Id == held.Id).Error, "claimed by " + Marco);
         }
 
         /// <summary>Revisione del 17/12: la presa è già mia da un tentativo di prima; «Non lo avvio» va comunque nel registro.</summary>
@@ -301,10 +301,10 @@ namespace MdExplorer.IntegrationTests
 
             var (late, lateBody) = await ctx.PostJson($"/api/A2A/mailbox/to-start/{held.Id}/start", "{}");
             Assert.AreEqual(System.Net.HttpStatusCode.Conflict, late, lateBody);
-            StringAssert.Contains(lateBody, "already taken by " + Marco);
+            StringAssert.Contains(lateBody, "already claimed by " + Marco);
             var gone = ctx.Messages().Single(m => m.Id == held.Id);
             Assert.AreEqual(AgentMessage.StateEnum.Failed, gone.State, "esce dalla mia posta");
-            StringAssert.Contains(gone.Error, "was taken by " + Marco);
+            StringAssert.Contains(gone.Error, "claimed by " + Marco);
             var round = RoundLedger.Load(root, held.WorkflowRound);
             Assert.IsFalse(round.EventsOf("scheda").Any(), "non è partito niente qui");
             Assert.AreEqual(2, round.Claims.Count, "le due prese restano scritte: vince la prima della storia");

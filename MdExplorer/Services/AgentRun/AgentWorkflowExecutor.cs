@@ -1761,8 +1761,8 @@ namespace MdExplorer.Services.AgentRun
                 var now = OwnerOf(projectPath, wf, round, step);
                 if (now.Open)
                     throw new InvalidOperationException(MdExplorer.Features.Services.UiText.Say(
-                        $"«{step.Label}» è già nella posta di tutti quelli che rispondono dell'agente ({string.Join(", ", now.Offered)}): lo prende il primo che lo avvia, non serve passarlo.",
-                        $"«{step.Label}» is already in the mail of everyone who answers for the agent ({string.Join(", ", now.Offered)}): whoever starts it first takes it, there is no need to hand it over."));
+                        $"«{step.Label}» non assegnato: è già nella posta del team ({string.Join(", ", now.Offered)}).",
+                        $"«{step.Label}» is unassigned and already in the team's mail ({string.Join(", ", now.Offered)})."));
                 if (!Same(now.Email, me))
                     throw new InvalidOperationException(MdExplorer.Features.Services.UiText.Say($"«{step.Label}» non è tuo ({now.Email ?? now.Problem}): lo passa chi ne risponde.", $"«{step.Label}» is not yours ({now.Email ?? now.Problem}): its owner hands it over."));
                 var team = Team(projectPath, TableOf(projectPath, held.WorkflowRound), step.Agent);
@@ -2221,7 +2221,7 @@ namespace MdExplorer.Services.AgentRun
                     continue;
                 }
                 m.State = AgentMessage.StateEnum.Failed;
-                m.Error = taken ? MdExplorer.Features.Services.UiText.Say($"«{step.Label}» lo ha preso {who}: lo avvia dal suo computer.", $"«{step.Label}» was taken by {who}: they start it from their computer.")
+                m.Error = taken ? MdExplorer.Features.Services.UiText.Say($"Ritirato: «{step.Label}» in carico a {who}.", $"Withdrawn: «{step.Label}» claimed by {who}.")
                     : MdExplorer.Features.Services.UiText.Say($"«{step.Label}» ora è di {who}: lo riprende il suo MdExplorer.", $"«{step.Label}» now belongs to {who}: their MdExplorer picks it up.");
                 m.ProcessedAt = DateTime.UtcNow;
                 m.DeferredReason = null;

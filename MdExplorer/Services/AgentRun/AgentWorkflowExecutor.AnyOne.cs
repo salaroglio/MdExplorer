@@ -145,8 +145,8 @@ namespace MdExplorer.Services.AgentRun
             {
                 // La presa resta scritta qui: al prossimo tentativo si ripubblica. Finché non è su origin non si sa chi è primo.
                 throw new ClaimNotPublishedException(UiText.Say(
-                    $"Per prendere «{step.Label}» serve la connessione: finché la presa non arriva su origin non si sa chi è arrivato primo ({problem}). Riprova quando c'è la rete.",
-                    $"Taking «{step.Label}» needs the connection: until the claim reaches origin nobody knows who came first ({problem}). Try again when the network is back."));
+                    $"Presa in carico di «{step.Label}» non riuscita: origin non raggiungibile ({problem}).",
+                    $"Claim of «{step.Label}» failed: origin unreachable ({problem})."));
             }
             var after = RoundLedger.Load(_store.Root(projectPath), roundId);
             OrderClaims(projectPath, after);
@@ -165,8 +165,8 @@ namespace MdExplorer.Services.AgentRun
         {
             var at = round?.Claims.FirstOrDefault(c => c.Step == step.Id && Same(c.By, owner.Email))?.At;
             return new StepTakenException(owner.Email, at, UiText.Say(
-                $"«{step.Label}» lo ha già preso {owner.Email ?? owner.Problem}: lo avvia dal suo computer.",
-                $"«{step.Label}» was already taken by {owner.Email ?? owner.Problem}: they start it from their computer."));
+                $"«{step.Label}» già in carico a {owner.Email ?? owner.Problem}.",
+                $"«{step.Label}» already claimed by {owner.Email ?? owner.Problem}."));
         }
 
         /// <summary>Le persone a cui è aperto lo step della richiesta; vuoto se lo step non è aperto (ne risponde uno solo).</summary>

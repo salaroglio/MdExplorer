@@ -2619,9 +2619,9 @@
     "STOP_ERROR": "Il turno non si è potuto fermare:"
   },
   "AGENT_LAUNCH": {
-    "TAKING": "Sto prendendo lo step…",
-    "INCOMING_TAKEN": "Preso: è tuo. {{agent}} parte.",
-    "OPEN_HINT": "Avviandolo lo prendi: se un collega l'ha preso un attimo prima, lo avvia lui e qui non parte niente. Serve la connessione.",
+    "TAKING": "Presa in carico…",
+    "INCOMING_TAKEN": "Step preso in carico. Avvio di {{agent}}.",
+    "OPEN_HINT": "L'avvio assegna lo step all'utente corrente. Richiede la connessione a origin.",
     "ENTRIES_HEADER": "Da indicare per avviare lo step",
     "ENTRY_REQUIRED": "obbligatorio",
     "AUTO_START": "D'ora in poi avvia da soli gli step di {{agent}}",
@@ -2800,9 +2800,9 @@
     "CHOOSE": "Scegli"
   },
   "WORKFLOW_START": {
-    "ASSIGN": "A chi va «{{step}}»",
-    "ASSIGN_HINT": "L'agente {{agent}} ha più responsabili: lo prende il primo che lo avvia, oppure va alla persona scelta.",
-    "ASSIGN_ANY": "Il primo disponibile",
+    "ASSIGN": "Assegnatario — {{step}}",
+    "ASSIGN_HINT": "{{agent}} ha più responsabili.",
+    "ASSIGN_ANY": "Primo disponibile",
     "BRANCH_MADE_OF": "Composto da: {{recipe}}.",
     "BRANCH_DATE": "data",
     "ROUND_BRANCH_NAME": "Nome del ramo del giro",
@@ -2953,9 +2953,9 @@
     "RELOAD": "Rileggi"
   },
   "AGENT_MAIL": {
-    "OPEN_TO": "Aperta a: {{people}} · la prende chi la avvia per primo",
-    "TAKEN_BY": "Lo ha preso {{who}}: lo avvia dal suo computer.",
-    "TAKEN_BY_AT": "Lo ha preso {{who}} alle {{at}}: lo avvia dal suo computer.",
+    "OPEN_TO": "Non assegnato · Team: {{people}}",
+    "TAKEN_BY": "Già in carico a {{who}}.",
+    "TAKEN_BY_AT": "Già in carico a {{who}} (dalle {{at}}).",
     "ROUND_ENTER": "Entra nel giro",
     "ROUND_ENTER_TIP": "La finestra di MDE lavora nella copia del giro: lì scrivi i documenti dei tuoi step. La copia si crea la prima volta su questo computer.",
     "ROUND_INSIDE": "Sei nella copia di questo giro",
@@ -3165,7 +3165,7 @@
     "CHOOSE_OWNER_TITLE": "Chi lo fa? Più persone possono farlo: da qui in poi lo step è di chi scegli, e lavora sul suo computer.",
     "OUTCOME_VALUE": "Scrivi {{name}}",
     "CHOOSE_OWNER_STEP": "«{{step}}» ({{agent}})",
-    "CHOOSE_OWNER_ANY": "Il primo disponibile",
+    "CHOOSE_OWNER_ANY": "Primo disponibile",
     "CHOOSE_OWNER_PICK": "Scegli una persona",
     "TOSTART_PASS": "Passa a un collega",
     "TOSTART_PASS_TO": "A chi lo step (risponde dello stesso agente)",
