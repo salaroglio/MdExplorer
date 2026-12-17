@@ -54,7 +54,7 @@ namespace MdExplorer.Services.AgentRun
             catch (Exception ex) { _logger.LogWarning(ex, "[Workflow] richiesta di modifica {Id}: il suo workflow non si legge", r.Id); }
             var step = wf?.Step(r.Step);
             var other = wf?.Step(r.Other);
-            var verdict = other == null || other.IsPerson ? null : AgentOwnerRule.Decide(ownership, other.Agent, me);
+            var verdict = other == null || !other.IsAgent ? null : AgentOwnerRule.Decide(ownership, other.Agent, me);
             var asker = (ownership ?? Array.Empty<OwnershipEntry>()).FirstOrDefault(e => Same(e.GitEmail, r.By))?.Responsible;
             return new ChangeRequestView
             {
@@ -96,6 +96,8 @@ namespace MdExplorer.Services.AgentRun
                      ?? throw new InvalidOperationException(UiText.Say("Il workflow della richiesta non si legge.", "The workflow of the request cannot be read."));
             var mine = wf.Step(step) ?? throw new InvalidOperationException(UiText.Say($"Il workflow non ha lo step '{step}'.", $"The workflow has no step '{step}'."));
             var neighbour = wf.Step(other) ?? throw new InvalidOperationException(UiText.Say($"Il workflow non ha lo step '{other}'.", $"The workflow has no step '{other}'."));
+            if (neighbour.IsProgram)
+                throw new InvalidOperationException(UiText.Say($"«{neighbour.Label}» è un programma: non ha una scheda da cambiare.", $"«{neighbour.Label}» is a program: it has no card to change."));
             if (neighbour.IsPerson)
                 throw new InvalidOperationException(UiText.Say($"«{neighbour.Label}» lo fa una persona: non ha una scheda da cambiare.", $"«{neighbour.Label}» is done by a person: it has no card to change."));
             var ownership = _ownership.GetActiveOwnership(projectPath);
@@ -205,6 +207,7 @@ namespace MdExplorer.Services.AgentRun
         private static string Interface(WorkflowDescriptor wf, WorkflowStep s, string title)
         {
             if (s.IsPerson) return $"{title}: «{s.Label}» ({s.Person}).";
+            if (s.IsProgram) return $"{title}: «{s.Label}» (program {s.Run} {string.Join(" ", s.Args)}).";
             var card = wf.Cards != null && wf.Cards.Agents.TryGetValue(s.Agent, out var c) ? c.Path : null;
             var inputs = s.Inputs.Select(i => i.Key + (i.Value.From.Count > 0 ? " ← " + string.Join(", ", i.Value.From) : i.Value.Ask != null ? " ← (entry point)" : i.Value.Text != null ? " = " + i.Value.Text : ""));
             var outputs = s.Outputs.Select(o => $"{o.Id} ({o.Path})");

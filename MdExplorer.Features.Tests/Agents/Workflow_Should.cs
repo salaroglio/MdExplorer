@@ -117,7 +117,7 @@ namespace MdExplorer.Features.Tests.Agents
         {
             AssertError(ParseGaraWith(@"""person"": ""Account manager"",", ""), "steps[5]", "does not say who does it");
             AssertError(ParseGaraWith(@"""person"": ""Account manager"",", @"""person"": ""Account manager"", ""agent"": ""account-manager"","),
-                "steps[5]", "not both");
+                "steps[5]", "only one");
         }
 
         [TestMethod]

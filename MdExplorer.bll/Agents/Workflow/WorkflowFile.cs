@@ -49,7 +49,8 @@ namespace MdExplorer.Features.Agents.Workflow
             result.Issues.AddRange(WorkflowProjectCheck.Check(wf,
                 folder => files.DirectoryExists(folder),
                 file => files.ReadText(file),
-                problem != null ? Array.Empty<string>() : roles));
+                problem != null ? Array.Empty<string>() : roles,
+                file => files.FileExists(file)));
             return result;
         }
 
@@ -65,7 +66,7 @@ namespace MdExplorer.Features.Agents.Workflow
             // Con errori di struttura l'unione segnalerebbe conseguenze, non cause: prima si corregge il file.
             if (!result.IsValid) return result;
             var wf = result.Descriptor;
-            var cards = WorkflowCardSet.Load(files, wf.Steps.Where(s => !s.IsPerson).Select(s => s.Agent));
+            var cards = WorkflowCardSet.Load(files, wf.Steps.Where(s => s.IsAgent).Select(s => s.Agent));
             result.Issues.AddRange(WorkflowBinder.Bind(wf, cards));
             return result;
         }

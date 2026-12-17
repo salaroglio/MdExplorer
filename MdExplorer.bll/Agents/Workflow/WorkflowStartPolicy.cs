@@ -89,7 +89,7 @@ namespace MdExplorer.Features.Agents.Workflow
         /// <summary>A chi passa il lavoro un agente secondo il workflow: per dirlo all'agente quando sbaglia.</summary>
         public static IReadOnlyList<string> AssigneesOf(WorkflowDescriptor wf, string fromAgent)
             => wf == null ? Array.Empty<string>()
-               : wf.Steps.Where(s => !s.IsPerson && s.Trigger?.Kind == WorkflowTriggerKind.After
+               : wf.Steps.Where(s => s.IsAgent && s.Trigger?.Kind == WorkflowTriggerKind.After
                                      && s.Trigger.After.Any(a => Same(wf.Step(a)?.Agent, fromAgent))
                                      && !Same(s.Agent, fromAgent))
                          .Select(s => s.Agent).Distinct(StringComparer.OrdinalIgnoreCase).ToList();

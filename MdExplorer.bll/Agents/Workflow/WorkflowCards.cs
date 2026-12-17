@@ -144,7 +144,7 @@ namespace MdExplorer.Features.Agents.Workflow
             for (var i = 0; i < wf.Steps.Count; i++)
             {
                 var step = wf.Steps[i];
-                if (step.IsPerson || step.Agent == null) continue;
+                if (!step.IsAgent || step.Agent == null) continue;
                 var path = $"steps[{i}]";
                 if (!cards.Agents.TryGetValue(step.Agent, out var card))
                 {
@@ -211,7 +211,7 @@ namespace MdExplorer.Features.Agents.Workflow
                         var source = wf.Step(input.From[k].Substring(0, dot));
                         var output = input.From[k].Substring(dot + 1);
                         // Un passo sconosciuto lo dice già la lettura; uno di un agente senza scheda, l'errore sulla scheda.
-                        if (source == null || (!source.IsPerson && (source.Agent == null || !cards.Agents.ContainsKey(source.Agent)))) continue;
+                        if (source == null || (source.IsAgent && (source.Agent == null || !cards.Agents.ContainsKey(source.Agent)))) continue;
                         if (source.Outputs.Any(o => o.Id == output)) continue;
                         var where = input.From.Count == 1 ? $"steps[{i}].inputs.{name}.from" : $"steps[{i}].inputs.{name}.from[{k}]";
                         issues.Add(Error(where, UiText.Say($"lo step '{source.Id}' non ha l'uscita '{output}'.", $"step '{source.Id}' has no output '{output}'."),
@@ -227,7 +227,7 @@ namespace MdExplorer.Features.Agents.Workflow
                 for (var j = 0; j < wf.Loops[l].Steps.Count; j++)
                 {
                     var step = wf.Step(wf.Loops[l].Steps[j]);
-                    if (step == null || step.IsPerson || step.Agent == null || !cards.Agents.ContainsKey(step.Agent) || step.Outputs.Count > 0) continue;
+                    if (step == null || !step.IsAgent || step.Agent == null || !cards.Agents.ContainsKey(step.Agent) || step.Outputs.Count > 0) continue;
                     if (cards.Agents[step.Agent].Skill(step.Skill) == null) continue;
                     issues.Add(Error($"loops[{l}].steps[{j}]", UiText.Say($"lo step '{step.Id}' non consegna documenti: un ciclo aspetta un'approvazione che non arriverebbe.", $"step '{step.Id}' delivers no documents: a loop waits for an approval that would never come."),
                         UiText.Say("togli lo step dal ciclo, o dichiara le uscite del lavoro nella scheda", "remove the step from the loop, or declare the job's outputs in the card")));
@@ -244,7 +244,7 @@ namespace MdExplorer.Features.Agents.Workflow
             var t = step.Trigger;
             if (t?.Kind != WorkflowTriggerKind.Reply || t.ReplyId == null || t.FromStep == null) return;
             var source = wf.Step(t.FromStep);
-            if (source == null || source.IsPerson || source.Agent == null || !cards.Agents.TryGetValue(source.Agent, out var card)) return;
+            if (source == null || !source.IsAgent || source.Agent == null || !cards.Agents.TryGetValue(source.Agent, out var card)) return;
             var skill = card.Skill(source.Skill);
             if (skill == null) return;
 
@@ -336,7 +336,7 @@ namespace MdExplorer.Features.Agents.Workflow
             for (var i = 0; i < wf.Steps.Count; i++)
             {
                 var step = wf.Steps[i];
-                if (step.IsPerson || step.Agent == null || !wf.Cards.Agents.TryGetValue(step.Agent, out var card)) continue;
+                if (!step.IsAgent || step.Agent == null || !wf.Cards.Agents.TryGetValue(step.Agent, out var card)) continue;
                 var skill = step.Skill != null ? card.Skill(step.Skill) : card.Skills.Count == 1 ? card.Skills[0] : null;
                 foreach (var input in skill?.Inputs ?? new List<AgentCardInput>())
                 {

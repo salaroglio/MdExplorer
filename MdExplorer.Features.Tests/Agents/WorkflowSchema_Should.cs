@@ -45,7 +45,10 @@ namespace MdExplorer.Features.Tests.Agents
       ""trigger"": { ""after"": [""rischi""] },
       ""outcomes"": [ { ""id"": ""procedi"", ""label"": ""Procedi"", ""values"": [""decisione"", ""verbale""] }, { ""id"": ""ferma"", ""label"": ""Ferma"" } ],
       ""produces"": [ { ""id"": ""verbale"", ""path"": ""collaudo/verbali/verbale-*.md"", ""note"": ""il verbale"" } ] },
-    { ""id"": ""comunica"", ""agent"": ""capo"", ""trigger"": { ""reply"": ""procedi"", ""to"": ""decidi"" }, ""brief"": ""Comunica: {decisione}."" }
+    { ""id"": ""comunica"", ""agent"": ""capo"", ""trigger"": { ""reply"": ""procedi"", ""to"": ""decidi"" }, ""brief"": ""Comunica: {decisione}."" },
+    { ""id"": ""estrai"", ""title"": ""Estrarre"", ""run"": ""tools/estrai.py"", ""args"": [""--iniziativa"", ""{iniziativa}"", ""--fonti={documenti}""],
+      ""owner"": ""Test Leader"", ""sandbox"": ""network"", ""trigger"": { ""after"": [""perimetro""] },
+      ""produces"": [ { ""id"": ""requisiti"", ""path"": ""collaudo/requisiti.md"" } ] }
   ],
   ""loops"": [
     { ""id"": ""rifai"", ""steps"": [""perimetro""], ""until"": ""approved"", ""max"": 3, ""restart"": ""manual"" },
@@ -138,6 +141,26 @@ namespace MdExplorer.Features.Tests.Agents
             ("times uno", r => Loop(r, "tre-giri")["times"] = 1),
             ("times con restart", r => Loop(r, "tre-giri")["restart"] = "auto"),
             ("chiave di ciclo sconosciuta", r => Loop(r, "tre-giri")["pausa"] = 1),
+            ("programma senza responsabile", r => Step(r, "estrai").Remove("owner")),
+            ("programma e agente", r => Step(r, "estrai")["agent"] = "capo"),
+            ("programma e persona", r => Step(r, "estrai")["person"] = "Responsabile"),
+            ("programma .cmd", r => Step(r, "estrai")["run"] = "tools/estrai.cmd"),
+            ("programma .bat maiuscolo", r => Step(r, "estrai")["run"] = "tools/ESTRAI.BAT"),
+            ("programma fuori dal progetto", r => Step(r, "estrai")["run"] = "../estrai.py"),
+            ("programma dalla radice del disco", r => Step(r, "estrai")["run"] = "/usr/bin/python3"),
+            ("programma con la barra rovescia", r => Step(r, "estrai")["run"] = "tools\\estrai.py"),
+            ("programma con l'asterisco", r => Step(r, "estrai")["run"] = "tools/*.py"),
+            ("programma vuoto", r => Step(r, "estrai")["run"] = ""),
+            ("isolamento che non esiste", r => Step(r, "estrai")["sandbox"] = "full"),
+            ("argomenti non testi", r => Step(r, "estrai")["args"] = new JsonArray(1, 2)),
+            ("argomenti come testo", r => Step(r, "estrai")["args"] = "--iniziativa {iniziativa}"),
+            ("programma con brief", r => Step(r, "estrai")["brief"] = "x"),
+            ("programma con esiti", r => Step(r, "estrai")["outcomes"] = new JsonArray(new JsonObject { ["id"] = "ok", ["label"] = "Ok" })),
+            ("programma con ingressi", r => Step(r, "estrai")["inputs"] = new JsonObject { ["fonti"] = "{documenti}" }),
+            ("programma facoltativo", r => Step(r, "estrai")["optional"] = true),
+            ("agente con responsabile del programma", r => Step(r, "comunica")["owner"] = "Test Leader"),
+            ("agente con argomenti", r => Step(r, "comunica")["args"] = new JsonArray("x")),
+            ("persona con isolamento", r => Step(r, "decidi")["sandbox"] = "off"),
         }.Select(c => new object[] { c.Name, Change(c.Change) });
 
         [TestMethod]

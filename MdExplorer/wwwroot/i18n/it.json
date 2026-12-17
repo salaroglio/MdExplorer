@@ -2902,6 +2902,7 @@
     "USE_outcome": "step «{{step}}»: la porta l'esito {{detail}}",
     "USE_computed": "step «{{step}}»: la calcola l'agente {{agent}} (valore {{detail}})",
     "USE_reply": "step «{{step}}»: la porta la risposta {{detail}} dell'agente {{agent}}",
+    "USE_argument": "step «{{step}}»: è nell'argomento {{detail}} del programma",
     "TITLE": "Impostazioni del workflow",
     "DEFAULT": "Valore proposto",
     "DEFAULT_NONE": "nessuno: lo scrive chi avvia",

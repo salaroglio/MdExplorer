@@ -32,10 +32,14 @@ namespace MdExplorer.Features.Agents.Workflow
         public static readonly Regex Placeholder = new(@"\{([^{}\s]+)\}", RegexOptions.Compiled);
 
         private static readonly string[] TopKeys = { "mde_workflow", "title", "description", "launch", "branch", "variables", "steps", "loops" };
-        private static readonly string[] StepKeys = { "id", "agent", "skill", "person", "title", "trigger", "start", "brief", "task", "inputs", "values", "outcomes", "produces", "approval", "optional" };
+        private static readonly string[] StepKeys = { "id", "agent", "skill", "person", "title", "trigger", "start", "brief", "task", "inputs", "values", "outcomes", "produces", "approval", "optional", "run", "args", "owner", "sandbox" };
         private static readonly string[] AgentOnly = { "brief", "approval", "optional", "values" };
         private static readonly string[] VariableKeys = { "description", "from", "type", "default" };
         private static readonly string[] PersonOnly = { "task", "outcomes", "produces" };
+        /// <summary>Le chiavi dello step programma (sprint «Lo step programma», 17/12/2026).</summary>
+        private static readonly string[] ProgramOnly = { "run", "args", "owner", "sandbox" };
+        /// <summary>Le estensioni che MDE sa lanciare; senza estensione (o .exe) il file si lancia da sé.</summary>
+        public static readonly string[] ProgramExtensions = { ".py", ".ps1", ".sh", ".js", ".mjs", ".exe", "" };
         private static readonly string[] OutcomeKeys = { "id", "label", "values" };
         private static readonly string[] PersonOutputKeys = { "id", "path", "note" };
         private static readonly string[] TriggerKeys = { "launch", "reply", "to", "after", "wait" };
@@ -189,18 +193,21 @@ namespace MdExplorer.Features.Agents.Workflow
 
             var hasAgent = e.TryGetProperty("agent", out _);
             var hasPerson = e.TryGetProperty("person", out _);
-            if (hasAgent == hasPerson)
+            var hasRun = e.TryGetProperty("run", out _);
+            var kinds = (hasAgent ? 1 : 0) + (hasPerson ? 1 : 0) + (hasRun ? 1 : 0);
+            if (kinds != 1)
             {
-                Error(r, path, hasAgent
-                        ? UiText.Say("uno step è di un agente (\"agent\") o di una persona (\"person\"), non di tutti e due.", "a step belongs to an agent (\"agent\") or to a person (\"person\"), not both.")
+                Error(r, path, kinds > 1
+                        ? UiText.Say("uno step è di un agente (\"agent\"), di una persona (\"person\") o un programma (\"run\"): uno solo.", "a step belongs to an agent (\"agent\"), to a person (\"person\") or is a program (\"run\"): only one.")
                         : UiText.Say("lo step non dice chi lo fa.", "the step does not say who does it."),
-                    UiText.Say("\"agent\" per il lavoro di un agente, \"person\" (un ruolo di responsabilita.md) + \"task\" + \"outcomes\" per il compito di una persona",
-                        "\"agent\" for an agent's job, \"person\" (a role in responsabilita.md) + \"task\" + \"outcomes\" for a person's task"));
+                    UiText.Say("\"agent\" per il lavoro di un agente, \"person\" (un ruolo di responsabilita.md) + \"task\" + \"outcomes\" per il compito di una persona, \"run\" + \"owner\" per un programma del repository",
+                        "\"agent\" for an agent's job, \"person\" (a role in responsabilita.md) + \"task\" + \"outcomes\" for a person's task, \"run\" + \"owner\" for a program of the repository"));
                 return step;
             }
 
             if (hasAgent) ReadAgentStep(r, e, path, step);
-            else ReadPersonStep(r, e, path, step);
+            else if (hasPerson) ReadPersonStep(r, e, path, step);
+            else ReadProgramStep(r, e, path, step);
 
             if (e.TryGetProperty("inputs", out var inputs))
             {
@@ -242,8 +249,15 @@ namespace MdExplorer.Features.Agents.Workflow
             return step;
         }
 
+        private static void RejectProgramKeys(WorkflowCheckResult r, JsonElement e, string path)
+        {
+            foreach (var key in ProgramOnly.Where(k => k != "run" && e.TryGetProperty(k, out _)))
+                Error(r, $"{path}.{key}", UiText.Say($"«{key}» è dello step programma (\"run\").", $"«{key}» belongs to a program step (\"run\")."));
+        }
+
         private static void ReadAgentStep(WorkflowCheckResult r, JsonElement e, string path, WorkflowStep step)
         {
+            RejectProgramKeys(r, e, path);
             foreach (var key in PersonOnly.Where(k => e.TryGetProperty(k, out _)))
                 Error(r, $"{path}.{key}", key == "produces"
                         ? UiText.Say("le uscite di un agente le dichiara la sua scheda: \"outputs\" della skill.", "an agent's outputs are declared by its card: the skill's \"outputs\".")
@@ -345,6 +359,7 @@ namespace MdExplorer.Features.Agents.Workflow
         {
             foreach (var key in AgentOnly.Where(k => e.TryGetProperty(k, out _)))
                 Error(r, $"{path}.{key}", UiText.Say($"«{key}» è dello step di un agente: lo step di una persona aspetta lei.", $"«{key}» belongs to an agent's step: a person's step waits for the person."));
+            RejectProgramKeys(r, e, path);
 
             step.Person = RequiredString(r, e, "person", path + ".person");
             step.Task = RequiredString(r, e, "task", path + ".task");
@@ -378,6 +393,12 @@ namespace MdExplorer.Features.Agents.Workflow
                 if (i == 0) Error(r, path + ".outcomes", UiText.Say("serve almeno un esito.", "at least one outcome is needed."));
             }
 
+            ReadProduces(r, e, path, step);
+        }
+
+        /// <summary>I documenti che lo step di una persona o un programma dichiara di scrivere: [ { "id", "path", "note" } ].</summary>
+        private static void ReadProduces(WorkflowCheckResult r, JsonElement e, string path, WorkflowStep step)
+        {
             if (e.TryGetProperty("produces", out var produces))
             {
                 if (produces.ValueKind != JsonValueKind.Array)
@@ -411,6 +432,66 @@ namespace MdExplorer.Features.Agents.Workflow
                     }
                 }
             }
+        }
+
+        /// <summary>
+        /// Lo step programma (sprint «Lo step programma», 17/12/2026): un programma del repository, con gli argomenti presi
+        /// dalle variabili del giro, di cui risponde un ruolo. Niente ingressi da altri step né esiti con nome: gli argomenti
+        /// sono le sue entrate, il codice di uscita il suo esito (D11).
+        /// </summary>
+        private static void ReadProgramStep(WorkflowCheckResult r, JsonElement e, string path, WorkflowStep step)
+        {
+            foreach (var key in AgentOnly.Concat(new[] { "task", "outcomes", "inputs" }).Where(k => e.TryGetProperty(k, out _)))
+                Error(r, $"{path}.{key}", UiText.Say($"«{key}» non è dello step programma: riceve le variabili del giro negli argomenti (\"args\").",
+                                                     $"«{key}» does not belong to a program step: it receives the round variables in its arguments (\"args\")."));
+
+            var run = RequiredString(r, e, "run", path + ".run");
+            if (run != null && !PathProblem(r, run, path + ".run"))
+            {
+                var ext = System.IO.Path.GetExtension(run).ToLowerInvariant();
+                if (run.Contains('*'))
+                    Error(r, path + ".run", UiText.Say($"'{run}': il programma è un file solo, senza '*'.", $"'{run}': the program is one file, without '*'."));
+                else if (ext is ".cmd" or ".bat")
+                    Error(r, path + ".run", UiText.Say($"'{run}': i file .cmd e .bat non si eseguono, perché cmd rilegge gli argomenti e un valore con '&' lancerebbe un altro comando.",
+                                                       $"'{run}': .cmd and .bat files are not run, because cmd re-reads the arguments and a value with '&' would start another command."),
+                        UiText.Say("riscrivilo come script .ps1", "rewrite it as a .ps1 script"));
+                else if (!ProgramExtensions.Contains(ext))
+                    Error(r, path + ".run", UiText.Say($"'{run}': MDE non sa come lanciare un file '{ext}'.", $"'{run}': MDE does not know how to start a '{ext}' file."),
+                        UiText.Say("estensioni: .py, .ps1, .sh, .js, .mjs, .exe, o un eseguibile senza estensione", "extensions: .py, .ps1, .sh, .js, .mjs, .exe, or an executable without extension"));
+                else
+                    step.Run = run;
+            }
+            // Lo step resta un programma anche con «run» sbagliato: i controlli dopo non lo scambiano per un agente.
+            step.Run ??= run ?? "";
+
+            if (e.TryGetProperty("args", out var args))
+            {
+                if (args.ValueKind != JsonValueKind.Array)
+                    Error(r, path + ".args", UiText.Say("gli argomenti sono una lista di testi, uno per argomento: [\"--codice\", \"{codice}\"].", "the arguments are a list of texts, one per argument: [\"--code\", \"{code}\"]."));
+                else
+                {
+                    var i = 0;
+                    foreach (var a in args.EnumerateArray())
+                    {
+                        var ap = $"{path}.args[{i++}]";
+                        if (a.ValueKind != JsonValueKind.String)
+                            Error(r, ap, UiText.Say("un argomento è un testo.", "an argument is a text."), UiText.Say("scrivilo tra virgolette", "write it in quotes"));
+                        else
+                            step.Args.Add(a.GetString());
+                    }
+                }
+            }
+
+            step.Owner = RequiredString(r, e, "owner", path + ".owner");
+            var sandbox = OptionalString(r, e, "sandbox", path + ".sandbox");
+            if (sandbox != null)
+            {
+                if (WorkflowSandbox.All.Contains(sandbox.Trim())) step.Sandbox = sandbox.Trim();
+                else Error(r, path + ".sandbox", UiText.Say($"'{sandbox}' non è un isolamento.", $"'{sandbox}' is not an isolation."),
+                    UiText.Say("strict (solo la sua copia, senza rete), network (con la rete) o off (senza isolamento: serve «esegui codice» nel progetto)",
+                               "strict (only its own copy, no network), network (with the network) or off (no isolation: needs «run code» in the project)"));
+            }
+            ReadProduces(r, e, path, step);
         }
 
         private static WorkflowInput ReadInput(WorkflowCheckResult r, JsonElement v, string path)
@@ -661,6 +742,14 @@ namespace MdExplorer.Features.Agents.Workflow
                 var step = wf.Steps[i];
                 var texts = new List<(string Text, string Path)> { (step.Brief, $"steps[{i}].brief"), (step.Task, $"steps[{i}].task") };
                 texts.AddRange(step.Inputs.Where(kv => kv.Value.Text != null).Select(kv => (kv.Value.Text, $"steps[{i}].inputs.{kv.Key}")));
+                texts.AddRange(step.Args.Select((a, k) => (a, $"steps[{i}].args[{k}]")));
+                // Più documenti non entrano in un argomento solo: il programma riceverebbe un testo su più righe.
+                for (var k = 0; k < step.Args.Count; k++)
+                    foreach (Match m in Placeholder.Matches(step.Args[k] ?? ""))
+                        if (wf.VariableTypes.TryGetValue(m.Groups[1].Value, out var type) && type == "files")
+                            Error(r, $"steps[{i}].args[{k}]", UiText.Say($"{{{m.Groups[1].Value}}} è di tipo «files» (più documenti): non entra in un argomento solo.",
+                                                                         $"{{{m.Groups[1].Value}}} is of type «files» (several documents): it does not fit in one argument."),
+                                UiText.Say("dai al programma la cartella (tipo \"dir\") o un documento alla volta (tipo \"file\")", "give the program the folder (type \"dir\") or one document at a time (type \"file\")"));
                 foreach (var (text, path) in texts.Where(t => t.Text != null))
                     foreach (Match m in Placeholder.Matches(text))
                         Undeclared(r, wf, m.Groups[1].Value, path);
@@ -735,6 +824,12 @@ namespace MdExplorer.Features.Agents.Workflow
                 if (step == null)
                 {
                     Error(r, $"variables.{name}.from", UiText.Say($"'{origin.Step}' non è l'id di nessun step.", $"'{origin.Step}' is not the id of any step."), Known(wf.Steps.Select(s => s.Id).Where(id => id != null)));
+                    continue;
+                }
+                if (step.IsProgram)
+                {
+                    Error(r, $"variables.{name}.from", UiText.Say($"'{step.Id}' è uno step programma: non dà variabili al giro.", $"'{step.Id}' is a program step: it gives no variables to the round."),
+                        UiText.Say("la variabile la dà chi lancia (\"launch\"), un agente o l'esito di una persona", "the variable is given by whoever launches (\"launch\"), an agent or a person's outcome"));
                     continue;
                 }
                 if (origin.Kind == WorkflowVariableOriginKind.Step && step.IsPerson)
@@ -827,7 +922,9 @@ namespace MdExplorer.Features.Agents.Workflow
                         looped[key] = loop.Id;
                     // Le uscite di un agente stanno nella scheda: «fino a che è approvato» senza uscite lo dice la verifica di
                     // progetto, quando le schede sono unite. Una persona invece non consegna niente da approvare.
-                    if (wf.Step(stepId).IsPerson)
+                    if (wf.Step(stepId).IsProgram)
+                        Error(r, $"loops[{i}].steps[{j}]", UiText.Say($"'{stepId}' è uno step programma: i cicli ripetono il lavoro di un agente.", $"'{stepId}' is a program step: loops repeat an agent's work."));
+                    else if (wf.Step(stepId).IsPerson)
                         Error(r, $"loops[{i}].steps[{j}]", UiText.Say($"'{stepId}' è lo step di una persona: i cicli ripetono il lavoro di un agente.", $"'{stepId}' is a person's step: loops repeat an agent's work."));
                 }
             }
@@ -838,7 +935,10 @@ namespace MdExplorer.Features.Agents.Workflow
                 // Il pulsante di un passo di una persona è uno dei suoi esiti; quello di un agente lo dichiara la sua scheda.
                 if (t?.Kind != WorkflowTriggerKind.Reply || t.FromStep == null || t.ReplyId == null) continue;
                 var source = wf.Step(t.FromStep);
-                if (source?.IsPerson == true && !source.Outcomes.Any(o => o.Id == t.ReplyId))
+                if (source?.IsProgram == true)
+                    Error(r, $"steps[{i}].trigger.reply", UiText.Say($"'{source.Id}' è uno step programma: non ha pulsanti.", $"'{source.Id}' is a program step: it has no buttons."),
+                        UiText.Say($"\"after\": [\"{source.Id}\"]", $"\"after\": [\"{source.Id}\"]"));
+                else if (source?.IsPerson == true && !source.Outcomes.Any(o => o.Id == t.ReplyId))
                     Error(r, $"steps[{i}].trigger.reply", UiText.Say($"'{t.ReplyId}' non è un esito dello step '{source.Id}'.", $"'{t.ReplyId}' is not an outcome of step '{source.Id}'."),
                         UiText.Say("esiti: ", "outcomes: ") + string.Join(", ", source.Outcomes.Select(o => o.Id)));
             }

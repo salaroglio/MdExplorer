@@ -106,6 +106,9 @@ namespace MdExplorer.Features.Agents.Workflow
             sb.AppendLine("  BackgroundColor<<person>> #FFFFFF");
             sb.AppendLine($"  BorderColor<<person>> {NeutralLine}");
             sb.AppendLine("  BorderThickness<<person>> 2");
+            sb.AppendLine($"  BackgroundColor<<program>> {Attention}");
+            sb.AppendLine($"  BorderColor<<program>> {AttentionLine}");
+            sb.AppendLine("  BorderStyle<<program>> dashed");
             sb.AppendLine("  BackgroundColor<<start>> #FFFFFF");
             sb.AppendLine($"  BorderColor<<start>> {FocusLine}");
             sb.AppendLine("  BorderThickness<<start>> 2");
@@ -132,7 +135,7 @@ namespace MdExplorer.Features.Agents.Workflow
             sb.AppendLine();
 
             var steps = wf.Steps.Where(s => s.Id != null).ToList();
-            string Role(WorkflowStep s) => s.IsPerson ? s.Person : roleOf(s.Agent) ?? Say($"responsabile di {s.Agent}", $"owner of {s.Agent}");
+            string Role(WorkflowStep s) => s.IsAgent ? roleOf(s.Agent) ?? Say($"responsabile di {s.Agent}", $"owner of {s.Agent}") : s.Role;
 
             // L'avvio del workflow (15/12/2026): da dove parte il giro, chi lo avvia e le variabili iniziali che scrive nella
             // finestra di avvio. Sta in cima e fa partire gli step che partono con l'avvio.
@@ -183,7 +186,9 @@ namespace MdExplorer.Features.Agents.Workflow
                     sb.AppendLine($"file \"{string.Join("\\n", lines)}\" <<input>> as {ReadNode(s.Id)}");
                 }
 
-                if (s.IsPerson)
+                if (s.IsProgram)
+                    sb.AppendLine($"rectangle \"**{Text(s.Label)}**{StepIdLine(s)}{ProgramLine(s)}\" <<program>> as {Node(s.Id)}");
+                else if (s.IsPerson)
                     sb.AppendLine($"rectangle \"**{Text(s.Label)}**{StepIdLine(s)}\\n<size:11><&person> {Text(s.Person)}</size>\\n<size:10><i>{Say("tocca a una persona", "a person's turn")}</i></size>\" <<person>> as {Node(s.Id)}");
                 else
                 {
@@ -211,7 +216,7 @@ namespace MdExplorer.Features.Agents.Workflow
             }
 
             // I pulsanti sotto il messaggio di un agente: uno per pulsante, anche se fa partire più passi.
-            var buttons = steps.Where(s => s.Trigger?.Kind == WorkflowTriggerKind.Reply && wf.Step(s.Trigger.FromStep) is { IsPerson: false })
+            var buttons = steps.Where(s => s.Trigger?.Kind == WorkflowTriggerKind.Reply && wf.Step(s.Trigger.FromStep) is { IsAgent: true })
                 .Select(s => (From: s.Trigger.FromStep, Reply: s.Trigger.ReplyId)).Distinct().ToList();
             foreach (var (from, reply) in buttons)
             {
@@ -280,7 +285,8 @@ namespace MdExplorer.Features.Agents.Workflow
 
             sb.AppendLine();
             sb.AppendLine("legend right");
-            if (steps.Any(s => !s.IsPerson)) sb.AppendLine($"  <back:{Attention}>   </back> {Say("lo avvia il responsabile dell'agente", "the agent's owner starts it")}");
+            if (steps.Any(s => s.IsAgent)) sb.AppendLine($"  <back:{Attention}>   </back> {Say("lo avvia il responsabile dell'agente", "the agent's owner starts it")}");
+            if (steps.Any(s => s.IsProgram)) sb.AppendLine("  <&terminal> " + Say("programma del repository: lo esegue MDE, lo avvia il suo responsabile", "repository program: MDE runs it, its owner starts it"));
             if (steps.Any(s => s.IsPerson)) sb.AppendLine("  <&person> " + Say("tocca a una persona: lo chiude con un esito", "a person's turn: they close it with an outcome"));
             if (steps.Any(s => s.Reads.Count > 0)) sb.AppendLine($"  <back:{Read}>   </back> {Say("documento che il lavoro legge", "document the work reads")}");
             if (steps.Any(s => s.Outputs.Count > 0)) sb.AppendLine($"  <back:{Written}>   </back> {Say("documento che lo step consegna (l'agente lo fa approvare)", "document the step delivers (the agent has it approved)")}");
@@ -389,6 +395,7 @@ namespace MdExplorer.Features.Agents.Workflow
             sb.AppendLine($"  BorderThickness<<{HereStereotype}>> 2");
             sb.AppendLine($"  BackgroundColor<<person>> {Attention}");
             sb.AppendLine($"  BorderColor<<person>> {AttentionLine}");
+            sb.AppendLine("  BorderStyle<<program>> dashed");
             sb.AppendLine("}");
             sb.AppendLine("hide stereotype");
             sb.AppendLine("skinparam HyperlinkUnderline false");
@@ -402,11 +409,17 @@ namespace MdExplorer.Features.Agents.Workflow
                 var isHere = s.Id == here;
                 var who = s.IsPerson ? $"<&person> {Text(s.Person)}" : null;
                 var mark = isHere ? $"\\n<size:11><color:{FocusLine}><b>{Say("SEI QUI", "YOU ARE HERE")}</b></color></size>" : "";
-                var kind = isHere ? $" <<{HereStereotype}>>" : s.IsPerson ? " <<person>>" : "";
+                var kind = isHere ? $" <<{HereStereotype}>>" : s.IsPerson ? " <<person>>" : s.IsProgram ? " <<program>>" : "";
                 // Il nome del passo apre il passo da vicino (lo fa la pagina: interactive-svg.js); una persona non ha scheda.
                 // In evidenza l'agente (15/12/2026): è il nome con cui MarkAgent e le schede lo chiamano; il titolo sta sotto.
-                var name = s.IsPerson ? $"**{Text(s.Label)}**" : $"<b>[[{StepLink}{s.Id} {LinkText(s.Agent)}]]</b>";
-                var rest = s.IsPerson ? $"{StepIdLine(s)}\\n<size:11>{who}</size>" : $"{StepIdLine(s)}{TitleLine(s)}";
+                var name = s.IsAgent ? $"<b>[[{StepLink}{s.Id} {LinkText(s.Agent)}]]</b>" : $"**{Text(s.Label)}**";
+                var rest = s.Kind switch
+                {
+                    WorkflowStepKind.Person => $"{StepIdLine(s)}\\n<size:11>{who}</size>",
+                    WorkflowStepKind.Program => $"{StepIdLine(s)}{ProgramLine(s)}",
+                    WorkflowStepKind.Agent => $"{StepIdLine(s)}{TitleLine(s)}",
+                    _ => throw new InvalidOperationException($"step '{s.Id}': kind {s.Kind}"),
+                };
                 sb.AppendLine($"rectangle \"{name}{rest}{mark}\"{kind} as {Node(s.Id)}");
             }
             sb.AppendLine();
@@ -428,7 +441,8 @@ namespace MdExplorer.Features.Agents.Workflow
             if (hereNode != null) sb.AppendLine($"  <back:{Focus}>   </back> {Say("lo step su cui lavori, con ciò che riceve e consegna", "the step you work on, with what it receives and delivers")}");
             if (steps.Any(s => s.IsPerson) || edges.Any(e => e.From == start)) sb.AppendLine($"  <back:{Attention}>   </back> {Say("lo fa una persona", "done by a person")}");
             sb.AppendLine("  ──> " + Say("fa partire lo step; sulla freccia, che cosa gli passa", "starts the step; on the arrow, what it passes"));
-            if (steps.Any(s => !s.IsPerson)) sb.AppendLine("  " + Say("un clic sul nome di uno step lo apre da vicino", "a click on a step's name opens it up close"));
+            if (steps.Any(s => s.IsAgent)) sb.AppendLine("  " + Say("un clic sul nome di uno step lo apre da vicino", "a click on a step's name opens it up close"));
+            if (steps.Any(s => s.IsProgram)) sb.AppendLine("  <&terminal> " + Say("programma del repository, eseguito da MDE", "repository program, run by MDE"));
             if (edges.Any(e => !e.Starts)) sb.AppendLine("  - - > " + Say("gli passa qualcosa senza farlo partire", "passes something without starting it"));
             sb.AppendLine("endlegend");
             sb.AppendLine("@enduml");
@@ -640,7 +654,7 @@ namespace MdExplorer.Features.Agents.Workflow
             if (s.IsPerson) return null;
             var verbs = new List<string>();
             verbs.Add(Say("avvia", "starts"));
-            if (s.Outputs.Count > 0 && s.ApprovalBy == null) verbs.Add(Say("approva", "approves"));
+            if (s.Outputs.Count > 0 && s.ApprovalBy == null && s.RequiresApproval) verbs.Add(Say("approva", "approves"));
             return verbs.Count == 0 ? null : string.Join(Say(" e ", " and "), verbs);
         }
 
@@ -732,7 +746,7 @@ namespace MdExplorer.Features.Agents.Workflow
         {
             var step = wf.Step(stepId);
             if (step == null) return Say("finito", "finished");
-            if (step.IsPerson) return Say("fatto", "done");
+            if (!step.IsAgent) return Say("fatto", "done");
             return step.Outputs.Count > 0 ? Say("approvato", "approved") : Say("finito", "finished");
         }
 
@@ -768,6 +782,21 @@ namespace MdExplorer.Features.Agents.Workflow
         /// MarkAgent; il titolo da solo non bastava a ritrovarlo.
         /// </summary>
         private static string StepIdLine(WorkflowStep s) => $"\\n<size:10><font:monospaced>step: {Text(s.Id)}</font></size>";
+
+        /// <summary>Lo step programma: il programma, chi ne risponde e se gira isolato.</summary>
+        private static string ProgramLine(WorkflowStep s)
+        {
+            var isolation = s.Sandbox switch
+            {
+                WorkflowSandbox.Strict => Say("isolato, senza rete", "isolated, no network"),
+                WorkflowSandbox.Network => Say("isolato, con la rete", "isolated, with network"),
+                WorkflowSandbox.Off => Say("non isolato", "not isolated"),
+                _ => s.Sandbox,
+            };
+            return $"\\n<size:11><&terminal> <font:monospaced>{Text(s.Run)}</font></size>"
+                 + (string.IsNullOrWhiteSpace(s.Owner) ? "" : $"\\n<size:11><&person> {Text(s.Owner)}</size>")
+                 + $"\\n<size:10><i>{isolation}</i></size>";
+        }
 
         /// <summary>Il titolo dello step sotto l'agente, con la sua didascalia; niente se lo step non ha un titolo (sarebbe l'id).</summary>
         private static string TitleLine(WorkflowStep s)

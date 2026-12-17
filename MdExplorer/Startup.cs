@@ -299,6 +299,7 @@ namespace MdExplorer
             // Shell execution for fenced code blocks (bash/sh/powershell/pwsh/cmd)
             services.AddSingleton<Services.Execution.ShellRegistry>();
             services.AddTransient<Services.Execution.ShellRunner>();
+            services.AddSingleton<Services.Execution.IProcessSandbox>(_ => Services.Execution.ProcessSandbox.ForThisSystem());
             // Long-running "services" started from code blocks (detached, no timeout)
             services.AddSingleton<Services.Execution.ServiceRegistry>();
             services.AddSingleton<Services.Execution.ServiceMarkerStore>();
