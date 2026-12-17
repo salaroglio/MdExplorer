@@ -241,9 +241,14 @@ namespace MdExplorer.Features.Services.CodeGraph
                 }
             }
 
-            /// <summary>Come <c>PerimeterIndex.FindMethod</c> dell'estrattore: il tipo, poi le madri; il primo che ha il nome, per numero di argomenti.</summary>
-            public List<(string Id, int Arity, bool Varargs)> FindMethod(string fqn, string name, int argc)
+            /// <summary>
+            /// Come <c>PerimeterIndex.FindMethod</c> dell'estrattore: il tipo, poi le madri; il primo che ha il nome, per numero di
+            /// argomenti. <paramref name="externalAncestor"/> è la prima madre di libreria incontrata (17/12/2026): un metodo che
+            /// non c'è nel tipo né nelle madri analizzate è suo, come lo direbbe l'estrattore con tutti i file insieme.
+            /// </summary>
+            public List<(string Id, int Arity, bool Varargs)> FindMethod(string fqn, string name, int argc, out string externalAncestor)
             {
+                externalAncestor = null;
                 var visited = new HashSet<string>(StringComparer.Ordinal);
                 var queue = new Queue<string>(new[] { fqn });
                 while (queue.Count > 0)
@@ -256,7 +261,9 @@ namespace MdExplorer.Features.Services.CodeGraph
                         var fit = ms.Where(m => m.Arity == argc || (m.Varargs && argc >= m.Arity - 1)).ToList();
                         return fit.Count > 0 ? fit : ms;
                     }
-                    if (Supers.TryGetValue(t, out var ss)) foreach (var x in ss) queue.Enqueue(x);
+                    if (!Supers.TryGetValue(t, out var ss)) continue;
+                    externalAncestor ??= ss.FirstOrDefault(x => !TypesByFqn.ContainsKey(x));
+                    foreach (var x in ss) queue.Enqueue(x);
                 }
                 return null;
             }
@@ -317,17 +324,32 @@ namespace MdExplorer.Features.Services.CodeGraph
                         var name = dot > 0 ? target.QualifiedName[(dot + 1)..] : null;
                         var arities = ParseArities(e.Written);
                         var linked = new List<ScriptEdge>();
+                        ScriptEdge inherited = null;
+                        var platform = false;
                         if (owner != null && index.TypesByFqn.TryGetValue(owner, out var ot) && ot.Count == 1)
                             foreach (var (argc, at) in arities.Count == 0 ? new[] { (-1, e.Line ?? 0) } : arities)
                             {
-                                var ms = index.FindMethod(owner, name, argc);
-                                if (ms == null) continue;
+                                var ms = index.FindMethod(owner, name, argc, out var library);
+                                if (ms == null)
+                                {
+                                    // ereditato da una madre di libreria: la chiamata è sua (come ExternalCall dell'estrattore), non un
+                                    // metodo inventato sulla classe del progetto
+                                    // un metodo della piattaforma (di Object, o di Enum per un enum): nessun arco, come l'estrattore
+                                    if (library == null) { platform |= TreeSitterJavaExtractor.ObjectMethods.Contains(name); continue; }
+                                    var qn = library + "." + name;
+                                    var x = External("method", qn, name);
+                                    inherited ??= new ScriptEdge { SourceId = e.SourceId, TargetId = x.Id, Relation = e.Relation, Confidence = "inferred", Line = e.Line, Guard = e.Guard };
+                                    inherited.Written = WithArity(inherited.Written, qn, argc, at > 0 ? at : e.Line ?? 0);
+                                    continue;
+                                }
                                 // come CallOnType + MethodEdges dell'estrattore
                                 var confidence = Weaker(e.Confidence, ms.Count == 1 ? "extracted" : "inferred");
                                 if (ms.Count > 1) confidence = Weaker(confidence, "inferred");
                                 linked.AddRange(ms.Select(m => new ScriptEdge { SourceId = e.SourceId, TargetId = m.Id, Relation = e.Relation, Confidence = confidence, Line = at > 0 ? at : e.Line, Guard = e.Guard }));
                             }
+                        if (inherited != null) linked.Add(inherited);
                         if (linked.Count > 0) { result.AddRange(linked); continue; }
+                        if (platform) continue;
                     }
                     result.Add(e);
                     continue;

@@ -80,6 +80,62 @@ namespace MdExplorer.Features.Tests.CodeGraph
                 "Foo con la libreria nello stesso contesto o in un altro: lo stesso script");
         }
 
+        private const string NumberType = "package com.acme.ui;\n\npublic class NumberType extends com.vendor.ui.NumberType {\n    public NumberType(int n) { super(n); }\n}\n";
+        private const string Pane = "package com.acme.app;\n\nimport com.acme.ui.NumberType;\n\npublic class Pane {\n    void go() {\n        NumberType t = new NumberType(2);\n        t.setMin(0);\n    }\n}\n";
+
+        [TestMethod]
+        public void Send_a_method_inherited_from_a_library_parent_to_the_library_also_from_another_context()
+        {
+            var together = Analyse(("app/Pane.java", Pane), ("ui/NumberType.java", NumberType));
+            CodeCrossLinker.LinkAllJava("java", together, Array.Empty<(string, CodeScript)>(), None);
+            Assert.IsTrue(Of(together, "Pane.java").Symbols.Any(s => s.Kind == "external" && s.QualifiedName == "com.vendor.ui.NumberType.setMin"),
+                "insieme: setMin è della madre di libreria");
+
+            var ui = Analyse(("ui/NumberType.java", NumberType));
+            CodeCrossLinker.LinkAllJava("java", ui, Array.Empty<(string, CodeScript)>(), None);
+            var app = Analyse(("app/Pane.java", Pane));
+            CodeCrossLinker.LinkAllJava("java", app, ui, None);
+            var externals = Of(app, "Pane.java").Symbols.Where(s => s.Kind == "external").Select(s => s.QualifiedName).ToList();
+            CollectionAssert.DoesNotContain(externals, "com.acme.ui.NumberType.setMin", "non un metodo inventato sulla classe del progetto");
+            Assert.AreEqual(CodeScriptWriter.Serialize(Of(together, "Pane.java")), CodeScriptWriter.Serialize(Of(app, "Pane.java")),
+                "Pane con NumberType nello stesso contesto o in un altro: lo stesso script");
+        }
+
+        private const string Color = "package com.acme.ui;\n\npublic enum Color {\n    RED, GREEN;\n    public String label() { return name().toLowerCase(); }\n}\n";
+        private const string Painter = "package com.acme.app;\n\nimport com.acme.ui.Color;\n\npublic class Painter {\n    void go() {\n        Color c = Color.valueOf(\"RED\");\n        c.name();\n        c.ordinal();\n        c.label();\n        for (Color x : Color.values()) { x.compareTo(Color.GREEN); }\n    }\n}\n";
+
+        [TestMethod]
+        public void Drop_the_platform_methods_of_an_enum_of_another_context()
+        {
+            var together = Analyse(("app/Painter.java", Painter), ("ui/Color.java", Color));
+            CodeCrossLinker.LinkAllJava("java", together, Array.Empty<(string, CodeScript)>(), None);
+            var ui = Analyse(("ui/Color.java", Color));
+            CodeCrossLinker.LinkAllJava("java", ui, Array.Empty<(string, CodeScript)>(), None);
+            var app = Analyse(("app/Painter.java", Painter));
+            CodeCrossLinker.LinkAllJava("java", app, ui, None);
+            var externals = Of(app, "Painter.java").Symbols.Where(s => s.Kind == "external").Select(s => s.QualifiedName).ToList();
+            CollectionAssert.AreEqual(Array.Empty<string>(), externals, "valueOf, name, ordinal, values, compareTo: di Enum, non metodi inventati su Color");
+            Assert.AreEqual(CodeScriptWriter.Serialize(Of(together, "Painter.java")), CodeScriptWriter.Serialize(Of(app, "Painter.java")),
+                "Painter con Color nello stesso contesto o in un altro: lo stesso script");
+        }
+
+        [TestMethod]
+        public void Correct_the_inherited_call_of_a_context_analysed_before_the_library()
+        {
+            var together = Analyse(("app/Pane.java", Pane), ("ui/NumberType.java", NumberType));
+            CodeCrossLinker.LinkAllJava("java", together, Array.Empty<(string, CodeScript)>(), None);
+
+            // prima chi usa la classe, da solo: l'external è a nome della classe del progetto, che ancora non si conosce
+            var app = Analyse(("app/Pane.java", Pane));
+            CodeCrossLinker.LinkAllJava("java", app, Array.Empty<(string, CodeScript)>(), None);
+            Assert.IsTrue(Of(app, "Pane.java").Symbols.Any(s => s.Kind == "external" && s.QualifiedName == "com.acme.ui.NumberType.setMin"));
+            // poi la cartella che la dichiara: il ricollegamento corregge anche lo script già scritto
+            var ui = Analyse(("ui/NumberType.java", NumberType));
+            var changed = CodeCrossLinker.LinkAllJava("java", ui, app, None);
+            CollectionAssert.AreEqual(new[] { "app/Pane.java" }, changed, "lo script di prima va riscritto");
+            Assert.AreEqual(CodeScriptWriter.Serialize(Of(together, "Pane.java")), CodeScriptWriter.Serialize(Of(app, "Pane.java")));
+        }
+
         [TestMethod]
         public void Link_each_overload_by_argument_count_and_a_method_inherited_from_the_parent()
         {
