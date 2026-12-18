@@ -3227,7 +3227,7 @@
     "INTERNAL_DELEGATION_TOOLTIP": "An agent routed the work for this scope using the ownership map. You are the owner, so it stayed local: no relay, no authorization to grant.",
     "DELEGATION_TOAST": "{{from}} handed work to {{to}} on scope “{{scope}}” — handled locally.",
     "START_TOAST": "{{from}} asks {{agent}} “{{step}}”: waiting for you to start it",
-    "START_NOTIFICATION_TITLE": "MdExplorer: an assignment to start"
+    "SYSTEM_NOTIFICATION_TITLE": "MdExplorer: agent mailbox"
   },
   "FEDERATION": {
     "TAB": "Federated requests",

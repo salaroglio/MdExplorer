@@ -68794,14 +68794,16 @@ __webpack_require__.r(__webpack_exports__);
 /* harmony export */ __webpack_require__.d(__webpack_exports__, {
 /* harmony export */   "AgentMailboxNotificationService": () => (/* binding */ AgentMailboxNotificationService)
 /* harmony export */ });
-/* harmony import */ var rxjs__WEBPACK_IMPORTED_MODULE_3__ = __webpack_require__(/*! rxjs */ 6317);
-/* harmony import */ var _md_explorer_components_agent_mail_agent_mail_component__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(/*! ../md-explorer/components/agent-mail/agent-mail.component */ 2505);
-/* harmony import */ var _angular_core__WEBPACK_IMPORTED_MODULE_4__ = __webpack_require__(/*! @angular/core */ 2560);
-/* harmony import */ var _angular_material_legacy_snack_bar__WEBPACK_IMPORTED_MODULE_5__ = __webpack_require__(/*! @angular/material/legacy-snack-bar */ 7402);
-/* harmony import */ var _angular_material_legacy_dialog__WEBPACK_IMPORTED_MODULE_6__ = __webpack_require__(/*! @angular/material/legacy-dialog */ 8446);
-/* harmony import */ var _ngx_translate_core__WEBPACK_IMPORTED_MODULE_7__ = __webpack_require__(/*! @ngx-translate/core */ 8699);
-/* harmony import */ var _md_explorer_services_mailbox_service__WEBPACK_IMPORTED_MODULE_1__ = __webpack_require__(/*! ../md-explorer/services/mailbox.service */ 6931);
-/* harmony import */ var _signalR_services_server_messages_service__WEBPACK_IMPORTED_MODULE_2__ = __webpack_require__(/*! ../signalR/services/server-messages.service */ 8635);
+/* harmony import */ var _home_carlo_Documents_sviluppo_MdExplorer_MdExplorer_client2_node_modules_babel_runtime_helpers_esm_asyncToGenerator_js__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(/*! ./node_modules/@babel/runtime/helpers/esm/asyncToGenerator.js */ 1670);
+/* harmony import */ var rxjs__WEBPACK_IMPORTED_MODULE_4__ = __webpack_require__(/*! rxjs */ 6317);
+/* harmony import */ var _md_explorer_components_agent_mail_agent_mail_component__WEBPACK_IMPORTED_MODULE_1__ = __webpack_require__(/*! ../md-explorer/components/agent-mail/agent-mail.component */ 2505);
+/* harmony import */ var _angular_core__WEBPACK_IMPORTED_MODULE_5__ = __webpack_require__(/*! @angular/core */ 2560);
+/* harmony import */ var _angular_material_legacy_snack_bar__WEBPACK_IMPORTED_MODULE_6__ = __webpack_require__(/*! @angular/material/legacy-snack-bar */ 7402);
+/* harmony import */ var _angular_material_legacy_dialog__WEBPACK_IMPORTED_MODULE_7__ = __webpack_require__(/*! @angular/material/legacy-dialog */ 8446);
+/* harmony import */ var _ngx_translate_core__WEBPACK_IMPORTED_MODULE_8__ = __webpack_require__(/*! @ngx-translate/core */ 8699);
+/* harmony import */ var _md_explorer_services_mailbox_service__WEBPACK_IMPORTED_MODULE_2__ = __webpack_require__(/*! ../md-explorer/services/mailbox.service */ 6931);
+/* harmony import */ var _signalR_services_server_messages_service__WEBPACK_IMPORTED_MODULE_3__ = __webpack_require__(/*! ../signalR/services/server-messages.service */ 8635);
+
 
 
 
@@ -68817,16 +68819,24 @@ __webpack_require__.r(__webpack_exports__);
  * lega al badge della campanella. È il gemello di AiNotificationService per la mailbox.
  */
 class AgentMailboxNotificationService {
-  constructor(snackBar, dialog, translate, mailbox, serverMessages) {
+  constructor(snackBar, dialog, translate, mailbox, serverMessages, zone) {
     this.snackBar = snackBar;
     this.dialog = dialog;
     this.translate = translate;
     this.mailbox = mailbox;
     this.serverMessages = serverMessages;
+    this.zone = zone;
     /** Non-letti correnti: il toolbar ci lega il badge della campanella. */
-    this.unread$ = new rxjs__WEBPACK_IMPORTED_MODULE_3__.BehaviorSubject(0);
+    this.unread$ = new rxjs__WEBPACK_IMPORTED_MODULE_4__.BehaviorSubject(0);
     /** Progetto corrente su cui contare i non-letti (impostato dal toolbar). */
     this.currentProjectPath = '';
+    this.lastSystemNotification = 0;
+    // Clic sulla notifica di sistema (Electron): si apre la posta, sulla consegna se la notifica era di una consegna.
+    window.electronAPI?.onNotificationClicked?.(tag => {
+      if (!tag?.startsWith(AgentMailboxNotificationService.Tag)) return;
+      const what = tag.substring(AgentMailboxNotificationService.Tag.length);
+      this.zone.run(() => what.startsWith('review:') ? this.open(0, what.substring(7)) : this.open(what === 'federation' ? 2 : 0));
+    });
     this.serverMessages.agentMessageReceived$.subscribe(evt => this.onMessage(evt));
     // Richiesta federata (§12.6): toast prioritario + apertura sul tab del gate.
     this.serverMessages.federationRequestReceived$.subscribe(evt => this.onFederationRequest(evt));
@@ -68845,10 +68855,12 @@ class AgentMailboxNotificationService {
    */
   onMergeRequested(evt) {
     this.refresh();
-    const toast = this.snackBar.open(this.translate.instant('MAILBOX.DELIVERY_TOAST', {
+    const text = this.translate.instant('MAILBOX.DELIVERY_TOAST', {
       agent: evt.agentName || '?',
       files: evt.files ?? 0
-    }), this.translate.instant('MAILBOX.DELIVERY_TOAST_REVIEW'), {
+    });
+    this.notifySystem(text, evt.projectPath, evt.requestId ? 'review:' + evt.requestId : '');
+    const toast = this.snackBar.open(text, this.translate.instant('MAILBOX.DELIVERY_TOAST_REVIEW'), {
       duration: 15000,
       horizontalPosition: 'right',
       verticalPosition: 'bottom',
@@ -68870,17 +68882,51 @@ class AgentMailboxNotificationService {
       panelClass: ['kg-stale-snack']
     });
     toast.onAction().subscribe(() => this.open());
-    // MdExplorer ridotto o dietro altre finestre: la notifica del sistema, perché l'avviso nell'app non lo vede nessuno.
-    try {
-      if (typeof Notification !== 'undefined' && (document.hidden || !document.hasFocus())) {
-        const show = () => new Notification(this.translate.instant('MAILBOX.START_NOTIFICATION_TITLE'), {
+    this.notifySystem(text, evt.projectPath);
+  }
+  /**
+   * MdExplorer ridotto o dietro altre finestre: notifica del sistema e icona che lampeggia nella barra delle applicazioni,
+   * perché l'avviso dentro l'app non lo vede nessuno (18/12/2026). In primo piano basta l'avviso interno.
+   * In Electron la notifica nativa; nel browser quella del browser.
+   */
+  static {
+    this.Tag = 'mde-mail:';
+  }
+  /** Una consegna e la risposta dello stesso turno arrivano insieme: una notifica sola. */
+  static {
+    this.QuietMs = 5000;
+  }
+  notifySystem(_x, _x2) {
+    var _this = this;
+    return (0,_home_carlo_Documents_sviluppo_MdExplorer_MdExplorer_client2_node_modules_babel_runtime_helpers_esm_asyncToGenerator_js__WEBPACK_IMPORTED_MODULE_0__["default"])(function* (text, projectPath, open = '') {
+      // La posta mostra il progetto aperto: la notifica di un altro progetto porterebbe a una posta dove non c'è.
+      const norm = p => (p || '').replace(/\\/g, '/').replace(/\/+$/, '').toLowerCase();
+      if (projectPath && _this.currentProjectPath && norm(projectPath) !== norm(_this.currentProjectPath)) return;
+      const now = Date.now();
+      if (now - _this.lastSystemNotification < AgentMailboxNotificationService.QuietMs) return;
+      const title = _this.translate.instant('MAILBOX.SYSTEM_NOTIFICATION_TITLE');
+      try {
+        const api = window.electronAPI;
+        if (api?.showNotification && api?.isWindowFocused) {
+          if (yield api.isWindowFocused()) return;
+          _this.lastSystemNotification = now;
+          api.showNotification(title, text, {
+            silent: false,
+            tag: AgentMailboxNotificationService.Tag + open
+          });
+          api.flashTaskbarIcon?.();
+          return;
+        }
+        if (typeof Notification === 'undefined' || !document.hidden && document.hasFocus()) return;
+        _this.lastSystemNotification = now;
+        const show = () => new Notification(title, {
           body: text
         });
         if (Notification.permission === 'granted') show();else if (Notification.permission !== 'denied') Notification.requestPermission().then(p => {
           if (p === 'granted') show();
         });
-      }
-    } catch {/* la notifica di sistema è in più: badge e avviso nell'app ci sono comunque */}
+      } catch {/* la notifica di sistema è in più: badge e avviso nell'app ci sono comunque */}
+    }).apply(this, arguments);
   }
   /** Il toolbar comunica il progetto attivo; ricarichiamo il conteggio non-letti. */
   setProject(projectPath) {
@@ -68903,7 +68949,7 @@ class AgentMailboxNotificationService {
   /** Apre la posta degli agenti a tutto schermo (la finestra di prima non c'è più: «La posta in ordine», F4). */
   /** `reviewId`: la consegna da mostrare subito (dal diario del turno, o dall'avviso di consegna). */
   open(_initialTab = 0, reviewId) {
-    const page = this.dialog.open(_md_explorer_components_agent_mail_agent_mail_component__WEBPACK_IMPORTED_MODULE_0__.AgentMailComponent, {
+    const page = this.dialog.open(_md_explorer_components_agent_mail_agent_mail_component__WEBPACK_IMPORTED_MODULE_1__.AgentMailComponent, {
       width: '100vw',
       height: '100vh',
       maxWidth: '100vw',
@@ -68922,10 +68968,12 @@ class AgentMailboxNotificationService {
     page.afterClosed().subscribe(() => this.refresh());
   }
   onFederationRequest(evt) {
-    const toast = this.snackBar.open(this.translate.instant('FEDERATION.TOAST', {
+    const text = this.translate.instant('FEDERATION.TOAST', {
       owner: evt.fromOwner || '?',
       scope: evt.scope || '?'
-    }), this.translate.instant('FEDERATION.TOAST_REVIEW'), {
+    });
+    this.notifySystem(text, undefined, 'federation');
+    const toast = this.snackBar.open(text, this.translate.instant('FEDERATION.TOAST_REVIEW'), {
       duration: 12000,
       horizontalPosition: 'right',
       verticalPosition: 'bottom',
@@ -68962,9 +69010,11 @@ class AgentMailboxNotificationService {
   onMessage(evt) {
     // Aggiorna il badge dalla fonte autoritativa (conta anche eventuali arretrati).
     this.refresh();
-    const toast = this.snackBar.open(this.translate.instant('MAILBOX.TOAST', {
+    const text = this.translate.instant('MAILBOX.TOAST', {
       agent: evt.fromAgent
-    }), this.translate.instant('MAILBOX.TOAST_OPEN'), {
+    });
+    this.notifySystem(text, evt.projectPath);
+    const toast = this.snackBar.open(text, this.translate.instant('MAILBOX.TOAST_OPEN'), {
       duration: 8000,
       horizontalPosition: 'right',
       verticalPosition: 'bottom'
@@ -68973,11 +69023,11 @@ class AgentMailboxNotificationService {
   }
   static {
     this.ɵfac = function AgentMailboxNotificationService_Factory(t) {
-      return new (t || AgentMailboxNotificationService)(_angular_core__WEBPACK_IMPORTED_MODULE_4__["ɵɵinject"](_angular_material_legacy_snack_bar__WEBPACK_IMPORTED_MODULE_5__.MatLegacySnackBar), _angular_core__WEBPACK_IMPORTED_MODULE_4__["ɵɵinject"](_angular_material_legacy_dialog__WEBPACK_IMPORTED_MODULE_6__.MatLegacyDialog), _angular_core__WEBPACK_IMPORTED_MODULE_4__["ɵɵinject"](_ngx_translate_core__WEBPACK_IMPORTED_MODULE_7__.TranslateService), _angular_core__WEBPACK_IMPORTED_MODULE_4__["ɵɵinject"](_md_explorer_services_mailbox_service__WEBPACK_IMPORTED_MODULE_1__.MailboxService), _angular_core__WEBPACK_IMPORTED_MODULE_4__["ɵɵinject"](_signalR_services_server_messages_service__WEBPACK_IMPORTED_MODULE_2__.MdServerMessagesService));
+      return new (t || AgentMailboxNotificationService)(_angular_core__WEBPACK_IMPORTED_MODULE_5__["ɵɵinject"](_angular_material_legacy_snack_bar__WEBPACK_IMPORTED_MODULE_6__.MatLegacySnackBar), _angular_core__WEBPACK_IMPORTED_MODULE_5__["ɵɵinject"](_angular_material_legacy_dialog__WEBPACK_IMPORTED_MODULE_7__.MatLegacyDialog), _angular_core__WEBPACK_IMPORTED_MODULE_5__["ɵɵinject"](_ngx_translate_core__WEBPACK_IMPORTED_MODULE_8__.TranslateService), _angular_core__WEBPACK_IMPORTED_MODULE_5__["ɵɵinject"](_md_explorer_services_mailbox_service__WEBPACK_IMPORTED_MODULE_2__.MailboxService), _angular_core__WEBPACK_IMPORTED_MODULE_5__["ɵɵinject"](_signalR_services_server_messages_service__WEBPACK_IMPORTED_MODULE_3__.MdServerMessagesService), _angular_core__WEBPACK_IMPORTED_MODULE_5__["ɵɵinject"](_angular_core__WEBPACK_IMPORTED_MODULE_5__.NgZone));
     };
   }
   static {
-    this.ɵprov = /*@__PURE__*/_angular_core__WEBPACK_IMPORTED_MODULE_4__["ɵɵdefineInjectable"]({
+    this.ɵprov = /*@__PURE__*/_angular_core__WEBPACK_IMPORTED_MODULE_5__["ɵɵdefineInjectable"]({
       token: AgentMailboxNotificationService,
       factory: AgentMailboxNotificationService.ɵfac,
       providedIn: 'root'
@@ -73895,4 +73945,4 @@ DragDropModule.ɵinj = /* @__PURE__ */_angular_core__WEBPACK_IMPORTED_MODULE_10_
 /***/ })
 
 }]);
-//# sourceMappingURL=src_app_md-explorer_md-explorer_module_ts.094295dca178f64d.js.map
+//# sourceMappingURL=src_app_md-explorer_md-explorer_module_ts.61fe5a8ddf24622e.js.map
