@@ -50,7 +50,7 @@ namespace MdExplorer.Features.Yaml
         /// </summary>
         public static readonly IReadOnlyList<string> MdeKeys = new[]
         {
-            "author", "date", "email", "document_type", "word_section", "reveal", "e2e", "mde_type", "workflow",
+            "author", "date", "email", "document_type", "word_section", "reveal", "e2e", "mde_type", "workflow", "render",
         };
 
         private static readonly Regex Fence = new(@"^---[ \t]*$", RegexOptions.Compiled);
@@ -120,6 +120,12 @@ namespace MdExplorer.Features.Yaml
         /// </summary>
         public static YamlNode MdeNodeIn(YamlMappingNode root, string key)
             => Child(Child(root, Namespace) as YamlMappingNode, key) ?? Child(root, key);
+
+        /// <summary>
+        /// Il nodo di una chiave che si legge SOLO sotto <c>mde:</c> (le chiavi nate dopo OKF, come <c>render</c>): null
+        /// se manca, anche quando c'è al primo livello.
+        /// </summary>
+        public YamlNode NamespacedNode(string key) => Child(Mde, key);
 
         /// <summary>Il valore di una chiave di MDE quando è un testo; null se manca o è una lista o una mappa.</summary>
         public string MdeScalar(string key) => (MdeNode(key) as YamlScalarNode)?.Value;

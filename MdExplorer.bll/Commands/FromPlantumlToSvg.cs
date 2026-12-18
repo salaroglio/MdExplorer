@@ -218,6 +218,13 @@ namespace MdExplorer.Features.Commands
         /// </summary>
         /// <param name="markdown"></param>
         /// <returns></returns>
+        /// <summary>Il motore che chiede il documento; un valore sbagliato diventa l'errore di ogni suo diagramma.</summary>
+        private static (PlantumlEngine Engine, string Error) EngineOf(string markdown)
+        {
+            try { return (PlantumlEngineChoice.Of(markdown), null); }
+            catch (InvalidOperationException ex) { return (PlantumlEngine.Java, ex.Message); }
+        }
+
         public virtual string TransformInNewMDFromMD(string markdown, RequestInfo requestInfo)
         {
             // Fase 7h — render read-only (worktree): NIENTE scrittura su disco né cambio di cwd.
@@ -228,6 +235,7 @@ namespace MdExplorer.Features.Commands
             var directoryInfo = Directory.CreateDirectory(requestInfo.CurrentRoot + $"{Path.DirectorySeparatorChar}.md");
             string backPath = _helper.GetBackPath(requestInfo);
             Directory.SetCurrentDirectory(Path.GetDirectoryName(requestInfo.AbsolutePathFile));
+            var (engine, engineError) = EngineOf(markdown);
 
             var matches = GetMatches(markdown);
             var regions = MarkdownCodeRegions.Of(markdown);
@@ -244,12 +252,13 @@ namespace MdExplorer.Features.Commands
                 var referenceUrl = "<code>error</code>";
                 try
                 {
+                    if (engineError != null) throw new InvalidOperationException(engineError);
                     var text = item.Groups[1].Value;
-                    var textHash = _helper.GetHashString(text, Encoding.UTF8);
+                    var textHash = _helper.GetHashString(PlantumlEngineChoice.CacheKey(text, engine), Encoding.UTF8);
                     var filePathSvg = $"{directoryInfo.FullName}{Path.DirectorySeparatorChar}{textHash}.svg"; //text.GetHashCode()
                     if (!File.Exists(filePathSvg))
                     {
-                        var taskSvg = _plantumlServer.GetSvgFromJar(text);
+                        var taskSvg = _plantumlServer.GetSvg(text, engine);
                         taskSvg.Wait();
                         var res = taskSvg.Result;
                         File.WriteAllBytes(filePathSvg, res);
@@ -293,6 +302,7 @@ namespace MdExplorer.Features.Commands
         {
             var cacheDir = requestInfo.CurrentRoot + $"{Path.DirectorySeparatorChar}.md";
             string backPath = _helper.GetBackPath(requestInfo);
+            var (engine, engineError) = EngineOf(markdown);
             var matches = GetMatches(markdown);
             var regions = MarkdownCodeRegions.Of(markdown);
             var increment = 0;
@@ -306,14 +316,15 @@ namespace MdExplorer.Features.Commands
                 string referenceUrl;
                 try
                 {
+                    if (engineError != null) throw new InvalidOperationException(engineError);
                     var text = item.Groups[1].Value;
-                    var textHash = _helper.GetHashString(text, Encoding.UTF8);
+                    var textHash = _helper.GetHashString(PlantumlEngineChoice.CacheKey(text, engine), Encoding.UTF8);
                     var filePathSvg = $"{cacheDir}{Path.DirectorySeparatorChar}{textHash}.svg";
                     if (!File.Exists(filePathSvg) && requestInfo.GenerateMissingDiagrams)
                     {
                         // La vista delle differenze: il diagramma si disegna e va in cache, senza cambiare cartella di lavoro.
                         Directory.CreateDirectory(cacheDir);
-                        var drawing = _plantumlServer.GetSvgFromJar(text);
+                        var drawing = _plantumlServer.GetSvg(text, engine);
                         drawing.Wait();
                         File.WriteAllBytes(filePathSvg, drawing.Result);
                     }

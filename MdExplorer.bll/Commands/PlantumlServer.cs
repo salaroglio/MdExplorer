@@ -19,11 +19,14 @@ namespace MdExplorer.Features.Commands
         // Un PlantUML acceso per formato: il formato si sceglie all'avvio del processo.
         private readonly PlantumlPipeWorker _svgWorker = new PlantumlPipeWorker();
         private readonly PlantumlPipeWorker _pngWorker = new PlantumlPipeWorker();
+        // Per i documenti che chiedono Rust: plantuml-little acceso che disegna (il controllo lo fa _svgWorker).
+        private readonly PlantumlPipeWorker _rustWorker = new PlantumlPipeWorker();
 
         public void Dispose()
         {
             _svgWorker.Dispose();
             _pngWorker.Dispose();
+            _rustWorker.Dispose();
         }
 
         private readonly IDALFactory<IUserSettingsDB> _dalFactory;
@@ -45,6 +48,101 @@ namespace MdExplorer.Features.Commands
                 return await RunPlantumlAsync(paths.JavaPath, paths.JarPath, paths.GraphvizDotPath, plantumlcode, "-tsvg");
             }
         }
+
+        /// <summary>
+        /// L'SVG di un diagramma con il motore che chiede il documento (<see cref="PlantumlEngineChoice"/>).
+        /// <para>
+        /// Con Rust (sprint docs-internal/Sprints/2026-12-18-PlantUML-In-Rust.md, D6 e D10): Java controlla la
+        /// sintassi, perché plantuml-little salta in silenzio le righe che non capisce; se Java trova un errore, l'errore
+        /// è quello di Java, come per un documento Java. Se il diagramma è valido disegna plantuml-little; se lo
+        /// rifiuta, l'errore lo dice, senza ripiegare su Java. Ogni volta che i due non sono d'accordo, il registro lo
+        /// scrive con <c>[PlantumlRust] discordanza</c>: sono i casi per correggere il fork.
+        /// </para>
+        /// </summary>
+        public async Task<byte[]> GetSvg(string plantumlcode, PlantumlEngine engine)
+        {
+            if (engine == PlantumlEngine.Java) return await GetSvgFromJar(plantumlcode).ConfigureAwait(false);
+
+            var rustPath = PlantumlEngineChoice.RustBinaryPath(AppContext.BaseDirectory);
+            if (!File.Exists(rustPath))
+                throw new InvalidOperationException(MdExplorer.Features.Services.UiText.Say(
+                    $"Il documento chiede 'mde: render: plantuml: rust', ma plantuml-little non c'è: cercato in '{rustPath}'.",
+                    $"The document asks for 'mde: render: plantuml: rust', but plantuml-little is missing: looked in '{rustPath}'."));
+
+            string javaError;
+            using (var session = _dalFactory.OpenSession())
+            {
+                var paths = ResolvePlantumlPaths(session);
+                javaError = await JavaSyntaxErrorAsync(paths, plantumlcode).ConfigureAwait(false);
+            }
+
+            var rust = await RunRustAsync(rustPath, plantumlcode).ConfigureAwait(false);
+            if (javaError != null)
+            {
+                if (rust.Error == null)
+                    LogDiscordance("Java trova un errore, plantuml-little disegna", javaError, plantumlcode);
+                throw new InvalidOperationException($"PlantUML rendering failed (java exit code 200): {javaError}");
+            }
+            if (rust.Error != null)
+            {
+                LogDiscordance("Java lo considera valido, plantuml-little lo rifiuta", rust.Error, plantumlcode);
+                throw new InvalidOperationException(MdExplorer.Features.Services.UiText.Say(
+                    $"plantuml-little non disegna questo diagramma, che per Java è valido: {rust.Error}",
+                    $"plantuml-little does not draw this diagram, which Java considers valid: {rust.Error}"));
+            }
+            return rust.Svg;
+        }
+
+        /// <summary>
+        /// L'errore di sintassi che Java trova nel diagramma; null se è valido. Lo trova disegnandolo con lo stesso
+        /// processo acceso dei documenti Java, non con <c>-checkonly</c>: misurato il 18/12 su 40 diagrammi in un
+        /// processo, il solo controllo costa 2,7 s, il disegno 1,6 s. Gli errori sono gli stessi.
+        /// </summary>
+        private async Task<string> JavaSyntaxErrorAsync((string JavaPath, string JarPath, string GraphvizDotPath) paths, string plantumlCode)
+        {
+            if (string.IsNullOrEmpty(paths.JarPath) || !File.Exists(paths.JarPath))
+                throw new InvalidOperationException(MdExplorer.Features.Services.UiText.Say(
+                    $"plantuml.jar non trovato: serve anche ai documenti Rust, per controllare la sintassi. Cercato nell'impostazione 'PlantumlLocalPath' e in '{Path.Combine(AppContext.BaseDirectory, "Binaries")}'.",
+                    $"plantuml.jar not found: Rust documents need it too, to check the syntax. Looked in the 'PlantumlLocalPath' setting and in '{Path.Combine(AppContext.BaseDirectory, "Binaries")}'."));
+            try
+            {
+                await RunPlantumlAsync(paths.JavaPath, paths.JarPath, paths.GraphvizDotPath, plantumlCode, "-tsvg").ConfigureAwait(false);
+                return null;
+            }
+            catch (InvalidOperationException ex) when (ex.Message.StartsWith(PipeFailure, StringComparison.Ordinal))
+            {
+                return ex.Message.Substring(ex.Message.IndexOf(':') + 1).Trim();
+            }
+        }
+
+        private async Task<(byte[] Svg, string Error)> RunRustAsync(string rustPath, string plantumlCode)
+        {
+            const string arguments = "-pipe -charset UTF-8 -tsvg";
+            if (PlantumlPipeWorker.CanRender(plantumlCode))
+            {
+                try
+                {
+                    return (await _rustWorker.RenderAsync(rustPath, arguments, plantumlCode).ConfigureAwait(false), null);
+                }
+                catch (InvalidOperationException ex) when (ex.Message.StartsWith(PipeFailure, StringComparison.Ordinal))
+                {
+                    return (null, ex.Message.Substring(ex.Message.IndexOf(':') + 1).Trim());
+                }
+                catch (Exception ex) when (ex is InvalidOperationException || ex is System.ComponentModel.Win32Exception || ex is IOException)
+                {
+                    _logger.LogWarning(ex, "[PlantumlRust] plantuml-little acceso non ha risposto: lo lancio da solo");
+                }
+            }
+            var run = await RunProcessAsync(rustPath, arguments, plantumlCode).ConfigureAwait(false);
+            return run.ExitCode == 0 ? (run.Stdout, null) : (null, run.Stderr.Trim());
+        }
+
+        /// <summary>L'inizio del messaggio con cui il processo acceso segnala un diagramma sbagliato.</summary>
+        private const string PipeFailure = "PlantUML rendering failed";
+
+        private void LogDiscordance(string kind, string error, string plantumlCode)
+            => _logger.LogWarning("[PlantumlRust] discordanza: {Kind}. {Error}\n{Code}", kind, error,
+                plantumlCode.Length > 4000 ? plantumlCode.Substring(0, 4000) + "\n…" : plantumlCode);
 
         public async Task<byte[]> GetPngFromJar(string plantumlcode)
         {
