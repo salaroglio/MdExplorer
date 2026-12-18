@@ -48,8 +48,10 @@ export class AgentMailboxNotificationService {
    */
   private onMergeRequested(evt: { projectPath: string; agentName: string; files: number; requestId?: string }): void {
     this.refresh();
+    const text = this.translate.instant('MAILBOX.DELIVERY_TOAST', { agent: evt.agentName || '?', files: evt.files ?? 0 });
+    this.notifySystem(text);
     const toast = this.snackBar.open(
-      this.translate.instant('MAILBOX.DELIVERY_TOAST', { agent: evt.agentName || '?', files: evt.files ?? 0 }),
+      text,
       this.translate.instant('MAILBOX.DELIVERY_TOAST_REVIEW'),
       { duration: 15000, horizontalPosition: 'right', verticalPosition: 'bottom', panelClass: ['kg-stale-snack'] });
     toast.onAction().subscribe(() => this.open(0, evt.requestId));
@@ -61,13 +63,28 @@ export class AgentMailboxNotificationService {
     const toast = this.snackBar.open(text, this.translate.instant('MAILBOX.TOAST_OPEN'),
       { duration: 15000, horizontalPosition: 'right', verticalPosition: 'bottom', panelClass: ['kg-stale-snack'] });
     toast.onAction().subscribe(() => this.open());
-    // MdExplorer ridotto o dietro altre finestre: la notifica del sistema, perché l'avviso nell'app non lo vede nessuno.
+    this.notifySystem(text);
+  }
+
+  /**
+   * MdExplorer ridotto o dietro altre finestre: notifica del sistema e icona che lampeggia nella barra delle applicazioni,
+   * perché l'avviso dentro l'app non lo vede nessuno (18/12/2026). In primo piano basta l'avviso interno.
+   * In Electron la notifica nativa; nel browser quella del browser.
+   */
+  private async notifySystem(text: string): Promise<void> {
+    const title = this.translate.instant('MAILBOX.SYSTEM_NOTIFICATION_TITLE');
     try {
-      if (typeof Notification !== 'undefined' && (document.hidden || !document.hasFocus())) {
-        const show = () => new Notification(this.translate.instant('MAILBOX.START_NOTIFICATION_TITLE'), { body: text });
-        if (Notification.permission === 'granted') show();
-        else if (Notification.permission !== 'denied') Notification.requestPermission().then(p => { if (p === 'granted') show(); });
+      const api = (window as any).electronAPI;
+      if (api?.showNotification && api?.isWindowFocused) {
+        if (await api.isWindowFocused()) return;
+        api.showNotification(title, text, { silent: false });
+        api.flashTaskbarIcon?.();
+        return;
       }
+      if (typeof Notification === 'undefined' || (!document.hidden && document.hasFocus())) return;
+      const show = () => new Notification(title, { body: text });
+      if (Notification.permission === 'granted') show();
+      else if (Notification.permission !== 'denied') Notification.requestPermission().then(p => { if (p === 'granted') show(); });
     } catch { /* la notifica di sistema è in più: badge e avviso nell'app ci sono comunque */ }
   }
 
@@ -108,8 +125,10 @@ export class AgentMailboxNotificationService {
   }
 
   private onFederationRequest(evt: { fromOwner: string; scope: string }): void {
+    const text = this.translate.instant('FEDERATION.TOAST', { owner: evt.fromOwner || '?', scope: evt.scope || '?' });
+    this.notifySystem(text);
     const toast = this.snackBar.open(
-      this.translate.instant('FEDERATION.TOAST', { owner: evt.fromOwner || '?', scope: evt.scope || '?' }),
+      text,
       this.translate.instant('FEDERATION.TOAST_REVIEW'),
       { duration: 12000, horizontalPosition: 'right', verticalPosition: 'bottom', panelClass: ['kg-stale-snack'] });
     toast.onAction().subscribe(() => this.open(2));   // apre sul tab "Richieste federate"
@@ -139,8 +158,10 @@ export class AgentMailboxNotificationService {
     // Aggiorna il badge dalla fonte autoritativa (conta anche eventuali arretrati).
     this.refresh();
 
+    const text = this.translate.instant('MAILBOX.TOAST', { agent: evt.fromAgent });
+    this.notifySystem(text);
     const toast = this.snackBar.open(
-      this.translate.instant('MAILBOX.TOAST', { agent: evt.fromAgent }),
+      text,
       this.translate.instant('MAILBOX.TOAST_OPEN'),
       { duration: 8000, horizontalPosition: 'right', verticalPosition: 'bottom' });
     toast.onAction().subscribe(() => this.open());

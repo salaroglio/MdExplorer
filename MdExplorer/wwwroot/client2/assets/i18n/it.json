@@ -3227,7 +3227,7 @@
     "INTERNAL_DELEGATION_TOOLTIP": "Un agente ha instradato il lavoro su questo ambito usando la mappa di ownership. Il responsabile sei tu, quindi è rimasto in locale: niente relay, niente autorizzazione da chiedere.",
     "DELEGATION_TOAST": "{{from}} ha passato un lavoro a {{to}} sull'ambito «{{scope}}» — gestito in locale.",
     "START_TOAST": "{{from}} chiede a {{agent}} «{{step}}»: aspetta che tu lo avvii",
-    "START_NOTIFICATION_TITLE": "MdExplorer: un incarico da avviare"
+    "SYSTEM_NOTIFICATION_TITLE": "MdExplorer: posta degli agenti"
   },
   "FEDERATION": {
     "TAB": "Richieste federate",
