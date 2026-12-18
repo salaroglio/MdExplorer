@@ -1,4 +1,4 @@
-import { Injectable } from '@angular/core';
+import { Injectable, NgZone } from '@angular/core';
 import { MatLegacyDialog as MatDialog } from '@angular/material/legacy-dialog';
 import { MatLegacySnackBar as MatSnackBar } from '@angular/material/legacy-snack-bar';
 import { TranslateService } from '@ngx-translate/core';
@@ -28,7 +28,14 @@ export class AgentMailboxNotificationService {
     private translate: TranslateService,
     private mailbox: MailboxService,
     private serverMessages: MdServerMessagesService,
+    private zone: NgZone,
   ) {
+    // Clic sulla notifica di sistema (Electron): si apre la posta, sulla consegna se la notifica era di una consegna.
+    (window as any).electronAPI?.onNotificationClicked?.((tag: string) => {
+      if (!tag?.startsWith(AgentMailboxNotificationService.Tag)) return;
+      const what = tag.substring(AgentMailboxNotificationService.Tag.length);
+      this.zone.run(() => what.startsWith('review:') ? this.open(0, what.substring(7)) : this.open(what === 'federation' ? 2 : 0));
+    });
     this.serverMessages.agentMessageReceived$.subscribe(evt => this.onMessage(evt));
     // Richiesta federata (§12.6): toast prioritario + apertura sul tab del gate.
     this.serverMessages.federationRequestReceived$.subscribe(evt => this.onFederationRequest(evt));
@@ -49,7 +56,7 @@ export class AgentMailboxNotificationService {
   private onMergeRequested(evt: { projectPath: string; agentName: string; files: number; requestId?: string }): void {
     this.refresh();
     const text = this.translate.instant('MAILBOX.DELIVERY_TOAST', { agent: evt.agentName || '?', files: evt.files ?? 0 });
-    this.notifySystem(text);
+    this.notifySystem(text, evt.projectPath, evt.requestId ? 'review:' + evt.requestId : '');
     const toast = this.snackBar.open(
       text,
       this.translate.instant('MAILBOX.DELIVERY_TOAST_REVIEW'),
@@ -63,7 +70,7 @@ export class AgentMailboxNotificationService {
     const toast = this.snackBar.open(text, this.translate.instant('MAILBOX.TOAST_OPEN'),
       { duration: 15000, horizontalPosition: 'right', verticalPosition: 'bottom', panelClass: ['kg-stale-snack'] });
     toast.onAction().subscribe(() => this.open());
-    this.notifySystem(text);
+    this.notifySystem(text, evt.projectPath);
   }
 
   /**
@@ -71,17 +78,29 @@ export class AgentMailboxNotificationService {
    * perché l'avviso dentro l'app non lo vede nessuno (18/12/2026). In primo piano basta l'avviso interno.
    * In Electron la notifica nativa; nel browser quella del browser.
    */
-  private async notifySystem(text: string): Promise<void> {
+  private static readonly Tag = 'mde-mail:';
+  /** Una consegna e la risposta dello stesso turno arrivano insieme: una notifica sola. */
+  private static readonly QuietMs = 5000;
+  private lastSystemNotification = 0;
+
+  private async notifySystem(text: string, projectPath: string | undefined, open: string = ''): Promise<void> {
+    // La posta mostra il progetto aperto: la notifica di un altro progetto porterebbe a una posta dove non c'è.
+    const norm = (p: string) => (p || '').replace(/\\/g, '/').replace(/\/+$/, '').toLowerCase();
+    if (projectPath && this.currentProjectPath && norm(projectPath) !== norm(this.currentProjectPath)) return;
+    const now = Date.now();
+    if (now - this.lastSystemNotification < AgentMailboxNotificationService.QuietMs) return;
     const title = this.translate.instant('MAILBOX.SYSTEM_NOTIFICATION_TITLE');
     try {
       const api = (window as any).electronAPI;
       if (api?.showNotification && api?.isWindowFocused) {
         if (await api.isWindowFocused()) return;
-        api.showNotification(title, text, { silent: false });
+        this.lastSystemNotification = now;
+        api.showNotification(title, text, { silent: false, tag: AgentMailboxNotificationService.Tag + open });
         api.flashTaskbarIcon?.();
         return;
       }
       if (typeof Notification === 'undefined' || (!document.hidden && document.hasFocus())) return;
+      this.lastSystemNotification = now;
       const show = () => new Notification(title, { body: text });
       if (Notification.permission === 'granted') show();
       else if (Notification.permission !== 'denied') Notification.requestPermission().then(p => { if (p === 'granted') show(); });
@@ -126,7 +145,7 @@ export class AgentMailboxNotificationService {
 
   private onFederationRequest(evt: { fromOwner: string; scope: string }): void {
     const text = this.translate.instant('FEDERATION.TOAST', { owner: evt.fromOwner || '?', scope: evt.scope || '?' });
-    this.notifySystem(text);
+    this.notifySystem(text, undefined, 'federation');
     const toast = this.snackBar.open(
       text,
       this.translate.instant('FEDERATION.TOAST_REVIEW'),
@@ -159,7 +178,7 @@ export class AgentMailboxNotificationService {
     this.refresh();
 
     const text = this.translate.instant('MAILBOX.TOAST', { agent: evt.fromAgent });
-    this.notifySystem(text);
+    this.notifySystem(text, evt.projectPath);
     const toast = this.snackBar.open(
       text,
       this.translate.instant('MAILBOX.TOAST_OPEN'),
