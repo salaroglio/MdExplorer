@@ -325,6 +325,12 @@ namespace MdExplorer.Services.AgentRun
         /// vedono e che l'approvazione fonde). Il ramo locale segue il ramo di base, quindi «avanti rispetto al
         /// suo upstream» conterebbe sempre anche il lavoro già consegnato. Senza ramo pubblicato si conta dal ramo di base.
         /// </summary>
+        /// <summary>
+        /// Il ramo di destinazione di <paramref name="localBranch"/> (scritto alla sua nascita) se su origin non c'è più — per
+        /// esempio il ramo di un giro annullato (18/12/2026) — altrimenti null.
+        /// </summary>
+        Task<string> TargetMissingOnOriginAsync(string worktreePath, string localBranch, CancellationToken ct = default);
+
         Task<int> UnpublishedCommitsAsync(string worktreePath, string publishedBranch, CancellationToken ct = default);
 
         /// <summary>
@@ -862,6 +868,14 @@ namespace MdExplorer.Services.AgentRun
                 throw new InvalidOperationException(MdExplorer.Features.Services.UiText.Say($"Non riesco a leggere lo stato di '{worktreePath}': {Describe(code, err)}", $"Cannot read the status of '{worktreePath}': {Describe(code, err)}"));
             return (text ?? string.Empty).Split('\n', StringSplitOptions.RemoveEmptyEntries)
                 .Select(l => l.TrimEnd('\r')).Where(l => l.Length > 0).ToList();
+        }
+
+        public async Task<string> TargetMissingOnOriginAsync(string worktreePath, string localBranch, CancellationToken ct = default)
+        {
+            var target = await TargetBranchOfAsync(worktreePath, localBranch, ct);
+            if (target == null) return null;
+            var (vc, _, _) = await GitAsync(worktreePath, new[] { "rev-parse", "--verify", "--quiet", "origin/" + target + "^{commit}" }, ct);
+            return vc == 0 ? null : target;
         }
 
         public async Task<int> UnpublishedCommitsAsync(string worktreePath, string publishedBranch, CancellationToken ct = default)

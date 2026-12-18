@@ -226,6 +226,16 @@ namespace MdExplorer.Services.AgentRun
             // nome ciò che trova non committato: qui pubblica una persona, quindi prima deve aver committato lei.
             if ((await _worktree.UncommittedAsync(deskPath, ct)).Count > 0)
                 return "ci sono modifiche senza commit: fai il commit prima di pubblicare";
+            // Il ramo in cui il lavoro dovrebbe entrare non è più su origin (giro annullato, 18/12/2026): una richiesta
+            // verso di lui non si potrebbe approvare. Si pubblica il ramo dell'agente, così il lavoro non si perde, e basta.
+            var missing = await _worktree.TargetMissingOnOriginAsync(deskPath, localBranch, ct);
+            if (missing != null)
+            {
+                var (_, pushError) = await _worktree.PublishToAsync(deskPath, localBranch, ct);
+                if (pushError != null) return $"'{localBranch}': {pushError}";
+                _logger.LogWarning("[MergeRequest] '{Branch}' pubblicato senza richiesta di approvazione: '{Target}' non è su origin", localBranch, missing);
+                return null;
+            }
             var attempt = await _worktree.TryCommitAndPushBranchAsync(projectPath, agentName, null, ct);
             if (attempt?.Pushed == null) return attempt?.Error ?? "non c'è niente da pubblicare";
             Open(projectPath, agentName, attempt.Pushed.Branch, attempt.Pushed.LocalBranch, attempt.Pushed.HeadSha,

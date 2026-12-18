@@ -61,6 +61,12 @@ namespace MdExplorer.IntegrationTests
             var n = await manager.UnpublishedCommitsAsync(work, "agent/giro-x/perimetro");
 
             Assert.AreEqual(1, n, "il commit dell'agente non è su nessun ramo di origin");
+            // Il ramo di destinazione manca su origin: chi pubblica non apre una richiesta verso di lui.
+            Assert.AreEqual("workflow/giro-x", await manager.TargetMissingOnOriginAsync(work, "agent/giro-x/perimetro"));
+
+            GitCli.Run(work, "push", "-q", "origin", "main:refs/heads/workflow/giro-x");
+            GitCli.Run(work, "fetch", "-q", "origin");
+            Assert.IsNull(await manager.TargetMissingOnOriginAsync(work, "agent/giro-x/perimetro"), "il ramo ora c'è");
         }
     }
 }

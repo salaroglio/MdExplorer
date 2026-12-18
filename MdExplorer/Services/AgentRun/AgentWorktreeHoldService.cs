@@ -86,7 +86,13 @@ namespace MdExplorer.Services.AgentRun
 
         public string ReasonFor(string projectPath, string agentName) => Find(projectPath, agentName)?.Reason;
 
-        public DateTime? HeldSince(string projectPath, string agentName) => Find(projectPath, agentName)?.CreatedAt;
+        public DateTime? HeldSince(string projectPath, string agentName)
+        {
+            // Salvata con DateTime.UtcNow, riletta da NHibernate senza il tipo: si dichiara UTC, altrimenti il JSON esce
+            // senza «Z» e il client la legge come ora locale (un'ora indietro in Italia).
+            var at = Find(projectPath, agentName)?.CreatedAt;
+            return at == null ? null : DateTime.SpecifyKind(at.Value, DateTimeKind.Utc);
+        }
 
         public void Open(string projectPath, string agentName, string reason)
         {

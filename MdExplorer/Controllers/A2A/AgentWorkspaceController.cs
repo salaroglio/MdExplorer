@@ -328,6 +328,7 @@ namespace MdExplorer.Controllers.A2A
 
             var published = new System.Collections.Generic.List<string>();
             var committed = new System.Collections.Generic.List<string>();
+            string notice = null;
             var desk = (await _worktree.ListSlotsAsync(body.ProjectPath)).FirstOrDefault(
                 x => string.Equals(x.Agent, body.AgentName, StringComparison.OrdinalIgnoreCase));
             if (_dispatcher.IsRerunningInCopy(body.ProjectPath, body.AgentName))
@@ -381,6 +382,11 @@ namespace MdExplorer.Controllers.A2A
 
                 if (work.RootUnpublished > 0)
                 {
+                    var missingTarget = await _worktree.TargetMissingOnOriginAsync(desk.Path, desk.Branch);
+                    if (missingTarget != null)
+                        notice = UiText.Say(
+                            $"Il ramo di destinazione '{missingTarget}' non è più su origin: il lavoro è pubblicato su '{desk.Branch}', senza richiesta di approvazione.",
+                            $"The target branch '{missingTarget}' is no longer on origin: the work is published on '{desk.Branch}', without an approval request.");
                     // Sul ramo che l'agente aveva pubblicato: la richiesta di approvazione resta una, e ora parla
                     // anche di ciò che la persona ha corretto.
                     var problem = await _requests.PublishCopyAsync(body.ProjectPath, body.AgentName, desk.Path, desk.Branch);
@@ -395,10 +401,10 @@ namespace MdExplorer.Controllers.A2A
             _logger.LogInformation("[Workspace] la finestra {Connection} torna al progetto {Path}.", body.ConnectionId, body.ProjectPath);
             _briefings.Add(body.ConnectionId, UiText.Say(
                 $"L'utente è uscito dalla copia di lavoro dell'agente «{body.AgentName}»: questa finestra, e quindi anche tu, lavora di nuovo nel progetto {body.ProjectPath}, sul suo ramo."
-                + (published.Count > 0 ? " Le correzioni fatte nella copia sono pubblicate sul ramo dell'agente e aspettano l'autorizzazione dell'utente." : ""),
+                + (notice != null ? " " + notice : published.Count > 0 ? " Le correzioni fatte nella copia sono pubblicate sul ramo dell'agente e aspettano l'autorizzazione dell'utente." : ""),
                 $"The user left the working copy of the agent «{body.AgentName}»: this window, and so you too, works again in the project {body.ProjectPath}, on its branch."
-                + (published.Count > 0 ? " The corrections made in the copy are published on the agent's branch and wait for the user's approval." : "")));
-            return Ok(new { closed.Closed, closed.Message, committed, published });
+                + (notice != null ? " " + notice : published.Count > 0 ? " The corrections made in the copy are published on the agent's branch and wait for the user's approval." : "")));
+            return Ok(new { closed.Closed, closed.Message, committed, published, notice });
         }
 
         private static string NotPublished(string agentName, string what, string why)
