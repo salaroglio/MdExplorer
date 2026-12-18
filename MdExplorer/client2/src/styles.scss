@@ -453,3 +453,9 @@ ul.files.mde-git-busy button.discard {
   .worktree-group__branch { font-family: monospace; font-size: 11px; color: var(--mde-text-secondary); word-break: break-all; }
 }
 .worktree-menu .worktree-item .worktree-item__step { color: var(--mde-text-secondary); font-size: 12px; }
+
+/* Menu Worktree: i valori di partenza del giro, uno per riga (18/12/2026). */
+.worktree-values-tip .mdc-tooltip__surface {
+  white-space: pre-line;
+  max-width: 520px;
+}

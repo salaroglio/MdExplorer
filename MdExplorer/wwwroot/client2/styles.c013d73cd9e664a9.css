@@ -14431,4 +14431,10 @@ ul.files.mde-git-busy button.discard {
   font-size: 12px;
 }
 
-/*# sourceMappingURL=styles.85b42c16e29d0895.css.map*/
+/* Menu Worktree: i valori di partenza del giro, uno per riga (18/12/2026). */
+.worktree-values-tip .mdc-tooltip__surface {
+  white-space: pre-line;
+  max-width: 520px;
+}
+
+/*# sourceMappingURL=styles.c013d73cd9e664a9.css.map*/
