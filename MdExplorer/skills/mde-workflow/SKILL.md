@@ -3,7 +3,7 @@ name: mde-workflow
 description: Plan and change an agents' workflow for MdExplorer's agent city - the `*.workflow.json` that MdExplorer executes as a scheduler (which steps there are, which agent job or which person does each one, what starts it, what it receives, which values the round carries and where each comes from, who approves it, which steps repeat), together with the interfaces of the agent cards it connects (inputs, reads, outputs, computed values, buttons) and the markdown document that draws it. It follows MdExplorer's method - the workflow first, then the agents - and guides the user through it. Use when the user asks to design, describe, review, change or fix how the people and the agents of a project work together, to create the agents of a process, to add, remove or rewire an input, an output or a value of an agent, or when CheckWorkflow reports problems.
 mde:
   origin: mdexplorer
-  version: 23
+  version: 24
   updatePolicy: replace
 ---
 
@@ -256,6 +256,39 @@ Keys are English, values are free. **Every key that is not listed here is an err
 A person's step has no `agent`, `brief`, `approval` or `optional`. No step has `start`: who starts a step is its owner's
 choice (above). `"start"` and `"skill"` are refused.
 
+### A program step
+
+A program of the repository that MdExplorer runs itself, with the round's values as arguments: for work that must be
+**exact and repeatable** (copy a document, convert a file, run a check), where an agent would only *try* to run a
+command. Use it instead of an agent with `tools: [shell]` whenever the command and its arguments are known in advance.
+
+| Key | Required | Value |
+|---|---|---|
+| `id`, `title`, `trigger` | as above | it can start with the workflow, after other steps, or from a button or an outcome |
+| `run` | yes | the program, a path in the repository: `.py`, `.ps1`, `.sh`, `.js`, `.mjs`, `.exe` or an executable without extension. **Never `.cmd`/`.bat`** (cmd re-reads the arguments: a value with `&` would start another command) — write a `.ps1` |
+| `args` | no | the arguments, **one per entry**, with `{variables}`: `["--code", "{code}"]`. Each arrives whole, spaces and `&` included: no shell reads it. A `files` variable cannot be an argument |
+| `owner` | yes | the **role** that answers for it (in `responsabilita.md`): the step reaches that person's mail, they press «Start» |
+| `sandbox` | no | `"strict"` (default): it writes only in its own copy, without network; `"network"`: also the network; `"off"`: no isolation, and the project must have «run code» on |
+| `produces` | no | `[ { "id", "path" } ]`: the files it writes. **Only these** enter the round branch; anything else it writes is thrown away |
+
+- **Exit code 0 = done**, anything else = failed (with the last error lines; «Restart» runs it again). Ten minutes at most.
+- It runs in **a copy of the round branch of its own**, as its working folder: paths relative to the project root work;
+  an argument that names a file of `produces` or a file/folder of the copy arrives as a full path.
+- It is **not approved**: its files enter as soon as it ends. Want a check? Put a person's step after it.
+- It has no `agent`, `person`, `task`, `outcomes`, `inputs`, `brief`, `approval`, `optional`. It **gives no variables**
+  to the round, has **no buttons** (a step after it uses `"after"`) and is **never in a loop**. A later step receives
+  its files with `{ "from": "<step>.<produces id>" }`.
+- The program must exist in the repository when the round starts: write it (or ask for it) before the workflow uses it.
+  Inside it, read the arguments in order and write the `produces` files; print what it does (the full log stays on the
+  computer that ran it).
+- An older MdExplorer refuses a workflow with a program step: tell the user that everyone needs the new version first.
+
+```json
+{ "id": "download", "title": "Download the tender document", "run": "tools/download-tender.mjs", "args": ["{code}"],
+  "owner": "Account manager", "trigger": { "after": ["search"] },
+  "produces": [ { "id": "call", "path": "tenders/*-call.md" } ] }
+```
+
 ### Inputs
 
 ```json
@@ -364,6 +397,8 @@ MdExplorer reads only `mde_workflow: 4` and cards with the prompt. A `mde_workfl
 6. **Cards do not route.** A card that tells its agent to write to a colleague will see that message refused: make it a
    step.
 7. **One step = one agent, one file, one approver.** More approvals are more steps.
+7b. **Exact work is a program step, not an agent.** A command with known arguments runs as `run`, isolated; an agent
+   decides, a program executes.
 8. **One variable, one origin; a value arrives before it is used.**
 
 ## The document
@@ -474,7 +509,9 @@ it. A person starts this workflow from «Start a workflow»: it has no initial v
 - [ ] You followed the method: process, variables, interfaces, bodies, check — and told the user which phase you are in.
 - [ ] `mde_workflow: 4`, a `title`, at least one step with `"launch": true` (it starts with the workflow).
 - [ ] Every agent does one job and has its prompt; no step has `skill` or `start`.
-- [ ] Every agent step has `agent`, and its card exists; every person step has `person` (a role), `task`, `outcomes`.
+- [ ] Every agent step has `agent`, and its card exists; every person step has `person` (a role), `task`, `outcomes`;
+      every program step has `run` (a file of the repository, not `.cmd`/`.bat`) and `owner` (a role), its `args` one per
+      entry, its `sandbox` the least it needs.
 - [ ] Every input of every job gets exactly one value (by name or written); every `from` names an output of a step this
       one depends on.
 - [ ] Every variable has its `description`, one `from` and its `type`, equal to the `type:` of the parameters that receive
@@ -501,4 +538,6 @@ it. A person starts this workflow from «Start a workflow»: it has no initial v
 - Do not add a limit nobody asked for: a loop's `max` is the user's decision.
 - Do not write `start` or `skill` in a step: the owner chooses how its steps start, and an agent has one job.
 - Do not put two jobs in one agent: make two agents.
+- Do not ask an agent to run a fixed command with `shell` when a program step can run it; do not turn off the isolation
+  (`"sandbox": "off"`) unless the program really needs the rest of the computer, and say so to the user.
 - Do not hide a repetition in the triggers (A after B, B after A): it is refused; write a loop.
