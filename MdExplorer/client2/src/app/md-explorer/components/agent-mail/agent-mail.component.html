@@ -212,6 +212,7 @@
               <span class="step-label">{{ w.label }}</span>
               <span class="step-owner">{{ w.owner || w.agent || w.person }}</span>
               <span class="flexExpand"></span>
+              <span class="step-held" *ngIf="w.heldSince" [title]="'AGENT_MAIL.STEP_HELD_TIP' | translate">{{ 'AGENT_MAIL.STEP_HELD' | translate: { when: (w.heldSince | date:'short') } }}</span>
               <span class="step-silent" *ngIf="w.silent" [title]="'AGENT_MAIL.STEP_SILENT_TIP' | translate">{{ 'AGENT_MAIL.STEP_SILENT' | translate }}</span>
               <button mat-stroked-button class="btn-take-step" *ngIf="w.canTake && !showArchive" (click)="takeStep(selected, w)"
                       [matTooltip]="'AGENT_MAIL.STEP_TAKE_TIP' | translate">

@@ -65,11 +65,20 @@ namespace MdExplorer.Services.AgentRun
                 using var scope = _scopeFactory.CreateScope();
                 var db = scope.ServiceProvider.GetRequiredService<IUserSettingsDB>();
                 db.BeginTransaction();
-                var paused = db.GetDal<AgentPause>().GetList().ToList()
-                    .Any(p => string.Equals(p.AgentName?.Trim(), agentName, StringComparison.OrdinalIgnoreCase)
-                              && AgentPathComparer.Equals(p.ProjectPath, projectPath));
+                bool Mine(string path, string name) => string.Equals(name?.Trim(), agentName, StringComparison.OrdinalIgnoreCase)
+                                                       && AgentPathComparer.Equals(path, projectPath);
+                var pauses = db.GetDal<AgentPause>();
+                var paused = pauses.GetList().ToList().Where(p => Mine(p.ProjectPath, p.AgentName)).ToList();
+                // La pausa la mette solo la sessione d'intervento (AgentWorktreeHoldService) e la toglie la sua chiusura.
+                // Una pausa senza la sua sessione è rimasta indietro (18/12/2026): l'incarico aspetterebbe per sempre.
+                if (paused.Count > 0 && !db.GetDal<AgentWorktreeHold>().GetList().ToList().Any(h => Mine(h.ProjectPath, h.AgentName)))
+                {
+                    foreach (var p in paused) pauses.Delete(p);
+                    _logger.LogInformation("[Availability] '{Agent}' ({Project}): pausa senza sessione d'intervento tolta", agentName, projectPath);
+                    paused.Clear();
+                }
                 db.Commit();
-                if (paused) return AgentMessage.DeferredReasonEnum.User;
+                if (paused.Count > 0) return AgentMessage.DeferredReasonEnum.User;
             }
             catch (Exception ex)
             {

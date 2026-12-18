@@ -230,6 +230,8 @@ export interface AwaitedWork {
   step?: string;
   /** Il passo è di chi non risponde più dell'agente e tu, che ne rispondi, puoi prenderlo («Prendo io»). */
   canTake?: boolean;
+  /** Lo step lavora, ma l'agente ha una sessione d'intervento aperta da questa data: non parte finché non si esce dalla copia. */
+  heldSince?: string | null;
 }
 
 /** Un giro del workflow, visto dalla posta: una voce con i suoi passi e i turni dei suoi messaggi. */

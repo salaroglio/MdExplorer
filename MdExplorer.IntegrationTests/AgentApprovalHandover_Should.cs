@@ -77,6 +77,7 @@ namespace MdExplorer.IntegrationTests
         {
             public bool IsHeld(string projectPath, string agentName) => false;
             public string ReasonFor(string projectPath, string agentName) => null;
+            public DateTime? HeldSince(string projectPath, string agentName) => null;
             public void Open(string projectPath, string agentName, string reason) { }
             public InterventionCloseResult Close(string projectPath, string agentName, bool discardWork) => throw new NotSupportedException();
         }

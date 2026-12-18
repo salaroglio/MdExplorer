@@ -3085,6 +3085,8 @@
     "ROUND_CANCELLED_DONE": "«{{name}}» cancelled and archived.",
     "ROUND_UNARCHIVED": "“{{name}}” back in the mail.",
     "STEP_SILENT": "no message",
+    "STEP_HELD": "On hold: intervention session open ({{when}})",
+    "STEP_HELD_TIP": "The agent starts when its copy is left: «Back to my work».",
     "STEP_TAKE": "I'll take it",
     "STEP_TAKE_TIP": "It belonged to someone who no longer answers for the agent (changed email or left the team): you take it, as one who answers for it, and it restarts from your computer.",
     "STEP_TAKEN": "«{{step}}» is now yours.",

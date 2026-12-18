@@ -872,8 +872,17 @@ namespace MdExplorer.Services.AgentRun
                 var (vc, _, _) = await GitAsync(worktreePath, new[] { "rev-parse", "--verify", "--quiet", from + "^{commit}" }, ct);
                 if (vc != 0) from = null;
             }
-            from ??= "origin/" + await TargetOfWorktreeAsync(worktreePath, ct);
-            var (code, text, err) = await GitAsync(worktreePath, new[] { "rev-list", "--count", from + "..HEAD" }, ct);
+            if (from == null)
+            {
+                var target = "origin/" + await TargetOfWorktreeAsync(worktreePath, ct);
+                var (tc, _, _) = await GitAsync(worktreePath, new[] { "rev-parse", "--verify", "--quiet", target + "^{commit}" }, ct);
+                if (tc == 0) from = target;
+            }
+            // Né il ramo pubblicato né quello di destinazione sono su origin (18/12/2026: il ramo di un giro annullato,
+            // mai pubblicato o cancellato): non pubblicati sono i commit che nessun ramo di origin contiene.
+            var range = from != null ? new[] { "rev-list", "--count", from + "..HEAD" }
+                                     : new[] { "rev-list", "--count", "HEAD", "--not", "--remotes=origin" };
+            var (code, text, err) = await GitAsync(worktreePath, range, ct);
             if (code != 0)
                 throw new InvalidOperationException(MdExplorer.Features.Services.UiText.Say($"Non riesco a contare i commit non pubblicati di '{worktreePath}': {Describe(code, err)}", $"Cannot count the unpublished commits of '{worktreePath}': {Describe(code, err)}"));
             return int.TryParse((text ?? string.Empty).Trim(), out var n) ? n : 0;
