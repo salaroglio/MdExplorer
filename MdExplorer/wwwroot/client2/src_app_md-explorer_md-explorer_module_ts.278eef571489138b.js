@@ -68818,7 +68818,20 @@ __webpack_require__.r(__webpack_exports__);
  * azione "Apri" e mantiene il conteggio dei non-letti (`unread$`) che il toolbar
  * lega al badge della campanella. È il gemello di AiNotificationService per la mailbox.
  */
+/** Due percorsi di progetto sono lo stesso: barre e maiuscole non contano. */
+const samePath = (a, b) => {
+  const norm = p => (p || '').replace(/\\/g, '/').replace(/\/+$/, '').toLowerCase();
+  return norm(a) === norm(b);
+};
 class AgentMailboxNotificationService {
+  /** Il tag delle notifiche di sistema della posta; dopo, l'id della consegna da aprire (o niente). */
+  static {
+    this.Tag = 'mde-mail:';
+  }
+  /** Una consegna e la risposta dello stesso turno arrivano insieme: una notifica sola. */
+  static {
+    this.QuietMs = 5000;
+  }
   constructor(snackBar, dialog, translate, mailbox, serverMessages, zone) {
     this.snackBar = snackBar;
     this.dialog = dialog;
@@ -68834,8 +68847,8 @@ class AgentMailboxNotificationService {
     // Clic sulla notifica di sistema (Electron): si apre la posta, sulla consegna se la notifica era di una consegna.
     window.electronAPI?.onNotificationClicked?.(tag => {
       if (!tag?.startsWith(AgentMailboxNotificationService.Tag)) return;
-      const what = tag.substring(AgentMailboxNotificationService.Tag.length);
-      this.zone.run(() => what.startsWith('review:') ? this.open(0, what.substring(7)) : this.open(what === 'federation' ? 2 : 0));
+      const reviewId = tag.slice(AgentMailboxNotificationService.Tag.length) || null;
+      this.zone.run(() => this.open(0, reviewId));
     });
     this.serverMessages.agentMessageReceived$.subscribe(evt => this.onMessage(evt));
     // Richiesta federata (§12.6): toast prioritario + apertura sul tab del gate.
@@ -68859,7 +68872,7 @@ class AgentMailboxNotificationService {
       agent: evt.agentName || '?',
       files: evt.files ?? 0
     });
-    this.notifySystem(text, evt.projectPath, evt.requestId ? 'review:' + evt.requestId : '');
+    this.notifySystem(text, evt.projectPath, evt.requestId);
     const toast = this.snackBar.open(text, this.translate.instant('MAILBOX.DELIVERY_TOAST_REVIEW'), {
       duration: 15000,
       horizontalPosition: 'right',
@@ -68887,38 +68900,31 @@ class AgentMailboxNotificationService {
   /**
    * MdExplorer ridotto o dietro altre finestre: notifica del sistema e icona che lampeggia nella barra delle applicazioni,
    * perché l'avviso dentro l'app non lo vede nessuno (18/12/2026). In primo piano basta l'avviso interno.
-   * In Electron la notifica nativa; nel browser quella del browser.
+   * In Electron la notifica nativa (il clic apre la posta, sulla consegna se c'è); nel browser quella del browser.
    */
-  static {
-    this.Tag = 'mde-mail:';
-  }
-  /** Una consegna e la risposta dello stesso turno arrivano insieme: una notifica sola. */
-  static {
-    this.QuietMs = 5000;
-  }
-  notifySystem(_x, _x2) {
+  notifySystem(text, projectPath, reviewId) {
     var _this = this;
-    return (0,_home_carlo_Documents_sviluppo_MdExplorer_MdExplorer_client2_node_modules_babel_runtime_helpers_esm_asyncToGenerator_js__WEBPACK_IMPORTED_MODULE_0__["default"])(function* (text, projectPath, open = '') {
+    return (0,_home_carlo_Documents_sviluppo_MdExplorer_MdExplorer_client2_node_modules_babel_runtime_helpers_esm_asyncToGenerator_js__WEBPACK_IMPORTED_MODULE_0__["default"])(function* () {
       // La posta mostra il progetto aperto: la notifica di un altro progetto porterebbe a una posta dove non c'è.
-      const norm = p => (p || '').replace(/\\/g, '/').replace(/\/+$/, '').toLowerCase();
-      if (projectPath && _this.currentProjectPath && norm(projectPath) !== norm(_this.currentProjectPath)) return;
+      if (projectPath && _this.currentProjectPath && !samePath(projectPath, _this.currentProjectPath)) return;
       const now = Date.now();
       if (now - _this.lastSystemNotification < AgentMailboxNotificationService.QuietMs) return;
-      const title = _this.translate.instant('MAILBOX.SYSTEM_NOTIFICATION_TITLE');
+      // Prima dell'attesa: i due eventi dello stesso turno arrivano insieme e passerebbero entrambi il controllo.
+      _this.lastSystemNotification = now;
       try {
         const api = window.electronAPI;
-        if (api?.showNotification && api?.isWindowFocused) {
-          if (yield api.isWindowFocused()) return;
-          _this.lastSystemNotification = now;
+        const focused = api?.isWindowFocused ? yield api.isWindowFocused() : !document.hidden && document.hasFocus();
+        if (focused) return;
+        const title = _this.translate.instant('MAILBOX.SYSTEM_NOTIFICATION_TITLE');
+        if (api?.showNotification) {
           api.showNotification(title, text, {
             silent: false,
-            tag: AgentMailboxNotificationService.Tag + open
+            tag: AgentMailboxNotificationService.Tag + (reviewId || '')
           });
           api.flashTaskbarIcon?.();
           return;
         }
-        if (typeof Notification === 'undefined' || !document.hidden && document.hasFocus()) return;
-        _this.lastSystemNotification = now;
+        if (typeof Notification === 'undefined') return;
         const show = () => new Notification(title, {
           body: text
         });
@@ -68926,7 +68932,7 @@ class AgentMailboxNotificationService {
           if (p === 'granted') show();
         });
       } catch {/* la notifica di sistema è in più: badge e avviso nell'app ci sono comunque */}
-    }).apply(this, arguments);
+    })();
   }
   /** Il toolbar comunica il progetto attivo; ricarichiamo il conteggio non-letti. */
   setProject(projectPath) {
@@ -68972,7 +68978,7 @@ class AgentMailboxNotificationService {
       owner: evt.fromOwner || '?',
       scope: evt.scope || '?'
     });
-    this.notifySystem(text, undefined, 'federation');
+    this.notifySystem(text);
     const toast = this.snackBar.open(text, this.translate.instant('FEDERATION.TOAST_REVIEW'), {
       duration: 12000,
       horizontalPosition: 'right',
@@ -73945,4 +73951,4 @@ DragDropModule.ɵinj = /* @__PURE__ */_angular_core__WEBPACK_IMPORTED_MODULE_10_
 /***/ })
 
 }]);
-//# sourceMappingURL=src_app_md-explorer_md-explorer_module_ts.61fe5a8ddf24622e.js.map
+//# sourceMappingURL=src_app_md-explorer_md-explorer_module_ts.278eef571489138b.js.map

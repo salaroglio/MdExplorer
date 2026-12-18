@@ -13,6 +13,12 @@ import { AgentMailComponent } from '../md-explorer/components/agent-mail/agent-m
  * azione "Apri" e mantiene il conteggio dei non-letti (`unread$`) che il toolbar
  * lega al badge della campanella. È il gemello di AiNotificationService per la mailbox.
  */
+/** Due percorsi di progetto sono lo stesso: barre e maiuscole non contano. */
+const samePath = (a: string, b: string) => {
+  const norm = (p: string) => (p || '').replace(/\\/g, '/').replace(/\/+$/, '').toLowerCase();
+  return norm(a) === norm(b);
+};
+
 @Injectable({ providedIn: 'root' })
 export class AgentMailboxNotificationService {
 
@@ -21,6 +27,12 @@ export class AgentMailboxNotificationService {
 
   /** Progetto corrente su cui contare i non-letti (impostato dal toolbar). */
   private currentProjectPath = '';
+
+  /** Il tag delle notifiche di sistema della posta; dopo, l'id della consegna da aprire (o niente). */
+  private static readonly Tag = 'mde-mail:';
+  /** Una consegna e la risposta dello stesso turno arrivano insieme: una notifica sola. */
+  private static readonly QuietMs = 5000;
+  private lastSystemNotification = 0;
 
   constructor(
     private snackBar: MatSnackBar,
@@ -33,8 +45,8 @@ export class AgentMailboxNotificationService {
     // Clic sulla notifica di sistema (Electron): si apre la posta, sulla consegna se la notifica era di una consegna.
     (window as any).electronAPI?.onNotificationClicked?.((tag: string) => {
       if (!tag?.startsWith(AgentMailboxNotificationService.Tag)) return;
-      const what = tag.substring(AgentMailboxNotificationService.Tag.length);
-      this.zone.run(() => what.startsWith('review:') ? this.open(0, what.substring(7)) : this.open(what === 'federation' ? 2 : 0));
+      const reviewId = tag.slice(AgentMailboxNotificationService.Tag.length) || null;
+      this.zone.run(() => this.open(0, reviewId));
     });
     this.serverMessages.agentMessageReceived$.subscribe(evt => this.onMessage(evt));
     // Richiesta federata (§12.6): toast prioritario + apertura sul tab del gate.
@@ -56,7 +68,7 @@ export class AgentMailboxNotificationService {
   private onMergeRequested(evt: { projectPath: string; agentName: string; files: number; requestId?: string }): void {
     this.refresh();
     const text = this.translate.instant('MAILBOX.DELIVERY_TOAST', { agent: evt.agentName || '?', files: evt.files ?? 0 });
-    this.notifySystem(text, evt.projectPath, evt.requestId ? 'review:' + evt.requestId : '');
+    this.notifySystem(text, evt.projectPath, evt.requestId);
     const toast = this.snackBar.open(
       text,
       this.translate.instant('MAILBOX.DELIVERY_TOAST_REVIEW'),
@@ -76,31 +88,26 @@ export class AgentMailboxNotificationService {
   /**
    * MdExplorer ridotto o dietro altre finestre: notifica del sistema e icona che lampeggia nella barra delle applicazioni,
    * perché l'avviso dentro l'app non lo vede nessuno (18/12/2026). In primo piano basta l'avviso interno.
-   * In Electron la notifica nativa; nel browser quella del browser.
+   * In Electron la notifica nativa (il clic apre la posta, sulla consegna se c'è); nel browser quella del browser.
    */
-  private static readonly Tag = 'mde-mail:';
-  /** Una consegna e la risposta dello stesso turno arrivano insieme: una notifica sola. */
-  private static readonly QuietMs = 5000;
-  private lastSystemNotification = 0;
-
-  private async notifySystem(text: string, projectPath: string | undefined, open: string = ''): Promise<void> {
+  private async notifySystem(text: string, projectPath?: string, reviewId?: string): Promise<void> {
     // La posta mostra il progetto aperto: la notifica di un altro progetto porterebbe a una posta dove non c'è.
-    const norm = (p: string) => (p || '').replace(/\\/g, '/').replace(/\/+$/, '').toLowerCase();
-    if (projectPath && this.currentProjectPath && norm(projectPath) !== norm(this.currentProjectPath)) return;
+    if (projectPath && this.currentProjectPath && !samePath(projectPath, this.currentProjectPath)) return;
     const now = Date.now();
     if (now - this.lastSystemNotification < AgentMailboxNotificationService.QuietMs) return;
-    const title = this.translate.instant('MAILBOX.SYSTEM_NOTIFICATION_TITLE');
+    // Prima dell'attesa: i due eventi dello stesso turno arrivano insieme e passerebbero entrambi il controllo.
+    this.lastSystemNotification = now;
     try {
       const api = (window as any).electronAPI;
-      if (api?.showNotification && api?.isWindowFocused) {
-        if (await api.isWindowFocused()) return;
-        this.lastSystemNotification = now;
-        api.showNotification(title, text, { silent: false, tag: AgentMailboxNotificationService.Tag + open });
+      const focused = api?.isWindowFocused ? await api.isWindowFocused() : (!document.hidden && document.hasFocus());
+      if (focused) return;
+      const title = this.translate.instant('MAILBOX.SYSTEM_NOTIFICATION_TITLE');
+      if (api?.showNotification) {
+        api.showNotification(title, text, { silent: false, tag: AgentMailboxNotificationService.Tag + (reviewId || '') });
         api.flashTaskbarIcon?.();
         return;
       }
-      if (typeof Notification === 'undefined' || (!document.hidden && document.hasFocus())) return;
-      this.lastSystemNotification = now;
+      if (typeof Notification === 'undefined') return;
       const show = () => new Notification(title, { body: text });
       if (Notification.permission === 'granted') show();
       else if (Notification.permission !== 'denied') Notification.requestPermission().then(p => { if (p === 'granted') show(); });
@@ -145,7 +152,7 @@ export class AgentMailboxNotificationService {
 
   private onFederationRequest(evt: { fromOwner: string; scope: string }): void {
     const text = this.translate.instant('FEDERATION.TOAST', { owner: evt.fromOwner || '?', scope: evt.scope || '?' });
-    this.notifySystem(text, undefined, 'federation');
+    this.notifySystem(text);
     const toast = this.snackBar.open(
       text,
       this.translate.instant('FEDERATION.TOAST_REVIEW'),
