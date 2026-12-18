@@ -563,9 +563,11 @@
   </button>
   <ng-container *ngFor="let g of worktreeGroups; let last = last">
     <!-- Titolo del gruppo: il giro (workflow, valori, ramo) o «Fuori dai giri». Non si clicca. -->
-    <div class="worktree-group" (click)="$event.stopPropagation()">
+    <div class="worktree-group" (click)="$event.stopPropagation()"
+         [matTooltip]="g.round?.values?.length ? g.round!.values.join('\n') : ''" matTooltipClass="worktree-values-tip">
       <ng-container *ngIf="g.round; else outsideTitle">
-        <div class="worktree-group__title">{{ 'TOOLBAR.WORKTREE_ROUND' | translate: { title: g.round.title } }}<span *ngIf="g.round.values.length"> · {{ g.round.values.join(' · ') }}</span></div>
+        <!-- Il giro si riconosce dal ramo: i valori di partenza (anche testi lunghi) solo nel suggerimento (18/12/2026). -->
+        <div class="worktree-group__title">{{ 'TOOLBAR.WORKTREE_ROUND' | translate: { title: g.round.title } }}</div>
         <div class="worktree-group__branch" *ngIf="g.round.branch">{{ g.round.branch }}</div>
       </ng-container>
       <ng-template #outsideTitle><div class="worktree-group__title">{{ 'TOOLBAR.WORKTREE_OUTSIDE' | translate }}</div></ng-template>

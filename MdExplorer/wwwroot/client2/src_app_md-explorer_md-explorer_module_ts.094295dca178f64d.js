@@ -57615,19 +57615,7 @@ function ToolbarComponent_button_93_Template(rf, ctx) {
     _angular_core__WEBPACK_IMPORTED_MODULE_44__["ɵɵtextInterpolate1"](" ", _angular_core__WEBPACK_IMPORTED_MODULE_44__["ɵɵpipeBind1"](2, 1, "TOOLBAR.WORKTREE_EMPTY"), " ");
   }
 }
-function ToolbarComponent_ng_container_94_ng_container_2_span_4_Template(rf, ctx) {
-  if (rf & 1) {
-    _angular_core__WEBPACK_IMPORTED_MODULE_44__["ɵɵelementStart"](0, "span");
-    _angular_core__WEBPACK_IMPORTED_MODULE_44__["ɵɵtext"](1);
-    _angular_core__WEBPACK_IMPORTED_MODULE_44__["ɵɵelementEnd"]();
-  }
-  if (rf & 2) {
-    const g_r228 = _angular_core__WEBPACK_IMPORTED_MODULE_44__["ɵɵnextContext"](2).$implicit;
-    _angular_core__WEBPACK_IMPORTED_MODULE_44__["ɵɵadvance"](1);
-    _angular_core__WEBPACK_IMPORTED_MODULE_44__["ɵɵtextInterpolate1"](" \u00B7 ", g_r228.round.values.join(" \u00B7 "), "");
-  }
-}
-function ToolbarComponent_ng_container_94_ng_container_2_div_5_Template(rf, ctx) {
+function ToolbarComponent_ng_container_94_ng_container_2_div_4_Template(rf, ctx) {
   if (rf & 1) {
     _angular_core__WEBPACK_IMPORTED_MODULE_44__["ɵɵelementStart"](0, "div", 188);
     _angular_core__WEBPACK_IMPORTED_MODULE_44__["ɵɵtext"](1);
@@ -57650,18 +57638,15 @@ function ToolbarComponent_ng_container_94_ng_container_2_Template(rf, ctx) {
     _angular_core__WEBPACK_IMPORTED_MODULE_44__["ɵɵelementStart"](1, "div", 186);
     _angular_core__WEBPACK_IMPORTED_MODULE_44__["ɵɵtext"](2);
     _angular_core__WEBPACK_IMPORTED_MODULE_44__["ɵɵpipe"](3, "translate");
-    _angular_core__WEBPACK_IMPORTED_MODULE_44__["ɵɵtemplate"](4, ToolbarComponent_ng_container_94_ng_container_2_span_4_Template, 2, 1, "span", 2);
     _angular_core__WEBPACK_IMPORTED_MODULE_44__["ɵɵelementEnd"]();
-    _angular_core__WEBPACK_IMPORTED_MODULE_44__["ɵɵtemplate"](5, ToolbarComponent_ng_container_94_ng_container_2_div_5_Template, 2, 1, "div", 187);
+    _angular_core__WEBPACK_IMPORTED_MODULE_44__["ɵɵtemplate"](4, ToolbarComponent_ng_container_94_ng_container_2_div_4_Template, 2, 1, "div", 187);
     _angular_core__WEBPACK_IMPORTED_MODULE_44__["ɵɵelementContainerEnd"]();
   }
   if (rf & 2) {
     const g_r228 = _angular_core__WEBPACK_IMPORTED_MODULE_44__["ɵɵnextContext"]().$implicit;
     _angular_core__WEBPACK_IMPORTED_MODULE_44__["ɵɵadvance"](2);
-    _angular_core__WEBPACK_IMPORTED_MODULE_44__["ɵɵtextInterpolate"](_angular_core__WEBPACK_IMPORTED_MODULE_44__["ɵɵpipeBind2"](3, 3, "TOOLBAR.WORKTREE_ROUND", _angular_core__WEBPACK_IMPORTED_MODULE_44__["ɵɵpureFunction1"](6, _c14, g_r228.round.title)));
+    _angular_core__WEBPACK_IMPORTED_MODULE_44__["ɵɵtextInterpolate"](_angular_core__WEBPACK_IMPORTED_MODULE_44__["ɵɵpipeBind2"](3, 2, "TOOLBAR.WORKTREE_ROUND", _angular_core__WEBPACK_IMPORTED_MODULE_44__["ɵɵpureFunction1"](5, _c14, g_r228.round.title)));
     _angular_core__WEBPACK_IMPORTED_MODULE_44__["ɵɵadvance"](2);
-    _angular_core__WEBPACK_IMPORTED_MODULE_44__["ɵɵproperty"]("ngIf", g_r228.round.values.length);
-    _angular_core__WEBPACK_IMPORTED_MODULE_44__["ɵɵadvance"](1);
     _angular_core__WEBPACK_IMPORTED_MODULE_44__["ɵɵproperty"]("ngIf", g_r228.round.branch);
   }
 }
@@ -57679,13 +57664,13 @@ function ToolbarComponent_ng_container_94_ng_template_3_Template(rf, ctx) {
 }
 function ToolbarComponent_ng_container_94_button_5_Template(rf, ctx) {
   if (rf & 1) {
-    const _r243 = _angular_core__WEBPACK_IMPORTED_MODULE_44__["ɵɵgetCurrentView"]();
+    const _r241 = _angular_core__WEBPACK_IMPORTED_MODULE_44__["ɵɵgetCurrentView"]();
     _angular_core__WEBPACK_IMPORTED_MODULE_44__["ɵɵelementStart"](0, "button", 189);
     _angular_core__WEBPACK_IMPORTED_MODULE_44__["ɵɵlistener"]("click", function ToolbarComponent_ng_container_94_button_5_Template_button_click_0_listener() {
-      _angular_core__WEBPACK_IMPORTED_MODULE_44__["ɵɵrestoreView"](_r243);
+      _angular_core__WEBPACK_IMPORTED_MODULE_44__["ɵɵrestoreView"](_r241);
       const g_r228 = _angular_core__WEBPACK_IMPORTED_MODULE_44__["ɵɵnextContext"]().$implicit;
-      const ctx_r241 = _angular_core__WEBPACK_IMPORTED_MODULE_44__["ɵɵnextContext"]();
-      return _angular_core__WEBPACK_IMPORTED_MODULE_44__["ɵɵresetView"](ctx_r241.openRoundCopy(g_r228.round.id));
+      const ctx_r239 = _angular_core__WEBPACK_IMPORTED_MODULE_44__["ɵɵnextContext"]();
+      return _angular_core__WEBPACK_IMPORTED_MODULE_44__["ɵɵresetView"](ctx_r239.openRoundCopy(g_r228.round.id));
     });
     _angular_core__WEBPACK_IMPORTED_MODULE_44__["ɵɵelementStart"](1, "mat-icon");
     _angular_core__WEBPACK_IMPORTED_MODULE_44__["ɵɵtext"](2, "folder_special");
@@ -57708,9 +57693,9 @@ function ToolbarComponent_ng_container_94_button_6_span_5_span_2_Template(rf, ct
     _angular_core__WEBPACK_IMPORTED_MODULE_44__["ɵɵelementEnd"]();
   }
   if (rf & 2) {
-    const wt_r244 = _angular_core__WEBPACK_IMPORTED_MODULE_44__["ɵɵnextContext"](2).$implicit;
+    const wt_r242 = _angular_core__WEBPACK_IMPORTED_MODULE_44__["ɵɵnextContext"](2).$implicit;
     _angular_core__WEBPACK_IMPORTED_MODULE_44__["ɵɵadvance"](1);
-    _angular_core__WEBPACK_IMPORTED_MODULE_44__["ɵɵtextInterpolate1"](" \u00B7 ", _angular_core__WEBPACK_IMPORTED_MODULE_44__["ɵɵpipeBind1"](2, 1, "AGENT_MAIL.AWAITED_" + wt_r244.state), "");
+    _angular_core__WEBPACK_IMPORTED_MODULE_44__["ɵɵtextInterpolate1"](" \u00B7 ", _angular_core__WEBPACK_IMPORTED_MODULE_44__["ɵɵpipeBind1"](2, 1, "AGENT_MAIL.AWAITED_" + wt_r242.state), "");
   }
 }
 function ToolbarComponent_ng_container_94_button_6_span_5_Template(rf, ctx) {
@@ -57721,11 +57706,11 @@ function ToolbarComponent_ng_container_94_button_6_span_5_Template(rf, ctx) {
     _angular_core__WEBPACK_IMPORTED_MODULE_44__["ɵɵelementEnd"]();
   }
   if (rf & 2) {
-    const wt_r244 = _angular_core__WEBPACK_IMPORTED_MODULE_44__["ɵɵnextContext"]().$implicit;
+    const wt_r242 = _angular_core__WEBPACK_IMPORTED_MODULE_44__["ɵɵnextContext"]().$implicit;
     _angular_core__WEBPACK_IMPORTED_MODULE_44__["ɵɵadvance"](1);
-    _angular_core__WEBPACK_IMPORTED_MODULE_44__["ɵɵtextInterpolate1"](" \u2014 ", wt_r244.stepLabel, "");
+    _angular_core__WEBPACK_IMPORTED_MODULE_44__["ɵɵtextInterpolate1"](" \u2014 ", wt_r242.stepLabel, "");
     _angular_core__WEBPACK_IMPORTED_MODULE_44__["ɵɵadvance"](1);
-    _angular_core__WEBPACK_IMPORTED_MODULE_44__["ɵɵproperty"]("ngIf", wt_r244.state);
+    _angular_core__WEBPACK_IMPORTED_MODULE_44__["ɵɵproperty"]("ngIf", wt_r242.state);
   }
 }
 function ToolbarComponent_ng_container_94_button_6_span_6_Template(rf, ctx) {
@@ -57742,13 +57727,13 @@ function ToolbarComponent_ng_container_94_button_6_span_6_Template(rf, ctx) {
 }
 function ToolbarComponent_ng_container_94_button_6_Template(rf, ctx) {
   if (rf & 1) {
-    const _r251 = _angular_core__WEBPACK_IMPORTED_MODULE_44__["ɵɵgetCurrentView"]();
+    const _r249 = _angular_core__WEBPACK_IMPORTED_MODULE_44__["ɵɵgetCurrentView"]();
     _angular_core__WEBPACK_IMPORTED_MODULE_44__["ɵɵelementStart"](0, "button", 189);
     _angular_core__WEBPACK_IMPORTED_MODULE_44__["ɵɵlistener"]("click", function ToolbarComponent_ng_container_94_button_6_Template_button_click_0_listener() {
-      const restoredCtx = _angular_core__WEBPACK_IMPORTED_MODULE_44__["ɵɵrestoreView"](_r251);
-      const wt_r244 = restoredCtx.$implicit;
-      const ctx_r250 = _angular_core__WEBPACK_IMPORTED_MODULE_44__["ɵɵnextContext"](2);
-      return _angular_core__WEBPACK_IMPORTED_MODULE_44__["ɵɵresetView"](ctx_r250.openWorktree(wt_r244.agent));
+      const restoredCtx = _angular_core__WEBPACK_IMPORTED_MODULE_44__["ɵɵrestoreView"](_r249);
+      const wt_r242 = restoredCtx.$implicit;
+      const ctx_r248 = _angular_core__WEBPACK_IMPORTED_MODULE_44__["ɵɵnextContext"](2);
+      return _angular_core__WEBPACK_IMPORTED_MODULE_44__["ɵɵresetView"](ctx_r248.openWorktree(wt_r242.agent));
     });
     _angular_core__WEBPACK_IMPORTED_MODULE_44__["ɵɵelementStart"](1, "mat-icon");
     _angular_core__WEBPACK_IMPORTED_MODULE_44__["ɵɵtext"](2, "smart_toy");
@@ -57760,12 +57745,12 @@ function ToolbarComponent_ng_container_94_button_6_Template(rf, ctx) {
     _angular_core__WEBPACK_IMPORTED_MODULE_44__["ɵɵelementEnd"]()();
   }
   if (rf & 2) {
-    const wt_r244 = ctx.$implicit;
+    const wt_r242 = ctx.$implicit;
     const g_r228 = _angular_core__WEBPACK_IMPORTED_MODULE_44__["ɵɵnextContext"]().$implicit;
     _angular_core__WEBPACK_IMPORTED_MODULE_44__["ɵɵadvance"](4);
-    _angular_core__WEBPACK_IMPORTED_MODULE_44__["ɵɵtextInterpolate"](wt_r244.agent);
+    _angular_core__WEBPACK_IMPORTED_MODULE_44__["ɵɵtextInterpolate"](wt_r242.agent);
     _angular_core__WEBPACK_IMPORTED_MODULE_44__["ɵɵadvance"](1);
-    _angular_core__WEBPACK_IMPORTED_MODULE_44__["ɵɵproperty"]("ngIf", wt_r244.stepLabel);
+    _angular_core__WEBPACK_IMPORTED_MODULE_44__["ɵɵproperty"]("ngIf", wt_r242.stepLabel);
     _angular_core__WEBPACK_IMPORTED_MODULE_44__["ɵɵadvance"](1);
     _angular_core__WEBPACK_IMPORTED_MODULE_44__["ɵɵproperty"]("ngIf", !g_r228.round);
   }
@@ -57782,7 +57767,7 @@ function ToolbarComponent_ng_container_94_Template(rf, ctx) {
     _angular_core__WEBPACK_IMPORTED_MODULE_44__["ɵɵlistener"]("click", function ToolbarComponent_ng_container_94_Template_div_click_1_listener($event) {
       return $event.stopPropagation();
     });
-    _angular_core__WEBPACK_IMPORTED_MODULE_44__["ɵɵtemplate"](2, ToolbarComponent_ng_container_94_ng_container_2_Template, 6, 8, "ng-container", 182);
+    _angular_core__WEBPACK_IMPORTED_MODULE_44__["ɵɵtemplate"](2, ToolbarComponent_ng_container_94_ng_container_2_Template, 5, 7, "ng-container", 182);
     _angular_core__WEBPACK_IMPORTED_MODULE_44__["ɵɵtemplate"](3, ToolbarComponent_ng_container_94_ng_template_3_Template, 3, 3, "ng-template", null, 183, _angular_core__WEBPACK_IMPORTED_MODULE_44__["ɵɵtemplateRefExtractor"]);
     _angular_core__WEBPACK_IMPORTED_MODULE_44__["ɵɵelementEnd"]();
     _angular_core__WEBPACK_IMPORTED_MODULE_44__["ɵɵtemplate"](5, ToolbarComponent_ng_container_94_button_5_Template, 6, 3, "button", 184);
@@ -57794,7 +57779,9 @@ function ToolbarComponent_ng_container_94_Template(rf, ctx) {
     const g_r228 = ctx.$implicit;
     const last_r229 = ctx.last;
     const _r231 = _angular_core__WEBPACK_IMPORTED_MODULE_44__["ɵɵreference"](4);
-    _angular_core__WEBPACK_IMPORTED_MODULE_44__["ɵɵadvance"](2);
+    _angular_core__WEBPACK_IMPORTED_MODULE_44__["ɵɵadvance"](1);
+    _angular_core__WEBPACK_IMPORTED_MODULE_44__["ɵɵproperty"]("matTooltip", (g_r228.round == null ? null : g_r228.round.values == null ? null : g_r228.round.values.length) ? g_r228.round.values.join("\n") : "");
+    _angular_core__WEBPACK_IMPORTED_MODULE_44__["ɵɵadvance"](1);
     _angular_core__WEBPACK_IMPORTED_MODULE_44__["ɵɵproperty"]("ngIf", g_r228.round)("ngIfElse", _r231);
     _angular_core__WEBPACK_IMPORTED_MODULE_44__["ɵɵadvance"](3);
     _angular_core__WEBPACK_IMPORTED_MODULE_44__["ɵɵproperty"]("ngIf", g_r228.round == null ? null : g_r228.round.hasCopy);
@@ -59694,7 +59681,7 @@ class ToolbarComponent {
       }])],
       decls: 126,
       vars: 66,
-      consts: [["color", "primary"], ["mat-icon-button", "", 1, "toolbar-btn", "btn-menu", 3, "matTooltip", "click"], [4, "ngIf"], ["mat-icon-button", "", "class", "toolbar-btn btn-agents", 3, "matTooltip", "click", 4, "ngIf"], ["mat-icon-button", "", "class", "toolbar-btn btn-identity", 3, "matTooltip", "matMenuTriggerFor", "ngClass", "menuOpened", 4, "ngIf"], ["mat-icon-button", "", "class", "toolbar-btn btn-agent-memory", 3, "matTooltip", "click", 4, "ngIf"], ["mat-icon-button", "", "class", "toolbar-btn btn-mailbox", "matBadgeColor", "warn", "matBadgeSize", "small", 3, "matTooltip", "matBadge", "matBadgeHidden", "click", 4, "ngIf"], ["mat-icon-button", "", "class", "toolbar-btn btn-agents-running", "matBadgeColor", "accent", "matBadgeSize", "small", 3, "btn-agents-idle", "matTooltip", "matMenuTriggerFor", "matBadge", "matBadgeHidden", 4, "ngIf"], [1, "flexExpand"], ["mat-icon-button", "", 3, "matTooltip", "click", 4, "ngIf"], ["mat-icon-button", "", 3, "matMenuTriggerFor", "matTooltip", 4, "ngIf"], ["class", "git-waiting-icon", 3, "matTooltip", 4, "ngIf"], ["style", "display:flex; flex-direction:row", 4, "ngIf"], ["class", "identity-banner", 4, "ngIf"], ["agentsRunningMenu", "matMenu"], [1, "agents-running-menu"], ["type", "button", "class", "agents-running-row agents-todo-row", 3, "click", 4, "ngIf"], [1, "agents-running-hint", 3, "click"], ["identityMenu", "matMenu"], [1, "identity-menu", 3, "click"], [1, "identity-current"], ["class", "identity-email", 4, "ngIf"], ["class", "identity-badge", 4, "ngIf"], [1, "identity-testmode"], ["type", "checkbox", 3, "checked", "change"], ["class", "identity-users", 4, "ngIf"], ["tagsAndBranches", "matMenu"], ["class", "container setup-remote", "mat-menu-item", "", 3, "click", 4, "ngIf"], ["mat-menu-item", "", 1, "container", 3, "click"], ["mat-icon-button", ""], [1, "history-icon", 2, "text-align", "right"], [1, "branch-icon", 2, "text-align", "right"], ["mat-menu-item", "", 1, "container", 3, "matMenuTriggerFor"], [1, "worktree-icon", 2, "text-align", "right"], [1, "submodule-icon", 2, "text-align", "right"], [1, "worktree-menu"], ["agentWorktrees", "matMenu"], ["mat-menu-item", "", "disabled", "", 4, "ngIf"], [4, "ngFor", "ngForOf"], ["gitInitMenu", "matMenu"], ["color", "primary", 2, "text-align", "right"], ["authFailedMenu", "matMenu"], [1, "auth-failed-header", 2, "padding", "8px 16px", "font-size", "12px"], [2, "vertical-align", "middle", "font-size", "16px", "margin-right", "4px"], ["mat-menu-item", "", 3, "click"], [1, "retry-icon"], ["mat-icon-button", "", 1, "toolbar-btn", "btn-edit", 3, "matTooltip", "click"], ["mat-icon-button", "", 1, "toolbar-btn", "btn-export", 3, "matTooltip", "disabled", "click"], ["mat-icon-button", "", 1, "toolbar-btn", "btn-bookmark", 3, "matTooltip", "click"], ["mat-icon-button", "", 1, "toolbar-btn", "btn-editor", 3, "matTooltip", "disabled", "click"], ["mat-icon-button", "", "class", "toolbar-btn btn-okf-document", 3, "matTooltip", "disabled", "click", 4, "ngIf"], ["mat-icon-button", "", 1, "toolbar-btn", "btn-refresh", 3, "matTooltip", "disabled", "click"], ["mat-icon-button", "", 1, "toolbar-btn", "btn-detach", 3, "matTooltip", "disabled", "click"], ["mat-icon-button", "", "class", "toolbar-btn btn-slides-pdf", 3, "matTooltip", "click", 4, "ngIf"], ["mat-icon-button", "", "class", "toolbar-btn btn-static-site", 3, "matTooltip", "disabled", "click", 4, "ngIf"], ["mat-icon-button", "", 1, "toolbar-btn", "btn-okf-document", 3, "matTooltip", "disabled", "click"], ["mat-icon-button", "", 1, "toolbar-btn", "btn-slides-pdf", 3, "matTooltip", "click"], ["mat-icon-button", "", 1, "toolbar-btn", "btn-static-site", 3, "matTooltip", "disabled", "click"], ["mat-icon-button", "", 1, "toolbar-btn", "btn-agents", 3, "matTooltip", "click"], ["mat-icon-button", "", 1, "toolbar-btn", "btn-identity", 3, "matTooltip", "matMenuTriggerFor", "ngClass", "menuOpened"], ["mat-icon-button", "", 1, "toolbar-btn", "btn-agent-memory", 3, "matTooltip", "click"], ["mat-icon-button", "", "matBadgeColor", "warn", "matBadgeSize", "small", 1, "toolbar-btn", "btn-mailbox", 3, "matTooltip", "matBadge", "matBadgeHidden", "click"], ["mat-icon-button", "", "matBadgeColor", "accent", "matBadgeSize", "small", 1, "toolbar-btn", "btn-agents-running", 3, "matTooltip", "matMenuTriggerFor", "matBadge", "matBadgeHidden"], ["class", "agents-running-ring", 4, "ngIf"], [1, "agents-running-ring"], ["mat-icon-button", "", "class", "toolbar-btn btn-ai", 3, "matTooltip", "click", 4, "ngIf"], ["mat-icon-button", "", 1, "toolbar-btn", "btn-ai", 3, "matTooltip", "click"], ["mat-icon-button", "", 3, "matTooltip", "click"], [1, "git-missing-icon"], ["mat-icon-button", "", 3, "matMenuTriggerFor", "matTooltip"], [1, "warning-icon"], ["src", "/assets/connecting.gif"], [1, "git-waiting-icon", 3, "matTooltip"], [2, "display", "flex", "flex-direction", "row"], ["mat-button", "", 1, "git-menu-btn", 3, "matMenuTriggerFor"], ["src", "/assets/gitlogo.png", 2, "height", "16px", "margin-left", "4px"], [1, "git-panels", 3, "matTooltip"], ["repoHead", ""], ["class", "git-panel-anchor", 3, "mouseenter", "mouseleave", 4, "ngIf"], ["mat-button", "", 3, "matMenuTriggerFor", "ngClass", "matTooltip", "menuOpened"], ["branchMenuTrigger", "matMenuTrigger"], ["class", "branch-agent-icon", 4, "ngIf"], ["src", "/assets/gitlogo.png"], [1, "r-icon"], [1, "r-label"], ["class", "r-branch", 4, "ngIf"], ["class", "r-branch r-detached", 4, "ngIf"], [1, "r-branch"], [1, "r-branch", "r-detached"], [1, "git-panel-anchor", 3, "mouseenter", "mouseleave"], ["type", "button", 1, "smallMessagesToCommit"], ["class", "git-panel", 4, "ngIf"], [1, "git-panel"], [1, "commit-menu-header"], ["class", "ctx-icon", 4, "ngIf"], ["class", "commit-menu-loading", 4, "ngIf"], ["class", "commit-repos", 4, "ngIf"], ["class", "commit-menu-empty", 4, "ngIf"], ["class", "commit-menu-actions", 4, "ngIf"], [1, "ctx-icon"], [1, "commit-menu-loading"], [1, "commit-repos"], ["class", "repo-row", 4, "ngFor", "ngForOf", "ngForTrackBy"], [1, "repo-row"], [1, "commit-repo"], [4, "ngTemplateOutlet", "ngTemplateOutletContext"], ["class", "r-badge r-merge", 4, "ngIf"], ["class", "r-badge", 3, "matTooltip", 4, "ngIf"], [1, "r-counts"], ["class", "agg-added", 4, "ngIf"], ["class", "agg-modified", 4, "ngIf"], ["class", "agg-deleted", 4, "ngIf"], ["class", "agg-renamed", 4, "ngIf"], ["mat-stroked-button", "", "class", "r-commit", "matTooltipPosition", "left", 3, "matTooltip", "click", 4, "ngIf"], ["mat-stroked-button", "", "matTooltipPosition", "left", 1, "r-commit", 3, "disabled", "matTooltip", "click"], ["class", "repo-why", 4, "ngIf"], [1, "r-badge", "r-merge"], [1, "r-badge", 3, "matTooltip"], [1, "agg-added"], [1, "agg-modified"], [1, "agg-deleted"], [1, "agg-renamed"], ["mat-stroked-button", "", "matTooltipPosition", "left", 1, "r-commit", 3, "matTooltip", "click"], [1, "repo-why"], [1, "commit-menu-empty"], [1, "commit-menu-actions"], ["mat-stroked-button", "", 3, "click"], ["type", "button", 1, "smallMessagesToPull"], [1, "panel-icon-btn", 3, "matTooltip", "click"], ["class", "incoming-files", 4, "ngIf"], ["class", "repo-why warn", 4, "ngFor", "ngForOf", "ngForTrackBy"], ["mat-stroked-button", "", 3, "matTooltip", "click"], ["class", "r-badge", 4, "ngIf"], ["class", "r-what", 4, "ngIf"], ["mat-stroked-button", "", "class", "r-commit", "matTooltipPosition", "left", 3, "disabled", "matTooltip", "click", 4, "ngIf"], [1, "r-badge"], [1, "r-what"], [1, "incoming-files"], [1, "incoming-author"], [1, "repo-why", "warn"], ["type", "button", 1, "smallMessagesUpstream"], [1, "upstream-what"], [1, "upstream-url"], ["class", "repo-why warn", 4, "ngIf"], ["mat-stroked-button", "", 1, "btn-pull-upstream", 3, "matTooltip", "click"], ["class", "git-panel template-updates", 4, "ngIf"], [1, "git-panel", "template-updates"], ["class", "template-update", 4, "ngFor", "ngForOf", "ngForTrackBy"], [1, "template-update"], [1, "template-update-head"], ["class", "template-update-note", 4, "ngIf"], ["class", "template-entry", 4, "ngFor", "ngForOf"], [3, "ngModel", "ngModelChange", "click", 4, "ngIf"], [1, "template-update-note"], [1, "template-entry"], [1, "template-entry-title"], [3, "template-entry-warn", 4, "ngFor", "ngForOf"], [3, "ngModel", "ngModelChange", "click"], ["mat-stroked-button", "", 1, "btn-pull-upstream", 3, "disabled", "matTooltip", "click"], ["type", "button", 1, "smallMessagesToPush"], [1, "branch-agent-icon"], [1, "identity-banner"], ["type", "button", 1, "agents-running-row", "agents-todo-row", 3, "click"], [1, "agents-running-name"], [1, "agents-running-open"], [1, "agents-running-title"], ["type", "button", "class", "agents-running-row", 3, "title", "click", 4, "ngFor", "ngForOf"], ["type", "button", 1, "agents-running-row", 3, "title", "click"], [1, "agents-running-detail"], [1, "identity-email"], [1, "identity-badge"], [1, "identity-users"], [1, "identity-hint"], ["mat-menu-item", "", 3, "disabled", "click", 4, "ngFor", "ngForOf"], ["mat-menu-item", "", 3, "click", 4, "ngIf"], ["mat-menu-item", "", 3, "disabled", "click"], [1, "identity-user-name"], [1, "presence-dot", 3, "matTooltip"], ["mat-menu-item", "", 1, "container", "setup-remote", 3, "click"], ["color", "warn", 2, "text-align", "right"], ["mat-menu-item", "", "disabled", ""], [1, "worktree-group", 3, "click"], [4, "ngIf", "ngIfElse"], ["outsideTitle", ""], ["mat-menu-item", "", "class", "worktree-item", 3, "click", 4, "ngIf"], ["mat-menu-item", "", "class", "worktree-item", 3, "click", 4, "ngFor", "ngForOf"], [1, "worktree-group__title"], ["class", "worktree-group__branch", 4, "ngIf"], [1, "worktree-group__branch"], ["mat-menu-item", "", 1, "worktree-item", 3, "click"], ["class", "worktree-item__step", 4, "ngIf"], [1, "worktree-item__step"]],
+      consts: [["color", "primary"], ["mat-icon-button", "", 1, "toolbar-btn", "btn-menu", 3, "matTooltip", "click"], [4, "ngIf"], ["mat-icon-button", "", "class", "toolbar-btn btn-agents", 3, "matTooltip", "click", 4, "ngIf"], ["mat-icon-button", "", "class", "toolbar-btn btn-identity", 3, "matTooltip", "matMenuTriggerFor", "ngClass", "menuOpened", 4, "ngIf"], ["mat-icon-button", "", "class", "toolbar-btn btn-agent-memory", 3, "matTooltip", "click", 4, "ngIf"], ["mat-icon-button", "", "class", "toolbar-btn btn-mailbox", "matBadgeColor", "warn", "matBadgeSize", "small", 3, "matTooltip", "matBadge", "matBadgeHidden", "click", 4, "ngIf"], ["mat-icon-button", "", "class", "toolbar-btn btn-agents-running", "matBadgeColor", "accent", "matBadgeSize", "small", 3, "btn-agents-idle", "matTooltip", "matMenuTriggerFor", "matBadge", "matBadgeHidden", 4, "ngIf"], [1, "flexExpand"], ["mat-icon-button", "", 3, "matTooltip", "click", 4, "ngIf"], ["mat-icon-button", "", 3, "matMenuTriggerFor", "matTooltip", 4, "ngIf"], ["class", "git-waiting-icon", 3, "matTooltip", 4, "ngIf"], ["style", "display:flex; flex-direction:row", 4, "ngIf"], ["class", "identity-banner", 4, "ngIf"], ["agentsRunningMenu", "matMenu"], [1, "agents-running-menu"], ["type", "button", "class", "agents-running-row agents-todo-row", 3, "click", 4, "ngIf"], [1, "agents-running-hint", 3, "click"], ["identityMenu", "matMenu"], [1, "identity-menu", 3, "click"], [1, "identity-current"], ["class", "identity-email", 4, "ngIf"], ["class", "identity-badge", 4, "ngIf"], [1, "identity-testmode"], ["type", "checkbox", 3, "checked", "change"], ["class", "identity-users", 4, "ngIf"], ["tagsAndBranches", "matMenu"], ["class", "container setup-remote", "mat-menu-item", "", 3, "click", 4, "ngIf"], ["mat-menu-item", "", 1, "container", 3, "click"], ["mat-icon-button", ""], [1, "history-icon", 2, "text-align", "right"], [1, "branch-icon", 2, "text-align", "right"], ["mat-menu-item", "", 1, "container", 3, "matMenuTriggerFor"], [1, "worktree-icon", 2, "text-align", "right"], [1, "submodule-icon", 2, "text-align", "right"], [1, "worktree-menu"], ["agentWorktrees", "matMenu"], ["mat-menu-item", "", "disabled", "", 4, "ngIf"], [4, "ngFor", "ngForOf"], ["gitInitMenu", "matMenu"], ["color", "primary", 2, "text-align", "right"], ["authFailedMenu", "matMenu"], [1, "auth-failed-header", 2, "padding", "8px 16px", "font-size", "12px"], [2, "vertical-align", "middle", "font-size", "16px", "margin-right", "4px"], ["mat-menu-item", "", 3, "click"], [1, "retry-icon"], ["mat-icon-button", "", 1, "toolbar-btn", "btn-edit", 3, "matTooltip", "click"], ["mat-icon-button", "", 1, "toolbar-btn", "btn-export", 3, "matTooltip", "disabled", "click"], ["mat-icon-button", "", 1, "toolbar-btn", "btn-bookmark", 3, "matTooltip", "click"], ["mat-icon-button", "", 1, "toolbar-btn", "btn-editor", 3, "matTooltip", "disabled", "click"], ["mat-icon-button", "", "class", "toolbar-btn btn-okf-document", 3, "matTooltip", "disabled", "click", 4, "ngIf"], ["mat-icon-button", "", 1, "toolbar-btn", "btn-refresh", 3, "matTooltip", "disabled", "click"], ["mat-icon-button", "", 1, "toolbar-btn", "btn-detach", 3, "matTooltip", "disabled", "click"], ["mat-icon-button", "", "class", "toolbar-btn btn-slides-pdf", 3, "matTooltip", "click", 4, "ngIf"], ["mat-icon-button", "", "class", "toolbar-btn btn-static-site", 3, "matTooltip", "disabled", "click", 4, "ngIf"], ["mat-icon-button", "", 1, "toolbar-btn", "btn-okf-document", 3, "matTooltip", "disabled", "click"], ["mat-icon-button", "", 1, "toolbar-btn", "btn-slides-pdf", 3, "matTooltip", "click"], ["mat-icon-button", "", 1, "toolbar-btn", "btn-static-site", 3, "matTooltip", "disabled", "click"], ["mat-icon-button", "", 1, "toolbar-btn", "btn-agents", 3, "matTooltip", "click"], ["mat-icon-button", "", 1, "toolbar-btn", "btn-identity", 3, "matTooltip", "matMenuTriggerFor", "ngClass", "menuOpened"], ["mat-icon-button", "", 1, "toolbar-btn", "btn-agent-memory", 3, "matTooltip", "click"], ["mat-icon-button", "", "matBadgeColor", "warn", "matBadgeSize", "small", 1, "toolbar-btn", "btn-mailbox", 3, "matTooltip", "matBadge", "matBadgeHidden", "click"], ["mat-icon-button", "", "matBadgeColor", "accent", "matBadgeSize", "small", 1, "toolbar-btn", "btn-agents-running", 3, "matTooltip", "matMenuTriggerFor", "matBadge", "matBadgeHidden"], ["class", "agents-running-ring", 4, "ngIf"], [1, "agents-running-ring"], ["mat-icon-button", "", "class", "toolbar-btn btn-ai", 3, "matTooltip", "click", 4, "ngIf"], ["mat-icon-button", "", 1, "toolbar-btn", "btn-ai", 3, "matTooltip", "click"], ["mat-icon-button", "", 3, "matTooltip", "click"], [1, "git-missing-icon"], ["mat-icon-button", "", 3, "matMenuTriggerFor", "matTooltip"], [1, "warning-icon"], ["src", "/assets/connecting.gif"], [1, "git-waiting-icon", 3, "matTooltip"], [2, "display", "flex", "flex-direction", "row"], ["mat-button", "", 1, "git-menu-btn", 3, "matMenuTriggerFor"], ["src", "/assets/gitlogo.png", 2, "height", "16px", "margin-left", "4px"], [1, "git-panels", 3, "matTooltip"], ["repoHead", ""], ["class", "git-panel-anchor", 3, "mouseenter", "mouseleave", 4, "ngIf"], ["mat-button", "", 3, "matMenuTriggerFor", "ngClass", "matTooltip", "menuOpened"], ["branchMenuTrigger", "matMenuTrigger"], ["class", "branch-agent-icon", 4, "ngIf"], ["src", "/assets/gitlogo.png"], [1, "r-icon"], [1, "r-label"], ["class", "r-branch", 4, "ngIf"], ["class", "r-branch r-detached", 4, "ngIf"], [1, "r-branch"], [1, "r-branch", "r-detached"], [1, "git-panel-anchor", 3, "mouseenter", "mouseleave"], ["type", "button", 1, "smallMessagesToCommit"], ["class", "git-panel", 4, "ngIf"], [1, "git-panel"], [1, "commit-menu-header"], ["class", "ctx-icon", 4, "ngIf"], ["class", "commit-menu-loading", 4, "ngIf"], ["class", "commit-repos", 4, "ngIf"], ["class", "commit-menu-empty", 4, "ngIf"], ["class", "commit-menu-actions", 4, "ngIf"], [1, "ctx-icon"], [1, "commit-menu-loading"], [1, "commit-repos"], ["class", "repo-row", 4, "ngFor", "ngForOf", "ngForTrackBy"], [1, "repo-row"], [1, "commit-repo"], [4, "ngTemplateOutlet", "ngTemplateOutletContext"], ["class", "r-badge r-merge", 4, "ngIf"], ["class", "r-badge", 3, "matTooltip", 4, "ngIf"], [1, "r-counts"], ["class", "agg-added", 4, "ngIf"], ["class", "agg-modified", 4, "ngIf"], ["class", "agg-deleted", 4, "ngIf"], ["class", "agg-renamed", 4, "ngIf"], ["mat-stroked-button", "", "class", "r-commit", "matTooltipPosition", "left", 3, "matTooltip", "click", 4, "ngIf"], ["mat-stroked-button", "", "matTooltipPosition", "left", 1, "r-commit", 3, "disabled", "matTooltip", "click"], ["class", "repo-why", 4, "ngIf"], [1, "r-badge", "r-merge"], [1, "r-badge", 3, "matTooltip"], [1, "agg-added"], [1, "agg-modified"], [1, "agg-deleted"], [1, "agg-renamed"], ["mat-stroked-button", "", "matTooltipPosition", "left", 1, "r-commit", 3, "matTooltip", "click"], [1, "repo-why"], [1, "commit-menu-empty"], [1, "commit-menu-actions"], ["mat-stroked-button", "", 3, "click"], ["type", "button", 1, "smallMessagesToPull"], [1, "panel-icon-btn", 3, "matTooltip", "click"], ["class", "incoming-files", 4, "ngIf"], ["class", "repo-why warn", 4, "ngFor", "ngForOf", "ngForTrackBy"], ["mat-stroked-button", "", 3, "matTooltip", "click"], ["class", "r-badge", 4, "ngIf"], ["class", "r-what", 4, "ngIf"], ["mat-stroked-button", "", "class", "r-commit", "matTooltipPosition", "left", 3, "disabled", "matTooltip", "click", 4, "ngIf"], [1, "r-badge"], [1, "r-what"], [1, "incoming-files"], [1, "incoming-author"], [1, "repo-why", "warn"], ["type", "button", 1, "smallMessagesUpstream"], [1, "upstream-what"], [1, "upstream-url"], ["class", "repo-why warn", 4, "ngIf"], ["mat-stroked-button", "", 1, "btn-pull-upstream", 3, "matTooltip", "click"], ["class", "git-panel template-updates", 4, "ngIf"], [1, "git-panel", "template-updates"], ["class", "template-update", 4, "ngFor", "ngForOf", "ngForTrackBy"], [1, "template-update"], [1, "template-update-head"], ["class", "template-update-note", 4, "ngIf"], ["class", "template-entry", 4, "ngFor", "ngForOf"], [3, "ngModel", "ngModelChange", "click", 4, "ngIf"], [1, "template-update-note"], [1, "template-entry"], [1, "template-entry-title"], [3, "template-entry-warn", 4, "ngFor", "ngForOf"], [3, "ngModel", "ngModelChange", "click"], ["mat-stroked-button", "", 1, "btn-pull-upstream", 3, "disabled", "matTooltip", "click"], ["type", "button", 1, "smallMessagesToPush"], [1, "branch-agent-icon"], [1, "identity-banner"], ["type", "button", 1, "agents-running-row", "agents-todo-row", 3, "click"], [1, "agents-running-name"], [1, "agents-running-open"], [1, "agents-running-title"], ["type", "button", "class", "agents-running-row", 3, "title", "click", 4, "ngFor", "ngForOf"], ["type", "button", 1, "agents-running-row", 3, "title", "click"], [1, "agents-running-detail"], [1, "identity-email"], [1, "identity-badge"], [1, "identity-users"], [1, "identity-hint"], ["mat-menu-item", "", 3, "disabled", "click", 4, "ngFor", "ngForOf"], ["mat-menu-item", "", 3, "click", 4, "ngIf"], ["mat-menu-item", "", 3, "disabled", "click"], [1, "identity-user-name"], [1, "presence-dot", 3, "matTooltip"], ["mat-menu-item", "", 1, "container", "setup-remote", 3, "click"], ["color", "warn", 2, "text-align", "right"], ["mat-menu-item", "", "disabled", ""], ["matTooltipClass", "worktree-values-tip", 1, "worktree-group", 3, "matTooltip", "click"], [4, "ngIf", "ngIfElse"], ["outsideTitle", ""], ["mat-menu-item", "", "class", "worktree-item", 3, "click", 4, "ngIf"], ["mat-menu-item", "", "class", "worktree-item", 3, "click", 4, "ngFor", "ngForOf"], [1, "worktree-group__title"], ["class", "worktree-group__branch", 4, "ngIf"], [1, "worktree-group__branch"], ["mat-menu-item", "", 1, "worktree-item", 3, "click"], ["class", "worktree-item__step", 4, "ngIf"], [1, "worktree-item__step"]],
       template: function ToolbarComponent_Template(rf, ctx) {
         if (rf & 1) {
           _angular_core__WEBPACK_IMPORTED_MODULE_44__["ɵɵelementStart"](0, "mat-toolbar", 0)(1, "mat-toolbar-row")(2, "button", 1);
@@ -59825,7 +59812,7 @@ class ToolbarComponent {
           _angular_core__WEBPACK_IMPORTED_MODULE_44__["ɵɵelementEnd"]()()()()();
           _angular_core__WEBPACK_IMPORTED_MODULE_44__["ɵɵelementStart"](91, "mat-menu", 35, 36);
           _angular_core__WEBPACK_IMPORTED_MODULE_44__["ɵɵtemplate"](93, ToolbarComponent_button_93_Template, 3, 3, "button", 37);
-          _angular_core__WEBPACK_IMPORTED_MODULE_44__["ɵɵtemplate"](94, ToolbarComponent_ng_container_94_Template, 8, 5, "ng-container", 38);
+          _angular_core__WEBPACK_IMPORTED_MODULE_44__["ɵɵtemplate"](94, ToolbarComponent_ng_container_94_Template, 8, 6, "ng-container", 38);
           _angular_core__WEBPACK_IMPORTED_MODULE_44__["ɵɵelementEnd"]();
           _angular_core__WEBPACK_IMPORTED_MODULE_44__["ɵɵelementStart"](95, "mat-menu", null, 39)(97, "div")(98, "div", 28);
           _angular_core__WEBPACK_IMPORTED_MODULE_44__["ɵɵlistener"]("click", function ToolbarComponent_Template_div_click_98_listener() {
@@ -73908,4 +73895,4 @@ DragDropModule.ɵinj = /* @__PURE__ */_angular_core__WEBPACK_IMPORTED_MODULE_10_
 /***/ })
 
 }]);
-//# sourceMappingURL=src_app_md-explorer_md-explorer_module_ts.4c010e939a291386.js.map
+//# sourceMappingURL=src_app_md-explorer_md-explorer_module_ts.094295dca178f64d.js.map
