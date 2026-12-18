@@ -51,6 +51,9 @@ namespace MdExplorer.Services.AgentRun
         /// <summary>Motivo dell'intervento in corso, o null se non ce n'è uno.</summary>
         string ReasonFor(string projectPath, string agentName);
 
+        /// <summary>Da quando è aperta la sessione d'intervento su questo agente (UTC), o null se non ce n'è una.</summary>
+        DateTime? HeldSince(string projectPath, string agentName);
+
         /// <summary>Apre la sessione: l'agente va in coda. Idempotente.</summary>
         void Open(string projectPath, string agentName, string reason);
 
@@ -82,6 +85,14 @@ namespace MdExplorer.Services.AgentRun
         public bool IsHeld(string projectPath, string agentName) => Find(projectPath, agentName) != null;
 
         public string ReasonFor(string projectPath, string agentName) => Find(projectPath, agentName)?.Reason;
+
+        public DateTime? HeldSince(string projectPath, string agentName)
+        {
+            // Salvata con DateTime.UtcNow, riletta da NHibernate senza il tipo: si dichiara UTC, altrimenti il JSON esce
+            // senza «Z» e il client la legge come ora locale (un'ora indietro in Italia).
+            var at = Find(projectPath, agentName)?.CreatedAt;
+            return at == null ? null : DateTime.SpecifyKind(at.Value, DateTimeKind.Utc);
+        }
 
         public void Open(string projectPath, string agentName, string reason)
         {

@@ -7,6 +7,7 @@ using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
 using Ad.Tools.Dal.Extensions;
+using MdExplorer.Services.AgentRun;
 using MdExplorer.Abstractions.DB;
 using MdExplorer.Abstractions.Entities.EngineDB;
 using MdExplorer.Abstractions.Entities.UserDB;
@@ -315,36 +316,16 @@ Sei l'agente {name}.";
 
         // ---- coda differita: pausa utente locale (Fase 6c) ----
 
-        /// <summary>Mette in pausa un agente su questa "macchina" (riga AgentPause in UserDB).</summary>
+        /// <summary>
+        /// Mette in pausa un agente su questa "macchina": come nel prodotto, è la sessione d'intervento che lo ferma
+        /// (una pausa senza la sua sessione è rimasta indietro e il dispatcher la toglie, 18/12/2026).
+        /// </summary>
         public void PauseAgent(string projectPath, string agentName, string reason = null)
-        {
-            using var scope = Factory.Services.CreateScope();
-            var db = scope.ServiceProvider.GetRequiredService<IUserSettingsDB>();
-            db.BeginTransaction();
-            db.GetDal<AgentPause>().Save(new AgentPause
-            {
-                ProjectPath = projectPath,
-                AgentName = agentName,
-                Reason = reason,
-                CreatedAt = DateTime.UtcNow,
-            });
-            db.Commit();
-        }
+            => Factory.Services.GetRequiredService<IAgentWorktreeHoldService>().Open(projectPath, agentName, reason);
 
-        /// <summary>Toglie la pausa (elimina le righe AgentPause del progetto+agente).</summary>
+        /// <summary>Toglie la pausa: chiude la sessione d'intervento tenendo il lavoro.</summary>
         public void ResumeAgent(string projectPath, string agentName)
-        {
-            using var scope = Factory.Services.CreateScope();
-            var db = scope.ServiceProvider.GetRequiredService<IUserSettingsDB>();
-            db.BeginTransaction();
-            var dal = db.GetDal<AgentPause>();
-            var rows = dal.GetList().ToList()
-                .Where(p => string.Equals(p.AgentName, agentName, StringComparison.OrdinalIgnoreCase)
-                            && string.Equals(p.ProjectPath, projectPath, StringComparison.OrdinalIgnoreCase))
-                .ToList();
-            foreach (var r in rows) dal.Delete(r);
-            db.Commit();
-        }
+            => Factory.Services.GetRequiredService<IAgentWorktreeHoldService>().Close(projectPath, agentName, discardWork: false);
 
         // ---- governance dei thread (Fase 4b) ----
 

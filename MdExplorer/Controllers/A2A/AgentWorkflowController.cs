@@ -29,13 +29,16 @@ namespace MdExplorer.Controllers.A2A
         private readonly MdExplorer.Features.Agents.IRunTokenStore _tokens;
         private readonly MdExplorer.Services.AgentRun.IBranchFamilyService _branches;
         private readonly Microsoft.AspNetCore.SignalR.IHubContext<MdExplorer.Hubs.MonitorMDHub> _hub;
+        private readonly MdExplorer.Services.AgentRun.IAgentWorktreeHoldService _holds;
 
         public const string RunTokenHeader = "X-MDE-Run-Token";
 
         public AgentWorkflowController(MdExplorer.Services.IProjectMetadataService metadata, MdExplorer.Services.AgentRun.IAgentWorkflowExecutor executor, IUserSettingsDB session,
             MdExplorer.Features.Agents.IRunTokenStore tokens, MdExplorer.Services.AgentRun.IBranchFamilyService branches,
-            Microsoft.AspNetCore.SignalR.IHubContext<MdExplorer.Hubs.MonitorMDHub> hub)
+            Microsoft.AspNetCore.SignalR.IHubContext<MdExplorer.Hubs.MonitorMDHub> hub,
+            MdExplorer.Services.AgentRun.IAgentWorktreeHoldService holds)
         {
+            _holds = holds;
             _hub = hub;
             _branches = branches;
             _tokens = tokens;
@@ -566,6 +569,15 @@ namespace MdExplorer.Controllers.A2A
             if (string.IsNullOrWhiteSpace(projectPath))
                 return BadRequest(new { error = UiText.Say("projectPath è obbligatorio.", "projectPath is required.") });
             var archived = ArchivedRounds(projectPath);
+            // Uno step che lavora ma il cui agente ha una sessione d'intervento aperta non parte finché non si esce dalla
+            // copia (18/12/2026): la posta lo dice, con la data, invece di un «sta lavorando» che non è vero.
+            var held = new System.Collections.Generic.Dictionary<string, DateTime?>(StringComparer.OrdinalIgnoreCase);
+            DateTime? HeldSince(string agent, string state)
+            {
+                if (state != "working" || string.IsNullOrWhiteSpace(agent)) return null;
+                if (!held.TryGetValue(agent, out var since)) held[agent] = since = _holds.HeldSince(projectPath, agent);
+                return since;
+            }
             return Ok(new
             {
                 rounds = _executor.Rounds(projectPath).Select(r => new
@@ -578,7 +590,7 @@ namespace MdExplorer.Controllers.A2A
                     // Il ramo del giro (F5): ownBranch = nato con la spunta; endedHow/endedBranch = fuso o tenuto come ramo di progetto.
                     branch = r.Branch, baseBranch = r.BaseBranch, ownBranch = r.BaseBranch != null, endedHow = r.EndedHow, endedBranch = r.EndedBranch,
                     runs = r.Runs,
-                    steps = r.Steps.Select(p => new { messageId = p.Id, step = p.Step, label = p.Label, agent = p.Agent, person = p.Person, owner = p.Owner, state = p.State, note = p.Note, silent = p.Silent, canTake = p.CanTake }),
+                    steps = r.Steps.Select(p => new { messageId = p.Id, step = p.Step, label = p.Label, agent = p.Agent, person = p.Person, owner = p.Owner, state = p.State, note = p.Note, silent = p.Silent, canTake = p.CanTake, heldSince = HeldSince(p.Agent, p.State) }),
                 }),
             });
         }

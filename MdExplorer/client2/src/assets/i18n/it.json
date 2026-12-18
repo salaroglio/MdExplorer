@@ -3085,6 +3085,8 @@
     "ROUND_CANCELLED_DONE": "«{{name}}» annullato e archiviato.",
     "ROUND_UNARCHIVED": "«{{name}}» riportato in posta.",
     "STEP_SILENT": "senza messaggio",
+    "STEP_HELD": "In attesa: sessione d'intervento aperta ({{when}})",
+    "STEP_HELD_TIP": "L'agente parte all'uscita dalla sua copia: «Torna al mio lavoro».",
     "STEP_TAKE": "Prendo io",
     "STEP_TAKE_TIP": "Era di chi non risponde più dell'agente (email cambiata o uscito dal team): lo prendi tu, che ne rispondi, e riparte dal tuo computer.",
     "STEP_TAKEN": "«{{step}}» ora è tuo.",

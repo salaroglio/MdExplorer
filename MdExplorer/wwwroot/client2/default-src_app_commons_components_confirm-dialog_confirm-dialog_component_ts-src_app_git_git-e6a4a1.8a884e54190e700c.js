@@ -5653,7 +5653,11 @@ class AgentWorkspaceService {
       ...this.body(agentName),
       authorized,
       commitMessage
-    }).pipe((0,rxjs_operators__WEBPACK_IMPORTED_MODULE_11__.map)(r => r?.published || []), (0,rxjs_operators__WEBPACK_IMPORTED_MODULE_12__.tap)(() => {
+    }).pipe((0,rxjs_operators__WEBPACK_IMPORTED_MODULE_12__.tap)(r => {
+      if (r?.notice) this.snackBar.open(r.notice, 'OK', {
+        duration: 12000
+      });
+    }), (0,rxjs_operators__WEBPACK_IMPORTED_MODULE_11__.map)(r => r?.notice ? null : r?.published || []), (0,rxjs_operators__WEBPACK_IMPORTED_MODULE_12__.tap)(() => {
       this.insideBranch = null;
       this.inside$.next(null);
       this.copyPath$.next(null);
@@ -10891,4 +10895,4 @@ ClipboardModule.ɵinj = /* @__PURE__ */_angular_core__WEBPACK_IMPORTED_MODULE_0_
 /***/ })
 
 }]);
-//# sourceMappingURL=default-src_app_commons_components_confirm-dialog_confirm-dialog_component_ts-src_app_git_git-e6a4a1.b68e87aeaa133d4b.js.map
+//# sourceMappingURL=default-src_app_commons_components_confirm-dialog_confirm-dialog_component_ts-src_app_git_git-e6a4a1.8a884e54190e700c.js.map

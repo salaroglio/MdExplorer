@@ -60,20 +60,42 @@ namespace MdExplorer.Services.AgentRun
             }
 
             // 2) Pausa utente locale (UserDB): esiste una riga progetto+agente?
+            bool Mine(string path, string name) => string.Equals(name?.Trim(), agentName, StringComparison.OrdinalIgnoreCase)
+                                                   && AgentPathComparer.Equals(path, projectPath);
+            var pausedFound = false;
             try
             {
                 using var scope = _scopeFactory.CreateScope();
                 var db = scope.ServiceProvider.GetRequiredService<IUserSettingsDB>();
                 db.BeginTransaction();
-                var paused = db.GetDal<AgentPause>().GetList().ToList()
-                    .Any(p => string.Equals(p.AgentName?.Trim(), agentName, StringComparison.OrdinalIgnoreCase)
-                              && AgentPathComparer.Equals(p.ProjectPath, projectPath));
-                db.Commit();
-                if (paused) return AgentMessage.DeferredReasonEnum.User;
+                try
+                {
+                    var pauses = db.GetDal<AgentPause>();
+                    var paused = pauses.GetList().ToList().Where(p => Mine(p.ProjectPath, p.AgentName)).ToList();
+                    pausedFound = paused.Count > 0;
+                    // La pausa la mette solo la sessione d'intervento (AgentWorktreeHoldService) e la toglie la sua chiusura.
+                    // Una pausa senza la sua sessione è rimasta indietro (18/12/2026): l'incarico aspetterebbe per sempre.
+                    if (pausedFound && !db.GetDal<AgentWorktreeHold>().GetList().ToList().Any(h => Mine(h.ProjectPath, h.AgentName)))
+                    {
+                        foreach (var p in paused) pauses.Delete(p);
+                        _logger.LogInformation("[Availability] '{Agent}' ({Project}): pausa senza sessione d'intervento tolta", agentName, projectPath);
+                        pausedFound = false;
+                    }
+                    db.Commit();
+                }
+                catch
+                {
+                    db.Rollback();
+                    throw;
+                }
+                if (pausedFound) return AgentMessage.DeferredReasonEnum.User;
             }
             catch (Exception ex)
             {
                 _logger.LogWarning(ex, "[Availability] lettura pausa utente fallita per '{Agent}'", agentName);
+                // Trovata una pausa ma non si è potuto capire se la sua sessione c'è: resta in pausa. Nel dubbio
+                // l'agente non parte, perché una persona potrebbe lavorare nella sua copia.
+                if (pausedFound) return AgentMessage.DeferredReasonEnum.User;
             }
 
             // 3) Gate del codice (Fase 7e): un agente ha toccato il submodule non ancora pushato →

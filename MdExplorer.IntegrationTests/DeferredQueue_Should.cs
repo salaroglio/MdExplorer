@@ -1,6 +1,9 @@
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
+using Ad.Tools.Dal.Extensions;
+using MdExplorer.Abstractions.DB;
 using MdExplorer.Abstractions.Entities.UserDB;
 using MdExplorer.IntegrationTests.Infrastructure;
 using MdExplorer.Service.Models;
@@ -108,6 +111,37 @@ namespace MdExplorer.IntegrationTests
             Assert.AreEqual(AgentMessage.StateEnum.Processed, final.State);
             Assert.AreEqual(0, final.Attempts, "il parcheggio utente non consuma tentativi");
             Assert.IsNull(final.DeferredReason);
+        }
+
+        /// <summary>
+        /// 18/12/2026: una pausa rimasta senza la sua sessione d'intervento (l'uscita dalla copia era andata in errore)
+        /// teneva l'incarico fermo per sempre, senza un segnale. Il dispatcher la toglie e l'agente parte.
+        /// </summary>
+        [TestMethod]
+        public async Task Drop_a_pause_left_without_its_intervention_session()
+        {
+            using var ctx = new AgentCityContext();
+            var (projectKey, path) = ctx.SeedProject("orphanpause");
+
+            ctx.WriteLlmCitizen(path, "worker", "Lavoratore", new[] { "*" });
+            ctx.IndexAgentFiles(path);
+            ctx.Trust(path, "worker");
+            ctx.Runner.Behavior = (_, __) => Task.FromResult("ok");
+
+            using (var scope = ctx.Factory.Services.CreateScope())
+            {
+                var db = scope.ServiceProvider.GetRequiredService<IUserSettingsDB>();
+                db.BeginTransaction();
+                db.GetDal<AgentPause>().Save(new AgentPause { ProjectPath = path, AgentName = "worker", CreatedAt = DateTime.UtcNow });
+                db.Commit();
+            }
+
+            await GatewayRpc.SendMessage(ctx.Client, projectKey, "worker", "parti");
+
+            var done = await ctx.WaitForMessages(
+                m => m.Any(x => x.ToAgent == "worker" && x.State == AgentMessage.StateEnum.Processed),
+                timeoutMs: 20000);
+            Assert.AreEqual(AgentMessage.StateEnum.Processed, done.First(x => x.ToAgent == "worker").State);
         }
     }
 }

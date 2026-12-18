@@ -325,6 +325,12 @@ namespace MdExplorer.Services.AgentRun
         /// vedono e che l'approvazione fonde). Il ramo locale segue il ramo di base, quindi «avanti rispetto al
         /// suo upstream» conterebbe sempre anche il lavoro già consegnato. Senza ramo pubblicato si conta dal ramo di base.
         /// </summary>
+        /// <summary>
+        /// Il ramo di destinazione di <paramref name="localBranch"/> (scritto alla sua nascita) se su origin non c'è più — per
+        /// esempio il ramo di un giro annullato (18/12/2026) — altrimenti null.
+        /// </summary>
+        Task<string> TargetMissingOnOriginAsync(string worktreePath, string localBranch, CancellationToken ct = default);
+
         Task<int> UnpublishedCommitsAsync(string worktreePath, string publishedBranch, CancellationToken ct = default);
 
         /// <summary>
@@ -864,6 +870,14 @@ namespace MdExplorer.Services.AgentRun
                 .Select(l => l.TrimEnd('\r')).Where(l => l.Length > 0).ToList();
         }
 
+        public async Task<string> TargetMissingOnOriginAsync(string worktreePath, string localBranch, CancellationToken ct = default)
+        {
+            var target = await TargetBranchOfAsync(worktreePath, localBranch, ct);
+            if (target == null) return null;
+            var (vc, _, _) = await GitAsync(worktreePath, new[] { "rev-parse", "--verify", "--quiet", "origin/" + target + "^{commit}" }, ct);
+            return vc == 0 ? null : target;
+        }
+
         public async Task<int> UnpublishedCommitsAsync(string worktreePath, string publishedBranch, CancellationToken ct = default)
         {
             var from = string.IsNullOrWhiteSpace(publishedBranch) ? null : "origin/" + publishedBranch.Trim();
@@ -872,8 +886,17 @@ namespace MdExplorer.Services.AgentRun
                 var (vc, _, _) = await GitAsync(worktreePath, new[] { "rev-parse", "--verify", "--quiet", from + "^{commit}" }, ct);
                 if (vc != 0) from = null;
             }
-            from ??= "origin/" + await TargetOfWorktreeAsync(worktreePath, ct);
-            var (code, text, err) = await GitAsync(worktreePath, new[] { "rev-list", "--count", from + "..HEAD" }, ct);
+            if (from == null)
+            {
+                var target = "origin/" + await TargetOfWorktreeAsync(worktreePath, ct);
+                var (tc, _, _) = await GitAsync(worktreePath, new[] { "rev-parse", "--verify", "--quiet", target + "^{commit}" }, ct);
+                if (tc == 0) from = target;
+            }
+            // Né il ramo pubblicato né quello di destinazione sono su origin (18/12/2026: il ramo di un giro annullato,
+            // mai pubblicato o cancellato): non pubblicati sono i commit che nessun ramo di origin contiene.
+            var range = from != null ? new[] { "rev-list", "--count", from + "..HEAD" }
+                                     : new[] { "rev-list", "--count", "HEAD", "--not", "--remotes=origin" };
+            var (code, text, err) = await GitAsync(worktreePath, range, ct);
             if (code != 0)
                 throw new InvalidOperationException(MdExplorer.Features.Services.UiText.Say($"Non riesco a contare i commit non pubblicati di '{worktreePath}': {Describe(code, err)}", $"Cannot count the unpublished commits of '{worktreePath}': {Describe(code, err)}"));
             return int.TryParse((text ?? string.Empty).Trim(), out var n) ? n : 0;

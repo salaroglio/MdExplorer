@@ -162,10 +162,11 @@ export class AgentWorkspaceService {
     );
   }
 
-  private postLeave(agentName: string, authorized: boolean, commitMessage: string | null): Observable<string[]> {
-    return this.http.post<{ published?: string[] }>('../api/AgentWorkspace/leave',
+  private postLeave(agentName: string, authorized: boolean, commitMessage: string | null): Observable<string[] | null> {
+    return this.http.post<{ published?: string[]; notice?: string | null }>('../api/AgentWorkspace/leave',
       { ...this.body(agentName), authorized, commitMessage }).pipe(
-      map(r => r?.published || []),
+      tap(r => { if (r?.notice) this.snackBar.open(r.notice, 'OK', { duration: 12000 }); }),
+      map(r => r?.notice ? null : (r?.published || [])),
       tap(() => {
         this.insideBranch = null;
         this.inside$.next(null);
