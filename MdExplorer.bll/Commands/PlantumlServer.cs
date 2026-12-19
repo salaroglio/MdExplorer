@@ -69,7 +69,7 @@ namespace MdExplorer.Features.Commands
                     $"Il documento chiede 'mde: render: plantuml: rust', ma plantuml-little non c'è: cercato in '{rustPath}'.",
                     $"The document asks for 'mde: render: plantuml: rust', but plantuml-little is missing: looked in '{rustPath}'."));
 
-            string javaError;
+            PlantumlSyntaxException javaError;
             using (var session = _dalFactory.OpenSession())
             {
                 var paths = ResolvePlantumlPaths(session);
@@ -80,25 +80,33 @@ namespace MdExplorer.Features.Commands
             if (javaError != null)
             {
                 if (rust.Error == null)
-                    LogDiscordance("Java trova un errore, plantuml-little disegna", javaError, plantumlcode);
-                throw new InvalidOperationException($"PlantUML rendering failed (java exit code 200): {javaError}");
+                    LogDiscordance("Java trova un errore, plantuml-little disegna", javaError.Detail, plantumlcode);
+                throw javaError;
             }
-            if (rust.Error != null)
+            if (rust.Error != null && rust.Rejected)
             {
                 LogDiscordance("Java lo considera valido, plantuml-little lo rifiuta", rust.Error, plantumlcode);
                 throw new InvalidOperationException(MdExplorer.Features.Services.UiText.Say(
                     $"plantuml-little non disegna questo diagramma, che per Java è valido: {rust.Error}",
                     $"plantuml-little does not draw this diagram, which Java considers valid: {rust.Error}"));
             }
+            if (rust.Error != null)
+            {
+                _logger.LogWarning("[PlantumlRust] plantuml-little non ha disegnato: {Error}", rust.Error);
+                throw new InvalidOperationException(MdExplorer.Features.Services.UiText.Say(
+                    $"plantuml-little non ha disegnato il diagramma: {rust.Error}",
+                    $"plantuml-little did not draw the diagram: {rust.Error}"));
+            }
             return rust.Svg;
         }
 
         /// <summary>
-        /// L'errore di sintassi che Java trova nel diagramma; null se è valido. Lo trova disegnandolo con lo stesso
+        /// L'errore di sintassi che Java trova nel diagramma; null se è valido. Ogni altro errore di Java (memoria, tempo
+        /// scaduto, processo chiuso) non dice niente del diagramma e arriva com'è a chi chiama. Lo trova disegnandolo con lo stesso
         /// processo acceso dei documenti Java, non con <c>-checkonly</c>: misurato il 18/12 su 40 diagrammi in un
         /// processo, il solo controllo costa 2,7 s, il disegno 1,6 s. Gli errori sono gli stessi.
         /// </summary>
-        private async Task<string> JavaSyntaxErrorAsync((string JavaPath, string JarPath, string GraphvizDotPath) paths, string plantumlCode)
+        private async Task<PlantumlSyntaxException> JavaSyntaxErrorAsync((string JavaPath, string JarPath, string GraphvizDotPath) paths, string plantumlCode)
         {
             if (string.IsNullOrEmpty(paths.JarPath) || !File.Exists(paths.JarPath))
                 throw new InvalidOperationException(MdExplorer.Features.Services.UiText.Say(
@@ -109,36 +117,56 @@ namespace MdExplorer.Features.Commands
                 await RunPlantumlAsync(paths.JavaPath, paths.JarPath, paths.GraphvizDotPath, plantumlCode, "-tsvg").ConfigureAwait(false);
                 return null;
             }
-            catch (InvalidOperationException ex) when (ex.Message.StartsWith(PipeFailure, StringComparison.Ordinal))
+            catch (PlantumlSyntaxException ex)
             {
-                return ex.Message.Substring(ex.Message.IndexOf(':') + 1).Trim();
+                return ex;
             }
         }
 
-        private async Task<(byte[] Svg, string Error)> RunRustAsync(string rustPath, string plantumlCode)
+        /// <summary>
+        /// L'SVG di plantuml-little, oppure il motivo per cui non c'è. <c>Rejected</c> dice che little ha rifiutato il
+        /// diagramma come sbagliato (una discordanza con Java); senza, il motore non ha funzionato. Un tempo scaduto non si riprova: lo stesso
+        /// diagramma bloccherebbe anche il lancio singolo. Un'uscita senza SVG è un errore, perché un SVG vuoto
+        /// finirebbe nella cache di <c>.md/</c> e il diagramma resterebbe bianco.
+        /// </summary>
+        private async Task<(byte[] Svg, string Error, bool Rejected)> RunRustAsync(string rustPath, string plantumlCode)
         {
             const string arguments = "-pipe -charset UTF-8 -tsvg";
-            if (PlantumlPipeWorker.CanRender(plantumlCode))
+            byte[] svg = null;
+            try
             {
-                try
+                if (PlantumlPipeWorker.CanRender(plantumlCode))
                 {
-                    return (await _rustWorker.RenderAsync(rustPath, arguments, plantumlCode).ConfigureAwait(false), null);
+                    try
+                    {
+                        svg = await _rustWorker.RenderAsync(rustPath, arguments, plantumlCode).ConfigureAwait(false);
+                    }
+                    catch (Exception ex) when (ex is not PlantumlSyntaxException && ex is not PlantumlTimeoutException
+                        && (ex is InvalidOperationException || ex is System.ComponentModel.Win32Exception || ex is IOException))
+                    {
+                        _logger.LogWarning(ex, "[PlantumlRust] plantuml-little acceso non ha risposto: lo lancio da solo");
+                    }
                 }
-                catch (InvalidOperationException ex) when (ex.Message.StartsWith(PipeFailure, StringComparison.Ordinal))
+                if (svg == null)
                 {
-                    return (null, ex.Message.Substring(ex.Message.IndexOf(':') + 1).Trim());
-                }
-                catch (Exception ex) when (ex is InvalidOperationException || ex is System.ComponentModel.Win32Exception || ex is IOException)
-                {
-                    _logger.LogWarning(ex, "[PlantumlRust] plantuml-little acceso non ha risposto: lo lancio da solo");
+                    var run = await RunProcessAsync(rustPath, arguments, plantumlCode).ConfigureAwait(false);
+                    if (run.ExitCode != 0)
+                    {
+                        var stderr = run.Stderr.Trim();
+                        return stderr.StartsWith("ERROR", StringComparison.Ordinal) ? (null, stderr, true)
+                            : (null, stderr.Length > 0 ? stderr : MdExplorer.Features.Services.UiText.Say(
+                                $"è uscito con il codice {run.ExitCode} senza messaggio.",
+                                $"it exited with code {run.ExitCode} and no message."), false);
+                    }
+                    svg = run.Stdout;
                 }
             }
-            var run = await RunProcessAsync(rustPath, arguments, plantumlCode).ConfigureAwait(false);
-            return run.ExitCode == 0 ? (run.Stdout, null) : (null, run.Stderr.Trim());
-        }
+            catch (PlantumlSyntaxException ex) { return (null, ex.Detail, true); }
+            catch (PlantumlTimeoutException ex) { return (null, ex.Message, false); }
 
-        /// <summary>L'inizio del messaggio con cui il processo acceso segnala un diagramma sbagliato.</summary>
-        private const string PipeFailure = "PlantUML rendering failed";
+            return svg.Length > 0 ? (svg, null, false) : (null, MdExplorer.Features.Services.UiText.Say(
+                "non ha prodotto nessun SVG.", "it produced no SVG."), false);
+        }
 
         private void LogDiscordance(string kind, string error, string plantumlCode)
             => _logger.LogWarning("[PlantumlRust] discordanza: {Kind}. {Error}\n{Code}", kind, error,
@@ -193,6 +221,10 @@ namespace MdExplorer.Features.Commands
                         .ConfigureAwait(false);
                     return PlantumlCheckOutcome.FromProcess(run.ExitCode, run.Stderr);
                 }
+                catch (PlantumlTimeoutException ex)
+                {
+                    return PlantumlCheckOutcome.Unavailable(ex.Message);
+                }
                 catch (System.ComponentModel.Win32Exception ex)
                 {
                     // Java non eseguibile: il messaggio deve dire COSA manca e DOVE si e' guardato,
@@ -240,9 +272,9 @@ namespace MdExplorer.Features.Commands
                 {
                     return await worker.RenderAsync(javaPath, arguments.ToString(), plantumlCode).ConfigureAwait(false);
                 }
-                catch (InvalidOperationException ex) when (ex.Message.StartsWith("PlantUML rendering failed", StringComparison.Ordinal))
+                catch (Exception ex) when (ex is PlantumlSyntaxException || ex is PlantumlTimeoutException)
                 {
-                    throw;   // il diagramma è sbagliato: lo direbbe anche il lancio singolo
+                    throw;   // il diagramma è sbagliato, o blocca il motore: il lancio singolo darebbe lo stesso esito
                 }
                 catch (Exception ex) when (ex is InvalidOperationException || ex is System.ComponentModel.Win32Exception || ex is IOException)
                 {
@@ -252,6 +284,8 @@ namespace MdExplorer.Features.Commands
 
             var run = await RunProcessAsync(javaPath, arguments.ToString(), plantumlCode).ConfigureAwait(false);
 
+            if (run.ExitCode == 200 && run.Stderr.TrimStart().StartsWith("ERROR", StringComparison.Ordinal))
+                throw new PlantumlSyntaxException(run.Stderr.Trim());
             if (run.ExitCode != 0)
             {
                 throw new InvalidOperationException(
@@ -263,7 +297,8 @@ namespace MdExplorer.Features.Commands
 
         /// <summary>
         /// Runs java with the given arguments, feeding the diagram on stdin, and returns exit
-        /// code, stdout and stderr. Shared by the renderers and by <see cref="CheckAsync"/>: the
+        /// code, stdout and stderr. A process still running after <see cref="PlantumlPipeWorker.RenderTimeout"/> is
+        /// killed with its children and becomes a <see cref="PlantumlTimeoutException"/>. Shared by the renderers and by <see cref="CheckAsync"/>: the
         /// renderers turn a non-zero exit into an exception, the check reports it as its answer.
         /// </summary>
         private static async Task<(int ExitCode, byte[] Stdout, string Stderr)> RunProcessAsync(
@@ -291,10 +326,31 @@ namespace MdExplorer.Features.Commands
                 var stderrTask = process.StandardError.ReadToEndAsync();
 
                 var inputBytes = new UTF8Encoding(false).GetBytes(plantumlCode);
-                await process.StandardInput.BaseStream.WriteAsync(inputBytes, 0, inputBytes.Length).ConfigureAwait(false);
-                process.StandardInput.Close();
+                try
+                {
+                    await process.StandardInput.BaseStream.WriteAsync(inputBytes, 0, inputBytes.Length).ConfigureAwait(false);
+                    process.StandardInput.Close();
+                }
+                catch (IOException)
+                {
+                    // Il processo è uscito senza leggere tutto il diagramma: il perché lo dicono il codice d'uscita e
+                    // stderr, non la pipe chiusa.
+                }
 
-                await process.WaitForExitAsync().ConfigureAwait(false);
+                using (var timeout = new System.Threading.CancellationTokenSource(PlantumlPipeWorker.RenderTimeout))
+                {
+                    try
+                    {
+                        await process.WaitForExitAsync(timeout.Token).ConfigureAwait(false);
+                    }
+                    catch (OperationCanceledException)
+                    {
+                        try { process.Kill(entireProcessTree: true); } catch (InvalidOperationException) { }
+                        throw new PlantumlTimeoutException(MdExplorer.Features.Services.UiText.Say(
+                            $"'{Path.GetFileName(javaPath)}' non ha risposto entro {PlantumlPipeWorker.RenderTimeout.TotalSeconds:0} secondi: il processo è stato fermato.",
+                            $"'{Path.GetFileName(javaPath)}' did not answer within {PlantumlPipeWorker.RenderTimeout.TotalSeconds:0} seconds: the process was stopped."));
+                    }
+                }
                 var output = await stdoutTask.ConfigureAwait(false);
                 var error = await stderrTask.ConfigureAwait(false);
 

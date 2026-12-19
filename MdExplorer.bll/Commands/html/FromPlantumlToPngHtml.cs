@@ -32,12 +32,15 @@ namespace MdExplorer.Features.Commands.html
         public string GetPng(string markdown, string hashFile, int step, RequestInfo requestInfo)
         {
             var directoryInfo = Directory.CreateDirectory(requestInfo.CurrentRoot + $"{Path.DirectorySeparatorChar}.md");
+            // Il diagramma si riconosce dal nome che gli ha dato la vista, che dipende dal motore. Il PNG lo fa sempre
+            // Java: plantuml-little non disegna PNG.
+            var engine = PlantumlEngineChoice.Read(markdown).Engine;
 
             var matches = GetMatches(markdown);
             foreach (Match item in matches)
             {
                 var text = item.Groups[1].Value;
-                var textHash = _helper.GetHashString(text, Encoding.UTF8);
+                var textHash = _helper.GetHashString(PlantumlEngineChoice.CacheKey(text, engine), Encoding.UTF8);
                 if (textHash == hashFile)
                 {
                     var filePathPng = $"{directoryInfo.FullName}{Path.DirectorySeparatorChar}{hashFile}.png";
@@ -59,12 +62,13 @@ namespace MdExplorer.Features.Commands.html
             var hashPresentationToReturn = string.Empty;
             var directoryInfo = Directory.CreateDirectory(requestInfo.CurrentRoot + $"{Path.DirectorySeparatorChar}.md");
             var matchesPlantuml = GetMatches(markdown);
+            var engine = PlantumlEngineChoice.Read(markdown).Engine;
             var totalStep = 0;
             //string presentationPlantumlString = string.Empty;
             foreach (Match item in matchesPlantuml)
             {
                 var textOfOneOfPossiblePlantumlImages = item.Groups[1].Value;
-                var textHash = _helper.GetHashString(textOfOneOfPossiblePlantumlImages, Encoding.UTF8);
+                var textHash = _helper.GetHashString(PlantumlEngineChoice.CacheKey(textOfOneOfPossiblePlantumlImages, engine), Encoding.UTF8);
                 if (textHash == hashFile) // Working on the correct selected image
                 {
                     (var matchesMd, var matchesStep) = GetMatchesStep(textOfOneOfPossiblePlantumlImages);
@@ -141,12 +145,12 @@ namespace MdExplorer.Features.Commands.html
 
 
 
-                    var textHashPresentation = _helper.GetHashString(completedPlantuml, Encoding.UTF8);
+                    var textHashPresentation = _helper.GetHashString(PlantumlEngineChoice.CacheKey(completedPlantuml, engine), Encoding.UTF8);
                     hashPresentationToReturn = textHashPresentation;
                     var filePathPng = $"{directoryInfo.FullName}{Path.DirectorySeparatorChar}{textHashPresentation}.svg";
                     if (!File.Exists(filePathPng))
                     {
-                        var taskSvg = _plantumlServer.GetSvgFromJar(completedPlantuml);
+                        var taskSvg = _plantumlServer.GetSvg(completedPlantuml, engine);
                         taskSvg.Wait();
                         var res = taskSvg.Result;
                         File.WriteAllBytes(filePathPng, res);

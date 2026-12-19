@@ -33,9 +33,7 @@ namespace MdExplorer.Features.Commands.Markdown
         {
             string backPath = _helper.GetBackPath(requestInfo);
             var matches = GetMatchesPlantuml(markdown);
-            PlantumlEngine engine;
-            try { engine = PlantumlEngineChoice.Of(markdown); }
-            catch (InvalidOperationException) { engine = PlantumlEngine.Java; }   // l'errore lo mostra FromPlantumlToSvg
+            var engine = PlantumlEngineChoice.Read(markdown).Engine;   // l'errore lo mostra FromPlantumlToSvg
             foreach (Match item in matches)
             {
                 var text = item.Groups[1].Value;

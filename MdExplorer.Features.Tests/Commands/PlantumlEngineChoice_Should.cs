@@ -1,3 +1,4 @@
+using System.Linq;
 using System;
 using MdExplorer.Features.Commands;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
@@ -54,10 +55,26 @@ namespace MdExplorer.Features.Tests.Commands
         }
 
         [TestMethod]
-        public void Know_render_as_a_key_of_mde()
+        public void Read_render_only_under_mde()
         {
-            CollectionAssert.Contains(new System.Collections.Generic.List<string>(MdExplorer.Features.Yaml.MdeFrontMatter.MdeKeys), "render",
-                "la migrazione OKF la riconosce");
+            CollectionAssert.Contains(new System.Collections.Generic.List<string>(MdExplorer.Features.Yaml.MdeFrontMatter.NamespacedOnlyKeys), "render");
+            CollectionAssert.DoesNotContain(new System.Collections.Generic.List<string>(MdExplorer.Features.Yaml.MdeFrontMatter.MdeKeys), "render",
+                "una chiave al primo livello che la migrazione OKF sposterebbe sotto mde:");
+            Assert.AreEqual(PlantumlEngine.Java, PlantumlEngineChoice.Of("---\nrender:\n  plantuml: rsut\n---\n# T\n"),
+                "al primo livello non vale");
+            Assert.AreEqual(MdExplorer.Features.Yaml.MdeFrontMatterForm.Namespaced,
+                MdExplorer.Features.Yaml.MdeFrontMatter.Read("---\nmde:\n  render:\n    plantuml: rust\n---\n").Form);
+        }
+
+        [TestMethod]
+        public void Not_move_a_top_level_render_in_the_okf_migration()
+        {
+            const string text = "---\nauthor: Carlo\nrender:\n  plantuml: rsut\n---\n# T\n";
+            var result = MdExplorer.Features.Okf.OkfMigration.Migrate(new MdExplorer.Features.Okf.OkfFile("doc.md", text));
+            Assert.AreEqual(MdExplorer.Features.Okf.OkfMigrationOutcome.Migrated, result.Outcome, result.Reason);
+            CollectionAssert.AreEqual(new[] { "author" }, result.MovedKeys.ToArray(), "si sposta solo author");
+            StringAssert.Contains(result.NewText, "\nrender:\n  plantuml: rsut", "render resta al primo livello");
+            Assert.AreEqual(PlantumlEngine.Java, PlantumlEngineChoice.Of(result.NewText), "e dopo la migrazione non diventa attiva");
         }
     }
 }

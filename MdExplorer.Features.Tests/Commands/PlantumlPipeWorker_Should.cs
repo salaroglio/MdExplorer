@@ -105,7 +105,7 @@ namespace MdExplorer.Features.Tests.Commands
             await worker.RenderAsync(Java(), Arguments(), Good);
             var pid = worker.ProcessId;
 
-            var error = await Assert.ThrowsExactlyAsync<InvalidOperationException>(() => worker.RenderAsync(Java(), Arguments(), Broken));
+            var error = await Assert.ThrowsExactlyAsync<PlantumlSyntaxException>(() => worker.RenderAsync(Java(), Arguments(), Broken));
             StringAssert.StartsWith(error.Message, "PlantUML rendering failed (java exit code 200)");
             StringAssert.Contains(error.Message, "Syntax Error");
 

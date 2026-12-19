@@ -49,7 +49,7 @@ namespace MdExplorer.Features.Tests.Commands
         {
             using var worker = new PlantumlPipeWorker();
             var binary = Binary();
-            var ex = await Assert.ThrowsExactlyAsync<InvalidOperationException>(() => worker.RenderAsync(binary, Arguments, Broken));
+            var ex = await Assert.ThrowsExactlyAsync<PlantumlSyntaxException>(() => worker.RenderAsync(binary, Arguments, Broken));
             StringAssert.StartsWith(ex.Message, "PlantUML rendering failed");
             StringAssert.Contains(ex.Message, "ERROR");
             var after = Encoding.UTF8.GetString(await worker.RenderAsync(binary, Arguments, Good));

@@ -32,6 +32,16 @@ namespace MdExplorer.Features.Commands
         public const string RenderKey = "render";
         public const string PlantumlKey = "plantuml";
 
+        /// <summary>
+        /// Il motore che chiede il documento, senza eccezioni: con un valore sbagliato Java, e l'errore da mostrare al
+        /// posto di ogni diagramma del documento.
+        /// </summary>
+        public static (PlantumlEngine Engine, string Error) Read(string markdown)
+        {
+            try { return (Of(markdown), null); }
+            catch (InvalidOperationException ex) { return (PlantumlEngine.Java, ex.Message); }
+        }
+
         /// <summary>Il motore che chiede il documento.</summary>
         /// <exception cref="InvalidOperationException">Il valore non è <c>java</c> né <c>rust</c>.</exception>
         public static PlantumlEngine Of(string markdown)

@@ -78,13 +78,13 @@ namespace MdExplorer.Features.Commands
                     var error = ErrorSoFar();
                     for (var i = 0; i < 5 && error == null; i++) { await Task.Delay(10).ConfigureAwait(false); error = ErrorSoFar(); }
                     if (error != null)
-                        throw new InvalidOperationException($"PlantUML rendering failed (java exit code 200): {error}");
+                        throw new PlantumlSyntaxException(error);
                     return output;
                 }
                 catch (OperationCanceledException)
                 {
                     Kill();
-                    throw new InvalidOperationException($"PlantUML non ha risposto entro {RenderTimeout.TotalSeconds:0} secondi: il processo è stato fermato. {ErrorSoFar(any: true)}");
+                    throw new PlantumlTimeoutException($"PlantUML non ha risposto entro {RenderTimeout.TotalSeconds:0} secondi: il processo è stato fermato. {ErrorSoFar(any: true)}");
                 }
                 catch (IOException ex)
                 {
