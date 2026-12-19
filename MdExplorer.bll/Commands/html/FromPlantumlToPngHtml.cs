@@ -57,6 +57,30 @@ namespace MdExplorer.Features.Commands.html
             return $"{hashFile}.png";
         }
 
+        public string GetJavaSvg(string markdown, string hashFile, RequestInfo requestInfo)
+        {
+            var engine = PlantumlEngineChoice.Read(markdown).Engine;
+            foreach (Match item in GetMatches(markdown))
+            {
+                var text = item.Groups[1].Value;
+                if (_helper.GetHashString(PlantumlEngineChoice.CacheKey(text, engine), Encoding.UTF8) != hashFile) continue;
+
+                // Il nome è quello che il disegno Java ha in un documento java: la cache si condivide.
+                var javaHash = _helper.GetHashString(PlantumlEngineChoice.CacheKey(text, PlantumlEngine.Java), Encoding.UTF8);
+                var directoryInfo = Directory.CreateDirectory(requestInfo.CurrentRoot + $"{Path.DirectorySeparatorChar}.md");
+                var filePathSvg = $"{directoryInfo.FullName}{Path.DirectorySeparatorChar}{javaHash}.svg";
+                if (!File.Exists(filePathSvg))
+                {
+                    var drawing = _plantumlServer.GetSvgFromJar(text);
+                    drawing.Wait();
+                    File.WriteAllBytes(filePathSvg, drawing.Result);
+                    _logger.LogInformation($"write file: {filePathSvg}");
+                }
+                return $".md/{javaHash}.svg";
+            }
+            return null;
+        }
+
         public (string, int) GetPresentationSvg(string markdown, string hashFile, int step, RequestInfo requestInfo)
         {
             var hashPresentationToReturn = string.Empty;

@@ -937,3 +937,14 @@ a[href*=".p2pshare/"].p2p-unknown::before {
 .tippy-box[data-theme~='p2p-unknown'] .tippy-arrow {
     color: #6c757d;
 }
+/* «Disegna con Java» (PlantUML in Rust, F1): a diagram drawn by Java in a rust document, centered like the others,
+   with a note under it. */
+.mde-plantuml-java {
+    text-align: center;
+}
+
+.mde-plantuml-caption {
+    font-size: 0.8em;
+    opacity: 0.7;
+    text-align: center;
+}

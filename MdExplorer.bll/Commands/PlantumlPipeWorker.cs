@@ -29,12 +29,18 @@ namespace MdExplorer.Features.Commands
         private static readonly Regex EndLine = new Regex(@"^[ \t]*@end\w*", RegexOptions.Multiline | RegexOptions.Compiled);
         private static readonly Regex FileDirective = new Regex(@"^[ \t]*!(include\w*|import)\b", RegexOptions.Multiline | RegexOptions.IgnoreCase | RegexOptions.Compiled);
 
+        private readonly TimeSpan _renderTimeout;
         private readonly SemaphoreSlim _gate = new SemaphoreSlim(1, 1);
         private readonly StringBuilder _stderr = new StringBuilder();
         private Process _process;
         private string _startedWith;
         private Timer _idle;
         private bool _disposed;
+
+        public PlantumlPipeWorker() : this(RenderTimeout) { }
+
+        /// <param name="renderTimeout">Il tempo massimo per un diagramma, dopo il quale il processo si ferma.</param>
+        public PlantumlPipeWorker(TimeSpan renderTimeout) => _renderTimeout = renderTimeout;
 
         /// <summary>Il processo acceso adesso, se c'è (per le prove).</summary>
         internal int? ProcessId { get { var p = _process; try { return p != null && !p.HasExited ? p.Id : (int?)null; } catch (InvalidOperationException) { return null; } } }
@@ -66,7 +72,7 @@ namespace MdExplorer.Features.Commands
 
                 var code = plantumlCode.EndsWith("\n", StringComparison.Ordinal) ? plantumlCode : plantumlCode + "\n";
                 var input = new UTF8Encoding(false).GetBytes(code);
-                using var timeout = new CancellationTokenSource(RenderTimeout);
+                using var timeout = new CancellationTokenSource(_renderTimeout);
                 try
                 {
                     await _process.StandardInput.BaseStream.WriteAsync(input, 0, input.Length, timeout.Token).ConfigureAwait(false);
@@ -84,7 +90,7 @@ namespace MdExplorer.Features.Commands
                 catch (OperationCanceledException)
                 {
                     Kill();
-                    throw new PlantumlTimeoutException($"PlantUML non ha risposto entro {RenderTimeout.TotalSeconds:0} secondi: il processo è stato fermato. {ErrorSoFar(any: true)}");
+                    throw new PlantumlTimeoutException($"PlantUML non ha risposto entro {_renderTimeout.TotalSeconds:0} secondi: il processo è stato fermato. {ErrorSoFar(any: true)}");
                 }
                 catch (IOException ex)
                 {

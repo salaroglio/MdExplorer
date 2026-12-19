@@ -26,15 +26,25 @@
  * @param {string} relativePathFile - Relative path to markdown file
  * @param {string} hashFile - Unique hash identifier for the diagram
  */
+/**
+ * The url with the page's ConnectionId: the service finds the document's project by it.
+ *
+ * @param {string} url - An url of the service
+ */
+function withConnectionId(url) {
+    var connectionId = document.body.getAttribute('ConnectionId') || '';
+    return url + (url.indexOf('?') >= 0 ? '&' : '?') + 'ConnectionId=' + encodeURIComponent(connectionId);
+}
+
 async function presentationSVG(relativePathFile, hashFile) {
     var $forwardArrow = $('#forwardArrow' + hashFile);
     var trueStep = parseInt($forwardArrow.attr("data-step"));
-    const result = await $.get("/api/plantumlextensions/PresentationSVG?pathFile=" + relativePathFile +
+    const result = await $.get(withConnectionId("/api/plantumlextensions/PresentationSVG?pathFile=" + relativePathFile +
         "&hashFile=" + hashFile +
-        "&step=" + trueStep);
+        "&step=" + trueStep));
 
     var totalStep = result.totalStep;
-    const response = await fetch(result.generatedFileName);
+    const response = await fetch(withConnectionId(result.generatedFileName));
     const text = await response.text();
     var nodeSvg = $.parseHTML(text);
     var $parent = $('#' + hashFile);
@@ -85,5 +95,32 @@ async function copyToClipboard(objectThis, relativePathFile, hashFile, step) {
             "&ConnectionId=" + connectionId);
     } catch (err) {
         console.error("CopyPngToClipboard failed:", err);
+    }
+}
+
+/**
+ * «Disegna con Java»: a diagram that plantuml-little does not draw, drawn with Java in place of the error,
+ * without changing the document (sprint 2026-12-18 PlantUML-In-Rust, F1).
+ *
+ * @param {string} relativePathFile - Relative path to markdown file
+ * @param {string} hashFile - The diagram's name in the document's engine
+ */
+async function drawWithJava(relativePathFile, hashFile) {
+    var $box = $('#java' + hashFile);
+    var $button = $box.find('button');
+    $button.prop('disabled', true);
+    try {
+        const result = await $.get(withConnectionId("/api/plantumlextensions/DrawWithJava?pathFile=" +
+            encodeURIComponent(relativePathFile) + "&hashFile=" + hashFile));
+        const response = await fetch(withConnectionId(result.generatedFileName));
+        const text = await response.text();
+        var $drawing = $('<div class="mdePlantuml mde-plantuml-java"></div>');
+        $drawing.append($.parseHTML(text));
+        $drawing.append($('<div class="mde-plantuml-caption"></div>').text(result.caption));
+        $box.replaceWith($drawing);
+    } catch (e) {
+        var error = (e && e.responseJSON && e.responseJSON.error) || (e && e.statusText) || String(e);
+        $button.prop('disabled', false);
+        $box.append($('<code></code>').text(' ' + error));
     }
 }

@@ -202,6 +202,33 @@ namespace MdExplorer.Service.Controllers
         }
 
         /// <summary>
+        /// «Disegna con Java»: un diagramma che plantuml-little non disegna, disegnato con Java senza cambiare il
+        /// documento (sprint docs-internal/Sprints/2026-12-18-PlantUML-In-Rust.md, F1).
+        /// </summary>
+        [HttpGet]
+        public IActionResult DrawWithJava(string pathFile, string hashFile)
+        {
+            (var requestInfo, var markdown) = GetMarkDown(pathFile);
+            var render = (IPresentationPlantuml)_commandFactory.GetCommands().Where(_ => _.Name == "FromPlantumlToPng").FirstOrDefault();
+            try
+            {
+                var generatedFileName = render.GetJavaSvg(markdown, hashFile, requestInfo);
+                if (generatedFileName == null)
+                    return NotFound(new { error = MdExplorer.Features.Services.UiText.Say(
+                        "Il diagramma non è più nel documento.", "The diagram is no longer in the document.") });
+                return Ok(new
+                {
+                    GeneratedFileName = "/api/mdexplorer/" + generatedFileName,
+                    Caption = MdExplorer.Features.Services.UiText.Say("Disegnato con Java", "Drawn with Java"),
+                });
+            }
+            catch (Exception ex)
+            {
+                return BadRequest(new { error = ex.InnerException?.Message ?? ex.Message });
+            }
+        }
+
+        /// <summary>
         /// Renders PlantUML code to SVG via the PlantUML server.
         /// Used by PromptLab to render Sequence/Workflow diagrams.
         /// If SavePath is provided, also saves the SVG to disk relative to the template file's directory.
