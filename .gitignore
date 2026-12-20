@@ -447,6 +447,9 @@ MdExplorer/undefined
 # Test archives
 MdExplorer.P2P.Premium.Tests.zip
 
+# plantuml-little, built from the fork salaroglio/supramark (mde/build-linux.sh)
+MdExplorer/Binaries/plantuml-rs/
+
 # LlamaCpp native binaries (distributed separately)
 MdExplorer/LlamaCppOverride/
 llama-cpp-b8255/

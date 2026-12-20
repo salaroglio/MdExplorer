@@ -218,6 +218,18 @@ namespace MdExplorer.Features.Commands
         /// </summary>
         /// <param name="markdown"></param>
         /// <returns></returns>
+        /// <summary>
+        /// L'errore di un diagramma di un documento <c>rust</c>, con «Disegna con Java»: lo disegna Java al suo posto,
+        /// senza cambiare il documento (sprint docs-internal/Sprints/2026-12-18-PlantUML-In-Rust.md, F1).
+        /// </summary>
+        private static string DrawWithJavaBox(string error, string textHash, RequestInfo requestInfo)
+        {
+            var query = (requestInfo.CurrentQueryRequest ?? string.Empty).Replace(@"\", @"\\").Replace("'", @"\'");
+            var label = Services.UiText.Say("Disegna con Java", "Draw with Java");
+            return $"<span id=\"java{textHash}\" class=\"mde-plantuml-error\">{error} " +
+                   $"<button class=\"btn btn-sm btn-outline-secondary\" onclick=\"drawWithJava('{query}','{textHash}')\">{label}</button></span>";
+        }
+
         public virtual string TransformInNewMDFromMD(string markdown, RequestInfo requestInfo)
         {
             // Fase 7h — render read-only (worktree): NIENTE scrittura su disco né cambio di cwd.
@@ -228,6 +240,7 @@ namespace MdExplorer.Features.Commands
             var directoryInfo = Directory.CreateDirectory(requestInfo.CurrentRoot + $"{Path.DirectorySeparatorChar}.md");
             string backPath = _helper.GetBackPath(requestInfo);
             Directory.SetCurrentDirectory(Path.GetDirectoryName(requestInfo.AbsolutePathFile));
+            var (engine, engineError) = PlantumlEngineChoice.Read(markdown);
 
             var matches = GetMatches(markdown);
             var regions = MarkdownCodeRegions.Of(markdown);
@@ -242,14 +255,16 @@ namespace MdExplorer.Features.Commands
                 }
 
                 var referenceUrl = "<code>error</code>";
+                string textHash = null;
                 try
                 {
+                    if (engineError != null) throw new InvalidOperationException(engineError);
                     var text = item.Groups[1].Value;
-                    var textHash = _helper.GetHashString(text, Encoding.UTF8);
+                    textHash = _helper.GetHashString(PlantumlEngineChoice.CacheKey(text, engine), Encoding.UTF8);
                     var filePathSvg = $"{directoryInfo.FullName}{Path.DirectorySeparatorChar}{textHash}.svg"; //text.GetHashCode()
                     if (!File.Exists(filePathSvg))
                     {
-                        var taskSvg = _plantumlServer.GetSvgFromJar(text);
+                        var taskSvg = _plantumlServer.GetSvg(text, engine);
                         taskSvg.Wait();
                         var res = taskSvg.Result;
                         File.WriteAllBytes(filePathSvg, res);
@@ -271,9 +286,9 @@ namespace MdExplorer.Features.Commands
                 }
                 catch (Exception ex)
                 {
-                    referenceUrl = $"<code>{ex.Message}</code>";
-
-
+                    referenceUrl = $"<code>{((ex as AggregateException)?.InnerException ?? ex).Message}</code>";
+                    if (engine == PlantumlEngine.Rust && textHash != null && !requestInfo.StaticExport)
+                        referenceUrl = DrawWithJavaBox(referenceUrl, textHash, requestInfo);
                 }
 
 
@@ -293,6 +308,7 @@ namespace MdExplorer.Features.Commands
         {
             var cacheDir = requestInfo.CurrentRoot + $"{Path.DirectorySeparatorChar}.md";
             string backPath = _helper.GetBackPath(requestInfo);
+            var (engine, engineError) = PlantumlEngineChoice.Read(markdown);
             var matches = GetMatches(markdown);
             var regions = MarkdownCodeRegions.Of(markdown);
             var increment = 0;
@@ -306,14 +322,15 @@ namespace MdExplorer.Features.Commands
                 string referenceUrl;
                 try
                 {
+                    if (engineError != null) throw new InvalidOperationException(engineError);
                     var text = item.Groups[1].Value;
-                    var textHash = _helper.GetHashString(text, Encoding.UTF8);
+                    var textHash = _helper.GetHashString(PlantumlEngineChoice.CacheKey(text, engine), Encoding.UTF8);
                     var filePathSvg = $"{cacheDir}{Path.DirectorySeparatorChar}{textHash}.svg";
                     if (!File.Exists(filePathSvg) && requestInfo.GenerateMissingDiagrams)
                     {
                         // La vista delle differenze: il diagramma si disegna e va in cache, senza cambiare cartella di lavoro.
                         Directory.CreateDirectory(cacheDir);
-                        var drawing = _plantumlServer.GetSvgFromJar(text);
+                        var drawing = _plantumlServer.GetSvg(text, engine);
                         drawing.Wait();
                         File.WriteAllBytes(filePathSvg, drawing.Result);
                     }
@@ -335,7 +352,7 @@ namespace MdExplorer.Features.Commands
                 }
                 catch (Exception ex)
                 {
-                    referenceUrl = $"<code>{ex.Message}</code>";
+                    referenceUrl = $"<code>{((ex as AggregateException)?.InnerException ?? ex).Message}</code>";
                 }
                 (markdown, increment) = ReplaceAt(markdown, increment, item, referenceUrl);
             }

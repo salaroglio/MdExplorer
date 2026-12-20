@@ -53,8 +53,15 @@ namespace MdExplorer.Features.Yaml
             "author", "date", "email", "document_type", "word_section", "reveal", "e2e", "mde_type", "workflow",
         };
 
+        /// <summary>
+        /// Le chiavi di MDE nate dopo OKF (<c>render</c>): valgono solo sotto <c>mde:</c>. Al primo livello sono chiavi
+        /// qualunque, che MDE non legge e la migrazione OKF non sposta: spostarle le renderebbe attive.
+        /// </summary>
+        public static readonly IReadOnlyList<string> NamespacedOnlyKeys = new[] { "render" };
+
         private static readonly Regex Fence = new(@"^---[ \t]*$", RegexOptions.Compiled);
         private static readonly HashSet<string> MdeKeySet = new(MdeKeys, StringComparer.Ordinal);
+        private static readonly HashSet<string> NamespacedKeySet = new(MdeKeys.Concat(NamespacedOnlyKeys), StringComparer.Ordinal);
 
         /// <summary>C'è il blocco di metadati (anche se non si legge).</summary>
         public bool Present { get; private init; }
@@ -89,7 +96,7 @@ namespace MdExplorer.Features.Yaml
             get
             {
                 var top = Keys.Any(MdeKeySet.Contains);
-                var under = NamespacedKeys.Any(MdeKeySet.Contains);
+                var under = NamespacedKeys.Any(NamespacedKeySet.Contains);
                 return top && under ? MdeFrontMatterForm.Mixed
                      : under ? MdeFrontMatterForm.Namespaced
                      : top ? MdeFrontMatterForm.TopLevel
@@ -120,6 +127,12 @@ namespace MdExplorer.Features.Yaml
         /// </summary>
         public static YamlNode MdeNodeIn(YamlMappingNode root, string key)
             => Child(Child(root, Namespace) as YamlMappingNode, key) ?? Child(root, key);
+
+        /// <summary>
+        /// Il nodo di una chiave che si legge SOLO sotto <c>mde:</c> (le chiavi nate dopo OKF, come <c>render</c>): null
+        /// se manca, anche quando c'è al primo livello.
+        /// </summary>
+        public YamlNode NamespacedNode(string key) => Child(Mde, key);
 
         /// <summary>Il valore di una chiave di MDE quando è un testo; null se manca o è una lista o una mappa.</summary>
         public string MdeScalar(string key) => (MdeNode(key) as YamlScalarNode)?.Value;

@@ -33,10 +33,11 @@ namespace MdExplorer.Features.Commands.Markdown
         {
             string backPath = _helper.GetBackPath(requestInfo);
             var matches = GetMatchesPlantuml(markdown);
+            var engine = PlantumlEngineChoice.Read(markdown).Engine;   // l'errore lo mostra FromPlantumlToSvg
             foreach (Match item in matches)
             {
                 var text = item.Groups[1].Value;
-                var textHash = _helper.GetHashString(text, Encoding.UTF8);
+                var textHash = _helper.GetHashString(PlantumlEngineChoice.CacheKey(text, engine), Encoding.UTF8);
                 var markdownFilePath = $"{backPath}{Path.DirectorySeparatorChar}{textHash}.svg";
                 var referenceUrl = $@"![]({markdownFilePath.Replace(Path.DirectorySeparatorChar, '/')})";
 

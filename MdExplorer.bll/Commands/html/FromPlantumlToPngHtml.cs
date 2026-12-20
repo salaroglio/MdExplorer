@@ -32,12 +32,15 @@ namespace MdExplorer.Features.Commands.html
         public string GetPng(string markdown, string hashFile, int step, RequestInfo requestInfo)
         {
             var directoryInfo = Directory.CreateDirectory(requestInfo.CurrentRoot + $"{Path.DirectorySeparatorChar}.md");
+            // Il diagramma si riconosce dal nome che gli ha dato la vista, che dipende dal motore. Il PNG lo fa sempre
+            // Java: plantuml-little non disegna PNG.
+            var engine = PlantumlEngineChoice.Read(markdown).Engine;
 
             var matches = GetMatches(markdown);
             foreach (Match item in matches)
             {
                 var text = item.Groups[1].Value;
-                var textHash = _helper.GetHashString(text, Encoding.UTF8);
+                var textHash = _helper.GetHashString(PlantumlEngineChoice.CacheKey(text, engine), Encoding.UTF8);
                 if (textHash == hashFile)
                 {
                     var filePathPng = $"{directoryInfo.FullName}{Path.DirectorySeparatorChar}{hashFile}.png";
@@ -54,17 +57,42 @@ namespace MdExplorer.Features.Commands.html
             return $"{hashFile}.png";
         }
 
+        public string GetJavaSvg(string markdown, string hashFile, RequestInfo requestInfo)
+        {
+            var engine = PlantumlEngineChoice.Read(markdown).Engine;
+            foreach (Match item in GetMatches(markdown))
+            {
+                var text = item.Groups[1].Value;
+                if (_helper.GetHashString(PlantumlEngineChoice.CacheKey(text, engine), Encoding.UTF8) != hashFile) continue;
+
+                // Il nome è quello che il disegno Java ha in un documento java: la cache si condivide.
+                var javaHash = _helper.GetHashString(PlantumlEngineChoice.CacheKey(text, PlantumlEngine.Java), Encoding.UTF8);
+                var directoryInfo = Directory.CreateDirectory(requestInfo.CurrentRoot + $"{Path.DirectorySeparatorChar}.md");
+                var filePathSvg = $"{directoryInfo.FullName}{Path.DirectorySeparatorChar}{javaHash}.svg";
+                if (!File.Exists(filePathSvg))
+                {
+                    var drawing = _plantumlServer.GetSvgFromJar(text);
+                    drawing.Wait();
+                    File.WriteAllBytes(filePathSvg, drawing.Result);
+                    _logger.LogInformation($"write file: {filePathSvg}");
+                }
+                return $".md/{javaHash}.svg";
+            }
+            return null;
+        }
+
         public (string, int) GetPresentationSvg(string markdown, string hashFile, int step, RequestInfo requestInfo)
         {
             var hashPresentationToReturn = string.Empty;
             var directoryInfo = Directory.CreateDirectory(requestInfo.CurrentRoot + $"{Path.DirectorySeparatorChar}.md");
             var matchesPlantuml = GetMatches(markdown);
+            var engine = PlantumlEngineChoice.Read(markdown).Engine;
             var totalStep = 0;
             //string presentationPlantumlString = string.Empty;
             foreach (Match item in matchesPlantuml)
             {
                 var textOfOneOfPossiblePlantumlImages = item.Groups[1].Value;
-                var textHash = _helper.GetHashString(textOfOneOfPossiblePlantumlImages, Encoding.UTF8);
+                var textHash = _helper.GetHashString(PlantumlEngineChoice.CacheKey(textOfOneOfPossiblePlantumlImages, engine), Encoding.UTF8);
                 if (textHash == hashFile) // Working on the correct selected image
                 {
                     (var matchesMd, var matchesStep) = GetMatchesStep(textOfOneOfPossiblePlantumlImages);
@@ -141,12 +169,12 @@ namespace MdExplorer.Features.Commands.html
 
 
 
-                    var textHashPresentation = _helper.GetHashString(completedPlantuml, Encoding.UTF8);
+                    var textHashPresentation = _helper.GetHashString(PlantumlEngineChoice.CacheKey(completedPlantuml, engine), Encoding.UTF8);
                     hashPresentationToReturn = textHashPresentation;
                     var filePathPng = $"{directoryInfo.FullName}{Path.DirectorySeparatorChar}{textHashPresentation}.svg";
                     if (!File.Exists(filePathPng))
                     {
-                        var taskSvg = _plantumlServer.GetSvgFromJar(completedPlantuml);
+                        var taskSvg = _plantumlServer.GetSvg(completedPlantuml, engine);
                         taskSvg.Wait();
                         var res = taskSvg.Result;
                         File.WriteAllBytes(filePathPng, res);

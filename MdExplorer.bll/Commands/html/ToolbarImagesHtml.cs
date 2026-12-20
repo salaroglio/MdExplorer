@@ -58,6 +58,7 @@ namespace MdExplorer.Features.Commands.html
         public override string TransformInNewMDFromMD(string markdown, RequestInfo requestInfo)
         {
             var imgMatches = GetLinkWithCurlyBracketsMatches(markdown);
+            var engine = PlantumlEngineChoice.Read(markdown).Engine;
             var regions = MarkdownCodeRegions.Of(markdown);
             var increment = 0;
 
@@ -160,8 +161,12 @@ namespace MdExplorer.Features.Commands.html
                     $@"<button id=""forwardArrow{stringMatchedHash}"" data-step=""1"" onclick=""presentationSVG('{prepareCurrentQueryRequest}','{stringMatchedHash}')"" class=""btn btn-md btn-primary-outline""><img src=""/assets/green_right_arrow.png""/></button>" :string.Empty;
                 var imageLinkPath = itemImg.Groups[2].Value;
                 var isSvgImage = imageLinkPath.IndexOf(".svg", StringComparison.OrdinalIgnoreCase) >= 0;
+                // Il PNG lo disegna sempre Java: in un documento rust il pulsante lo dice.
+                var copyTitle = engine == PlantumlEngine.Rust
+                    ? $@" title=""{Services.UiText.Say("Copia come PNG (disegnato con Java)", "Copy as PNG (drawn with Java)")}"""
+                    : string.Empty;
                 var newButtonForPlantumlCopy = isPlantumlCopy && !viewOnly ?
-                    $@"<button alt=""copy into clipboard"" onclick = ""copyToClipboard('/api/mdexplorer/{currentPng}', '{prepareCurrentQueryRequest}', '{stringMatchedHash}', 0)"" ><img src = ""/assets/clipboard.png""/></button>" : string.Empty;
+                    $@"<button alt=""copy into clipboard""{copyTitle} onclick = ""copyToClipboard('/api/mdexplorer/{currentPng}', '{prepareCurrentQueryRequest}', '{stringMatchedHash}', 0)"" ><img src = ""/assets/clipboard.png""/></button>" : string.Empty;
                 var newButtonForImageCopy = (!isPlantumlCopy && !string.IsNullOrEmpty(imageLinkPath) && !viewOnly) ?
                     $@"<button alt=""copy into clipboard"" onclick=""copyImageToClipboard('{imageLinkPath}')""><img src=""/assets/clipboard.png""/></button>" : string.Empty;
                 var newButtonEyes = $@"<button alt=""see original size"" onclick=""toggleSeeMe('{stringMatchedHash}')""><img src = ""/assets/eyes.png""/></button>";
