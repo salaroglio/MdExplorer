@@ -27,7 +27,8 @@ namespace MdExplorer.Features.Tests.Agents
             StringAssert.Contains(toTecnica, "bold", "le frecce dello step in evidenza si distinguono");
 
             var toSintesi = lines.Single(l => l.StartsWith("s_tecnica ") && l.Contains(" s_sintesi"));
-            StringAssert.Contains(toSintesi, "tecnica.md", "il documento consegnato, per nome");
+            StringAssert.Contains(toSintesi, "tecnica", "il documento consegnato, per nome breve");
+            Assert.IsFalse(toSintesi.Contains("docs/"), "il percorso non si scrive sulla freccia");
             StringAssert.Contains(toSintesi, "bold");
 
             var other = lines.Single(l => l.StartsWith("s_contratto ") && l.Contains(" s_sintesi"));

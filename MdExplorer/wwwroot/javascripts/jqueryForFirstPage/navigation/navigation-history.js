@@ -205,6 +205,12 @@ function initializeConnectionIdForLinks() {
             if (window.mdeToggleWorkflowSkills) window.mdeToggleWorkflowSkills(this);
             return;
         }
+        if (href.indexOf('mdeview:tip') === 0) {
+            // Il nome breve di un documento che non si apre: il link porta solo il suggerimento con il percorso.
+            e.preventDefault();
+            e.stopPropagation();
+            return;
+        }
         if (href.indexOf('mde:') === 0) {
             e.preventDefault();
             e.stopPropagation();

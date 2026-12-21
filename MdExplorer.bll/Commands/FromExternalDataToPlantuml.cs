@@ -213,12 +213,11 @@ namespace MdExplorer.Features.Commands
             var wf = parsed.Descriptor;
             // Senza documento delle responsabilità gli omini dicono «responsabile di» e l'agente: non si inventa un ruolo.
             var ownership = _ownership?.GetRoleRows(root);
-            var folder = Path.GetRelativePath(root, Path.GetDirectoryName(absolutePath)).Replace('\\', '/');
             var diagram = WorkflowPlantuml.Render(wf,
                 agent => wf.Cards.Agents.TryGetValue(agent, out var card) ? card.Path : null,
                 produced => File.Exists(Path.Combine(root, produced.Replace('/', Path.DirectorySeparatorChar))),
                 agent => MdExplorer.Features.Agents.AgentOwnerRule.RoleOf(ownership, agent),
-                folder == "." ? "" : folder);
+                WorkflowDocumentNames.TitlesFrom(root));
             // Il workflow si disegna dall'alto in basso: una direzione scritta nel blocco si toglie, e il log lo dice.
             var trimmedDirectives = WorkflowPlantuml.WithoutDirection(extraDirectives, out var removed).Trim('\r', '\n', ' ', '\t');
             if (removed.Count > 0)
@@ -243,6 +242,12 @@ namespace MdExplorer.Features.Commands
                     if (string.IsNullOrWhiteSpace(card?.Path)) continue;
                     requestInfo.IncludedFiles.Add(Path.GetFullPath(Path.Combine(root, card.Path.Replace('/', Path.DirectorySeparatorChar))));
                 }
+            }
+            // I documenti che gli step leggono: il loro titolo è il nome nel diagramma, e cambiandolo il diagramma si ridisegna.
+            foreach (var read in parsed?.Descriptor?.Steps?.SelectMany(s => s.Reads) ?? Enumerable.Empty<WorkflowRead>())
+            {
+                if (string.IsNullOrWhiteSpace(read?.Path) || WorkflowPlantuml.IsSkill(read.Path)) continue;
+                requestInfo.IncludedFiles.Add(Path.GetFullPath(Path.Combine(root, WorkflowDocumentNames.Normalize(read.Path).Replace('/', Path.DirectorySeparatorChar))));
             }
             var ownershipDoc = _ownership?.GetOwnershipDocFullPath(root);
             if (ownershipDoc != null) requestInfo.IncludedFiles.Add(ownershipDoc);

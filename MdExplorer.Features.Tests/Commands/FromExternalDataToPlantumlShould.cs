@@ -338,13 +338,13 @@ namespace MdExplorer.Features.Tests.Commands
             AssertContains(transformed, "rectangle \"<&person> responsabile di tecnico · <i>avvia e approva</i>\" <<people>> as p_tecnica");
             AssertContains(transformed, "<b>[[mde:altrove/legale.agent.md legale]]</b>");
             Assert.IsFalse(transformed.Contains("[[mde:docs/schede/tecnica.md"), "un artefatto non ancora scritto non ha link");
-            AssertContains(transformed, "file \"schede/tecnica.md\" as f_tecnica_0 #FFFFFF;line.dashed");
+            AssertContains(transformed, "file \"[[mdeview:tip{docs/schede/tecnica.md} tecnica]]\" as f_tecnica_0 #FFFFFF;line.dashed");
             AssertContains(transformed, "documento non ancora scritto");
 
             Directory.CreateDirectory(Path.Combine(_projectRoot, "docs", "schede"));
             File.WriteAllText(Path.Combine(_projectRoot, "docs", "schede", "tecnica.md"), "# scheda");
             var written = Transform("```plantuml(@workflow, ./gara.workflow.json)\n```");
-            AssertContains(written, "file \"[[mde:docs/schede/tecnica.md schede/tecnica.md]]\" as f_tecnica_0");
+            AssertContains(written, "file \"[[mde:docs/schede/tecnica.md{docs/schede/tecnica.md} scheda]]\" as f_tecnica_0");
             Assert.IsFalse(written.Contains("non ancora scritto"), "scritto, il file si apre e la legenda non ne parla");
             AssertContains(transformed, "hexagon \"attende tutti\"");
             AssertContains(transformed, "s_tecnica -[#D93025,dashed]-> s_tecnica");
@@ -510,7 +510,7 @@ a2a:
             var drawn = command.TransformInNewMDFromMD("```plantuml(@workflow, ./gara.workflow.json)\n```", RequestForDocsFolder());
             Assert.IsFalse(drawn.Contains("mde-plantuml-include-error"), drawn);
             Assert.IsFalse(drawn.Contains("mde:.github/skills/"), "le skill non si elencano nel diagramma");
-            AssertContains(drawn, "[[mde:docs/registro-bandi.md registro-bandi.md]]");
+            AssertContains(drawn, "[[mde:docs/registro-bandi.md{docs/registro-bandi.md} Registro]]");
 
             // La riga porta l'elenco per il riquadro che la vista apre: percorso, nome e nota di ogni skill.
             var row = System.Text.RegularExpressions.Regex.Match(drawn, @"\[\[mdeview:workflow-skills/([A-Za-z0-9_-]+)\{Mostra le skill: mde-doc, acme-bandi\} ▸ 2 skill dell'agente\]\]");
@@ -547,13 +547,13 @@ a2a:
 
             // In verde i documenti letti, dalla cartella del workflow, con il capitolo e la nota, ciascuno col suo link; in lilla
             // quelli consegnati, col verbo.
-            AssertContains(transformed, "file \"[[mde:docs/portale/bandi.md portale/bandi.md]] <size:10><i>— i bandi del committente</i></size>\\n[[mde:docs/registro-bandi.md registro-bandi.md]]");
-            AssertContains(transformed, "file \"[[mde:docs/profilo.md profilo.md · Tecnica]]\" <<input>> as r_tecnica\n");
+            AssertContains(transformed, "file \"[[mde:docs/portale/bandi.md{docs/portale/bandi.md} bandi]] <size:10><i>— i bandi del committente</i></size>\\n[[mde:docs/registro-bandi.md{docs/registro-bandi.md} Registro]]");
+            AssertContains(transformed, "file \"[[mde:docs/profilo.md{docs/profilo.md} profilo]]\\n<size:10>   ↳ Tecnica</size>\" <<input>> as r_tecnica\n");
             AssertContains(transformed, "r_ricerca ..> s_ricerca : legge");
             Assert.AreEqual(1, System.Text.RegularExpressions.Regex.Matches(transformed, "r_ricerca \\.\\.>").Count, "un riquadro e una freccia per i documenti dello step");
             AssertContains(transformed, "s_ricerca ..> f_ricerca_1 : scarica");
             AssertContains(transformed, "s_sintesi ..> f_sintesi_1 : aggiorna");
-            AssertContains(transformed, "file \"[[mde:docs/registro-bandi.md registro-bandi.md]]\\n<size:10><i>la riga del bando</i></size>\" as f_sintesi_1");
+            AssertContains(transformed, "file \"[[mde:docs/registro-bandi.md{docs/registro-bandi.md} Registro]]\\n<size:10><i>la riga del bando</i></size>\" as f_sintesi_1");
 
             // Il pulsante con la sua etichetta e chi lo preme; l'incarico sulla freccia.
             AssertContains(transformed, "hexagon \"pulsante «Avvia il giro su {codice}»\\n<size:10><font:monospaced>avvia-giro</font></size>\\n<size:10>lo preme Account manager</size>\" as b_ricerca_avvia_giro");

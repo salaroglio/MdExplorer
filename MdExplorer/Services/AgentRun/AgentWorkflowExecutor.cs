@@ -1532,9 +1532,9 @@ namespace MdExplorer.Services.AgentRun
                     What = v.Request.What,
                     WaitingFor = string.Join(", ", v.Owners.Select(o => o.Name ?? o.Email)),
                 }).ToList();
-                return new WorkflowMapView { Title = wf.Title, Step = target.Label, Plantuml = WorkflowPlantuml.RenderStep(sheet, waiting) };
+                return new WorkflowMapView { Title = wf.Title, Step = target.Label, Plantuml = WorkflowPlantuml.RenderStep(sheet, waiting, WorkflowDocumentNames.TitlesFrom(projectPath)) };
             }
-            return new WorkflowMapView { Title = wf.Title, Step = here == null ? null : wf.Step(here).Label, Plantuml = WorkflowPlantuml.RenderMap(wf, here, round) };
+            return new WorkflowMapView { Title = wf.Title, Step = here == null ? null : wf.Step(here).Label, Plantuml = WorkflowPlantuml.RenderMap(wf, here, round, WorkflowDocumentNames.TitlesFrom(projectPath)) };
         }
 
         public string StartBody(AgentMessage held, IReadOnlyDictionary<string, string> entries)

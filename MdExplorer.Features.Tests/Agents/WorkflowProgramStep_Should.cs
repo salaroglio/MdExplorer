@@ -73,7 +73,7 @@ namespace MdExplorer.Features.Tests.Agents
   ]
 }").Descriptor;
             var diagram = WorkflowPlantuml.Render(wf, _ => null);
-            StringAssert.Contains(diagram, "file \"~*-requisiti.md\"");
+            StringAssert.Contains(diagram, "file \"[[mdeview:tip{*-requisiti.md} … requisiti]]\"");
             StringAssert.Contains(diagram, "f_estrai_0 --> s_leggi : done");
         }
 
