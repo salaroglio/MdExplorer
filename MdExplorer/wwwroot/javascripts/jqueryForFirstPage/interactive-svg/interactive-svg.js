@@ -910,6 +910,26 @@ var InteractiveSvg = (function() {
         return true;
     }
 
+    /**
+     * Il suggerimento dei link (21/12/2026): PlantUML scrive «[[url{suggerimento} testo]]» come attributo title
+     * dell'<a>, ma dentro un SVG il browser mostra solo un elemento <title> figlio. Lo aggiunge, così passando il mouse
+     * sul nome breve di un documento si legge il percorso completo. Un link senza suggerimento ha title = indirizzo:
+     * quello non si mostra.
+     */
+    function addLinkTooltips(svg) {
+        svg.querySelectorAll('a').forEach(function(a) {
+            var tip = a.getAttribute('title') || a.getAttributeNS('http://www.w3.org/1999/xlink', 'title') || '';
+            var href = a.getAttribute('href') || a.getAttributeNS('http://www.w3.org/1999/xlink', 'href') || '';
+            if (!tip || tip === href) return;
+            for (var c = a.firstElementChild; c; c = c.nextElementSibling) {
+                if (c.tagName.toLowerCase() === 'title') return;
+            }
+            var title = document.createElementNS('http://www.w3.org/2000/svg', 'title');
+            title.textContent = tip;
+            a.insertBefore(title, a.firstChild);
+        });
+    }
+
     function reorderLinks(svg) {
         var mainGroup = svg.querySelector('g');
         if (!mainGroup) return;
@@ -951,6 +971,7 @@ var InteractiveSvg = (function() {
 
         // Prepare SVG
         reorderLinks(svg);
+        addLinkTooltips(svg);
         addLinkHitAreas(svg);
 
         // Build link map
