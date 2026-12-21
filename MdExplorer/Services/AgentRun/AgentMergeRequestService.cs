@@ -60,6 +60,14 @@ namespace MdExplorer.Services.AgentRun
 
         AgentMergeRequest Get(Guid id);
 
+        /// <summary>
+        /// La richiesta segue il suo ramo: se su origin il ramo pubblicato è a un commit diverso da quello registrato
+        /// (un push dalla toolbar dentro la copia, dalla riga di comando, di un collega), la richiesta prende quella
+        /// versione e i suoi file. Così la pagina mostra ciò che si fonderebbe, e «Autorizza» fonde ciò che si è visto
+        /// (diagnostica ENGM-CE, 21/12/2026: ferma per sempre sulla consegna vecchia). Solo richieste in attesa.
+        /// </summary>
+        Task<AgentMergeRequest> FollowPublishedAsync(AgentMergeRequest request, CancellationToken ct = default);
+
         /// <summary>File toccati di una richiesta, decodificati.</summary>
         IReadOnlyList<ChangedFile> FilesOf(AgentMergeRequest request);
 
@@ -270,6 +278,18 @@ namespace MdExplorer.Services.AgentRun
         }
 
         public IReadOnlyList<ChangedFile> FilesOf(AgentMergeRequest request) => Decode(request?.ChangedFiles);
+
+        public async Task<AgentMergeRequest> FollowPublishedAsync(AgentMergeRequest request, CancellationToken ct = default)
+        {
+            if (request == null || request.Status != AgentMergeRequest.StatusEnum.Pending) return request;
+            var into = await IntoBranchAsync(request, ct);
+            var (head, files) = await _worktree.PublishedStateAsync(request.ProjectPath, request.PublishedBranch, into, ct);
+            if (head == null || string.Equals(head, request.HeadSha, StringComparison.OrdinalIgnoreCase)) return request;
+            _logger.LogInformation("[Merge] '{Branch}' su origin è a {Head}, la richiesta era a {Old}: la richiesta segue il ramo.",
+                request.PublishedBranch, head, request.HeadSha);
+            return Open(request.ProjectPath, request.AgentName, request.PublishedBranch, request.LocalBranch, head, files,
+                baseBranch: request.BaseBranch);
+        }
 
         public async Task<AgentMergeRequest> ApproveAsync(Guid id, string seenCommit, CancellationToken ct = default)
         {

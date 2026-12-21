@@ -47,6 +47,7 @@ namespace MdExplorer.IntegrationTests
             public int? ReworksLeft(AgentMergeRequest request, out string why) { why = null; return null; }
             public Task<string> PublishCopyAsync(string a, string b, string c, string d, CancellationToken ct = default) => throw new NotSupportedException();
             public AgentMergeRequest Get(Guid id) => id == Request.Id ? Request : null;
+            public Task<AgentMergeRequest> FollowPublishedAsync(AgentMergeRequest request, System.Threading.CancellationToken ct = default) => Task.FromResult(request);
             public IReadOnlyList<ChangedFile> FilesOf(AgentMergeRequest r) => new[] { new ChangedFile { Change = "added", Path = "gara/tecnico.md" } };
             public Task<AgentMergeRequest> ApproveAsync(Guid id, string seenCommit, CancellationToken ct = default)
             {
@@ -216,11 +217,11 @@ namespace MdExplorer.IntegrationTests
         {
             var (c, req, n) = Build();
             n.Summary = "Controlla le fatture contro il contratto.";
-            var item = Read(c.Pending("/p")).body.GetProperty("requests")[0];
+            var item = Read(c.Pending("/p").GetAwaiter().GetResult()).body.GetProperty("requests")[0];
             Assert.AreEqual("Controlla le fatture contro il contratto.", item.GetProperty("agentSummary").GetString());
 
             n.Summary = null;
-            item = Read(c.Pending("/p")).body.GetProperty("requests")[0];
+            item = Read(c.Pending("/p").GetAwaiter().GetResult()).body.GetProperty("requests")[0];
             Assert.AreEqual(JsonValueKind.Null, item.GetProperty("agentSummary").ValueKind, "una scheda senza riassunto non ne inventa uno");
         }
 
@@ -228,7 +229,7 @@ namespace MdExplorer.IntegrationTests
         public void Show_the_recipients_before_the_person_decides()
         {
             var (c, req, _) = Build(R("legale"), R("account-manager", available: false, reason: "non esiste"));
-            var (status, body) = Read(c.Pending("/p"));
+            var (status, body) = Read(c.Pending("/p").GetAwaiter().GetResult());
             var item = body.GetProperty("requests")[0];
             var cands = item.GetProperty("notifyCandidates");
             Assert.AreEqual(2, cands.GetArrayLength());

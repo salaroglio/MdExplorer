@@ -114,6 +114,46 @@ namespace MdExplorer.IntegrationTests
         }
 
         [TestMethod]
+        public async Task Follow_the_published_branch_when_the_person_pushes_corrections_from_the_copy()
+        {
+            // Diagnostica ENGM-CE (21/12/2026): nella copia dell'agente la persona ha fatto commit e push con la toolbar
+            // git; la richiesta restava sulla consegna vecchia e «Autorizza» rispondeva per sempre «il lavoro è cambiato».
+            if (!GitAvail()) { Assert.Inconclusive("git non disponibile."); return; }
+            using var ctx = new AgentCityContext();
+            var (_, path) = SetupGitProject(ctx, "am-segue");
+            var m = ctx.Factory.Services.GetRequiredService<IAgentWorktreeManager>();
+            var svc = ctx.Factory.Services.GetRequiredService<IAgentMergeRequestService>();
+
+            var prep = await m.PrepareForRunAsync(path, "worker", "act1", baseBranch: "main");
+            Assert.IsTrue(prep.Success, prep.Error);
+            File.WriteAllText(Path.Combine(prep.WorktreePath, "deliverable.md"), "# out\n");
+            var pushed = await m.CommitAndPushBranchAsync(path, "worker", "deliverable");
+            Assert.IsNotNull(pushed);
+            var request = svc.Open(path, "worker", pushed.Branch, pushed.LocalBranch, pushed.HeadSha,
+                await m.ChangedFilesAsync(path, "worker"), baseBranch: pushed.Base);
+
+            // La persona corregge nella copia e pubblica dalla toolbar: push diretto, la richiesta non lo sa.
+            File.WriteAllText(Path.Combine(prep.WorktreePath, "correzione.md"), "# corretto\n");
+            Git(prep.WorktreePath, "add -A"); Git(prep.WorktreePath, "commit -m correzione");
+            Assert.AreEqual(0, Git(prep.WorktreePath, $"push origin HEAD:{pushed.Branch}").Code);
+            var corrected = Git(prep.WorktreePath, "rev-parse HEAD").Out.Trim();
+
+            // Il pannello si carica: la richiesta segue il ramo e mostra la versione nuova, con il file nuovo.
+            var (status, json) = await ctx.GetJson("/api/AgentReview/requests?projectPath=" + Uri.EscapeDataString(path));
+            Assert.AreEqual(System.Net.HttpStatusCode.OK, status);
+            var shown = json.RootElement.GetProperty("requests").EnumerateArray()
+                .Single(r => r.GetProperty("id").GetString() == request.Id.ToString());
+            Assert.AreEqual(corrected, shown.GetProperty("headSha").GetString(), "la pagina mostra la versione corretta");
+            Assert.IsTrue(svc.FilesOf(svc.Get(request.Id)).Any(f => f.Path == "correzione.md"), "i file sono quelli della versione nuova");
+
+            // Si autorizza ciò che si è visto: la fusione riesce e porta anche la correzione.
+            var decided = await svc.ApproveAsync(request.Id, corrected);
+            Assert.AreEqual(AgentMergeRequest.StatusEnum.Merged, decided.Status, decided.Note);
+            Git(path, "fetch origin");
+            Assert.AreEqual(0, Git(path, "cat-file -e origin/main:correzione.md").Code, "la correzione è in origin/main");
+        }
+
+        [TestMethod]
         public async Task Sign_the_agent_work_as_its_author_with_the_responsible_person_as_committer_and_the_approval_as_the_person()
         {
             if (!GitAvail()) { Assert.Inconclusive("git non disponibile."); return; }
