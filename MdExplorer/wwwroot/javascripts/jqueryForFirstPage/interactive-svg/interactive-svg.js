@@ -986,6 +986,12 @@ var InteractiveSvg = (function() {
                 // La mappa di un workflow e il passo da vicino («mdeview:step/<passo>», «mdeview:map/<passo>»): la pagina
                 // è la stessa, con un'altra vista. Vale solo dentro quella pagina, che sa di quale workflow si parla.
                 var viewLink = toggle ? (toggle.getAttribute('href') || toggle.getAttribute('xlink:href') || '') : '';
+                // Il nome breve di un documento che non si apre (una famiglia di file, uno non ancora scritto): il link
+                // porta solo il suggerimento con il percorso; il clic non lo segue (WorkflowPlantuml.TipOnlyLink).
+                if (viewLink.indexOf('mdeview:tip') === 0) {
+                    e.preventDefault();
+                    return;
+                }
                 var viewMatch = /^mdeview:(step|map)\/([^?#]+)/.exec(viewLink);
                 if (viewMatch) {
                     e.preventDefault();

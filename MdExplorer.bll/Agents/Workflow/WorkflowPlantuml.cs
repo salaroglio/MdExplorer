@@ -76,12 +76,12 @@ namespace MdExplorer.Features.Agents.Workflow
         /// Il ruolo di chi risponde di un agente (la colonna Ruolo di <c>responsabilita.md</c>), o null se non si sa: allora
         /// l'omino dice «responsabile di» e il nome dell'agente.
         /// </param>
-        /// <param name="folder">
-        /// La cartella del workflow dalla radice del progetto: i nomi dei documenti dentro di lei si scrivono da lì, gli altri
-        /// dalla radice. Null = solo il nome del file.
+        /// <param name="titleOf">
+        /// Il titolo di un documento (percorso dalla radice), o null: è il nome che il riquadro mostra (vedi
+        /// <see cref="WorkflowDocumentNames"/>). Null = il nome del file ripulito.
         /// </param>
         public static string Render(WorkflowDescriptor wf, Func<string, string> cardPath, Func<string, bool> artifactExists = null,
-            Func<string, string> roleOf = null, string folder = null)
+            Func<string, string> roleOf = null, Func<string, string> titleOf = null)
         {
             if (wf == null) throw new ArgumentNullException(nameof(wf));
             cardPath ??= _ => null;
@@ -166,17 +166,21 @@ namespace MdExplorer.Features.Agents.Workflow
                 if (people != null) sb.AppendLine($"rectangle \"{people}\" <<people>> as {Actor(s.Id)}");
                 if (s.Reads.Count > 0)
                 {
-                    string Line(WorkflowRead r, string name)
-                    {
-                        var note = string.IsNullOrWhiteSpace(r.Note) ? "" : $" <size:10><i>— {Text(r.Note)}</i></size>";
-                        return $"[[{LinkScheme}{r.Path.Replace('\\', '/').TrimStart('/')} {LinkText(name)}]]{note}";
-                    }
+                    string Dash(string note) => string.IsNullOrWhiteSpace(note) ? "" : $" <i>— {Text(note)}</i>";
                     // Le skill del motore sono affare dell'agente: stanno in una riga sola; un clic apre il loro elenco in un
                     // riquadro sopra il diagramma (lo fa la vista: interactive-svg.js), senza ridisegnare niente.
-                    // I documenti veri (un manuale, una norma) restano per esteso.
+                    // I documenti veri (un manuale, una norma) hanno il loro nome breve; il percorso sta nel suggerimento. Un
+                    // documento letto per più sezioni si scrive una volta, con le sezioni sotto (21/12/2026).
                     var skills = s.Reads.Where(r => IsSkill(r.Path)).ToList();
-                    var lines = s.Reads.Where(r => !IsSkill(r.Path))
-                        .Select(r => Line(r, Shorten(r.Path, folder) + (string.IsNullOrWhiteSpace(r.Section) ? "" : " · " + r.Section))).ToList();
+                    var lines = new List<string>();
+                    foreach (var group in s.Reads.Where(r => !IsSkill(r.Path)).GroupBy(r => WorkflowDocumentNames.Normalize(r.Path)))
+                    {
+                        var whole = group.Where(r => string.IsNullOrWhiteSpace(r.Section)).Select(r => r.Note).FirstOrDefault(n => !string.IsNullOrWhiteSpace(n));
+                        lines.Add(DocLink(group.Key, WorkflowDocumentNames.Of(group.Key, titleOf), true) +
+                                  (whole == null ? "" : $" <size:10>{Dash(whole).TrimStart()}</size>"));
+                        foreach (var r in group.Where(r => !string.IsNullOrWhiteSpace(r.Section)))
+                            lines.Add($"<size:10>   ↳ {Text(r.Section)}{Dash(r.Note)}</size>");
+                    }
                     if (skills.Count > 0)
                     {
                         var count = skills.Count == 1 ? Say("1 skill dell'agente", "1 skill of the agent") : Say($"{skills.Count} skill dell'agente", $"{skills.Count} skills of the agent");
@@ -207,8 +211,7 @@ namespace MdExplorer.Features.Agents.Workflow
                     // Il link sta sul nome, dentro il riquadro (01/12/2026): un clic sul riquadro evidenzia i suoi collegamenti,
                     // come in ogni diagramma; per aprire il documento si preme il nome.
                     // «*» in testa a una riga, per PlantUML, è un elenco puntato: «~*» lo lascia com'è.
-                    var name = family || !exists ? Text(Shorten(o.Path, folder)) : InlineLink(o.Path, Shorten(o.Path, folder));
-                    if (name.StartsWith('*')) name = "~" + name;
+                    var name = DocLink(o.Path, WorkflowDocumentNames.Of(o.Path, titleOf), !family && exists);
                     sb.AppendLine($"file \"{name}{Note(o.Note)}\" as {OutputNode(s.Id, i)}{look}");
                 }
 
@@ -322,7 +325,8 @@ namespace MdExplorer.Features.Agents.Workflow
         /// </summary>
         /// <param name="here">L'id del passo da mettere in evidenza; null = nessuno.</param>
         /// <param name="round">Il giro, se la mappa è quella di un giro: il nome di un pulsante porta i valori con cui è stato premuto.</param>
-        public static string RenderMap(WorkflowDescriptor wf, string here = null, Scheduler.RoundState round = null)
+        /// <param name="titleOf">Il titolo di un documento, per il suo nome breve sulle frecce (vedi <see cref="Render"/>).</param>
+        public static string RenderMap(WorkflowDescriptor wf, string here = null, Scheduler.RoundState round = null, Func<string, string> titleOf = null)
         {
             if (wf == null) throw new ArgumentNullException(nameof(wf));
             var steps = wf.Steps.Where(s => s.Id != null).ToList();
@@ -367,9 +371,9 @@ namespace MdExplorer.Features.Agents.Workflow
                         break;
                 }
 
-                // I documenti che riceve, dal passo che li consegna: il nome del file.
+                // I documenti che riceve, dal passo che li consegna: il nome breve.
                 foreach (var (source, index) in Received(wf, s))
-                    Carry(Node(source.Id), Node(s.Id), Text(FileName(source.Outputs[index].Path)));
+                    Carry(Node(source.Id), Node(s.Id), Text(WorkflowDocumentNames.Of(source.Outputs[index].Path, titleOf)));
 
                 // I valori del giro che usa (ingressi, brief, compito): da chi avvia il workflow, o dal passo che li porta
                 // con un pulsante o li calcola.
@@ -462,7 +466,7 @@ namespace MdExplorer.Features.Agents.Workflow
         /// della posta (<see cref="StepSheets.Of"/>): in un giro porta i valori, fuori da un giro il workflow com'è scritto.
         /// </summary>
         /// <param name="pending">Le modifiche chieste e non ancora fatte fra questo passo e un vicino: frecce tratteggiate, «in attesa di».</param>
-        public static string RenderStep(StepSheet sheet, IReadOnlyList<StepSheetPending> pending = null)
+        public static string RenderStep(StepSheet sheet, IReadOnlyList<StepSheetPending> pending = null, Func<string, string> titleOf = null)
         {
             if (sheet == null) throw new ArgumentNullException(nameof(sheet));
             const string step = "step", launch = "o_launch", fix = "o_fixed", you = "o_you";
@@ -499,7 +503,7 @@ namespace MdExplorer.Features.Agents.Workflow
                 {
                     foreach (var source in i.Sources)
                     {
-                        var files = i.Files.Where(f => f.Step == source.Step && f.Output == source.Input).Select(f => FileName(f.Path)).ToList();
+                        var files = i.Files.Where(f => f.Step == source.Step && f.Output == source.Input).Select(f => WorkflowDocumentNames.Of(f.Path, titleOf)).ToList();
                         From("o_" + Id(source.Step), StepNode(source),
                             $"{param} ← {Text(files.Count > 0 ? string.Join(", ", files) : source.Input)}");
                     }
@@ -573,7 +577,7 @@ namespace MdExplorer.Features.Agents.Workflow
             for (var k = 0; k < sheet.Deliveries.Count; k++)
             {
                 var d = sheet.Deliveries[k];
-                sb.AppendLine($"file \"<b>{Text(d.Id)}</b>\\n{Text(d.Path)}{Note(d.Note)}" +
+                sb.AppendLine($"file \"<b>{Text(d.Id)}</b>\\n{DocLink(d.Path, WorkflowDocumentNames.Of(d.Path, titleOf), false)}{Note(d.Note)}" +
                               (approver == null ? "" : $"\\n<size:10>{Say("approva", "approved by")}: {approver}</size>") + $"\" as d_{k}");
             }
             for (var k = 0; k < sheet.Values.Count; k++)
@@ -637,13 +641,6 @@ namespace MdExplorer.Features.Agents.Workflow
                 else line = line.Length == 0 ? word : line + " " + word;
             }
             if (line.Length > 0) yield return line;
-        }
-
-        private static string FileName(string path)
-        {
-            var clean = (path ?? "").Replace('\\', '/').TrimEnd('/');
-            var slash = clean.LastIndexOf('/');
-            return slash < 0 ? clean : clean.Substring(slash + 1);
         }
 
         /// <summary>
@@ -761,12 +758,21 @@ namespace MdExplorer.Features.Agents.Workflow
         };
 
         /// <summary>Il nome di un documento: dalla cartella del workflow se ci sta dentro, altrimenti dalla radice.</summary>
-        private static string Shorten(string path, string folder)
+        /// <summary>
+        /// Il link «solo suggerimento»: un documento che non si apre (una famiglia di file, uno non ancora scritto) mostra lo
+        /// stesso il percorso passandoci sopra. La vista lo riconosce e non lo segue.
+        /// </summary>
+        public const string TipOnlyLink = "mdeview:tip";
+
+        /// <summary>
+        /// Un documento nel diagramma (21/12/2026): il nome breve, e il percorso vero nel suggerimento. Se si apre, il clic
+        /// porta al documento; altrimenti il link è <see cref="TipOnlyLink"/>.
+        /// </summary>
+        private static string DocLink(string path, string name, bool opens)
         {
-            var p = (path ?? string.Empty).Replace('\\', '/').TrimStart('/');
-            if (folder == null) return p.Substring(p.LastIndexOf('/') + 1);
-            var f = folder.Replace('\\', '/').Trim('/');
-            return f.Length > 0 && p.StartsWith(f + "/", StringComparison.Ordinal) ? p.Substring(f.Length + 1) : p;
+            var p = WorkflowDocumentNames.Normalize(path);
+            var tip = LinkText(p).Replace("{", "(").Replace("}", ")");
+            return $"[[{(opens ? LinkScheme + p : TipOnlyLink)}{{{tip}}} {LinkText(name)}]]";
         }
 
         private static string Note(string note) => string.IsNullOrWhiteSpace(note) ? "" : $"\\n<size:10><i>{Text(note)}</i></size>";
