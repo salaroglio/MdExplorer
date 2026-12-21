@@ -238,8 +238,13 @@
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
     </None>
     <!-- plantuml-little, il motore Rust dei documenti con 'mde: render: plantuml: rust' (sprint 2026-12-18
-         PlantUML-In-Rust): Binaries/plantuml-rs/<sistema>/. Si compila dal fork (mde/build-linux.sh), non sta in git. -->
-    <None Include="Binaries\plantuml-rs\**">
+         PlantUML-In-Rust): Binaries/plantuml-rs/<sistema>/, in git; da dove viene e come si ricompila sta in
+         Binaries/plantuml-rs/ORIGINE.txt. Compilazione e publish (npm start e release) portano solo la cartella del
+         sistema: $(RuntimeIdentifier) lo fissa sempre il PropertyGroup del sistema operativo qui sopra. -->
+    <None Include="Binaries\plantuml-rs\ORIGINE.txt">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </None>
+    <None Include="Binaries\plantuml-rs\$(RuntimeIdentifier)\**">
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
     </None>
     <!-- Fuseki (D19/D20): jar nel pacchetto accanto a plantuml.jar; None + copia, NON EmbeddedResource (57 MB). -->

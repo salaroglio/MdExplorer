@@ -1,0 +1,21 @@
+plantuml-little, the Rust PlantUML engine used by documents with
+'mde: render: plantuml: rust' (sprint 2026-12-18 PlantUML-In-Rust).
+
+Source: fork of GoAskAway/supramark, branch "mde", commit 1ba20b7e
+        (crates/plantuml-little + crates/graphviz-anywhere).
+Build:  from the fork root, mde/install-mde.sh <MdExplorer repository>
+        - Linux: mde/build-linux.sh; Windows (Git Bash, MSVC, CMake,
+          win_flex_bison): mde/build-windows.sh.
+        Update this file with the fork commit every time a binary changes.
+
+linux-x64/plantuml-little      Graphviz linked statically; needs the system
+                               libstdc++, libexpat and zlib.
+win-x64/plantuml-little.exe    Graphviz and expat linked statically.
+win-x64/msvcp140.dll, vcruntime140.dll, vcruntime140_1.dll
+                               Microsoft Visual C++ runtime 14.52 (x64),
+                               app-local copy from the Visual Studio
+                               "Redist" folder, redistributable by its license.
+
+Licenses: plantuml-little is GPL-3.0-or-later OR LGPL-3.0-or-later OR
+Apache-2.0 OR EPL-2.0 OR MIT (MdExplorer uses it under MIT); supramark is
+Apache-2.0; Graphviz is EPL-2.0; expat is MIT.
