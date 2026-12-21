@@ -51,13 +51,16 @@ namespace MdExplorer.Controllers.A2A
 
         /// <summary>Richieste in attesa di decisione, con i file toccati già dentro.</summary>
         [HttpGet("requests")]
-        public IActionResult Pending([FromQuery] string projectPath)
+        public async Task<IActionResult> Pending([FromQuery] string projectPath)
         {
             if (string.IsNullOrWhiteSpace(projectPath))
                 return BadRequest(new { error = UiText.Say("projectPath è obbligatorio", "projectPath is required") });
 
+            // Ogni richiesta in attesa segue il suo ramo su origin: la pagina mostra la versione che si fonderebbe.
+            var pending = new List<AgentMergeRequest>();
+            foreach (var r in _requests.Pending(projectPath)) pending.Add(await _requests.FollowPublishedAsync(r));
             // Da decidere, più i lavori rifiutati che qualcuno aspetta: sono fermi, e a farli ripartire è la persona.
-            var list = _requests.Pending(projectPath).Concat(_requests.Stopped(projectPath)).Select(r => ToDto(r)).ToList();
+            var list = pending.Concat(_requests.Stopped(projectPath)).Select(r => ToDto(r)).ToList();
             return Ok(new { requests = list });
         }
 
