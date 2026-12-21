@@ -19076,6 +19076,36 @@ class AgentReviewComponent {
     return !this.hasRecipients(r) || !!this.choice[r.id];
   }
   approve(r) {
+    // Dentro la copia di questo agente si esce prima, con il suo salvataggio: la fusione cambia il ramo della copia, e la
+    // finestra resterebbe lì senza ramo (diagnostica 87W9-EZ, «no branch» nella toolbar). Se l'uscita pubblica correzioni,
+    // la consegna è cambiata: si rivede prima di autorizzarla.
+    if (this.workspace.inside === r.agentName) {
+      this.busyId = r.id;
+      this.workspace.leave().subscribe({
+        next: left => {
+          this.busyId = null;
+          if (left === null) return; // è rimasta nella copia: non si autorizza niente
+          if (left.length) {
+            this.snackBar.open(this.translate.instant('AGENT_REVIEW.LEFT_REVIEW_AGAIN', {
+              agent: r.agentName
+            }), 'OK', {
+              duration: 12000
+            });
+            this.refresh();
+            this.changed.emit();
+            return;
+          }
+          this.approve(r);
+        },
+        error: err => {
+          this.busyId = null;
+          this.snackBar.open(err?.error?.error || this.translate.instant('AGENT_REVIEW.MERGE_FAILED'), 'OK', {
+            duration: 12000
+          });
+        }
+      });
+      return;
+    }
     this.busyId = r.id;
     const picked = this.choice[r.id];
     const choice = !picked ? {} : picked === this.NOBODY ? {
@@ -19315,6 +19345,26 @@ class AgentReviewComponent {
   /** Chiude la sessione: `discard` rimette il lavoro in coda all'agente. */
   release(r, discard) {
     this.busyId = r.id;
+    // Dentro la copia di questo agente non basta chiudere la sessione: la finestra resterebbe nella copia, che la fusione
+    // poi lascia senza ramo (diagnostica 87W9-EZ). Si esce davvero, e l'uscita chiude anche la sessione.
+    if (this.workspace.inside === r.agentName) {
+      this.workspace.leave(discard).subscribe({
+        next: () => {
+          this.busyId = null;
+          this.refresh();
+          this.changed.emit();
+        },
+        error: err => {
+          this.busyId = null;
+          this.snackBar.open(err?.error?.error || this.translate.instant('AGENT_REVIEW.TAKE_FAILED'), 'OK', {
+            duration: 10000
+          });
+          this.refresh();
+          this.changed.emit();
+        }
+      });
+      return;
+    }
     this.review.release(r.id, discard).subscribe({
       next: res => {
         this.busyId = null;
@@ -73951,4 +74001,4 @@ DragDropModule.ɵinj = /* @__PURE__ */_angular_core__WEBPACK_IMPORTED_MODULE_10_
 /***/ })
 
 }]);
-//# sourceMappingURL=src_app_md-explorer_md-explorer_module_ts.278eef571489138b.js.map
+//# sourceMappingURL=src_app_md-explorer_md-explorer_module_ts.1fc973b57de08870.js.map

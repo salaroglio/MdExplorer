@@ -82,6 +82,38 @@ namespace MdExplorer.IntegrationTests
         }
 
         [TestMethod]
+        public async Task Merge_in_a_temporary_copy_when_a_window_works_in_the_agent_copy()
+        {
+            // Diagnostica 87W9-EZ (18/12/2026): la persona era ancora nella copia dell'agente («Ci metto mano») quando ha
+            // autorizzato; la fusione fatta lì ha lasciato la copia senza ramo e la toolbar mostrava «no branch».
+            if (!GitAvail()) { Assert.Inconclusive("git non disponibile."); return; }
+            using var ctx = new AgentCityContext();
+            var (_, path) = SetupGitProject(ctx, "am-finestra");
+            var m = ctx.Factory.Services.GetRequiredService<IAgentWorktreeManager>();
+
+            var prep = await m.PrepareForRunAsync(path, "worker", "act1", baseBranch: "main");
+            Assert.IsTrue(prep.Success, prep.Error);
+            File.WriteAllText(Path.Combine(prep.WorktreePath, "deliverable.md"), "# out\n");
+            var pushed = await m.CommitAndPushBranchAsync(path, "worker", "deliverable");
+            Assert.IsNotNull(pushed);
+            var branchBefore = Git(prep.WorktreePath, "rev-parse --abbrev-ref HEAD").Out.Trim();
+
+            var windows = ctx.Factory.Services.GetRequiredService<MdExplorer.Services.DatabaseManager.IDatabaseManager>();
+            windows.RegisterConnection("finestra-nella-copia", prep.WorktreePath);
+            try
+            {
+                var outcome = (await m.MergeDeliverableAsync(path, "worker", pushed.LocalBranch, pushed.HeadSha, "main")).Outcome;
+                Assert.AreEqual(DeliverableMergeOutcome.Merged, outcome);
+            }
+            finally { windows.UnregisterConnection("finestra-nella-copia"); }
+
+            Assert.AreEqual(branchBefore, Git(prep.WorktreePath, "rev-parse --abbrev-ref HEAD").Out.Trim(),
+                "la copia in cui lavora la finestra resta sul suo ramo");
+            Git(path, "fetch origin");
+            Assert.AreEqual(0, Git(path, "cat-file -e origin/main:deliverable.md").Code, "il lavoro è comunque fuso in origin/main");
+        }
+
+        [TestMethod]
         public async Task Sign_the_agent_work_as_its_author_with_the_responsible_person_as_committer_and_the_approval_as_the_person()
         {
             if (!GitAvail()) { Assert.Inconclusive("git non disponibile."); return; }
