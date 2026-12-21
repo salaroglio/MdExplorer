@@ -3298,6 +3298,7 @@
     }
   },
   "AGENT_REVIEW": {
+    "LEFT_REVIEW_AGAIN": "Copia di {{agent}} chiusa: le correzioni sono pubblicate sul suo ramo. La consegna è cambiata: va rivista prima di autorizzarla.",
     "TAKE_BACK_LATER": "Più tardi",
     "TAKE_BACK_OPEN": "Apri la consegna",
     "TAKE_BACK": "Sei tornato nel tuo progetto. Il lavoro di **{{agent}}**, con le tue correzioni, è salvato e pubblicato sul suo ramo, ma **non è ancora nel progetto**: manca la tua autorizzazione.",

@@ -3298,6 +3298,7 @@
     }
   },
   "AGENT_REVIEW": {
+    "LEFT_REVIEW_AGAIN": "{{agent}}'s copy closed: the corrections are published on its branch. The delivery changed: review it before approving.",
     "TAKE_BACK_LATER": "Later",
     "TAKE_BACK_OPEN": "Open the delivery",
     "TAKE_BACK": "You are back in your project. **{{agent}}**'s work, with your fixes, is saved and published on its branch, but **it is not in the project yet**: your approval is missing.",

@@ -139,7 +139,7 @@ export class AgentWorkspaceService {
    * lavoro da salvare si apre la finestra di uscita: la persona vede cosa verrà committato e pubblicato e lo
    * autorizza, oppure resta. Emette ciò che è stato pubblicato; `null` = è rimasta nella copia.
    */
-  leave(): Observable<string[] | null> {
+  leave(discard = false): Observable<string[] | null> {
     const agentName = this.inside;
     if (!agentName) {
       this.review.backToUser();
@@ -147,6 +147,8 @@ export class AgentWorkspaceService {
     }
     if (this.busy$.value) return of(null);
     this.busy$.next({ what: 'leaving', agent: agentName });
+    // «Annulla»: niente da salvare né da pubblicare, il lavoro torna in coda all'agente e la finestra al progetto.
+    if (discard) return this.postLeave(agentName, false, null, true).pipe(finalize(() => this.busy$.next(null)));
     return this.http.post<PendingInCopy>('../api/AgentWorkspace/pending', this.body(agentName)).pipe(
       switchMap(pending => {
         if (!pending.uncommitted.length && !pending.unpublished.length) return this.postLeave(agentName, false, null);
@@ -162,9 +164,9 @@ export class AgentWorkspaceService {
     );
   }
 
-  private postLeave(agentName: string, authorized: boolean, commitMessage: string | null): Observable<string[] | null> {
+  private postLeave(agentName: string, authorized: boolean, commitMessage: string | null, discard = false): Observable<string[] | null> {
     return this.http.post<{ published?: string[]; notice?: string | null }>('../api/AgentWorkspace/leave',
-      { ...this.body(agentName), authorized, commitMessage }).pipe(
+      { ...this.body(agentName), authorized, commitMessage, discard }).pipe(
       tap(r => { if (r?.notice) this.snackBar.open(r.notice, 'OK', { duration: 12000 }); }),
       map(r => r?.notice ? null : (r?.published || [])),
       tap(() => {
