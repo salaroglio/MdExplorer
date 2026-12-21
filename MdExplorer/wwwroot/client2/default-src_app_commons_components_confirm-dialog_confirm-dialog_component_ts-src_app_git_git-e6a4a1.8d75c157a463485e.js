@@ -5619,7 +5619,7 @@ class AgentWorkspaceService {
    * lavoro da salvare si apre la finestra di uscita: la persona vede cosa verrà committato e pubblicato e lo
    * autorizza, oppure resta. Emette ciò che è stato pubblicato; `null` = è rimasta nella copia.
    */
-  leave() {
+  leave(discard = false) {
     const agentName = this.inside;
     if (!agentName) {
       this.review.backToUser();
@@ -5630,6 +5630,8 @@ class AgentWorkspaceService {
       what: 'leaving',
       agent: agentName
     });
+    // «Annulla»: niente da salvare né da pubblicare, il lavoro torna in coda all'agente e la finestra al progetto.
+    if (discard) return this.postLeave(agentName, false, null, true).pipe((0,rxjs_operators__WEBPACK_IMPORTED_MODULE_13__.finalize)(() => this.busy$.next(null)));
     return this.http.post('../api/AgentWorkspace/pending', this.body(agentName)).pipe((0,rxjs_operators__WEBPACK_IMPORTED_MODULE_10__.switchMap)(pending => {
       if (!pending.uncommitted.length && !pending.unpublished.length) return this.postLeave(agentName, false, null);
       return this.dialog.open(_components_leave_agent_copy_dialog_leave_agent_copy_dialog_component__WEBPACK_IMPORTED_MODULE_0__.LeaveAgentCopyDialogComponent, {
@@ -5648,11 +5650,12 @@ class AgentWorkspaceService {
       }));
     }), (0,rxjs_operators__WEBPACK_IMPORTED_MODULE_13__.finalize)(() => this.busy$.next(null)));
   }
-  postLeave(agentName, authorized, commitMessage) {
+  postLeave(agentName, authorized, commitMessage, discard = false) {
     return this.http.post('../api/AgentWorkspace/leave', {
       ...this.body(agentName),
       authorized,
-      commitMessage
+      commitMessage,
+      discard
     }).pipe((0,rxjs_operators__WEBPACK_IMPORTED_MODULE_12__.tap)(r => {
       if (r?.notice) this.snackBar.open(r.notice, 'OK', {
         duration: 12000
@@ -10895,4 +10898,4 @@ ClipboardModule.ɵinj = /* @__PURE__ */_angular_core__WEBPACK_IMPORTED_MODULE_0_
 /***/ })
 
 }]);
-//# sourceMappingURL=default-src_app_commons_components_confirm-dialog_confirm-dialog_component_ts-src_app_git_git-e6a4a1.d9b3b54f5a96f2b8.js.map
+//# sourceMappingURL=default-src_app_commons_components_confirm-dialog_confirm-dialog_component_ts-src_app_git_git-e6a4a1.8d75c157a463485e.js.map

@@ -428,17 +428,33 @@ namespace MdExplorer.Services.AgentRun
         private readonly IAgentWorktreeHoldService _hold;
         private readonly MdExplorer.Services.Federation.IEffectiveOwnerIdentity _ownerIdentity;
         private readonly IAgentWorktreePreference _preference;
+        private readonly MdExplorer.Services.DatabaseManager.IDatabaseManager _windows;
 
         public AgentWorktreeManager(
             ILogger<AgentWorktreeManager> logger,
             IAgentWorktreeHoldService hold,
             MdExplorer.Services.Federation.IEffectiveOwnerIdentity ownerIdentity,
-            IAgentWorktreePreference preference)
+            IAgentWorktreePreference preference,
+            MdExplorer.Services.DatabaseManager.IDatabaseManager windows = null)
         {
             _logger = logger;
             _hold = hold;
             _ownerIdentity = ownerIdentity;
             _preference = preference;
+            _windows = windows;
+        }
+
+        /// <summary>
+        /// Una finestra di MDE sta lavorando in questa cartella («Ci metto mano»). Chi deve cambiarne il ramo (la fusione
+        /// dell'approvazione fa <c>checkout --detach</c>) non la tocca: la finestra resterebbe senza ramo, con i file che
+        /// cambiano sotto gli occhi (diagnostica 87W9-EZ, 18/12/2026: «no branch» nella toolbar).
+        /// </summary>
+        private bool AWindowWorksIn(string path)
+        {
+            if (_windows == null || string.IsNullOrEmpty(path)) return false;
+            return _windows.GetRegisteredConnectionIds()
+                .Select(_windows.GetProjectPath)
+                .Any(p => p != null && AgentPathComparer.Equals(p, path));
         }
 
         public async Task<IReadOnlyDictionary<string, string>> AgentGitIdentityAsync(string projectPath, string agentName, CancellationToken ct = default)
@@ -1399,6 +1415,12 @@ namespace MdExplorer.Services.AgentRun
 
             var worktreePath = await FindAgentWorktreeAsync(projectPath, agentName, ct);
             string temporary = null;
+            if (worktreePath != null && AWindowWorksIn(worktreePath))
+            {
+                _logger.LogInformation("[Worktree] auto-merge di '{Branch}': una finestra lavora nella copia di '{Agent}' ({Path}), fondo in una copia temporanea.",
+                    activityBranch, agentName, worktreePath);
+                worktreePath = null;
+            }
             if (worktreePath == null || !Directory.Exists(worktreePath))
             {
                 // La scrivania dell'agente è stata riciclata: i posti sono pochi e gli agenti molti, e un agente che

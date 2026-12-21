@@ -106,6 +106,11 @@ namespace MdExplorer.Controllers.A2A
             /// <summary>Chi esce ha visto cosa c'è da salvare e ha detto «committa e pubblica».</summary>
             public bool? Authorized { get; set; }
             public string? CommitMessage { get; set; }
+            /// <summary>
+            /// Uscita con «Annulla»: niente commit né pubblicazione, la finestra torna al progetto e il lavoro torna in coda
+            /// all'agente (come <c>AgentReview/requests/{id}/release?discard=true</c>).
+            /// </summary>
+            public bool? Discard { get; set; }
             /// <summary>D20: il giro nella cui copia si entra o si salva.</summary>
             public string? RoundId { get; set; }
         }
@@ -333,7 +338,7 @@ namespace MdExplorer.Controllers.A2A
                 x => string.Equals(x.Agent, body.AgentName, StringComparison.OrdinalIgnoreCase));
             if (_dispatcher.IsRerunningInCopy(body.ProjectPath, body.AgentName))
                 return Conflict(new { error = UiText.Say($"'{body.AgentName}' sta rilavorando in questa copia: aspetta che finisca, poi esci.", $"'{body.AgentName}' is reworking in this copy: wait until it finishes, then leave.") });
-            if (desk != null)
+            if (desk != null && body.Discard != true)
             {
                 var work = await ReadPendingAsync(body.ProjectPath, body.AgentName, desk);
                 string Name(RepoChanges r) => string.IsNullOrEmpty(r.Path) ? body.AgentName : r.Label;
@@ -397,7 +402,7 @@ namespace MdExplorer.Controllers.A2A
             }
 
             Back(body);
-            var closed = _sessions.Close(body.ProjectPath, body.AgentName, discardWork: false);
+            var closed = _sessions.Close(body.ProjectPath, body.AgentName, discardWork: body.Discard == true);
             _logger.LogInformation("[Workspace] la finestra {Connection} torna al progetto {Path}.", body.ConnectionId, body.ProjectPath);
             _briefings.Add(body.ConnectionId, UiText.Say(
                 $"L'utente è uscito dalla copia di lavoro dell'agente «{body.AgentName}»: questa finestra, e quindi anche tu, lavora di nuovo nel progetto {body.ProjectPath}, sul suo ramo."
