@@ -187,8 +187,11 @@ namespace MdExplorer.Service.Controllers.MdFiles
 
                 // Rileggi il documento con YAML aggiunto
                 document = _yamlDocumentManager.GetDescriptor(updatedContent);
+                text = updatedContent;
             }
 
+            var (engine, _) = MdExplorer.Features.Commands.PlantumlEngineChoice.Read(text);
+            document.PlantumlEngine = MdExplorer.Features.Commands.PlantumlEngineChoice.Name(engine);
             return Ok(document);
         }
 
@@ -1094,6 +1097,15 @@ namespace MdExplorer.Service.Controllers.MdFiles
             var mdFile = data.MdFile;
             var text = System.IO.File.ReadAllText(mdFile.FullPath);
             var textChanged = _yamlDocumentManager.SetDescriptor(descriptor, text);
+            // Il motore dei diagrammi lo sceglie la persona qui: con Rust la chiave mde: render: plantuml:, con Java niente.
+            if (!string.IsNullOrWhiteSpace(descriptor?.PlantumlEngine))
+            {
+                var engine = string.Equals(descriptor.PlantumlEngine.Trim(), "rust", StringComparison.OrdinalIgnoreCase)
+                    ? MdExplorer.Features.Commands.PlantumlEngine.Rust
+                    : MdExplorer.Features.Commands.PlantumlEngine.Java;
+                try { textChanged = MdExplorer.Features.Commands.PlantumlEngineChoice.Write(textChanged, engine); }
+                catch (InvalidOperationException ex) { return BadRequest(new { error = ex.Message }); }
+            }
             System.IO.File.WriteAllText(mdFile.FullPath, textChanged);
             return Ok(new { message = "done" });
         }

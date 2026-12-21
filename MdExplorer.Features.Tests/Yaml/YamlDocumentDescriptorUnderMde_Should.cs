@@ -22,6 +22,28 @@ namespace MdExplorer.Features.Tests.Yaml
             => $"{d.Author}|{d.DocumentType}|{d.Email}|{d.Title}|{d.Date}|{d.WordSection.WriteToc}|{d.WordSection.DocumentHeader}|{d.WordSection.TemplateSection.InheritFromTemplate}|{d.WordSection.TemplateSection.TemplateType}";
 
         [TestMethod]
+        public void Save_the_settings_and_the_plantuml_engine_without_losing_either()
+        {
+            // La maschera «Impostazioni documento»: prima le chiavi del descrittore, poi il motore (MdFilesController).
+            foreach (var doc in new[] { Today, Migrated })
+            {
+                var descriptor = _parser.GetDescriptor(doc);
+                descriptor.PlantumlEngine = "rust";
+                descriptor.Author = "Grace";
+                var saved = MdExplorer.Features.Commands.PlantumlEngineChoice.Write(_parser.SetDescriptor(descriptor, doc),
+                    MdExplorer.Features.Commands.PlantumlEngine.Rust);
+                Assert.IsFalse(saved.Contains("plantuml_engine"), "il motore non si scrive fra le chiavi del descrittore");
+                Assert.AreEqual(MdExplorer.Features.Commands.PlantumlEngine.Rust, MdExplorer.Features.Commands.PlantumlEngineChoice.Of(saved));
+                Assert.AreEqual("Grace", _parser.GetDescriptor(saved).Author);
+
+                // Salvare di nuovo le impostazioni non perde il motore.
+                var again = _parser.SetDescriptor(_parser.GetDescriptor(saved), saved);
+                Assert.AreEqual(MdExplorer.Features.Commands.PlantumlEngine.Rust, MdExplorer.Features.Commands.PlantumlEngineChoice.Of(again));
+                Assert.AreEqual("Grace", _parser.GetDescriptor(again).Author);
+            }
+        }
+
+        [TestMethod]
         public void Read_the_same_descriptor_from_the_two_forms()
         {
             Assert.AreEqual("Ada|Document|ada@example.com|Piano|13/12/2026|True|Project|project|inherits", Describe(_parser.GetDescriptor(Today)));

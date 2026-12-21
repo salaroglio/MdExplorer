@@ -1678,7 +1678,11 @@
     "DOC_GOODIES": "Documents goodies",
     "CREATE_TOC_WORD": "Create TOC in Microsoft Word",
     "OPENING_TEMPLATE": "Opening Word Custom template!",
-    "SAVED": "Saved!"
+    "SAVED": "Saved!",
+    "PLANTUML_ENGINE": "PlantUML diagram engine",
+    "PLANTUML_JAVA": "Java",
+    "PLANTUML_RUST": "Rust (trial)",
+    "NOT_SAVED": "Settings not saved."
   },
   "EXTERNAL_APP": {
     "STARTING": "Starting external app...",

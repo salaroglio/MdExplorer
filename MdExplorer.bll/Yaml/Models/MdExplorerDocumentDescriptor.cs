@@ -15,6 +15,13 @@ namespace MdExplorer.Features.Yaml.Models
         public string Date { get; set; }
         public WordSection WordSection { get; set; } = new WordSection();
 
+        /// <summary>
+        /// Il motore dei diagrammi PlantUML, «java» o «rust», per la maschera «Impostazioni documento». Non si scrive con
+        /// le altre chiavi: sta in <c>mde: render: plantuml:</c> e la scrive <c>PlantumlEngineChoice.Write</c>.
+        /// </summary>
+        [YamlDotNet.Serialization.YamlIgnore]
+        public string PlantumlEngine { get; set; }
+
         public static class DocumentTypeEnum
         {
             public const string Document = "Document";

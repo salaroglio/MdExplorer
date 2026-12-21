@@ -78,7 +78,7 @@ namespace MdExplorer.Features.Yaml
         /// <summary>La riga del file (da 1) dove inizia il testo dopo il blocco; 1 quando il blocco manca o non si chiude.</summary>
         public int BodyLine { get; private init; } = 1;
 
-        private YamlMappingNode Root { get; init; }
+        internal YamlMappingNode Root { get; private init; }
         private YamlMappingNode Mde { get; init; }
 
         /// <summary>Le chiavi del primo livello, nell'ordine del file.</summary>

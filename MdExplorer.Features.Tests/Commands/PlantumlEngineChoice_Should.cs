@@ -76,5 +76,68 @@ namespace MdExplorer.Features.Tests.Commands
             StringAssert.Contains(result.NewText, "\nrender:\n  plantuml: rsut", "render resta al primo livello");
             Assert.AreEqual(PlantumlEngine.Java, PlantumlEngineChoice.Of(result.NewText), "e dopo la migrazione non diventa attiva");
         }
-    }
+    
+        // ── Scrittura dalla maschera «Impostazioni documento» ──────────────────────────────
+
+        private static string W(string text, PlantumlEngine e) => PlantumlEngineChoice.Write(text, e);
+
+        [TestMethod]
+        public void Write_rust_under_a_new_mde_branch_keeping_the_rest()
+        {
+            var before = Doc("title: Uno\nauthor: Carlo  # io\nword_section:\n  write_toc: true");
+            var after = W(before, PlantumlEngine.Rust);
+            Assert.AreEqual(Doc("title: Uno\nauthor: Carlo  # io\nword_section:\n  write_toc: true\nmde:\n  render:\n    plantuml: rust"), after);
+            Assert.AreEqual(PlantumlEngine.Rust, PlantumlEngineChoice.Of(after));
+        }
+
+        [TestMethod]
+        public void Write_rust_inside_the_existing_mde_and_render_branches()
+        {
+            Assert.AreEqual(Doc("title: Uno\nmde:\n    author: Carlo\n    render:\n        plantuml: rust\naltro: x"),
+                W(Doc("title: Uno\nmde:\n    author: Carlo\naltro: x"), PlantumlEngine.Rust), "il rientro è quello del documento");
+            Assert.AreEqual(Doc("mde:\n  render:\n    tema: scuro\n    plantuml: rust"),
+                W(Doc("mde:\n  render:\n    tema: scuro"), PlantumlEngine.Rust));
+            Assert.AreEqual(Doc("mde:\n  render:\n    plantuml: rust\n  author: Carlo"),
+                W(Doc("mde:\n  render:\n    plantuml: java\n  author: Carlo"), PlantumlEngine.Rust), "il valore si cambia sul posto");
+        }
+
+        [TestMethod]
+        public void Write_java_by_removing_the_key_and_the_branches_left_empty()
+        {
+            Assert.AreEqual(Doc("title: Uno"), W(Doc("title: Uno\nmde:\n  render:\n    plantuml: rust"), PlantumlEngine.Java));
+            Assert.AreEqual(Doc("mde:\n  author: Carlo"), W(Doc("mde:\n  render:\n    plantuml: rust\n  author: Carlo"), PlantumlEngine.Java));
+            Assert.AreEqual(Doc("mde:\n  render:\n    tema: scuro"), W(Doc("mde:\n  render:\n    plantuml: rust\n    tema: scuro"), PlantumlEngine.Java));
+            var untouched = Doc("title: Uno\nmde:\n  author: Carlo");
+            Assert.AreEqual(untouched, W(untouched, PlantumlEngine.Java), "senza chiave non cambia niente");
+        }
+
+        [TestMethod]
+        public void Go_back_and_forth_to_the_same_document()
+        {
+            var before = Doc("title: Uno\nmde:\n  author: Carlo\n  word_section:\n    write_toc: false");
+            Assert.AreEqual(before, W(W(before, PlantumlEngine.Rust), PlantumlEngine.Java));
+        }
+
+        [TestMethod]
+        public void Keep_windows_line_endings_and_the_bom()
+        {
+            var before = "\uFEFF---\r\ntitle: Uno\r\n---\r\n\r\n# T\r\n";
+            Assert.AreEqual("\uFEFF---\r\ntitle: Uno\r\nmde:\r\n  render:\r\n    plantuml: rust\r\n---\r\n\r\n# T\r\n",
+                W(before, PlantumlEngine.Rust));
+        }
+
+        [TestMethod]
+        public void Create_the_front_matter_only_for_rust()
+        {
+            Assert.AreEqual("---\nmde:\n  render:\n    plantuml: rust\n---\n# Solo testo\n", W("# Solo testo\n", PlantumlEngine.Rust));
+            Assert.AreEqual("# Solo testo\n", W("# Solo testo\n", PlantumlEngine.Java));
+        }
+
+        [TestMethod]
+        public void Refuse_a_branch_written_on_one_line()
+        {
+            var ex = Assert.ThrowsExactly<InvalidOperationException>(() => W(Doc("mde: { author: Carlo }"), PlantumlEngine.Rust));
+            StringAssert.Contains(ex.Message, "'mde:'");
+        }
+}
 }

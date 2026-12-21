@@ -6,6 +6,7 @@ export interface IDocumentSettings {
   title: string
   date: string
   wordSection:IWordSection
+  plantumlEngine?: string // 'java' | 'rust': mde: render: plantuml:
 }
 
 

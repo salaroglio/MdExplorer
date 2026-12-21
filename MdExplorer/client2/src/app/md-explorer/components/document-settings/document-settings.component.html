@@ -88,6 +88,17 @@
             </section>
           </mat-card-content>
         </mat-card>
+        <mat-card>
+          <mat-card-header>
+            <strong>{{ 'DOC_SETTINGS.PLANTUML_ENGINE' | translate }}</strong>
+          </mat-card-header>
+          <mat-card-content>
+            <mat-radio-group name="plantumlEngine" class="container-columns" [(ngModel)]="documentDescriptor.plantumlEngine">
+              <mat-radio-button value="java">{{ 'DOC_SETTINGS.PLANTUML_JAVA' | translate }}</mat-radio-button>
+              <mat-radio-button value="rust">{{ 'DOC_SETTINGS.PLANTUML_RUST' | translate }}</mat-radio-button>
+            </mat-radio-group>
+          </mat-card-content>
+        </mat-card>
         <div mat-dialog-actions align="end">
           <button mat-stroked-button (click)="saveSettings()" mat-button color="primary"> <mat-icon>save</mat-icon>{{ 'COMMON.SAVE' | translate }}</button>
         </div>

@@ -62,8 +62,9 @@ export class DocumentSettingsComponent implements OnInit {
 
   saveSettings() {
     this.mdFileService.setDocumentSettings(this.documentDescriptor, this.selectedMdFile)
-      .subscribe(_ => {
-        this._snackBar.open(this.translate.instant('DOC_SETTINGS.SAVED'));
+      .subscribe({
+        next: _ => this._snackBar.open(this.translate.instant('DOC_SETTINGS.SAVED')),
+        error: err => this._snackBar.open(err?.error?.error || this.translate.instant('DOC_SETTINGS.NOT_SAVED'), 'OK', { duration: 10000 }),
       });
   }
 

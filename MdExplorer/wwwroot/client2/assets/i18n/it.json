@@ -1678,7 +1678,11 @@
     "DOC_GOODIES": "Extra documento",
     "CREATE_TOC_WORD": "Crea indice in Microsoft Word",
     "OPENING_TEMPLATE": "Apertura template Word personalizzato!",
-    "SAVED": "Salvato!"
+    "SAVED": "Salvato!",
+    "PLANTUML_ENGINE": "Motore dei diagrammi PlantUML",
+    "PLANTUML_JAVA": "Java",
+    "PLANTUML_RUST": "Rust (in prova)",
+    "NOT_SAVED": "Impostazioni non salvate."
   },
   "EXTERNAL_APP": {
     "STARTING": "Avvio app esterna...",
