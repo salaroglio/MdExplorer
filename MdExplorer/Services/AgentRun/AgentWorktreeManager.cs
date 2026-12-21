@@ -221,6 +221,13 @@ namespace MdExplorer.Services.AgentRun
         Task<string> TargetBranchOfAsync(string projectPath, string localBranch, CancellationToken ct = default);
 
         /// <summary>
+        /// Com'è adesso su origin il ramo pubblicato di una consegna: il commit di <c>origin/&lt;ramo&gt;</c> e i file cambiati
+        /// rispetto a <c>origin/&lt;destinazione&gt;</c>. Legge i riferimenti che il repository ha già (nessuna rete): un push
+        /// fatto da qui li aggiorna subito, quello di un collega al prossimo fetch. Head null se il ramo non è su origin.
+        /// </summary>
+        Task<(string Head, IReadOnlyList<ChangedFile> Files)> PublishedStateAsync(string projectPath, string publishedBranch, string intoBranch, CancellationToken ct = default);
+
+        /// <summary>
         /// Dopo «Autorizza» (D11): se la cartella del progetto è su <paramref name="branch"/>, la porta avanti fino a
         /// <c>origin/&lt;branch&gt;</c>, solo se si può senza fondere (fast-forward) e senza toccare le modifiche in corso.
         /// L'esito: portata avanti, su un altro ramo (non si tocca), o non portata avanti con il perché di git.
@@ -766,6 +773,20 @@ namespace MdExplorer.Services.AgentRun
                 return name;
             }
             return null;
+        }
+
+        public async Task<(string Head, IReadOnlyList<ChangedFile> Files)> PublishedStateAsync(
+            string projectPath, string publishedBranch, string intoBranch, CancellationToken ct = default)
+        {
+            if (string.IsNullOrWhiteSpace(publishedBranch)) return (null, System.Array.Empty<ChangedFile>());
+            var (hc, head, _) = await GitAsync(projectPath,
+                new[] { "rev-parse", "--verify", "--quiet", "refs/remotes/origin/" + publishedBranch.Trim() + "^{commit}" }, ct);
+            if (hc != 0 || string.IsNullOrWhiteSpace(head)) return (null, System.Array.Empty<ChangedFile>());
+            head = head.Trim();
+            if (string.IsNullOrWhiteSpace(intoBranch)) return (head, System.Array.Empty<ChangedFile>());
+            var (dc, dout, _) = await GitAsync(projectPath,
+                new[] { "diff", "--name-status", $"origin/{intoBranch.Trim()}...{head}" }, ct);
+            return (head, dc == 0 ? AgentMergeRequestService.ParseNameStatus(dout) : System.Array.Empty<ChangedFile>());
         }
 
         public async Task<string> TargetBranchOfAsync(string projectPath, string localBranch, CancellationToken ct = default)
