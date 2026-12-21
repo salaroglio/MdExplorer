@@ -1005,7 +1005,9 @@ var InteractiveSvg = (function() {
                 }
                 // Un riquadro con un link «mde:» (i diagrammi che MdExplorer genera, come il workflow degli agenti) apre
                 // il suo file: è ciò che il link promette. Gli altri riquadri evidenziano i collegamenti, come sempre.
-                if (openProjectLink(e.target, box)) return;
+                // preventDefault: il clic non risale alla navigazione (stopPropagation qui sopra), quindi senza questo il
+                // browser seguirebbe anche il link «mde:» e Windows chiederebbe un'app per aprirlo (21/12/2026).
+                if (openProjectLink(e.target, box)) { e.preventDefault(); return; }
                 handleBoxClick(box, svg, linkMap, options.onSelect);
             });
         });
