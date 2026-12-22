@@ -493,7 +493,7 @@ namespace MdExplorer.Features.Agents.Workflow
             _ => false,
         };
 
-        private static string Small(string text) => $"<size:10><i>({text})</i></size>";
+        private static string Small(string text) => Rows($"({text})", "<size:10><i>", "</i></size>", 32);
 
         /// <summary>
         /// Il dettaglio di uno step («Il passo in vista», D4): la mappa (<see cref="RenderMap"/>) vista da vicino, con gli
@@ -518,7 +518,7 @@ namespace MdExplorer.Features.Agents.Workflow
             string Box(string id, string prefix) => StepBox(wf.Step(id) ?? throw new InvalidOperationException($"step '{id}' not in the workflow"), prefix + Id(id), focus: false, youAreHere: id == here);
             // Sulla freccia, come nella mappa, che cosa passa; sotto, in piccolo, il parametro in cui entra (se ha un altro nome) e il valore.
             static string Passes(string what, string param, string value = null)
-                => Text(what) + (value == null ? "" : $" = «{Short(value, 30)}»")
+                => Wrap(Text(what)) + (value == null ? "" : $" = «{Short(value, 30)}»")
                    + (param == null || param == what ? "" : $"\\n<size:10>{Say("nel parametro", "in the parameter")} <b>{Text(param)}</b></size>");
 
             // Sopra: un riquadro per origine, e su ogni freccia ciò che ne arriva.
@@ -565,14 +565,18 @@ namespace MdExplorer.Features.Agents.Workflow
             var sb = new StringBuilder();
             AppendMapStyle(sb);
             // Il colore dei documenti è quello del diagramma completo (Render): nella mappa i documenti sono solo nomi sulle frecce.
-            foreach (var shape in new[] { ("file", Written, WrittenLine), ("hexagon", Neutral, NeutralLine) })
-            {
-                sb.AppendLine($"skinparam {shape.Item1} {{");
-                sb.AppendLine($"  BackgroundColor {shape.Item2}");
-                sb.AppendLine($"  BorderColor {shape.Item3}");
-                sb.AppendLine("  FontSize 11");
-                sb.AppendLine("}");
-            }
+            // Un valore calcolato è una consegna anche lui: stesso colore. Rettangolo e non esagono: con una descrizione di più
+            // righe le punte dell'esagono raddoppiavano la larghezza.
+            sb.AppendLine("skinparam file {");
+            sb.AppendLine($"  BackgroundColor {Written}");
+            sb.AppendLine($"  BorderColor {WrittenLine}");
+            sb.AppendLine("  FontSize 11");
+            sb.AppendLine("}");
+            sb.AppendLine("skinparam rectangle {");
+            sb.AppendLine($"  BackgroundColor<<value>> {Written}");
+            sb.AppendLine($"  BorderColor<<value>> {WrittenLine}");
+            sb.AppendLine("  FontSize<<value>> 11");
+            sb.AppendLine("}");
             sb.AppendLine();
 
             foreach (var (_, declaration) in origins) sb.AppendLine(declaration);
@@ -591,7 +595,7 @@ namespace MdExplorer.Features.Agents.Workflow
                               (approver == null ? "" : $"\\n<size:10>{Say("approva", "approved by")}: {approver}</size>") + $"\" as d_{k}");
             }
             for (var k = 0; k < sheet.Values.Count; k++)
-                sb.AppendLine($"hexagon \"{Say("valore", "value")} <b>{Text(sheet.Values[k].Variable ?? sheet.Values[k].Id)}</b>{Note(sheet.Values[k].Description)}\" as v_{k}");
+                sb.AppendLine($"rectangle \"<b>{Text(sheet.Values[k].Variable ?? sheet.Values[k].Id)}</b>\\n<size:10><font:monospaced>{Say("valore", "value")}: {Text(sheet.Values[k].Id)}</font></size>{Note(sheet.Values[k].Description)}\" <<value>> as v_{k}");
 
             // Sotto: chi usa ciò che lo step consegna, e chi parte da lui senza riceverne niente (come nella mappa).
             var receivers = sheet.Deliveries.SelectMany(d => d.UsedBy).Concat(sheet.Values.SelectMany(v => v.UsedBy)).Select(u => u.Step).ToHashSet();
@@ -628,7 +632,7 @@ namespace MdExplorer.Features.Agents.Workflow
             }
             for (var k = 0; k < sheet.Values.Count; k++)
             {
-                sb.AppendLine($"{step} {MapArrow(true, true)} v_{k}");
+                sb.AppendLine($"{step} {MapArrow(true, true)} v_{k} : {Say("calcola", "computes")}");
                 foreach (var u in sheet.Values[k].UsedBy) To($"v_{k}", u.Step, null, false);
             }
             foreach (var s in followers) To(step, s.Id, null, true);
@@ -654,7 +658,10 @@ namespace MdExplorer.Features.Agents.Workflow
             sb.AppendLine($"  <back:{Focus}>   </back> {Say("lo step che stai guardando", "the step you are looking at")}");
             if (arrows.ContainsKey(launch) || arrows.ContainsKey(you) || origins.Any(o => o.Declaration.Contains("<<person>>")) || users.Any(u => wf.Step(u).IsPerson))
                 sb.AppendLine($"  <back:{Attention}>   </back> {Say("lo fa una persona", "done by a person")}");
-            if (sheet.Deliveries.Count > 0) sb.AppendLine($"  <back:{Written}>   </back> {Say("documento che lo step consegna", "document the step delivers")}");
+            if (sheet.Deliveries.Count + sheet.Values.Count > 0)
+                sb.AppendLine($"  <back:{Written}>   </back> " + (sheet.Values.Count == 0 ? Say("documento che lo step consegna", "document the step delivers")
+                    : sheet.Deliveries.Count == 0 ? Say("valore che lo step calcola", "value the step computes")
+                    : Say("documento o valore che lo step consegna", "document or value the step delivers")));
             sb.AppendLine("  ──> " + Say("fa partire lo step; sulla freccia, che cosa gli passa", "starts the step; on the arrow, what it passes"));
             if (anyDashed) sb.AppendLine("  - - > " + Say("gli passa qualcosa senza farlo partire", "passes something without starting it"));
             if (asked.Count > 0) sb.AppendLine($"  <color:{AttentionLine}>- - ></color> " + Say("una modifica chiesta, non ancora fatta", "a change asked, not made yet"));
@@ -807,7 +814,18 @@ namespace MdExplorer.Features.Agents.Workflow
             return $"[[{(opens ? LinkScheme + p : TipOnlyLink)}{{{tip}}} {LinkText(name)}]]";
         }
 
-        private static string Note(string note) => string.IsNullOrWhiteSpace(note) ? "" : $"\\n<size:10><i>{Text(note)}</i></size>";
+        /// <summary>Quanto può essere larga una riga di testo libero in un riquadro: oltre, va a capo.</summary>
+        public const int TextWidth = 52;
+
+        /// <summary>
+        /// Un testo libero (nota, descrizione, titolo) in un riquadro: intero, a capo fra le parole. Su una riga sola una
+        /// descrizione lunga allargava tutto il disegno (22/12/2026). Lo stile si apre e chiude a ogni riga: un tag a cavallo
+        /// di due righe resterebbe scritto nel disegno.
+        /// </summary>
+        private static string Rows(string text, string open, string close, int width = TextWidth)
+            => string.Join("\\n", Lines(Text(text), width).Select(l => open + l + close));
+
+        private static string Note(string note) => string.IsNullOrWhiteSpace(note) ? "" : "\\n" + Rows(note, "<size:10><i>", "</i></size>");
 
         private static string Short(string s)
         {
@@ -841,7 +859,7 @@ namespace MdExplorer.Features.Agents.Workflow
 
         /// <summary>Il titolo dello step sotto l'agente, con la sua didascalia; niente se lo step non ha un titolo (sarebbe l'id).</summary>
         private static string TitleLine(WorkflowStep s)
-            => string.IsNullOrWhiteSpace(s.Title) ? "" : $"\\n<size:10><i>{Say("titolo:", "title:")}</i></size> <size:11>{Text(s.Title)}</size>";
+            => string.IsNullOrWhiteSpace(s.Title) ? "" : $"\\n<size:10><i>{Say("titolo:", "title:")}</i></size> {Rows(s.Title, "<size:11>", "</size>")}";
 
         /// <summary>L'id di un esito o di un pulsante, quando l'etichetta è diverso: <c>decidi.procedi</c> nel JSON.</summary>
         private static string IdLine(string label, string id)

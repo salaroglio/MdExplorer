@@ -79,6 +79,25 @@ namespace MdExplorer.Features.Tests.Agents
             }
         }
 
+        /// <summary>22/12/2026: la descrizione di un valore calcolato, su una riga sola, allargava tutto il disegno.</summary>
+        [TestMethod]
+        public void Break_long_texts_into_lines_without_losing_a_word()
+        {
+            var wf = GaraDiProva.Bound();
+            var sheet = StepSheets.Of(wf, WorkflowScheduler.Outline(wf, wf.Step("tecnica")), Ownership);
+            var text = string.Join(" ", Enumerable.Range(1, 60).Select(i => "parola" + i));
+            sheet.Values.Add(new StepSheetValue { Id = "esito", Description = text });
+            sheet.Deliveries[0].Note = text;
+
+            var view = WorkflowPlantuml.RenderStep(wf, sheet).Split('\n');
+            foreach (var box in new[] { view.Single(l => l.Contains(" <<value>> as v_0")), view.Single(l => l.StartsWith("file ")) })
+            {
+                var rows = box.Split("\\n").Select(r => System.Text.RegularExpressions.Regex.Match(r, "<size:10><i>(parola.*?)</i></size>")).Where(m => m.Success).Select(m => m.Groups[1].Value).ToList();
+                Assert.IsTrue(rows.Count > 1 && rows.All(r => r.Length <= WorkflowPlantuml.TextWidth), box);
+                Assert.AreEqual(text, string.Join(" ", rows), "a capo, mai tagliato");
+            }
+        }
+
         [TestMethod]
         public void Link_each_step_of_the_map_to_its_close_view()
         {
