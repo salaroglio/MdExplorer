@@ -391,7 +391,7 @@ export class MdFileService {
     newFolder.expandable = true;
     newFolder.childrens = newFolder.childrens ?? [];
 
-    const parentFullPath = data.length > 1 ? data[data.length - 2].fullPath : this.projectRootPath();
+    const parentFullPath = data.length > 1 ? data[data.length - 2].fullPath : this.treeRootPath();
     if (!this.addFileToParent(newFolder, parentFullPath)) {
       // Non succede finché il server manda percorsi del progetto aperto: se succede, si vede nel log invece di sparire.
       console.error(`[addNewDirectory] cartella '${newFolder.fullPath}' non inserita: '${parentFullPath}' non è nell'albero`);
@@ -682,6 +682,29 @@ export class MdFileService {
    */
   getRootNode(): MdFile | undefined {
     return this.dataStore.mdFiles?.find(n => n.type === 'emptyroot');
+  }
+
+  /**
+   * La cartella mostrata ORA dall'albero, senza separatore finale. Dentro la copia di un agente o di un giro è la
+   * copia, non il progetto aperto: per questo la dice la risposta del server e non `currentProjects$`.
+   */
+  private treeRootPath(): string | null {
+    const root = this.getRootNode()?.fullPath;
+    return root ? root.replace(/[\/\\]$/, '') : this.projectRootPath();
+  }
+
+  /**
+   * Il percorso appartiene all'albero mostrato ora? Entrando in una copia o uscendone, un evento del disco partito
+   * dall'altra cartella può arrivare dopo il cambio: applicarlo farebbe comparire le sue cartelle una seconda volta,
+   * sotto `.worktrees/`. Le copie stanno dentro il progetto, quindi vanno escluse per nome.
+   */
+  isInShownTree(fullPath: string): boolean {
+    const root = this.treeRootPath();
+    if (!root || !fullPath) return false;
+    const norm = (p: string) => p.toLowerCase().replace(/\//g, '\\');
+    const prefix = norm(root) + '\\';
+    const path = norm(fullPath);
+    return path.startsWith(prefix) && path.substring(prefix.length).split('\\')[0] !== '.worktrees';
   }
 
   private isRootPath(folderFullPath: string): boolean {
@@ -987,18 +1010,15 @@ export class MdFileService {
    * Restituisce il nodo della cartella più profonda creata (il punto di inserimento), oppure null.
    */
   private createMissingFolderHierarchy(parentDirPath: string): MdFile | null {
-    // Get project root path
-    const { ProjectsService } = require('./projects.service');
-    const projectsService = this.injector.get(ProjectsService);
-    const currentProject = projectsService.currentProjects$.getValue();
-    if (!currentProject || !currentProject.path) return null;
-    const projectRoot = currentProject.path.replace(/[\/\\]$/, '');
+    // La radice è quella dell'albero mostrato: dentro una copia non è la cartella del progetto
+    const projectRoot = this.treeRootPath();
+    if (!projectRoot) return null;
 
     // Normalize paths for comparison
     const normParent = parentDirPath.toLowerCase().replace(/\//g, '\\');
     const normRoot = projectRoot.toLowerCase().replace(/\//g, '\\');
 
-    if (!normParent.startsWith(normRoot)) return null;
+    if (normParent !== normRoot && !normParent.startsWith(normRoot + '\\')) return null;
 
     // Walk UP from parentDirPath toward projectRoot, collecting missing folder paths
     const missingPaths: string[] = [];

@@ -49225,6 +49225,7 @@ class MdTreeComponent {
     this._treeRenderScheduled = false;
     /** I documenti registrati come workflow del progetto (agentCity.workflowDocs), in minuscolo con «/». */
     this.workflowDocs = new Set();
+    this.stickyRefreshTimer = null;
     // ── Radici di codice esterne nell'albero (sprint 2026-10-12, R9) ──
     // Nodi annidati tenuti QUI, fuori dal dataStore dei documenti: niente indicizzazione, niente FileSystemWatcher,
     // niente crea/rinomina/sposta. I figli si chiedono al backend a ogni apertura (non c'è un osservatore che li tenga
@@ -49307,7 +49308,7 @@ class MdTreeComponent {
     });
     // Creazione di nuovi file markdown (queued + debounced)
     this.mdServerMessages.markdownFileCreated$.pipe((0,rxjs_operators__WEBPACK_IMPORTED_MODULE_44__.takeUntil)(this.destroy$)).subscribe(data => {
-      this.enqueueEvent(() => this.handleNewMarkdownFileCreated(data), 'fileCreated');
+      this.enqueueEvent(() => this.ifInShownTree(data, () => this.handleNewMarkdownFileCreated(data)), 'fileCreated');
     });
     // Cancellazione di file markdown (queued + debounced)
     this.mdServerMessages.markdownFileDeleted$.pipe((0,rxjs_operators__WEBPACK_IMPORTED_MODULE_44__.takeUntil)(this.destroy$)).subscribe(data => {
@@ -49315,7 +49316,7 @@ class MdTreeComponent {
     });
     // Creazione cartella (queued + debounced)
     this.mdServerMessages.folderCreated$.pipe((0,rxjs_operators__WEBPACK_IMPORTED_MODULE_44__.takeUntil)(this.destroy$)).subscribe(data => {
-      this.enqueueEvent(() => this.handleFolderCreated(data), 'folderCreated');
+      this.enqueueEvent(() => this.ifInShownTree(data, () => this.handleFolderCreated(data)), 'folderCreated');
     });
     // Contenuto non-.md di una cartella cambiato sul disco (queued + debounced): occhio e file rivelati.
     this.mdServerMessages.folderContentChanged$.pipe((0,rxjs_operators__WEBPACK_IMPORTED_MODULE_44__.takeUntil)(this.destroy$)).subscribe(data => {
@@ -49355,8 +49356,9 @@ class MdTreeComponent {
     this.mdServerMessages.fileSystemStorm$.pipe((0,rxjs_operators__WEBPACK_IMPORTED_MODULE_44__.takeUntil)(this.destroy$)).subscribe(changes => {
       console.log(`⚡ FileSystem storm ended - ${changes?.length || 0} deduplicated changes`);
       this.flushEventQueue();
-      if (changes && changes.length > 0) {
-        this.processStormChanges(changes);
+      const ours = (changes || []).filter(c => this.mdFileService.isInShownTree(c.fullPath || c.FullPath));
+      if (ours.length > 0) {
+        this.processStormChanges(ours);
       }
     });
     // Listener per forzare change detection (Rule #1 fix) - seguendo il pattern SignalR
@@ -49490,6 +49492,7 @@ class MdTreeComponent {
       // OnPush: solo markForCheck. NIENTE detectChanges() sincrono: era la fonte
       // del rendering rientrante che corrompeva il differ del MatTree.
       this.changeDetectorRef.markForCheck();
+      this.refreshStickyAncestors();
     });
   }
   deferredOpenProject(data, objectThis) {
@@ -50710,6 +50713,8 @@ class MdTreeComponent {
     });
     // Setup sticky scroll listener
     setTimeout(() => this.setupStickyScroll(), 200);
+    // Aprire o chiudere una cartella sposta le righe senza far scorrere: anche qui le intestazioni vanno rifatte
+    this.treeControl.expansionModel.changed.pipe((0,rxjs_operators__WEBPACK_IMPORTED_MODULE_44__.takeUntil)(this.destroy$)).subscribe(() => this.refreshStickyAncestors());
     // Registra i listener per TOC Generation progress
     this.mdServerMessages.addTocGenerationProgressListener((data, objectThis) => {
       objectThis.tocProgressService.updateProgress(data);
@@ -50924,6 +50929,11 @@ class MdTreeComponent {
     }
   }
   // ── Event Queue with debounce + batching ──
+  /** Si controlla quando l'evento si applica, non quando arriva: nel frattempo la finestra può aver cambiato cartella. */
+  ifInShownTree(data, handler) {
+    const path = data?.fullPath || data?.FullPath;
+    if (this.mdFileService.isInShownTree(path)) handler();else console.log('[md-tree] evento di un\'altra cartella, non applicato:', path);
+  }
   enqueueEvent(handler, label = '') {
     this.eventQueue.push({
       handler,
@@ -51460,6 +51470,19 @@ class MdTreeComponent {
     this.scrollSub?.unsubscribe();
     this.scrollSub = (0,rxjs__WEBPACK_IMPORTED_MODULE_49__.fromEvent)(wrapper, 'scroll').pipe((0,rxjs_operators__WEBPACK_IMPORTED_MODULE_50__.auditTime)(16)).subscribe(() => this.updateStickyAncestors(wrapper));
   }
+  /**
+   * Le cartelle ripetute in cima si ricalcolano anche quando cambia l'ALBERO, non solo quando si scorre. Uscendo dalla
+   * copia di un agente restavano quelle della copia, sopra le righe del progetto: sembravano cartelle doppie
+   * (22/12/2026). Si aspetta il disegno delle righe nuove, perché il calcolo legge le righe sullo schermo.
+   */
+  refreshStickyAncestors() {
+    if (this.stickyRefreshTimer) return;
+    this.stickyRefreshTimer = setTimeout(() => {
+      this.stickyRefreshTimer = null;
+      const wrapper = document.querySelector('.tree-scroll-wrapper');
+      if (wrapper) this.updateStickyAncestors(wrapper);
+    });
+  }
   updateStickyAncestors(wrapper) {
     if (!this.stickyScrollEnabled) {
       if (this.stickyAncestors.length > 0) {
@@ -51506,7 +51529,7 @@ class MdTreeComponent {
       }
     }
     // Only trigger markForCheck if ancestors actually changed
-    const same = ancestors.length === this.stickyAncestors.length && ancestors.every((a, i) => a.fullPath === this.stickyAncestors[i]?.fullPath);
+    const same = ancestors.length === this.stickyAncestors.length && ancestors.every((a, i) => a === this.stickyAncestors[i]);
     if (!same) {
       this.stickyAncestors = ancestors;
       this.changeDetectorRef.markForCheck();
@@ -51523,6 +51546,7 @@ class MdTreeComponent {
     }
     // Pulisci event queue e batch timer
     this.clearEventQueue();
+    clearTimeout(this.stickyRefreshTimer);
     // Unsubscribe scroll listener
     this.scrollSub?.unsubscribe();
   }
@@ -74001,4 +74025,4 @@ DragDropModule.ɵinj = /* @__PURE__ */_angular_core__WEBPACK_IMPORTED_MODULE_10_
 /***/ })
 
 }]);
-//# sourceMappingURL=src_app_md-explorer_md-explorer_module_ts.1fc973b57de08870.js.map
+//# sourceMappingURL=src_app_md-explorer_md-explorer_module_ts.faf26e78a29e0d81.js.map
