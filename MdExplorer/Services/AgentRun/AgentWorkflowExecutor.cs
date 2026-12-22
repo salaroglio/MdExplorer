@@ -479,7 +479,9 @@ namespace MdExplorer.Services.AgentRun
         public string Owner { get; init; }
         /// <summary>Il passo è di chi non risponde più dell'agente e io posso prenderlo («Prendo io»).</summary>
         public bool CanTake { get; init; }
-        /// <summary>waiting · tostart · asked (tocca a una persona) · declined · working · approval · approved · rejected · done · failed</summary>
+        /// <summary>«Fai ripartire»: il passo è fermo e può tornare «da avviare».</summary>
+        public bool CanRestart { get; init; }
+        /// <summary>waiting · tostart · asked (tocca a una persona) · declined · working · approval · approved · rejected · done · failed · cancelled (non finito, e il giro è annullato)</summary>
         public string State { get; init; }
         public string Note { get; init; }
         /// <summary>
@@ -2175,13 +2177,16 @@ namespace MdExplorer.Services.AgentRun
                 StepStatus.RecheckWaiting => "recheckwaiting",
                 _ => "working",
             };
+            // Il giro è annullato: ciò che non è arrivato alla fine non aspetta più nessuno.
+            if (round.Cancelled != null && state is not ("approved" or "done" or "declined" or "failed" or "rejected")) state = "cancelled";
             return new RoundProgress
             {
                 Id = round.Header.Id + "/" + step.Id, Round = round.Header.Id, Step = step.Id, Label = step.Label,
                 Agent = step.Agent, Person = step.Person, State = state,
                 // In approvazione il passo aspetta chi approva (approval.by), non chi risponde dell'agente.
                 Owner = state == "approval" && step.ApprovalBy != null ? ApproverOf(projectPath, wf, round, step).Email : owner.Email,
-                CanTake = owner.CanTake.Any(e => Same(e, Me(projectPath))),
+                CanTake = round.Cancelled == null && owner.CanTake.Any(e => Same(e, Me(projectPath))),
+                CanRestart = round.Cancelled == null && WorkflowScheduler.CanRestart(view),
                 Note = state is "declined" or "rejected" or "failed" ? view.Last?.Note : null,
                 Silent = state is "approval" or "approved" or "done" && Silent(round, step, wrote),
             };

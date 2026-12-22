@@ -139,6 +139,35 @@ namespace MdExplorer.IntegrationTests
 
         // ---- appoggi ----
 
+        /// <summary>Uno step non avviato torna «da avviare»; annullato il giro, chi non ha finito non aspetta più nessuno (22/12/2026).</summary>
+        [TestMethod]
+        public async Task Restart_a_declined_step_and_leave_nothing_waiting_once_cancelled()
+        {
+            using var ctx = new AgentCityContext();
+            var path = Setup(ctx, "giro-non-avviato");
+            var held = await LaunchAndWaitForHold(ctx, path);
+            var project = $"?projectPath={Uri.EscapeDataString(path)}";
+            var workflow = ctx.Factory.Services.GetRequiredService<IAgentWorkflowExecutor>();
+            RoundProgress Step(string id) => workflow.Rounds(path).Single(r => r.Id == held.WorkflowRound).Steps.Single(s => s.Step == id);
+
+            var (declined, why) = await ctx.PostJson($"/api/A2A/mailbox/to-start/{held.Id}/decline", "{\"reason\":\"non adesso\"}");
+            Assert.AreEqual(System.Net.HttpStatusCode.OK, declined, why);
+            Assert.AreEqual("declined", Step("scheda").State);
+            Assert.IsTrue(Step("scheda").CanRestart);
+
+            var (retried, body) = await ctx.PostJson($"/api/A2A/mailbox/rounds/{held.WorkflowRound}/steps/scheda/retry{project}", "{}");
+            Assert.AreEqual(System.Net.HttpStatusCode.OK, retried, body);
+            Assert.AreEqual("tostart", Step("scheda").State);
+            Assert.IsFalse(Step("scheda").CanRestart);
+            await ctx.WaitForMessages(m => m.Any(x => x.ToAgent == "tecnico" && x.Id != held.Id && x.DeferredReason == AgentMessage.DeferredReasonEnum.AwaitingOwner));
+
+            var (cancelled, text) = await ctx.PostJson($"/api/A2A/mailbox/rounds/{held.WorkflowRound}/cancel{project}", "{\"reason\":\"prova\"}");
+            Assert.AreEqual(System.Net.HttpStatusCode.OK, cancelled, text);
+            Assert.AreEqual("done", Step("incarica").State, "ciò che è finito resta finito");
+            Assert.AreEqual("cancelled", Step("scheda").State);
+            Assert.AreEqual("cancelled", Step("chiudi").State);
+        }
+
         private static string Setup(AgentCityContext ctx, string name, string workflow = Workflow)
         {
             var (_, path) = ctx.SeedProject(name);

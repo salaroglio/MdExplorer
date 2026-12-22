@@ -594,7 +594,7 @@ namespace MdExplorer.Controllers.A2A
                     // Il ramo del giro (F5): ownBranch = nato con la spunta; endedHow/endedBranch = fuso o tenuto come ramo di progetto.
                     branch = r.Branch, baseBranch = r.BaseBranch, ownBranch = r.BaseBranch != null, endedHow = r.EndedHow, endedBranch = r.EndedBranch,
                     runs = r.Runs,
-                    steps = r.Steps.Select(p => new { messageId = p.Id, step = p.Step, label = p.Label, agent = p.Agent, person = p.Person, owner = p.Owner, state = p.State, note = p.Note, silent = p.Silent, canTake = p.CanTake, heldSince = HeldSince(p.Agent, p.State) }),
+                    steps = r.Steps.Select(p => new { messageId = p.Id, step = p.Step, label = p.Label, agent = p.Agent, person = p.Person, owner = p.Owner, state = p.State, note = p.Note, silent = p.Silent, canTake = p.CanTake, canRestart = p.CanRestart, heldSince = HeldSince(p.Agent, p.State) }),
                 }),
             });
         }

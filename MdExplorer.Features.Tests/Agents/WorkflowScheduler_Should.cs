@@ -423,6 +423,36 @@ namespace MdExplorer.Features.Tests.Agents
             finally { Directory.Delete(anna, true); Directory.Delete(marco, true); }
         }
 
+        // ---- «Fai ripartire» uno step non avviato (22/12/2026) ----
+
+        [TestMethod]
+        public void Restart_a_step_its_owner_did_not_start()
+        {
+            var wf = Parse(Gara);
+            var round = RoundStarted();
+            Add(round, "contratto", "responsabile-legale", RoundEventType.Held);
+            Add(round, "contratto", "responsabile-legale", RoundEventType.Declined, note: "non adesso");
+            var view = WorkflowScheduler.View(wf, round, wf.Step("contratto"));
+            Assert.IsTrue(WorkflowScheduler.CanRestart(view));
+
+            var action = WorkflowScheduler.Retry(wf, round, wf.Step("contratto"));
+
+            Assert.AreEqual(view.Attempt + 1, action.Attempt, "un tentativo nuovo, non quello rifiutato");
+        }
+
+        [TestMethod]
+        public void Not_restart_an_optional_step_that_was_skipped()
+        {
+            var wf = Parse(Gara);
+            var round = RoundStarted();
+            var step = wf.Step("contratto");
+            step.Optional = true;
+            Add(round, "contratto", "responsabile-legale", RoundEventType.Declined, note: "non serve");
+
+            Assert.IsFalse(WorkflowScheduler.CanRestart(WorkflowScheduler.View(wf, round, step)), "chi lo aspettava è già partito");
+            Assert.ThrowsExactly<InvalidOperationException>(() => WorkflowScheduler.Retry(wf, round, step));
+        }
+
         // ---- Giro fermo (16/10/2026): rifiuti che lasciano chi viene dopo ad aspettare per sempre ----
 
         [TestMethod]

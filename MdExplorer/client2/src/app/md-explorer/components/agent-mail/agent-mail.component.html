@@ -200,7 +200,7 @@
             <div>
               <div class="round-problem__title">{{ 'AGENT_MAIL.ROUND_PROBLEM' | translate: { step: w.label, state: (('AGENT_MAIL.AWAITED_' + w.state) | translate) } }}</div>
               <div class="round-problem__text">{{ w.note }}</div>
-              <button mat-stroked-button class="btn-retry-step" *ngIf="w.state === 'failed' && w.step && !selected.round.cancelled"
+              <button mat-stroked-button class="btn-retry-step" *ngIf="w.canRestart && w.step"
                       (click)="retryStep(selected.round, w.step)" [disabled]="deciding">
                 <mat-icon>replay</mat-icon> {{ 'AGENT_MAIL.ROUND_RETRY' | translate }}
               </button>

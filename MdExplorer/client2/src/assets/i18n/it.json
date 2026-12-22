@@ -3188,6 +3188,7 @@
     "AWAITED_asked": "tocca a una persona",
     "AWAITED_recheck": "da decidere: uno step prima è stato rifatto",
     "AWAITED_recheckwaiting": "fatto, aspetta gli step che si rifanno",
+    "AWAITED_cancelled": "non concluso: giro annullato",
     "AWAITED_tostart": "aspetta che il responsabile lo avvii",
     "AWAITED_declined": "il responsabile non lo ha avviato"
   },

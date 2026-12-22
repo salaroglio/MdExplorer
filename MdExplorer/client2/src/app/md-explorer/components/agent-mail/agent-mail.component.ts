@@ -339,7 +339,7 @@ export class AgentMailComponent implements OnInit, OnDestroy {
   }
 
   awaitedIcon(state: string): string {
-    return ({ waiting: 'schedule', tostart: 'pending_actions', asked: 'person', declined: 'do_not_disturb_on', working: 'hourglass_top', approval: 'rule', approved: 'check_circle', rejected: 'block', reworking: 'replay', done: 'check', failed: 'error', recheck: 'help_outline', recheckwaiting: 'hourglass_empty' } as any)[state] || 'help';
+    return ({ waiting: 'schedule', tostart: 'pending_actions', asked: 'person', declined: 'do_not_disturb_on', cancelled: 'cancel', working: 'hourglass_top', approval: 'rule', approved: 'check_circle', rejected: 'block', reworking: 'replay', done: 'check', failed: 'error', recheck: 'help_outline', recheckwaiting: 'hourglass_empty' } as any)[state] || 'help';
   }
 
   private fromMessage(m: MailboxMessage): MailItem {
@@ -972,7 +972,7 @@ export class AgentMailComponent implements OnInit, OnDestroy {
   }
 
   problemSteps(round: MailRound): MailRound['steps'] {
-    return (round?.steps || []).filter(s => !!s.note && ['failed', 'rejected', 'declined'].includes(s.state));
+    return (round?.steps || []).filter(s => (!!s.note || !!s.canRestart) && ['failed', 'rejected', 'declined'].includes(s.state));
   }
 
   /** La chiave del testo dello stato di un giro: annullato, concluso, fermo, in corso. */

@@ -3188,6 +3188,7 @@
     "AWAITED_asked": "a person's turn",
     "AWAITED_recheck": "to decide: a step before it was redone",
     "AWAITED_recheckwaiting": "done, waiting for the steps being redone",
+    "AWAITED_cancelled": "not finished: round cancelled",
     "AWAITED_tostart": "waiting for its owner to start it",
     "AWAITED_declined": "its owner did not start it"
   },
