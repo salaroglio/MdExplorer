@@ -17,6 +17,8 @@ namespace MdExplorer.Features.Agents.Workflow.Scheduler
     /// .mde/giri/&lt;giro&gt;/&lt;passo&gt;.json   gli eventi di quel passo
     /// .mde/giri/&lt;giro&gt;/&lt;passo&gt;.approvazione   le decisioni di chi approva per ruolo (approval.by)
     /// .mde/giri/&lt;giro&gt;/annullato.giro      chi l'ha annullato, quando e perché (se è annullato)
+    /// .mde/giri/&lt;giro&gt;/messaggio-&lt;id&gt;.giro   ciò che un agente ha scritto alla persona durante uno step
+    /// .mde/giri/&lt;giro&gt;/archivio-&lt;id&gt;.giro    chi l'ha archiviato o riportato in posta, e quando
     /// </code>
     /// Un file per passo perché ogni file abbia <b>un solo scrittore</b>, il computer del responsabile del passo: due
     /// computer non scrivono mai lo stesso file, e git unisce i loro commit senza conflitti. Gli eventi si aggiungono
@@ -90,6 +92,11 @@ namespace MdExplorer.Features.Agents.Workflow.Scheduler
         /// <summary>I ritorni a un passo precedente (D17): <c>ritorno-&lt;id&gt;.giro</c>, uno per ritorno, scritti da chi torna indietro.</summary>
         public const string ReturnPrefix = "ritorno-";
         public const string ReturnExtension = ".giro";
+
+        /// <summary>Le archiviazioni del giro (22/12/2026). Un MdExplorer di prima le ignora, come i messaggi.</summary>
+        public const string ArchivingPrefix = "archivio-";
+        /// <summary>I messaggi degli agenti alla persona (22/12/2026).</summary>
+        public const string MessagePrefix = "messaggio-";
 
         /// <summary>Un id ordinabile nel tempo, unico anche fra due computer nello stesso istante.</summary>
         public static string NewReturnId(DateTime when, Random random = null)
@@ -272,6 +279,46 @@ namespace MdExplorer.Features.Agents.Workflow.Scheduler
             return back;
         }
 
+        /// <summary>Archivia il giro per tutto il progetto, o lo riporta in posta. Un file nuovo ogni volta: niente si riscrive.</summary>
+        public static RoundArchiving Archive(string projectRoot, string roundId, string by, bool archived, DateTime when)
+        {
+            var state = Load(projectRoot, roundId);
+            // Sempre dopo l'ultima che si conosce, anche se l'orologio di questo computer è indietro.
+            var last = state.Archivings.LastOrDefault();
+            var at = when.ToUniversalTime();
+            if (last != null && at <= last.At) at = last.At.AddMilliseconds(1);
+            var mark = new RoundArchiving { Id = NewReturnId(at), At = at, By = by, Archived = archived, Events = state.EventCount };
+            WriteAtomically(Path.Combine(RoundFolder(projectRoot, roundId), ArchivingPrefix + mark.Id + ReturnExtension), JsonSerializer.Serialize(mark, Strict));
+            return mark;
+        }
+
+        /// <summary>Il giro è stato archiviato o riportato in posta almeno una volta (senza leggere il giro).</summary>
+        public static bool HasArchivings(string projectRoot, string roundId)
+            => Directory.EnumerateFiles(RoundFolder(projectRoot, roundId), ArchivingPrefix + "*" + ReturnExtension).Any();
+
+        /// <summary>Scrive nel giro ciò che un agente ha detto alla persona, intero. Lo stesso messaggio non si scrive due volte.</summary>
+        public static void AddMessage(string projectRoot, string roundId, RoundMessage message)
+        {
+            if (message == null) throw new ArgumentNullException(nameof(message));
+            if (message.Id == Guid.Empty) throw new ArgumentException(UiText.Say("Il messaggio non ha un id.", "The message has no id."));
+            if (string.IsNullOrWhiteSpace(message.Step) || !RoundId.IsMatch(message.Step))
+                throw new ArgumentException(UiText.Say($"'{message.Step}' non è l'id di uno step.", $"'{message.Step}' is not a step id."));
+            var folder = RoundFolder(projectRoot, roundId);
+            if (!File.Exists(Path.Combine(folder, HeaderFile)))
+                throw new InvalidOperationException(UiText.Say($"Il giro '{roundId}' non esiste.", $"The round '{roundId}' does not exist."));
+            var file = Path.Combine(folder, MessagePrefix + message.Id.ToString("D") + ReturnExtension);
+            if (!File.Exists(file)) WriteAtomically(file, JsonSerializer.Serialize(message, Strict));
+        }
+
+        /// <summary>I messaggi del giro, dal primo all'ultimo. A parte da <see cref="Load"/>, che si chiama di continuo.</summary>
+        public static IReadOnlyList<RoundMessage> Messages(string projectRoot, string roundId)
+        {
+            var folder = RoundFolder(projectRoot, roundId);
+            if (!Directory.Exists(folder)) return Array.Empty<RoundMessage>();
+            return Directory.EnumerateFiles(folder, MessagePrefix + "*" + ReturnExtension).Select(Read<RoundMessage>)
+                .OrderBy(m => m.At).ThenBy(m => m.Id).ToList();
+        }
+
         /// <summary>Legge un giro intero. Un file che non si capisce solleva, con il suo nome.</summary>
         public static RoundState Load(string projectRoot, string roundId)
         {
@@ -292,6 +339,8 @@ namespace MdExplorer.Features.Agents.Workflow.Scheduler
                     throw new InvalidDataException(UiText.Say($"{Relative(projectRoot, file)}: l'id dentro ('{back.Id}') non è quello del nome del file.", $"{Relative(projectRoot, file)}: the id inside ('{back.Id}') is not the one in the file name."));
                 state.Returns.Add(back);
             }
+            foreach (var file in Directory.EnumerateFiles(folder, ArchivingPrefix + "*" + ReturnExtension).OrderBy(f => f, StringComparer.Ordinal))
+                state.Archivings.Add(Read<RoundArchiving>(file));
             if (state.Header.Id != roundId)
                 throw new InvalidDataException(UiText.Say($"{Relative(projectRoot, headerFile)}: l'id dentro ('{state.Header.Id}') non è quello della cartella ('{roundId}').", $"{Relative(projectRoot, headerFile)}: the id inside ('{state.Header.Id}') is not the folder's ('{roundId}')."));
             foreach (var file in Directory.EnumerateFiles(folder, "*.json").Where(f => Path.GetFileName(f) != HeaderFile).OrderBy(f => f, StringComparer.Ordinal))

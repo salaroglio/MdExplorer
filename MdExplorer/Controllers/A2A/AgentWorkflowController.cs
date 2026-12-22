@@ -568,7 +568,8 @@ namespace MdExplorer.Controllers.A2A
         {
             if (string.IsNullOrWhiteSpace(projectPath))
                 return BadRequest(new { error = UiText.Say("projectPath è obbligatorio.", "projectPath is required.") });
-            var archived = ArchivedRounds(projectPath);
+            // L'archivio condiviso, e i segni di prima del 22/12/2026 (solo di questo computer) dove il registro non dice niente.
+            var archived = _executor.ArchivedRounds(projectPath, ArchivedRounds(projectPath)).Ids;
             // Uno step che lavora ma il cui agente ha una sessione d'intervento aperta non parte finché non si esce dalla
             // copia (18/12/2026): la posta lo dice, con la data, invece di un «sta lavorando» che non è vero.
             var held = new System.Collections.Generic.Dictionary<string, DateTime?>(StringComparer.OrdinalIgnoreCase);
@@ -583,6 +584,9 @@ namespace MdExplorer.Controllers.A2A
                 rounds = _executor.Rounds(projectPath).Select(r => new
                 {
                     archived = archived.Contains(r.Id),
+                    archivedBy = r.ArchivedBy?.By, archivedAt = r.ArchivedBy?.At, whyNotArchive = r.WhyNotArchive,
+                    // Chiuso e non ancora archiviato per tutti: lo conta «Archivia i giri chiusi».
+                    toArchive = (r.Finished || r.Stopped || r.Cancelled) && r.ArchivedBy == null && r.WhyNotArchive == null,
                     id = r.Id, title = r.Title, values = r.Values, namedValues = r.NamedValues.Select(v => new { name = v.Key, value = v.Value }), startedAt = r.StartedAt, startedBy = r.StartedBy,
                     lastActivityAt = r.LastActivityAt, finished = r.Finished, stopped = r.Stopped, stepsDone = r.StepsDone, stepsTotal = r.StepsTotal,
                     // Annullamento (30/11/2026): senza canCancel la posta non mostra «Annulla il giro» a chi l'ha avviato.
@@ -590,7 +594,36 @@ namespace MdExplorer.Controllers.A2A
                     // Il ramo del giro (F5): ownBranch = nato con la spunta; endedHow/endedBranch = fuso o tenuto come ramo di progetto.
                     branch = r.Branch, baseBranch = r.BaseBranch, ownBranch = r.BaseBranch != null, endedHow = r.EndedHow, endedBranch = r.EndedBranch,
                     runs = r.Runs,
-                    steps = r.Steps.Select(p => new { messageId = p.Id, step = p.Step, label = p.Label, agent = p.Agent, person = p.Person, owner = p.Owner, state = p.State, note = p.Note, silent = p.Silent, canTake = p.CanTake, heldSince = HeldSince(p.Agent, p.State) }),
+                    steps = r.Steps.Select(p => new { messageId = p.Id, step = p.Step, label = p.Label, agent = p.Agent, person = p.Person, owner = p.Owner, state = p.State, note = p.Note, silent = p.Silent, canTake = p.CanTake, canRestart = p.CanRestart, heldSince = HeldSince(p.Agent, p.State) }),
+                }),
+            });
+        }
+
+        /// <summary>
+        /// Ciò che gli agenti hanno scritto alla persona nel giro, dal registro (22/12/2026). <c>here</c> = il messaggio è anche nella
+        /// posta di questo computer, e la posta lo mostra già.
+        /// </summary>
+        [HttpGet("rounds/{roundId}/messages")]
+        public IActionResult RoundMessages(string roundId, [FromQuery] string? projectPath)
+        {
+            if (string.IsNullOrWhiteSpace(projectPath))
+                return BadRequest(new { error = UiText.Say("projectPath è obbligatorio.", "projectPath is required.") });
+            System.Collections.Generic.IReadOnlyList<MdExplorer.Features.Agents.Workflow.Scheduler.RoundMessage> messages;
+            try { messages = _executor.RoundMessages(projectPath, roundId); }
+            catch (ArgumentException ex) { return BadRequest(new { error = ex.Message }); }
+            catch (System.IO.InvalidDataException ex) { return Conflict(new { error = ex.Message }); }
+            var ids = messages.Select(m => m.Id).ToList();
+            _session.BeginTransaction();
+            var here = _session.GetDal<AgentMessage>().GetList().Where(m => ids.Contains(m.Id)).Select(m => new { m.Id, m.ProjectPath }).ToList()
+                .Where(m => MdExplorer.Features.Agents.AgentPathComparer.Equals(m.ProjectPath, projectPath)).Select(m => m.Id).ToHashSet();
+            _session.Commit();
+            return Ok(new
+            {
+                messages = messages.Select(m => new
+                {
+                    id = m.Id, at = m.At, step = m.Step, attempt = m.Attempt, agent = m.Agent, body = m.Body,
+                    replies = m.Replies ?? new System.Collections.Generic.List<string>(),
+                    longKb = MdExplorer.Features.Agents.Workflow.Scheduler.RoundMessage.LongKb(m.Body), here = here.Contains(m.Id),
                 }),
             });
         }

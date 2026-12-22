@@ -72,9 +72,8 @@ namespace MdExplorer.Controllers.A2A
                 var query = _session.GetDal<AgentMessage>().GetList()
                     .Where(m => m.ToAgent == ConversationHopGuard.UserRecipient);
                 // La posta mostra ciò che non è archiviato; con archived=true mostra SOLO l'archivio.
-                query = archived
-                    ? query.Where(m => m.ArchivedAt != null)
-                    : query.Where(m => m.ArchivedAt == null);
+                // I messaggi di un giro archiviato (anche da un collega) stanno con lui: si guardano dopo, fuori dalla query.
+                if (!archived) query = query.Where(m => m.ArchivedAt == null);
                 if (!includeRead)
                     query = query.Where(m => m.ReadAt == null);
                 var fetched = query.OrderByDescending(m => m.CreatedAt).ToList();
@@ -88,12 +87,14 @@ namespace MdExplorer.Controllers.A2A
                         .ToList();
                 _session.Commit();
 
-                var page = FilterByProject(fetched, projectPath).Take(Math.Clamp(take, 1, 500)).ToList();
+                var held = InArchivedRound();
+                fetched = FilterByProject(fetched, projectPath).Where(m => archived ? m.ArchivedAt != null || held(m) : !held(m)).ToList();
+                var page = fetched.Take(Math.Clamp(take, 1, 500)).ToList();
                 var context = ReadMailContext(page);
                 var items = page.Select(m => ToInboxDto(m, context)).ToList();
                 // Gli incarichi da avviare contano come non letti: aspettano la persona, come un messaggio nuovo.
                 var toStart = archived ? new List<AgentMessage>() : AwaitingOwner(projectPath);
-                var unread = FilterByProject(unreadAll, projectPath).Count() + toStart.Count;
+                var unread = FilterByProject(unreadAll, projectPath).Count(m => !held(m)) + toStart.Count;
 
                 return Ok(new { messages = items, unread, todo = TodoCount(projectPath), toStart = toStart.Select(ToStartDto).ToList() });
             }
@@ -115,7 +116,8 @@ namespace MdExplorer.Controllers.A2A
                     .Where(m => m.ToAgent == ConversationHopGuard.UserRecipient && m.ReadAt == null)
                     .ToList();
                 _session.Commit();
-                var unread = FilterByProject(unreadAll, projectPath).Count() + AwaitingOwner(projectPath).Count;
+                var held = InArchivedRound();
+                var unread = FilterByProject(unreadAll, projectPath).Count(m => !held(m)) + AwaitingOwner(projectPath).Count;
                 return Ok(new { unread, todo = TodoCount(projectPath) });
             }
             catch (Exception ex)
@@ -293,16 +295,22 @@ namespace MdExplorer.Controllers.A2A
             return SetRoundArchived(projectPath, round, false);
         }
 
+        /// <summary>
+        /// Archivia (o riporta in posta) il giro nel registro condiviso: vale per tutto il progetto (22/12/2026). I suoi messaggi
+        /// lo seguono senza un segno proprio, così se il giro riparte tornano con lui.
+        /// </summary>
         private IActionResult SetRoundArchived(string projectPath, MdExplorer.Services.AgentRun.RoundSummary round, bool archived)
         {
+            try { _workflow.ArchiveRounds(projectPath, new[] { round.Id }, archived); }
+            catch (UnauthorizedAccessException ex) { return StatusCode(403, new { error = ex.Message }); }
+            catch (InvalidOperationException ex) { return Conflict(new { error = ex.Message }); }
             var runs = round.Runs.Select(r => r.ToLowerInvariant()).ToHashSet();
             try
             {
                 _session.BeginTransaction();
                 var marks = _session.GetDal<ArchivedRound>();
                 var existing = marks.GetList().ToList().Where(a => a.RoundId == round.Id && AgentPathComparer.Equals(a.ProjectPath, projectPath)).ToList();
-                if (archived && existing.Count == 0)
-                    marks.Save(new ArchivedRound { ProjectPath = projectPath, RoundId = round.Id, ArchivedAt = DateTime.UtcNow });
+                // I segni di prima del 22/12/2026, solo di questo computer: non se ne scrivono più.
                 if (!archived)
                     foreach (var e in existing) marks.Delete(e);
 
@@ -314,7 +322,7 @@ namespace MdExplorer.Controllers.A2A
                 var changed = 0;
                 foreach (var m in messages)
                 {
-                    if (archived && m.ArchivedAt == null) { m.ArchivedAt = now; m.ReadAt ??= now; dal.Save(m); changed++; }
+                    if (archived && m.ArchivedAt == null) { m.ReadAt ??= now; dal.Save(m); changed++; }
                     else if (!archived && m.ArchivedAt != null) { m.ArchivedAt = null; dal.Save(m); changed++; }
                 }
                 _session.Commit();
@@ -344,9 +352,15 @@ namespace MdExplorer.Controllers.A2A
             try
             {
                 var rounds = _workflow.Rounds(projectPath);
-                var alreadyArchived = ArchivedRoundIds(projectPath);
-                var closedRounds = rounds.Where(r => (r.Finished || r.Stopped || r.Cancelled) && !alreadyArchived.Contains(r.Id)).ToList();
+                // Vale per tutti: si archiviano anche i giri che finora erano archiviati solo su questo computer.
+                var closedRounds = rounds.Where(CanArchiveForAll).ToList();
                 var openRounds = rounds.Where(r => !r.Finished && !r.Stopped && !r.Cancelled).ToList();
+                // Chiusi, ma li può archiviare solo chi li ha avviati o ha un ruolo nei loro step: restano, con i loro messaggi.
+                var alreadyOut = _workflow.ArchivedRounds(projectPath, ArchivedRoundIds(projectPath));
+                var notMine = rounds.Where(r => (r.Finished || r.Stopped || r.Cancelled) && r.WhyNotArchive != null && !alreadyOut.Ids.Contains(r.Id)).ToList();
+                var closedRuns = closedRounds.SelectMany(r => r.Runs).Select(r => r.Replace("-", "").ToLowerInvariant()).ToHashSet();
+                var notMineRuns = notMine.SelectMany(r => r.Runs).Select(r => r.Replace("-", "").ToLowerInvariant()).ToHashSet();
+                _workflow.ArchiveRounds(projectPath, closedRounds.Select(r => r.Id).ToList(), true);
                 string Run(string run) => run.Replace("-", "").ToLowerInvariant();
                 var openRuns = openRounds.SelectMany(r => r.Runs).Select(Run).ToHashSet();
 
@@ -356,20 +370,19 @@ namespace MdExplorer.Controllers.A2A
                     _session.GetDal<AgentMessage>().GetList().Where(m => m.ToAgent == ConversationHopGuard.UserRecipient && m.ArchivedAt == null).ToList(),
                     projectPath).ToList();
                 _session.Commit();
+                inMail = inMail.Where(m => !alreadyOut.Holds(m.RunId, m.WorkflowRound) && !(m.RunId != null && notMineRuns.Contains(Run(m.RunId)))).ToList();
                 var inOpenRound = inMail.Where(m => m.RunId != null && openRuns.Contains(Run(m.RunId))).Select(m => m.Id).ToHashSet();
-                var awaitingChoice = inMail.Where(m => !inOpenRound.Contains(m.Id) && HasReplies(m) && !Answered(m)).Select(m => m.Id).ToHashSet();
+                var awaitingChoice = inMail.Where(m => !inOpenRound.Contains(m.Id) && !(m.RunId != null && closedRuns.Contains(Run(m.RunId))) && HasReplies(m) && !Answered(m)).Select(m => m.Id).ToHashSet();
                 var toArchive = inMail.Where(m => !inOpenRound.Contains(m.Id) && !awaitingChoice.Contains(m.Id)).Select(m => m.Id).ToHashSet();
 
                 var now = DateTime.UtcNow;
                 _session.BeginTransaction();
-                var marks = _session.GetDal<ArchivedRound>();
-                foreach (var r in closedRounds)
-                    marks.Save(new ArchivedRound { ProjectPath = projectPath, RoundId = r.Id, ArchivedAt = now });
                 var dal = _session.GetDal<AgentMessage>();
                 var messages = dal.GetList().Where(m => toArchive.Contains(m.Id)).ToList();
                 foreach (var message in messages)
                 {
-                    message.ArchivedAt = now;
+                    // Quelli di un giro lo seguono: il loro archivio è il suo.
+                    if (message.RunId == null || !closedRuns.Contains(Run(message.RunId))) message.ArchivedAt = now;
                     message.ReadAt ??= now;
                     dal.Save(message);
                 }
@@ -377,7 +390,8 @@ namespace MdExplorer.Controllers.A2A
 
                 var remaining = new
                 {
-                    roundsInProgress = openRounds.Count(r => !alreadyArchived.Contains(r.Id)),
+                    roundsInProgress = openRounds.Count,
+                    roundsOfOthers = notMine.Count,
                     messagesInRoundsInProgress = inOpenRound.Count,
                     messagesAwaitingChoice = awaitingChoice.Count,
                     toStart = AwaitingOwner(projectPath).Count,
@@ -393,6 +407,48 @@ namespace MdExplorer.Controllers.A2A
                 _logger.LogError(ex, "[Mailbox] ArchiveAll fallito per {Project}", projectPath);
                 return StatusCode(500, new { error = ex.Message });
             }
+        }
+
+        /// <summary>
+        /// «Archivia i giri chiusi» (22/12/2026): tutti quelli conclusi, fermi o annullati che la persona può archiviare, per tutto
+        /// il progetto e in un commit solo. I messaggi fuori dai giri non si toccano.
+        /// </summary>
+        [HttpPost("rounds/archive-closed")]
+        public IActionResult ArchiveClosedRounds([FromQuery] string? projectPath)
+        {
+            if (string.IsNullOrWhiteSpace(projectPath)) return BadRequest(new { error = UiText.Say("projectPath è obbligatorio.", "projectPath is required.") });
+            var ids = _workflow.Rounds(projectPath).Where(CanArchiveForAll).Select(r => r.Id).ToList();
+            try { _workflow.ArchiveRounds(projectPath, ids, true); }
+            catch (UnauthorizedAccessException ex) { return StatusCode(403, new { error = ex.Message }); }
+            catch (InvalidOperationException ex) { return Conflict(new { error = ex.Message }); }
+            return Ok(new { rounds = ids.Count });
+        }
+
+        private static bool CanArchiveForAll(MdExplorer.Services.AgentRun.RoundSummary r)
+            => (r.Finished || r.Stopped || r.Cancelled) && r.ArchivedBy == null && r.WhyNotArchive == null;
+
+        /// <summary>
+        /// Dice se un messaggio è di un giro archiviato. Il registro si legge solo per i messaggi di un giro, una volta per progetto.
+        /// Va usato fuori da una transazione.
+        /// </summary>
+        private Func<AgentMessage, bool> InArchivedRound()
+        {
+            var known = new Dictionary<string, ArchivedRoundSet>(StringComparer.Ordinal);
+            return m =>
+            {
+                if (m.ProjectPath == null || string.IsNullOrEmpty(m.RunId) && string.IsNullOrEmpty(m.WorkflowRound)) return false;
+                if (!known.TryGetValue(m.ProjectPath, out var set))
+                {
+                    try { set = _workflow.ArchivedRounds(m.ProjectPath, ArchivedRoundIds(m.ProjectPath)); }
+                    catch (Exception ex)
+                    {
+                        _logger.LogError(ex, "[Mailbox] registro dei giri di {Project} illeggibile: i suoi messaggi restano in posta", m.ProjectPath);
+                        set = new ArchivedRoundSet();
+                    }
+                    known[m.ProjectPath] = set;
+                }
+                return set.Holds(m.RunId, m.WorkflowRound);
+            };
         }
 
         private HashSet<string> ArchivedRoundIds(string projectPath)
@@ -801,7 +857,8 @@ namespace MdExplorer.Controllers.A2A
             var stopped = requests.Where(r => InProject(r.ProjectPath) && !DecidedElsewhere(r) && !Superseded(r)).ToList();
             var pendingRuns = stopped.Where(r => r.Status == AgentMergeRequest.StatusEnum.Pending && !string.IsNullOrEmpty(r.RunId))
                 .Select(r => r.RunId).ToHashSet(StringComparer.OrdinalIgnoreCase);
-            var choices = withReplies.Where(m => InProject(m.ProjectPath) && HasReplies(m)
+            var held = InArchivedRound();
+            var choices = withReplies.Where(m => InProject(m.ProjectPath) && HasReplies(m) && !held(m)
                                                  && !(m.RunId != null && pendingRuns.Contains(m.RunId)) && !Answered(m)).Count();
             // Le modifiche al workflow che tocca a te fare («Il passo in vista», F4). Senza progetto non si sa in quale registro guardare.
             var changes = 0;
@@ -1329,6 +1386,8 @@ namespace MdExplorer.Controllers.A2A
             projectPath = m.ProjectPath,
             body = m.Body,
             bodyPreview = Preview(m.Body),
+            // Un messaggio molto lungo si segnala: è intero, qui e nel registro del giro.
+            longKb = MdExplorer.Features.Agents.Workflow.Scheduler.RoundMessage.LongKb(m.Body),
             topics = AgentTopics.Split(m.Topics),
             createdAt = m.CreatedAt,
             readAt = m.ReadAt,

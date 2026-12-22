@@ -663,16 +663,23 @@ namespace MdExplorer.Features.Agents.Workflow.Scheduler
         }
 
         /// <summary>
+        /// «Fai ripartire» è possibile: il passo non è riuscito, o il suo responsabile non l'ha avviato. Un facoltativo non avviato
+        /// no: è stato saltato, e chi lo aspettava è già partito.
+        /// </summary>
+        public static bool CanRestart(StepView view)
+            => view.Status == StepStatus.Failed || view.Status == StepStatus.Declined && !Passed(view);
+
+        /// <summary>
         /// «Fai ripartire» un passo non riuscito (l'agente non ha lavorato o si è fermato con un errore, 08/12/2026): un tentativo
         /// nuovo, con gli stessi ingressi, che torna «da avviare» al suo responsabile (o parte da solo, se lui l'ha scelto).
-        /// Prima si poteva solo annullare il giro.
+        /// Prima si poteva solo annullare il giro. Vale anche per uno non avviato dal suo responsabile (22/12/2026).
         /// </summary>
         public static SchedulerAction Retry(WorkflowDescriptor wf, RoundState round, WorkflowStep step)
         {
             var views = Views(wf, round);
             var v = views[step.Id];
-            if (v.Status != StepStatus.Failed)
-                throw new InvalidOperationException(UiText.Say($"«{step.Label}» non è uno step non riuscito ({v.Status}): non c'è niente da far ripartire.", $"«{step.Label}» is not a failed step ({v.Status}): there is nothing to restart."));
+            if (!CanRestart(v))
+                throw new InvalidOperationException(UiText.Say($"«{step.Label}» non è uno step non riuscito o non avviato ({v.Status}): non c'è niente da far ripartire.", $"«{step.Label}» is not a failed or declined step ({v.Status}): there is nothing to restart."));
             var action = step.IsProgram
                 ? BeginProgram(step, round.Variables, v.Attempt + 1)
                 : Begin(wf, step, views, round.Variables, v.Round, v.Attempt + 1, null);

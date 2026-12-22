@@ -323,6 +323,27 @@ namespace MdExplorer.Services.AgentRun
         /// che cosa manca ancora; throws <see cref="InvalidOperationException"/> con che cosa fare se il valore non va.
         /// </summary>
         string SetRoundValue(MdExplorer.Features.Agents.RunTokenClaims claims, string name, string value);
+
+        /// <summary>
+        /// Ciò che un agente ha scritto alla persona durante uno step va anche nel registro del giro, intero (22/12/2026): si legge
+        /// da qualunque computer. Fuori da un giro non fa niente. Un problema si scrive nel log: il messaggio è già in posta.
+        /// </summary>
+        void RecordMessage(MdExplorer.Features.Agents.RunTokenClaims claims, Guid messageId, string body, string repliesJson);
+
+        /// <summary>I messaggi degli agenti salvati nel registro del giro.</summary>
+        IReadOnlyList<RoundMessage> RoundMessages(string projectPath, string roundId);
+
+        /// <summary>
+        /// Archivia i giri per tutto il progetto, o li riporta in posta. Throws <see cref="UnauthorizedAccessException"/> se chi
+        /// chiede non può, <see cref="InvalidOperationException"/> se il giro non c'è o è in corso.
+        /// </summary>
+        void ArchiveRounds(string projectPath, IReadOnlyCollection<string> roundIds, bool archived);
+
+        /// <summary>
+        /// I giri fuori dalla posta e i turni dei loro messaggi: quelli archiviati nel registro, e quelli di
+        /// <paramref name="markedHere"/> (i segni di prima del 22/12/2026, solo di questo computer) su cui il registro non dice niente.
+        /// </summary>
+        ArchivedRoundSet ArchivedRounds(string projectPath, ICollection<string> markedHere);
     }
 
     /// <summary>Un workflow che si può avviare, con le sue variabili iniziali.</summary>
@@ -425,6 +446,10 @@ namespace MdExplorer.Services.AgentRun
         public bool CanCancel { get; init; }
         /// <summary>Giro aperto che chi guarda non può annullare: chi può (per il pulsante spento). Null negli altri casi.</summary>
         public string WhyNotCancel { get; init; }
+        /// <summary>L'archiviazione in vigore nel registro, valida per tutti; null se non c'è.</summary>
+        public RoundArchiving ArchivedBy { get; init; }
+        /// <summary>Giro chiuso che chi guarda non può archiviare per tutti: chi può. Null negli altri casi.</summary>
+        public string WhyNotArchive { get; init; }
         public int StepsDone { get; init; }
         public int StepsTotal { get; init; }
         public IReadOnlyList<RoundProgress> Steps { get; init; } = Array.Empty<RoundProgress>();
@@ -454,7 +479,9 @@ namespace MdExplorer.Services.AgentRun
         public string Owner { get; init; }
         /// <summary>Il passo è di chi non risponde più dell'agente e io posso prenderlo («Prendo io»).</summary>
         public bool CanTake { get; init; }
-        /// <summary>waiting · tostart · asked (tocca a una persona) · declined · working · approval · approved · rejected · done · failed</summary>
+        /// <summary>«Fai ripartire»: il passo è fermo e può tornare «da avviare».</summary>
+        public bool CanRestart { get; init; }
+        /// <summary>waiting · tostart · asked (tocca a una persona) · declined · working · approval · approved · rejected · done · failed · cancelled (non finito, e il giro è annullato)</summary>
         public string State { get; init; }
         public string Note { get; init; }
         /// <summary>
@@ -1915,6 +1942,8 @@ namespace MdExplorer.Services.AgentRun
                 {
                     At = DateTime.UtcNow, By = me, Note = string.IsNullOrWhiteSpace(note) ? null : note.Trim(),
                 });
+                // Un giro annullato va in archivio per tutti, nello stesso commit (22/12/2026).
+                RoundLedger.Archive(_store.Root(projectPath), roundId, me, true, DateTime.UtcNow);
                 CommitAndPublish(projectPath, roundId, $"giro {roundId}: annullato");
                 _told.TryAdd($"{projectPath}|{roundId}|cancelled", 0);
                 CloseHere(projectPath, roundId, written);
@@ -2065,6 +2094,14 @@ namespace MdExplorer.Services.AgentRun
                 if (rwf == null) continue;
                 var views = WorkflowScheduler.Views(rwf, round);
                 var steps = rwf.Steps.Select(step => Progress(projectPath, rwf, round, step, views[step.Id], wrote)).ToList();
+                // Chi ha scritto alla persona da un altro computer si vede solo dal registro: si legge solo se qui manca qualcuno.
+                if (steps.Any(s => s.Silent))
+                    try
+                    {
+                        var everywhere = wrote.Concat(RoundLedger.Messages(_store.Root(projectPath), id).Select(m => RunKey(m.Run))).ToHashSet();
+                        steps = rwf.Steps.Select(step => Progress(projectPath, rwf, round, step, views[step.Id], everywhere)).ToList();
+                    }
+                    catch (Exception ex) { _logger.LogError(ex, "[Workflow] giro {Round}: messaggi illeggibili", id); }
                 var closed = new[] { "approved", "done", "declined", "failed" };
                 var events = round.Steps.Values.SelectMany(r => r.Events).ToList();
                 var variables = round.Variables;
@@ -2072,8 +2109,11 @@ namespace MdExplorer.Services.AgentRun
                 // Il ruolo che avvia si legge dal workflow com'è OGGI nel progetto, non da quello con cui il giro è nato: un
                 // giro nato prima che il workflow dicesse chi lo avvia lo annulla comunque chi ha il ruolo adesso.
                 var whyNot = open ? WhyNotCanceller(() => CurrentOf(projectPath, id)?.Descriptor.LaunchBy, round.Header.StartedBy, table, me) : null;
+                var over = round.Cancelled != null || !open || WorkflowScheduler.IsStopped(rwf, round, views);
                 result.Add(new RoundSummary
                 {
+                    ArchivedBy = round.ArchivedBy,
+                    WhyNotArchive = over ? WhyNotArchiver(projectPath, rwf, () => CurrentOf(projectPath, id)?.Descriptor.LaunchBy, round, table, me) : null,
                     Id = id, Title = rwf.Title, StartedAt = round.Header.StartedAt, StartedBy = round.Header.StartedBy,
                     NamedValues = rwf.Variables.Keys.Where(n => variables.TryGetValue(n, out var v) && !string.IsNullOrWhiteSpace(v))
                         .Select(n => new KeyValuePair<string, string>(n, variables[n])).ToList(),
@@ -2137,13 +2177,16 @@ namespace MdExplorer.Services.AgentRun
                 StepStatus.RecheckWaiting => "recheckwaiting",
                 _ => "working",
             };
+            // Il giro è annullato: ciò che non è arrivato alla fine non aspetta più nessuno.
+            if (round.Cancelled != null && state is not ("approved" or "done" or "declined" or "failed" or "rejected")) state = "cancelled";
             return new RoundProgress
             {
                 Id = round.Header.Id + "/" + step.Id, Round = round.Header.Id, Step = step.Id, Label = step.Label,
                 Agent = step.Agent, Person = step.Person, State = state,
                 // In approvazione il passo aspetta chi approva (approval.by), non chi risponde dell'agente.
                 Owner = state == "approval" && step.ApprovalBy != null ? ApproverOf(projectPath, wf, round, step).Email : owner.Email,
-                CanTake = owner.CanTake.Any(e => Same(e, Me(projectPath))),
+                CanTake = round.Cancelled == null && owner.CanTake.Any(e => Same(e, Me(projectPath))),
+                CanRestart = round.Cancelled == null && WorkflowScheduler.CanRestart(view),
                 Note = state is "declined" or "rejected" or "failed" ? view.Last?.Note : null,
                 Silent = state is "approval" or "approved" or "done" && Silent(round, step, wrote),
             };
