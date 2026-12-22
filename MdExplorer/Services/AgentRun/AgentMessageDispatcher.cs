@@ -46,9 +46,7 @@ namespace MdExplorer.Services.AgentRun
         /// <summary>Un incarico aspetta che il responsabile dell'agente lo avvii (workflow).</summary>
         private const string StartRequestedEvent = "agentStartRequested";
 
-        // Retention: i messaggi conclusi (processed/failed) vengono purgati dopo questa finestra,
-        // altrimenti la tabella cresce all'infinito. La purga gira all'avvio e poi a intervalli.
-        private static readonly TimeSpan RetentionWindow = TimeSpan.FromDays(14);
+        // La purga degli avvisi scaduti gira all'avvio e poi a intervalli: che cosa scade lo dice AgentMessageRetention.
         private static readonly TimeSpan PurgeInterval = TimeSpan.FromHours(1);
         private DateTime _nextPurgeUtc = DateTime.MinValue;
 
@@ -190,9 +188,8 @@ namespace MdExplorer.Services.AgentRun
         }
 
         /// <summary>
-        /// Purga periodica dei messaggi conclusi (processed/failed) più vecchi della finestra
-        /// di retention: senza, la tabella cresce all'infinito. Gira all'avvio e poi ogni ora.
-        /// I messaggi pending/delivered non si toccano mai (sono lavoro in corso).
+        /// Purga periodica di avvisi e messaggi tra agenti conclusi e scaduti (<see cref="AgentMessageRetention"/>).
+        /// Gira all'avvio e poi ogni ora. Ciò che un agente scrive alla persona non scade.
         /// </summary>
         private void PurgeOldMessagesIfDue()
         {
@@ -200,22 +197,12 @@ namespace MdExplorer.Services.AgentRun
             if (now < _nextPurgeUtc) return;
             _nextPurgeUtc = now + PurgeInterval;
 
-            var cutoff = now - RetentionWindow;
             try
             {
                 using var scope = _scopeFactory.CreateScope();
-                var db = scope.ServiceProvider.GetRequiredService<IUserSettingsDB>();
-                db.BeginTransaction();
-                var dal = db.GetDal<AgentMessage>();
-                var old = dal.GetList()
-                    .Where(m => (m.State == AgentMessage.StateEnum.Processed || m.State == AgentMessage.StateEnum.Failed)
-                                && m.ProcessedAt != null && m.ProcessedAt < cutoff)
-                    .ToList();
-                foreach (var m in old)
-                    dal.Delete(m);
-                db.Commit();
-                if (old.Count > 0)
-                    _logger.LogInformation("[Dispatcher] Retention: purgati {N} messaggi conclusi più vecchi di {Days}gg", old.Count, RetentionWindow.TotalDays);
+                var purged = AgentMessageRetention.Purge(scope.ServiceProvider.GetRequiredService<IUserSettingsDB>(), now);
+                if (purged > 0)
+                    _logger.LogInformation("[Dispatcher] Retention: purgati {N} avvisi e messaggi tra agenti più vecchi di {Days}gg", purged, AgentMessageRetention.Window.TotalDays);
             }
             catch (Exception ex)
             {
