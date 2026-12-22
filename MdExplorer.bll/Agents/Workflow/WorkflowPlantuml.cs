@@ -717,16 +717,32 @@ namespace MdExplorer.Features.Agents.Workflow
             return sb.ToString().Replace("\r\n", "\n");
         }
 
-        /// <summary>Un testo spezzato fra le parole in righe di al più <paramref name="width"/> caratteri.</summary>
+        /// <summary>
+        /// Un testo spezzato fra le parole in righe di al più <paramref name="width"/> caratteri. Una parola più lunga di una
+        /// riga (un percorso, un indirizzo) si spezza anche lei, se può dopo un separatore.
+        /// </summary>
         private static IEnumerable<string> Lines(string text, int width)
         {
             var line = "";
-            foreach (var word in (text ?? "").Split(' ', StringSplitOptions.RemoveEmptyEntries))
+            foreach (var word in (text ?? "").Split(' ', StringSplitOptions.RemoveEmptyEntries).SelectMany(w => Pieces(w, width)))
             {
                 if (line.Length > 0 && line.Length + 1 + word.Length > width) { yield return line; line = word; }
                 else line = line.Length == 0 ? word : line + " " + word;
             }
             if (line.Length > 0) yield return line;
+        }
+
+        private static IEnumerable<string> Pieces(string word, int width)
+        {
+            while (word.Length > width)
+            {
+                var at = word.LastIndexOfAny(new[] { '/', '\\', '-', '_', '.', ',', ';', '&', '?', '=' }, width - 1) + 1;
+                if (at < width / 2) at = width;   // nessun separatore, o troppo presto: a misura
+                if (char.IsHighSurrogate(word[at - 1])) at--;
+                yield return word.Substring(0, at);
+                word = word.Substring(at);
+            }
+            yield return word;
         }
 
         /// <summary>

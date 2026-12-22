@@ -135,6 +135,18 @@ namespace MdExplorer.Features.Tests.Agents
         }
 
         [TestMethod]
+        public void Break_a_value_without_spaces_too()
+        {
+            var path = "docs/" + string.Join("/", Enumerable.Range(1, 20).Select(i => "cartella" + i)) + "/" + new string('x', 130) + ".md";
+            var round = new RoundState { Header = new RoundHeader { Id = "g", Values = new() { ["codice"] = path } } };
+            var rows = WorkflowPlantuml.RenderMap(GaraDiProva.Bound(), "tecnica", round).Split('\n')
+                .SkipWhile(l => !l.Contains("<b>codice</b> = ")).TakeWhile((l, i) => i == 0 || l.StartsWith("          "))
+                .Select(l => System.Text.RegularExpressions.Regex.Replace(l.Replace("<b>codice</b> = ", ""), "<U\\+([0-9A-F]{4})>", m => ((char)Convert.ToInt32(m.Groups[1].Value, 16)).ToString()).Trim()).ToList();
+            Assert.IsTrue(rows.Count > 4 && rows.All(r => r.Length <= WorkflowPlantuml.TextWidth), string.Join("\n", rows));
+            Assert.AreEqual(path, string.Concat(rows), "a capo, mai tagliato");
+        }
+
+        [TestMethod]
         public void Link_each_step_of_the_map_to_its_close_view()
         {
             var map = WorkflowPlantuml.RenderMap(GaraDiProva.Bound(), "tecnica");
