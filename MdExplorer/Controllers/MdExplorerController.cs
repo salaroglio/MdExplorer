@@ -597,7 +597,7 @@ namespace MdExplorer.Controllers
             try
             {
                 map = executor.WorkflowMap(projectPath, Request.Query["workflow"].ToString(), Request.Query["round"].ToString(), Request.Query["step"].ToString(),
-                    closeUp: closeUp);
+                    closeUp: closeUp, youAreHere: Request.Query["here"].ToString());
             }
             catch (InvalidOperationException ex) { return UnprocessableEntity(ex.Message); }
 

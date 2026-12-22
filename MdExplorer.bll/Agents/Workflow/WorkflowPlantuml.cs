@@ -361,10 +361,7 @@ namespace MdExplorer.Features.Agents.Workflow
                         Starts(start, Node(s.Id));
                         break;
                     case WorkflowTriggerKind.Reply when wf.Step(t.FromStep) is { } source:
-                        var label = source.IsPerson
-                            ? source.Outcomes.FirstOrDefault(o => string.Equals(o.Id, t.ReplyId, StringComparison.OrdinalIgnoreCase))?.Label
-                            : StepSheets.ButtonLabel(wf, source.Id, t.ReplyId, round);
-                        Starts(Node(source.Id), Node(s.Id), (source.IsPerson ? Say("esito", "outcome") : Say("pulsante", "button")) + $" «{Text(label ?? t.ReplyId)}»");
+                        Starts(Node(source.Id), Node(s.Id), By(wf, s, round));
                         break;
                     case WorkflowTriggerKind.After:
                         foreach (var of in t.After.Where(id => wf.Step(id) != null)) Starts(Node(of), Node(s.Id));
@@ -386,6 +383,46 @@ namespace MdExplorer.Features.Agents.Workflow
             }
 
             var sb = new StringBuilder();
+            AppendMapStyle(sb);
+            sb.AppendLine();
+
+            if (edges.Any(e => e.From == start))
+                sb.AppendLine(StartBox(start));
+            foreach (var s in steps) sb.AppendLine(StepBox(s, Node(s.Id), focus: s.Id == here, youAreHere: s.Id == here));
+            sb.AppendLine();
+
+            var hereNode = here == null || wf.Step(here) == null ? null : Node(here);
+            foreach (var e in edges)
+            {
+                var touches = hereNode != null && (e.From == hereNode || e.To == hereNode);
+                var arrow = MapArrow(touches, e.Starts);
+                var lines = new List<string>();
+                if (e.Carries.Count > 0) lines.Add(Wrap(string.Join(", ", e.Carries)));
+                if (e.By != null) lines.Add(Small(e.By));
+                sb.AppendLine($"{e.From} {arrow} {e.To}{(lines.Count == 0 ? "" : " : " + string.Join("\\n", lines))}");
+            }
+
+            sb.AppendLine();
+            sb.AppendLine("legend right");
+            if (hereNode != null) sb.AppendLine($"  <back:{Focus}>   </back> {Say("lo step su cui lavori, con ciò che riceve e consegna", "the step you work on, with what it receives and delivers")}");
+            if (steps.Any(s => s.IsPerson) || edges.Any(e => e.From == start)) sb.AppendLine($"  <back:{Attention}>   </back> {Say("lo fa una persona", "done by a person")}");
+            sb.AppendLine("  ──> " + Say("fa partire lo step; sulla freccia, che cosa gli passa", "starts the step; on the arrow, what it passes"));
+            if (steps.Any(s => s.IsAgent)) sb.AppendLine("  " + Say("un clic sul nome di uno step ne apre il dettaglio: che cosa riceve e che cosa consegna", "a click on a step's name opens its details: what it receives and what it delivers"));
+            if (steps.Any(s => s.IsProgram)) sb.AppendLine("  <&terminal> " + Say("programma del repository, eseguito da MDE", "repository program, run by MDE"));
+            if (edges.Any(e => !e.Starts)) sb.AppendLine("  - - > " + Say("gli passa qualcosa senza farlo partire", "passes something without starting it"));
+            sb.AppendLine("endlegend");
+            sb.AppendLine("@enduml");
+            return sb.ToString().Replace("\r\n", "\n");
+        }
+
+        /// <summary>Il link che, nella pagina della mappa, apre un passo da vicino: <c>mdeview:step/&lt;passo&gt;</c>.</summary>
+        public const string StepLink = "mdeview:step/";
+
+        // I pezzi con cui si disegnano SIA la mappa SIA il dettaglio di uno step (22/12/2026): stessi riquadri, colori e
+        // frecce, perché il dettaglio è la mappa vista da vicino. Una convenzione nuova si cambia qui, per tutti e due.
+
+        private static void AppendMapStyle(StringBuilder sb)
+        {
             sb.AppendLine("@startuml");
             sb.AppendLine("top to bottom direction");
             sb.AppendLine("!theme plain");
@@ -406,170 +443,143 @@ namespace MdExplorer.Features.Agents.Workflow
             sb.AppendLine("hide stereotype");
             sb.AppendLine("skinparam HyperlinkUnderline false");
             sb.AppendLine("skinparam HyperlinkColor #202124");
-            sb.AppendLine();
-
-            if (edges.Any(e => e.From == start))
-                sb.AppendLine($"rectangle \"{Say("Avvio del workflow", "Workflow start")}\\n<size:11><&person> {Say("una persona", "a person")}</size>\" <<person>> as {start}");
-            foreach (var s in steps)
-            {
-                var isHere = s.Id == here;
-                var who = s.IsPerson ? $"<&person> {Text(s.Person)}" : null;
-                var mark = isHere ? $"\\n<size:11><color:{FocusLine}><b>{Say("SEI QUI", "YOU ARE HERE")}</b></color></size>" : "";
-                var kind = isHere ? $" <<{HereStereotype}>>" : s.IsPerson ? " <<person>>" : s.IsProgram ? " <<program>>" : "";
-                // Il nome del passo apre il passo da vicino (lo fa la pagina: interactive-svg.js); una persona non ha scheda.
-                // In evidenza l'agente (15/12/2026): è il nome con cui MarkAgent e le schede lo chiamano; il titolo sta sotto.
-                var name = s.IsAgent ? $"<b>[[{StepLink}{s.Id} {LinkText(s.Agent)}]]</b>" : $"**{Text(s.Label)}**";
-                var rest = s.Kind switch
-                {
-                    WorkflowStepKind.Person => $"{StepIdLine(s)}\\n<size:11>{who}</size>",
-                    WorkflowStepKind.Program => $"{StepIdLine(s)}{ProgramLine(s)}",
-                    WorkflowStepKind.Agent => $"{StepIdLine(s)}{TitleLine(s)}",
-                    _ => throw new InvalidOperationException($"step '{s.Id}': kind {s.Kind}"),
-                };
-                sb.AppendLine($"rectangle \"{name}{rest}{mark}\"{kind} as {Node(s.Id)}");
-            }
-            sb.AppendLine();
-
-            var hereNode = here == null || wf.Step(here) == null ? null : Node(here);
-            foreach (var e in edges)
-            {
-                var touches = hereNode != null && (e.From == hereNode || e.To == hereNode);
-                // Piena = fa partire il passo; tratteggiata = gli porta qualcosa senza farlo partire.
-                var arrow = touches ? (e.Starts ? $"-[{FocusLine},bold]->" : $"-[{FocusLine},dashed]->") : e.Starts ? "-->" : "..>";
-                var lines = new List<string>();
-                if (e.Carries.Count > 0) lines.Add(Wrap(string.Join(", ", e.Carries)));
-                if (e.By != null) lines.Add($"<size:10><i>({e.By})</i></size>");
-                sb.AppendLine($"{e.From} {arrow} {e.To}{(lines.Count == 0 ? "" : " : " + string.Join("\\n", lines))}");
-            }
-
-            sb.AppendLine();
-            sb.AppendLine("legend right");
-            if (hereNode != null) sb.AppendLine($"  <back:{Focus}>   </back> {Say("lo step su cui lavori, con ciò che riceve e consegna", "the step you work on, with what it receives and delivers")}");
-            if (steps.Any(s => s.IsPerson) || edges.Any(e => e.From == start)) sb.AppendLine($"  <back:{Attention}>   </back> {Say("lo fa una persona", "done by a person")}");
-            sb.AppendLine("  ──> " + Say("fa partire lo step; sulla freccia, che cosa gli passa", "starts the step; on the arrow, what it passes"));
-            if (steps.Any(s => s.IsAgent)) sb.AppendLine("  " + Say("un clic sul nome di uno step ne apre il dettaglio: che cosa riceve e che cosa consegna", "a click on a step's name opens its details: what it receives and what it delivers"));
-            if (steps.Any(s => s.IsProgram)) sb.AppendLine("  <&terminal> " + Say("programma del repository, eseguito da MDE", "repository program, run by MDE"));
-            if (edges.Any(e => !e.Starts)) sb.AppendLine("  - - > " + Say("gli passa qualcosa senza farlo partire", "passes something without starting it"));
-            sb.AppendLine("endlegend");
-            sb.AppendLine("@enduml");
-            return sb.ToString().Replace("\r\n", "\n");
         }
 
-        /// <summary>Il link che, nella pagina della mappa, apre un passo da vicino: <c>mdeview:step/&lt;passo&gt;</c>.</summary>
-        public const string StepLink = "mdeview:step/";
-        /// <summary>Il link che dal passo da vicino torna alla mappa: <c>mdeview:map/&lt;passo&gt;</c>.</summary>
-        public const string MapLink = "mdeview:map/";
+        private static string StartBox(string alias)
+            => $"rectangle \"{Say("Avvio del workflow", "Workflow start")}\\n<size:11><&person> {Say("una persona", "a person")}</size>\" <<person>> as {alias}";
 
         /// <summary>
-        /// Il passo da vicino («Il passo in vista», D4), dall'alto in basso: sopra da dove arriva ciò che riceve, con il
-        /// parametro in cui entra; al centro il passo; sotto ciò che consegna, chi lo approva e chi lo usa. La scheda è quella
-        /// della posta (<see cref="StepSheets.Of"/>): in un giro porta i valori, fuori da un giro il workflow com'è scritto.
+        /// Il riquadro di uno step. In evidenza l'agente (15/12/2026): è il nome con cui MarkAgent e le schede lo chiamano; il
+        /// titolo sta sotto. Il nome apre il dettaglio (lo fa la pagina: interactive-svg.js); una persona non ha scheda.
+        /// </summary>
+        /// <param name="focus">Lo step in evidenza (blu).</param>
+        /// <param name="youAreHere">Lo step su cui si lavora: «SEI QUI».</param>
+        /// <param name="link">False per lo step di cui si guarda già il dettaglio.</param>
+        /// <param name="more">Righe in più, già pronte per PlantUML.</param>
+        private static string StepBox(WorkflowStep s, string alias, bool focus, bool youAreHere, bool link = true, string more = "")
+        {
+            var name = s.IsAgent && link ? $"<b>[[{StepLink}{s.Id} {LinkText(s.Agent)}]]</b>" : $"**{Text(s.IsAgent ? s.Agent : s.Label)}**";
+            var rest = s.Kind switch
+            {
+                WorkflowStepKind.Person => $"{StepIdLine(s)}\\n<size:11><&person> {Text(s.Person)}</size>",
+                WorkflowStepKind.Program => $"{StepIdLine(s)}{ProgramLine(s)}",
+                WorkflowStepKind.Agent => $"{StepIdLine(s)}{TitleLine(s)}",
+                _ => throw new InvalidOperationException($"step '{s.Id}': kind {s.Kind}"),
+            };
+            var mark = youAreHere ? $"\\n<size:11><color:{FocusLine}><b>{Say("SEI QUI", "YOU ARE HERE")}</b></color></size>" : "";
+            var kind = focus ? $" <<{HereStereotype}>>" : s.IsPerson ? " <<person>>" : s.IsProgram ? " <<program>>" : "";
+            return $"rectangle \"{name}{rest}{more}{mark}\"{kind} as {alias}";
+        }
+
+        /// <summary>Piena = fa partire lo step; tratteggiata = gli porta qualcosa senza farlo partire. Blu = tocca lo step in evidenza.</summary>
+        private static string MapArrow(bool touches, bool starts)
+            => touches ? (starts ? $"-[{FocusLine},bold]->" : $"-[{FocusLine},dashed]->") : starts ? "-->" : "..>";
+
+        /// <summary>Il pulsante o l'esito che fa partire lo step; null se non parte da una risposta.</summary>
+        private static string By(WorkflowDescriptor wf, WorkflowStep s, Scheduler.RoundState round)
+        {
+            if (s.Trigger?.Kind != WorkflowTriggerKind.Reply || wf.Step(s.Trigger.FromStep) is not { } source) return null;
+            var label = source.IsPerson
+                ? source.Outcomes.FirstOrDefault(o => string.Equals(o.Id, s.Trigger.ReplyId, StringComparison.OrdinalIgnoreCase))?.Label
+                : StepSheets.ButtonLabel(wf, source.Id, s.Trigger.ReplyId, round);
+            return (source.IsPerson ? Say("esito", "outcome") : Say("pulsante", "button")) + $" «{Text(label ?? s.Trigger.ReplyId)}»";
+        }
+
+        /// <summary>Lo step parte quando finisce <paramref name="source"/>, o da una sua risposta.</summary>
+        private static bool StartsAfter(WorkflowStep s, string source) => s.Trigger?.Kind switch
+        {
+            WorkflowTriggerKind.Reply => s.Trigger.FromStep == source,
+            WorkflowTriggerKind.After => s.Trigger.After.Contains(source),
+            _ => false,
+        };
+
+        private static string Small(string text) => $"<size:10><i>({text})</i></size>";
+
+        /// <summary>
+        /// Il dettaglio di uno step («Il passo in vista», D4): la mappa (<see cref="RenderMap"/>) vista da vicino, con gli
+        /// stessi riquadri e le stesse frecce. Sopra da dove arriva ciò che riceve; al centro lo step; sotto i documenti che
+        /// consegna, chi li approva e chi li usa. In più della mappa: il parametro in cui entra ogni cosa e, in un giro, il
+        /// valore. La scheda è quella della posta (<see cref="StepSheets.Of"/>).
         /// </summary>
         /// <param name="pending">Le modifiche chieste e non ancora fatte fra questo passo e un vicino: frecce tratteggiate, «in attesa di».</param>
-        public static string RenderStep(StepSheet sheet, IReadOnlyList<StepSheetPending> pending = null, Func<string, string> titleOf = null)
+        /// <param name="here">Lo step su cui si lavora («SEI QUI»), che può non essere quello guardato; null = nessuno.</param>
+        public static string RenderStep(WorkflowDescriptor wf, StepSheet sheet, IReadOnlyList<StepSheetPending> pending = null, Func<string, string> titleOf = null,
+            string here = null, Scheduler.RoundState round = null)
         {
+            if (wf == null) throw new ArgumentNullException(nameof(wf));
             if (sheet == null) throw new ArgumentNullException(nameof(sheet));
+            var target = wf.Step(sheet.Step) ?? throw new InvalidOperationException($"step '{sheet.Step}' not in the workflow");
             const string step = "step", launch = "o_launch", fix = "o_fixed", you = "o_you";
             static string Short(string text, int max = 46)
             {
                 var t = Text(text ?? "");
                 return t.Length <= max ? t : t.Substring(0, max - 1).TrimEnd() + "…";
             }
-            string StepName(StepSheetNeighbour n) => n.Person ? $"**{Text(n.Label)}**" : $"<b>[[{StepLink}{n.Step} {LinkText(n.Label)}]]</b>";
-            string Who(StepSheetNeighbour n) => (n.Person ? "<&person> " : "") + Text(n.Who);
+            string Box(string id, string prefix) => StepBox(wf.Step(id) ?? throw new InvalidOperationException($"step '{id}' not in the workflow"), prefix + Id(id), focus: false, youAreHere: id == here);
+            // Sulla freccia, come nella mappa, che cosa passa; sotto, in piccolo, il parametro in cui entra (se ha un altro nome) e il valore.
+            static string Passes(string what, string param, string value = null)
+                => Text(what) + (value == null ? "" : $" = «{Short(value, 30)}»")
+                   + (param == null || param == what ? "" : $"\\n<size:10>{Say("nel parametro", "in the parameter")} <b>{Text(param)}</b></size>");
 
-            // Sopra: un riquadro per origine, e su ogni freccia i parametri che ne arrivano.
+            // Sopra: un riquadro per origine, e su ogni freccia ciò che ne arriva.
             var origins = new List<(string Node, string Declaration)>();
             var arrows = new Dictionary<string, List<string>>();
-            void From(string node, string declaration, string line)
+            void From(string node, string declaration, string line = null)
             {
-                if (!origins.Any(o => o.Node == node)) origins.Add((node, declaration));
-                if (!arrows.TryGetValue(node, out var lines)) arrows[node] = lines = new List<string>();
-                if (!lines.Contains(line)) lines.Add(line);
+                if (!arrows.TryGetValue(node, out var lines)) { origins.Add((node, declaration)); arrows[node] = lines = new List<string>(); }
+                if (line != null && !lines.Contains(line)) lines.Add(line);
             }
-            string Launch() => $"rectangle \"**{Say("Avvio del workflow", "Workflow start")}**\\n<size:11><&person> {Say("chi lo avvia", "who starts it")}</size>\" <<person>> as {launch}";
-            string StepNode(StepSheetNeighbour n) => $"rectangle \"{StepName(n)}\\n<size:11>{Who(n)}</size>\"{(n.Person ? " <<person>>" : "")} as o_{Id(n.Step)}";
+            void FromStep(string id, string line = null) => From("o_" + Id(id), Box(id, "o_"), line);
+            var written = $"rectangle \"{Say("Scritto nel workflow", "Written in the workflow")}\\n<size:11>{Say("uguale a ogni giro", "the same at every round")}</size>\" as {fix}";
+            var owner = $"rectangle \"{Say("Chi risponde dell'agente", "The agent's owner")}\\n<size:11><&person> {Say("lo scrive avviando lo step", "writes it when starting the step")}</size>\" <<person>> as {you}";
 
-            // Chi fa partire il passo viene per primo, con il suo agente: anche se non gli porta niente.
-            foreach (var n in sheet.From) { origins.Add(("o_" + Id(n.Step), StepNode(n))); arrows["o_" + Id(n.Step)] = new List<string>(); }
+            // Chi fa partire lo step viene per primo, anche se non gli porta niente.
+            foreach (var n in sheet.From) FromStep(n.Step);
+            if (sheet.From.Count == 0) From(launch, StartBox(launch));
 
             foreach (var i in sheet.Inputs)
             {
-                var param = $"<b>{Text(i.Id)}</b>";
                 if (i.Kind == "entry")
-                    From(you, $"rectangle \"**{Say("Chi risponde dell'agente", "The agent's owner")}**\\n<size:11><&person> {Say("lo scrive avviando lo step", "writes it when starting the step")}</size>\" <<person>> as {you}",
-                        param + (i.Required ? "" : $" <size:10><i>({Say("facoltativo", "optional")})</i></size>") + (i.Value == null ? "" : $" = «{Short(i.Value, 30)}»"));
+                    From(you, owner, Passes(i.Id, null, i.Value) + (i.Required ? "" : " " + Small(Say("facoltativo", "optional"))));
                 else if (i.Kind == "files")
                 {
                     foreach (var source in i.Sources)
                     {
-                        var files = i.Files.Where(f => f.Step == source.Step && f.Output == source.Input).Select(f => WorkflowDocumentNames.Of(f.Path, titleOf)).ToList();
-                        From("o_" + Id(source.Step), StepNode(source),
-                            $"{param} ← {Text(files.Count > 0 ? string.Join(", ", files) : source.Input)}");
+                        var paths = i.Files.Where(f => f.Step == source.Step && f.Output == source.Input).Select(f => f.Path).ToList();
+                        if (paths.Count == 0) paths = wf.Step(source.Step).Outputs.Where(o => o.Id == source.Input).Select(o => o.Path).ToList();
+                        var names = paths.Select(x => WorkflowDocumentNames.Of(x, titleOf)).ToList();
+                        FromStep(source.Step, Passes(names.Count > 0 ? string.Join(", ", names) : source.Input, i.Id));
                     }
-                    if (i.Sources.Count == 0) From(fix, null, param);
+                    if (i.Sources.Count == 0) From(fix, written, Passes(i.Id, null));
                 }
                 else if (i.Variables.Count == 0)
-                    From(fix, null, i.Value == null ? param : $"{param} = «{Short(i.Value, 30)}»");
+                    From(fix, written, Passes(i.Id, null, i.Value));
                 else
                     foreach (var v in i.Variables)
                     {
-                        var line = (v.Name == i.Id ? param : $"{param} ← {Text(v.Name)}") + (i.Variables.Count == 1 && i.Value != null && !i.Value.Contains("{") ? $" = «{Short(i.Value, 30)}»" : "");
-                        if (v.Origin == "launch" || v.Step == null) From(launch, Launch(), line);
-                        else From("o_" + Id(v.Step),
-                            StepNode(new StepSheetNeighbour { Step = v.Step, Label = v.StepLabel, Who = v.Origin == "button" ? Say("con un pulsante", "with a button") : Say("lo calcola", "computes it") }),
-                            line);
+                        var line = Passes(v.Name, i.Id, i.Variables.Count == 1 && i.Value != null && !i.Value.Contains("{") ? i.Value : null);
+                        if (v.Origin == "launch" || v.Step == null) From(launch, StartBox(launch), line); else FromStep(v.Step, line);
                     }
             }
-            if (sheet.From.Count == 0 && !origins.Any(o => o.Node == launch)) { origins.Add((launch, Launch())); arrows[launch] = new List<string>(); }
-            for (var k = 0; k < origins.Count; k++)
-                if (origins[k].Node == fix)
-                    origins[k] = (fix, $"rectangle \"**{Say("Scritto nel workflow", "Written in the workflow")}**\\n<size:11>{Say("uguale a ogni giro", "the same at every round")}</size>\" <<fixed>> as {fix}");
 
             var sb = new StringBuilder();
-            sb.AppendLine("@startuml");
-            sb.AppendLine("top to bottom direction");
-            sb.AppendLine("!theme plain");
-            sb.AppendLine($"skinparam ArrowColor {NeutralLine}");
-            sb.AppendLine($"skinparam ArrowFontColor {NeutralLine}");
-            sb.AppendLine("skinparam ArrowFontSize 11");
-            sb.AppendLine("skinparam rectangle {");
-            sb.AppendLine($"  BackgroundColor {Neutral}");
-            sb.AppendLine($"  BorderColor {NeutralLine}");
-            sb.AppendLine("  RoundCorner 10");
-            sb.AppendLine($"  BackgroundColor<<{HereStereotype}>> {Focus}");
-            sb.AppendLine($"  BorderColor<<{HereStereotype}>> {FocusLine}");
-            sb.AppendLine($"  BorderThickness<<{HereStereotype}>> 2");
-            sb.AppendLine($"  BackgroundColor<<person>> {Attention}");
-            sb.AppendLine($"  BorderColor<<person>> {AttentionLine}");
-            sb.AppendLine("  BackgroundColor<<fixed>> #FFFFFF");
-            sb.AppendLine("  BorderStyle<<fixed>> dashed");
-            sb.AppendLine("}");
-            sb.AppendLine("skinparam file {");
-            sb.AppendLine($"  BackgroundColor {Written}");
-            sb.AppendLine($"  BorderColor {WrittenLine}");
-            sb.AppendLine("  FontSize 11");
-            sb.AppendLine("}");
-            sb.AppendLine("skinparam hexagon {");
-            sb.AppendLine($"  BackgroundColor {Neutral}");
-            sb.AppendLine($"  BorderColor {NeutralLine}");
-            sb.AppendLine("  FontSize 11");
-            sb.AppendLine("}");
-            sb.AppendLine("hide stereotype");
-            sb.AppendLine("skinparam HyperlinkUnderline false");
-            sb.AppendLine("skinparam HyperlinkColor #202124");
+            AppendMapStyle(sb);
+            // Il colore dei documenti è quello del diagramma completo (Render): nella mappa i documenti sono solo nomi sulle frecce.
+            foreach (var shape in new[] { ("file", Written, WrittenLine), ("hexagon", Neutral, NeutralLine) })
+            {
+                sb.AppendLine($"skinparam {shape.Item1} {{");
+                sb.AppendLine($"  BackgroundColor {shape.Item2}");
+                sb.AppendLine($"  BorderColor {shape.Item3}");
+                sb.AppendLine("  FontSize 11");
+                sb.AppendLine("}");
+            }
             sb.AppendLine();
 
             foreach (var (_, declaration) in origins) sb.AppendLine(declaration);
             var job = Short(sheet.Brief ?? sheet.Job, 150);
-            sb.AppendLine($"rectangle \"**{Text(sheet.Label)}**\\n<size:11>{Text(sheet.Agent)}</size>" +
-                          string.Concat(Lines(job, 64).Select(l => $"\\n<size:10>{l}</size>")) +
-                          $"\\n<size:10>[[{MapLink}{sheet.Step} ↑ {Say("il workflow", "the workflow")}]]</size>\" <<{HereStereotype}>> as {step}");
+            sb.AppendLine(StepBox(target, step, focus: true, youAreHere: target.Id == here, link: false,
+                more: string.Concat(Lines(job, 64).Select(l => $"\\n<size:10>{l}</size>"))));
 
-            // Chi parte da questo passo senza riceverne una consegna si disegna una volta sola, con i passi che la usano.
-            var users = new Dictionary<string, StepSheetNeighbour>();
-            foreach (var u in sheet.Deliveries.SelectMany(d => d.UsedBy).Concat(sheet.Values.SelectMany(v => v.UsedBy)))
-                users.TryAdd(u.Step, u);
             var approver = sheet.Approval == null ? null
                 : sheet.Approval.People.Any(p => p.Me) ? Say("tu", "you") + (sheet.Approval.Role == null ? "" : $" ({Text(sheet.Approval.Role)})")
                 : sheet.Approval.Role != null ? Text(sheet.Approval.Role)
@@ -577,42 +587,61 @@ namespace MdExplorer.Features.Agents.Workflow
             for (var k = 0; k < sheet.Deliveries.Count; k++)
             {
                 var d = sheet.Deliveries[k];
-                sb.AppendLine($"file \"<b>{Text(d.Id)}</b>\\n{DocLink(d.Path, WorkflowDocumentNames.Of(d.Path, titleOf), false)}{Note(d.Note)}" +
+                sb.AppendLine($"file \"<b>{DocLink(d.Path, WorkflowDocumentNames.Of(d.Path, titleOf), false)}</b>\\n<size:10><font:monospaced>{Say("consegna", "delivery")}: {Text(d.Id)}</font></size>{Note(d.Note)}" +
                               (approver == null ? "" : $"\\n<size:10>{Say("approva", "approved by")}: {approver}</size>") + $"\" as d_{k}");
             }
             for (var k = 0; k < sheet.Values.Count; k++)
                 sb.AppendLine($"hexagon \"{Say("valore", "value")} <b>{Text(sheet.Values[k].Variable ?? sheet.Values[k].Id)}</b>{Note(sheet.Values[k].Description)}\" as v_{k}");
-            foreach (var u in users.Values)
-                sb.AppendLine($"rectangle \"{StepName(u)}\\n<size:11>{Who(u)}</size>\"{(u.Person ? " <<person>>" : "")} as u_{Id(u.Step)}");
+
+            // Sotto: chi usa ciò che lo step consegna, e chi parte da lui senza riceverne niente (come nella mappa).
+            var receivers = sheet.Deliveries.SelectMany(d => d.UsedBy).Concat(sheet.Values.SelectMany(v => v.UsedBy)).Select(u => u.Step).ToHashSet();
+            var followers = wf.Steps.Where(s => s.Id != null && !receivers.Contains(s.Id) && StartsAfter(s, target.Id)).ToList();
+            var users = receivers.Concat(followers.Select(s => s.Id)).ToHashSet();
+            foreach (var u in users) sb.AppendLine(Box(u, "u_"));
             sb.AppendLine();
 
+            var anyDashed = false;
+            string Arrow(bool touches, bool starts) { anyDashed |= !starts; return MapArrow(touches, starts); }
             foreach (var (node, _) in origins)
             {
                 var starts = node == launch ? sheet.From.Count == 0 : sheet.From.Any(n => "o_" + Id(n.Step) == node);
                 var lines = arrows[node].ToList();
-                if (starts && sheet.Button != null) lines.Add($"<size:10><i>({Say("pulsante", "button")} «{Text(sheet.Button)}»)</i></size>");
-                sb.AppendLine($"{node} {(starts ? "-->" : "..>")} {step}{(lines.Count == 0 ? "" : " : " + string.Join("\\n", lines))}");
+                if (starts && By(wf, target, round) is { } by) lines.Add(Small(by));
+                sb.AppendLine($"{node} {Arrow(true, starts)} {step}{(lines.Count == 0 ? "" : " : " + string.Join("\\n", lines))}");
+            }
+            // Il pulsante o l'esito si scrive una volta sola, sulla prima freccia che arriva a chi ne parte.
+            var said = new HashSet<string>();
+            void To(string node, string user, string what, bool touches)
+            {
+                var s = wf.Step(user);
+                var starts = StartsAfter(s, target.Id);
+                var lines = new List<string>();
+                if (what != null) lines.Add(what);
+                if (starts && By(wf, s, round) is { } by && said.Add(user)) lines.Add(Small(by));
+                sb.AppendLine($"{node} {Arrow(touches, starts)} u_{Id(user)}{(lines.Count == 0 ? "" : " : " + string.Join("\\n", lines))}");
             }
             for (var k = 0; k < sheet.Deliveries.Count; k++)
             {
-                sb.AppendLine($"{step} --> d_{k} : {ActionText(sheet.Deliveries[k].Action)}");
+                sb.AppendLine($"{step} {MapArrow(true, true)} d_{k} : {ActionText(sheet.Deliveries[k].Action)}");
                 foreach (var u in sheet.Deliveries[k].UsedBy)
-                    sb.AppendLine($"d_{k} --> u_{Id(u.Step)} : {Say("nel parametro", "in the parameter")} <b>{Text(u.Input)}</b>");
+                    To($"d_{k}", u.Step, u.Input == null ? null : $"<size:10>{Say("nel parametro", "in the parameter")} <b>{Text(u.Input)}</b></size>", false);
             }
             for (var k = 0; k < sheet.Values.Count; k++)
             {
-                sb.AppendLine($"{step} --> v_{k}");
-                foreach (var u in sheet.Values[k].UsedBy) sb.AppendLine($"v_{k} --> u_{Id(u.Step)}");
+                sb.AppendLine($"{step} {MapArrow(true, true)} v_{k}");
+                foreach (var u in sheet.Values[k].UsedBy) To($"v_{k}", u.Step, null, false);
             }
+            foreach (var s in followers) To(step, s.Id, null, true);
 
             // Le modifiche chieste: una freccia tratteggiata fra il vicino e il passo, con che cosa e chi deve farla.
             var asked = pending ?? Array.Empty<StepSheetPending>();
-            for (var k = 0; k < asked.Count; k++)
+            var drawn = origins.Select(o => o.Node).Concat(users.Select(u => "u_" + Id(u))).ToHashSet();
+            foreach (var p in asked)
             {
-                var p = asked[k];
-                var neighbour = p.Incoming ? "o_" + Id(p.Other) : "u_" + Id(p.Other);
-                if (p.Incoming ? !origins.Any(o => o.Node == neighbour) : !users.ContainsKey(p.Other))
-                    sb.AppendLine($"rectangle \"<b>[[{StepLink}{p.Other} {LinkText(p.OtherLabel)}]]</b>\" as {neighbour}");
+                var prefix = p.Incoming ? "o_" : "u_";
+                var neighbour = prefix + Id(p.Other);
+                // Chiesta per uno step che il workflow non ha (più): resta il nome con cui è stata chiesta.
+                if (drawn.Add(neighbour)) sb.AppendLine(wf.Step(p.Other) != null ? Box(p.Other, prefix) : $"rectangle \"**{Text(p.OtherLabel)}**\" as {neighbour}");
                 // Un colore per riga: un tag aperto su una riga e chiuso su un'altra resterebbe scritto nel disegno.
                 var rows = Lines(Say("chiesto", "asked") + ": " + Short(p.What, 90), 40).Select(l => $"<color:{AttentionLine}>{l}</color>")
                     .Append($"<color:{AttentionLine}><i>{Say("in attesa di", "waiting for")} {Text(p.WaitingFor)}</i></color>");
@@ -622,10 +651,13 @@ namespace MdExplorer.Features.Agents.Workflow
 
             sb.AppendLine();
             sb.AppendLine("legend right");
+            sb.AppendLine($"  <back:{Focus}>   </back> {Say("lo step che stai guardando", "the step you are looking at")}");
+            if (arrows.ContainsKey(launch) || arrows.ContainsKey(you) || origins.Any(o => o.Declaration.Contains("<<person>>")) || users.Any(u => wf.Step(u).IsPerson))
+                sb.AppendLine($"  <back:{Attention}>   </back> {Say("lo fa una persona", "done by a person")}");
+            if (sheet.Deliveries.Count > 0) sb.AppendLine($"  <back:{Written}>   </back> {Say("documento che lo step consegna", "document the step delivers")}");
+            sb.AppendLine("  ──> " + Say("fa partire lo step; sulla freccia, che cosa gli passa", "starts the step; on the arrow, what it passes"));
+            if (anyDashed) sb.AppendLine("  - - > " + Say("gli passa qualcosa senza farlo partire", "passes something without starting it"));
             if (asked.Count > 0) sb.AppendLine($"  <color:{AttentionLine}>- - ></color> " + Say("una modifica chiesta, non ancora fatta", "a change asked, not made yet"));
-            sb.AppendLine("  " + Say("sopra: da dove arriva ciò che lo step riceve, e in quale <b>parametro</b>", "above: where what the step receives comes from, and into which <b>parameter</b>"));
-            sb.AppendLine("  " + Say("sotto: ciò che consegna, chi lo approva, chi lo usa", "below: what it delivers, who approves it, who uses it"));
-            sb.AppendLine("  ──> " + Say("fa partire lo step", "starts the step") + "    - - > " + Say("gli porta un valore", "brings it a value"));
             sb.AppendLine("endlegend");
             sb.AppendLine("@enduml");
             return sb.ToString().Replace("\r\n", "\n");

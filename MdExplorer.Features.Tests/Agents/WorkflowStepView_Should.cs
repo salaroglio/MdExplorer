@@ -17,11 +17,11 @@ namespace MdExplorer.Features.Tests.Agents
             new() { Role = "Responsabile tecnico", Responsible = "Mario Rossi", GitEmail = "mario.rossi@example.com", Agents = new[] { "responsabile-tecnico" } },
         };
 
-        private static string View(string step)
+        private static string View(string step, string here = null)
         {
             var wf = GaraDiProva.Bound();
             var sheet = StepSheets.Of(wf, WorkflowScheduler.Outline(wf, wf.Step(step)), Ownership);
-            var view = WorkflowPlantuml.RenderStep(sheet);
+            var view = WorkflowPlantuml.RenderStep(wf, sheet, here: here);
             if (Environment.GetEnvironmentVariable("MDE_DUMP_VIEWS") is { Length: > 0 } folder)
                 File.WriteAllText(Path.Combine(folder, "step-" + step + ".puml"), view);
             return view;
@@ -35,18 +35,17 @@ namespace MdExplorer.Features.Tests.Agents
             StringAssert.Contains(view, "top to bottom direction");
 
             var fromRicerca = lines.Single(l => l.StartsWith("o_ricerca ") && l.Contains(" step"));
-            StringAssert.Contains(fromRicerca, "-->", "«Cerca i bandi» fa partire lo step");
-            StringAssert.Contains(fromRicerca, "<b>codice</b>", "il parametro in cui entra");
-            StringAssert.Contains(fromRicerca, "<b>capitolato</b>");
+            StringAssert.Contains(fromRicerca, ",bold]->", "«Cerca i bandi» fa partire lo step");
+            StringAssert.Contains(fromRicerca, "codice", "ciò che passa");
+            StringAssert.Contains(fromRicerca, "capitolato");
             StringAssert.Contains(fromRicerca, "«Avvia il giro", "con il pulsante che lo fa partire");
 
-            Assert.IsTrue(lines.Any(l => l.StartsWith("o_fixed ..> step") && l.Contains("<b>criterio</b>")), "un valore scritto nel workflow non fa partire lo step");
+            Assert.IsTrue(lines.Any(l => l.StartsWith("o_fixed -[") && l.Contains(",dashed]-> step") && l.Contains("criterio")), "un valore scritto nel workflow non fa partire lo step");
             StringAssert.Contains(lines.Single(l => l.StartsWith("rectangle") && l.Contains(" as o_ricerca")), "account-manager", "chi fa partire lo step si vede con il suo agente");
 
             var delivery = lines.Single(l => l.StartsWith("file ") && l.Contains("tecnica.md"));
             StringAssert.Contains(delivery, "Responsabile tecnico", "chi approva");
-            Assert.IsTrue(lines.Any(l => l.StartsWith("d_0 --> u_sintesi") && l.Contains("<b>schede</b>")), "chi la usa, e in quale parametro");
-            StringAssert.Contains(view, WorkflowPlantuml.MapLink + "tecnica", "si torna alla mappa");
+            Assert.IsTrue(lines.Any(l => l.StartsWith("d_0 ") && l.Contains("> u_sintesi") && l.Contains("<b>schede</b>")), "chi la usa, e in quale parametro");
             StringAssert.Contains(lines.Single(l => l.StartsWith("rectangle") && l.Contains(" as u_sintesi")), WorkflowPlantuml.StepLink + "sintesi", "e si passa allo step vicino");
         }
 
@@ -58,6 +57,26 @@ namespace MdExplorer.Features.Tests.Agents
             var fromTecnica = lines.Single(l => l.StartsWith("o_tecnica ") && l.Contains(" step"));
             StringAssert.Contains(fromTecnica, "<b>schede</b>");
             Assert.AreEqual(3, lines.Count(l => l.Contains(" step") && l.Contains("<b>schede</b>")), "le tre schede, ognuna dal suo step");
+        }
+
+        /// <summary>22/12/2026: i due disegni parlano la stessa lingua, il dettaglio è la mappa vista da vicino.</summary>
+        [TestMethod]
+        public void Draw_the_neighbours_exactly_as_the_map_does()
+        {
+            var wf = GaraDiProva.Bound();
+            string Box(string line) => line.Substring(0, line.LastIndexOf(" as ", StringComparison.Ordinal));
+            var map = WorkflowPlantuml.RenderMap(wf, "sintesi").Split('\n').Where(l => l.StartsWith("rectangle ")).Select(Box).ToHashSet();
+            foreach (var s in wf.Steps.Where(s => s.IsAgent))
+            {
+                var lines = View(s.Id, here: "sintesi").Split('\n');
+                foreach (var l in lines.Where(l => l.StartsWith("rectangle ") && (l.Contains(" as o_") || l.Contains(" as u_")) && !l.EndsWith(" as o_fixed") && !l.EndsWith(" as o_you")))
+                {
+                    // «SEI QUI» c'è in tutti e due; il blu nel dettaglio è dello step che si guarda.
+                    Assert.IsTrue(map.Contains(Box(l)) || map.Contains(Box(l) + " <<here>>"), s.Id + ": " + l);
+                }
+                foreach (var next in wf.Steps.Where(n => n.Trigger?.Kind == WorkflowTriggerKind.After && n.Trigger.After.Contains(s.Id)))
+                    Assert.IsTrue(lines.Any(l => l.Contains(" as u_" + next.Id.Replace('-', '_'))), $"{next.Id} parte da {s.Id}: nel dettaglio c'è, come nella mappa");
+            }
         }
 
         [TestMethod]

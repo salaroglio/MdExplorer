@@ -170,7 +170,7 @@ namespace MdExplorer.Services.AgentRun
         /// fra quelli del progetto. Un workflow che non c'è o non si legge: <see cref="InvalidOperationException"/> che dice quale.
         /// </summary>
         /// <param name="closeUp">True = il passo da vicino (F3) al posto della mappa: serve <paramref name="step"/>, di un agente.</param>
-        WorkflowMapView WorkflowMap(string projectPath, string document, string roundId, string step, bool closeUp = false);
+        WorkflowMapView WorkflowMap(string projectPath, string document, string roundId, string step, bool closeUp = false, string youAreHere = null);
 
         /// <summary>Le richieste di modifica del progetto («Il passo in vista», D7), dalla più recente: lette dal registro com'è su questo computer.</summary>
         IReadOnlyList<ChangeRequestView> ChangeRequests(string projectPath);
@@ -1511,7 +1511,7 @@ namespace MdExplorer.Services.AgentRun
                 .ToList();
         }
 
-        public WorkflowMapView WorkflowMap(string projectPath, string document, string roundId, string step, bool closeUp = false)
+        public WorkflowMapView WorkflowMap(string projectPath, string document, string roundId, string step, bool closeUp = false, string youAreHere = null)
         {
             WorkflowDescriptor wf;
             RoundState round = null;
@@ -1547,7 +1547,7 @@ namespace MdExplorer.Services.AgentRun
                     What = v.Request.What,
                     WaitingFor = string.Join(", ", v.Owners.Select(o => o.Name ?? o.Email)),
                 }).ToList();
-                return new WorkflowMapView { Title = wf.Title, Step = target.Label, Plantuml = WorkflowPlantuml.RenderStep(sheet, waiting, WorkflowDocumentNames.TitlesFrom(projectPath)) };
+                return new WorkflowMapView { Title = wf.Title, Step = target.Label, Plantuml = WorkflowPlantuml.RenderStep(wf, sheet, waiting, WorkflowDocumentNames.TitlesFrom(projectPath), youAreHere, round) };
             }
             return new WorkflowMapView { Title = wf.Title, Step = here == null ? null : wf.Step(here).Label, Plantuml = WorkflowPlantuml.RenderMap(wf, here, round, WorkflowDocumentNames.TitlesFrom(projectPath)) };
         }
