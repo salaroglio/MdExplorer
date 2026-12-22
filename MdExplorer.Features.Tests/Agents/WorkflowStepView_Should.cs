@@ -114,6 +114,26 @@ namespace MdExplorer.Features.Tests.Agents
             Assert.AreEqual(3, detail.Count(l => l.Contains("> step") && l.Contains("<b>schede</b>") && l.Contains("<&document> ")), "gli stessi simboli nel dettaglio");
         }
 
+        /// <summary>22/12/2026: nel disegno il nome, nella legenda il valore del giro, qualunque sia lo stato dello step.</summary>
+        [TestMethod]
+        public void Tell_the_values_of_the_round_in_the_legend()
+        {
+            var wf = GaraDiProva.Bound();
+            var text = string.Join(" ", Enumerable.Range(1, 40).Select(i => "parola" + i));
+            var round = new RoundState { Header = new RoundHeader { Id = "g", Values = new() { ["codice"] = text } } };
+            var sheet = StepSheets.Of(wf, WorkflowScheduler.Outline(wf, wf.Step("tecnica")), Ownership);
+            foreach (var view in new[] { WorkflowPlantuml.RenderMap(wf, "tecnica", round), WorkflowPlantuml.RenderStep(wf, sheet, round: round) })
+            {
+                var parts = view.Split("legend right");
+                Assert.IsFalse(parts[0].Contains("parola1"), "nel disegno solo il nome");
+                StringAssert.Contains(parts[1], "<b>codice</b> = parola1");
+                StringAssert.Contains(parts[1], "parola40", "intero");
+                Assert.IsTrue(parts[1].Split('\n').All(l => l.Length < 140), "a capo");
+                StringAssert.Contains(parts[1], "<b>capitolato</b> = <i>", "non ancora scritta: lo dice");
+            }
+            Assert.IsFalse(WorkflowPlantuml.RenderMap(wf, "tecnica").Contains("<b>codice</b> ="), "fuori da un giro non ci sono valori");
+        }
+
         [TestMethod]
         public void Link_each_step_of_the_map_to_its_close_view()
         {

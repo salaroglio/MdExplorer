@@ -412,7 +412,7 @@ namespace MdExplorer.Features.Agents.Workflow
             if (steps.Any(s => s.IsAgent)) sb.AppendLine("  " + Say("un clic sul nome di uno step ne apre il dettaglio: che cosa riceve e che cosa consegna", "a click on a step's name opens its details: what it receives and what it delivers"));
             if (steps.Any(s => s.IsProgram)) sb.AppendLine("  <&terminal> " + Say("programma del repository, eseguito da MDE", "repository program, run by MDE"));
             if (edges.Any(e => !e.Starts)) sb.AppendLine("  - - > " + Say("gli passa qualcosa senza farlo partire", "passes something without starting it"));
-            AppendCarriedLegend(sb, edges.Any(e => e.Carries.Any(c => c.Document)), edges.Any(e => e.Carries.Any(c => !c.Document)));
+            AppendCarriedLegend(sb, edges.Any(e => e.Carries.Any(c => c.Document)), edges.SelectMany(e => e.Carries).Where(c => !c.Document).Select(c => c.Name), round);
             sb.AppendLine("endlegend");
             sb.AppendLine("@enduml");
             return sb.ToString().Replace("\r\n", "\n");
@@ -491,11 +491,34 @@ namespace MdExplorer.Features.Agents.Workflow
 
         private const string DocumentIcon = "<&document>", VariableIcon = "<&tag>";
 
-        private static void AppendCarriedLegend(StringBuilder sb, bool documents, bool variables)
+        /// <summary>
+        /// I simboli di ciò che passa e, in un giro, il valore di ogni variabile (22/12/2026): nel disegno c'è solo il nome, il
+        /// valore si legge qui, una volta sola e intero. Vale per tutti gli step, non solo per quello da avviare.
+        /// </summary>
+        private static void AppendCarriedLegend(StringBuilder sb, bool documents, IEnumerable<string> variables, Scheduler.RoundState round)
         {
             if (documents) sb.AppendLine($"  <color:{WrittenLine}>{DocumentIcon}</color> " + Say("documento, salvato nel repository", "document, saved in the repository"));
-            if (variables) sb.AppendLine($"  {VariableIcon} " + Say("variabile del workflow", "workflow variable"));
+            var names = variables.Distinct().ToList();
+            if (names.Count == 0) return;
+            if (round == null) { sb.AppendLine($"  {VariableIcon} " + Say("variabile del workflow", "workflow variable")); return; }
+            sb.AppendLine($"  {VariableIcon} " + Say("variabile del workflow, con il valore di questo giro:", "workflow variable, with its value in this round:"));
+            var values = round.Variables;
+            foreach (var name in names)
+            {
+                var rows = !values.TryGetValue(name, out var value) ? new List<string> { $"<i>{Say("non ancora disponibile", "not available yet")}</i>" }
+                    : string.IsNullOrWhiteSpace(value) ? new List<string> { $"<i>{Say("vuota", "empty")}</i>" }
+                    : Lines(Text(value), TextWidth).Select(Literal).ToList();
+                sb.AppendLine($"      <b>{Literal(name)}</b> = {rows[0]}");
+                foreach (var row in rows.Skip(1)) sb.AppendLine($"          {row}");
+            }
         }
+
+        /// <summary>
+        /// Un valore scritto da una persona o da un agente, com'è: i segni che PlantUML leggerebbe come stile, a capo o tabella
+        /// (<c>//</c> di un indirizzo, <c>\n</c> di un percorso Windows, <c>**</c>, <c>|</c>…) diventano il loro codice. Dopo una barra rovesciata va uno spazio di larghezza zero: <c>\t</c> sarebbe una tabulazione anche così.
+        /// </summary>
+        private static string Literal(string text)
+            => string.Concat(text.Select(c => "\\/*_-~\"|<>[]{}%$!=#&".Contains(c) ? $"<U+{(int)c:X4}>" + (c == '\\' ? "<U+200B>" : "") : c.ToString()));
 
         /// <summary>Il pulsante o l'esito che fa partire lo step; null se non parte da una risposta.</summary>
         private static string By(WorkflowDescriptor wf, WorkflowStep s, Scheduler.RoundState round)
@@ -579,7 +602,7 @@ namespace MdExplorer.Features.Agents.Workflow
                 else
                     foreach (var v in i.Variables)
                     {
-                        var line = Passes(v.Name, i.Id, i.Variables.Count == 1 && i.Value != null && !i.Value.Contains("{") ? i.Value : null, document: false);
+                        var line = Passes(v.Name, i.Id, document: false);
                         if (v.Origin == "launch" || v.Step == null) From(launch, StartBox(launch), line); else FromStep(v.Step, line);
                     }
             }
@@ -687,7 +710,7 @@ namespace MdExplorer.Features.Agents.Workflow
             sb.AppendLine("  ──> " + Say("fa partire lo step; sulla freccia, che cosa gli passa", "starts the step; on the arrow, what it passes"));
             if (anyDashed) sb.AppendLine("  - - > " + Say("gli passa qualcosa senza farlo partire", "passes something without starting it"));
             AppendCarriedLegend(sb, sheet.Deliveries.Count > 0 || sheet.Inputs.Any(i => i.Kind == "files" && i.Sources.Count > 0),
-                sheet.Values.Any(v => v.Variable != null) || sheet.Inputs.Any(i => i.Kind != "entry" && i.Variables.Count > 0));
+                sheet.Inputs.Where(i => i.Kind != "entry").SelectMany(i => i.Variables).Select(v => v.Name).Concat(sheet.Values.Where(v => v.Variable != null).Select(v => v.Variable)), round);
             if (asked.Count > 0) sb.AppendLine($"  <color:{AttentionLine}>- - ></color> " + Say("una modifica chiesta, non ancora fatta", "a change asked, not made yet"));
             sb.AppendLine("endlegend");
             sb.AppendLine("@enduml");
