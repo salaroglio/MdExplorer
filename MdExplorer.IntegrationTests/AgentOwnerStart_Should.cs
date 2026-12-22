@@ -64,6 +64,8 @@ namespace MdExplorer.IntegrationTests
             Assert.AreEqual(AgentMessage.DeferredReasonEnum.AwaitingOwner, held.DeferredReason, "ask-owner: aspetta il responsabile");
             Assert.AreEqual("scheda", held.WorkflowStep);
             StringAssert.Contains(held.Body, "Scrivi la scheda tecnica.", "l'agente riceve il brief del workflow");
+            // Il messaggio entra in posta un attimo prima che il registro lo scriva: chi legge il giro deve aspettarlo.
+            await WaitFor(() => Events(RoundLedger.Load(ctx.Factory.Services.GetRequiredService<IRoundStore>().Root(path), held.WorkflowRound), "scheda").Contains(RoundEventType.Held));
             return held;
         }
 
