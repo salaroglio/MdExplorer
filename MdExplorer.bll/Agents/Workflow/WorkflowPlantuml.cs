@@ -333,18 +333,18 @@ namespace MdExplorer.Features.Agents.Workflow
             const string start = "start";
 
             // Ogni freccia: da dove a dove, che cosa porta, se fa partire il passo, e il pulsante o l'esito che la fa scattare.
-            var edges = new List<(string From, string To, List<string> Carries, bool Starts, string By)>();
+            var edges = new List<(string From, string To, List<(string Name, bool Document)> Carries, bool Starts, string By)>();
             int Edge(string from, string to)
             {
                 var i = edges.FindIndex(e => e.From == from && e.To == to);
                 if (i >= 0) return i;
-                edges.Add((from, to, new List<string>(), false, null));
+                edges.Add((from, to, new List<(string, bool)>(), false, null));
                 return edges.Count - 1;
             }
-            void Carry(string from, string to, string what)
+            void Carry(string from, string to, string what, bool document)
             {
                 var i = Edge(from, to);
-                if (!edges[i].Carries.Contains(what)) edges[i].Carries.Add(what);
+                if (!edges[i].Carries.Contains((what, document))) edges[i].Carries.Add((what, document));
             }
             void Starts(string from, string to, string by = null)
             {
@@ -370,7 +370,7 @@ namespace MdExplorer.Features.Agents.Workflow
 
                 // I documenti che riceve, dal passo che li consegna: il nome breve.
                 foreach (var (source, index) in Received(wf, s))
-                    Carry(Node(source.Id), Node(s.Id), Text(WorkflowDocumentNames.Of(source.Outputs[index].Path, titleOf)));
+                    Carry(Node(source.Id), Node(s.Id), Text(WorkflowDocumentNames.Of(source.Outputs[index].Path, titleOf)), document: true);
 
                 // I valori del giro che usa (ingressi, brief, compito): da chi avvia il workflow, o dal passo che li porta
                 // con un pulsante o li calcola.
@@ -378,7 +378,7 @@ namespace MdExplorer.Features.Agents.Workflow
                 foreach (var name in texts.SelectMany(x => WorkflowParser.Placeholder.Matches(x).Select(m => m.Groups[1].Value)).Distinct())
                 {
                     var from = wf.Origins.TryGetValue(name, out var origin) && origin.Step != null && wf.Step(origin.Step) != null ? Node(origin.Step) : start;
-                    if (from != Node(s.Id)) Carry(from, Node(s.Id), Text(name));
+                    if (from != Node(s.Id)) Carry(from, Node(s.Id), Text(name), document: false);
                 }
             }
 
@@ -397,7 +397,9 @@ namespace MdExplorer.Features.Agents.Workflow
                 var touches = hereNode != null && (e.From == hereNode || e.To == hereNode);
                 var arrow = MapArrow(touches, e.Starts);
                 var lines = new List<string>();
-                if (e.Carries.Count > 0) lines.Add(Wrap(string.Join(", ", e.Carries)));
+                // Prima i documenti, poi le variabili: ognuno con il suo simbolo.
+                foreach (var kind in e.Carries.GroupBy(c => c.Document).OrderByDescending(g => g.Key))
+                    lines.Add(Carried(string.Join(", ", kind.Select(c => c.Name)), kind.Key));
                 if (e.By != null) lines.Add(Small(e.By));
                 sb.AppendLine($"{e.From} {arrow} {e.To}{(lines.Count == 0 ? "" : " : " + string.Join("\\n", lines))}");
             }
@@ -410,6 +412,7 @@ namespace MdExplorer.Features.Agents.Workflow
             if (steps.Any(s => s.IsAgent)) sb.AppendLine("  " + Say("un clic sul nome di uno step ne apre il dettaglio: che cosa riceve e che cosa consegna", "a click on a step's name opens its details: what it receives and what it delivers"));
             if (steps.Any(s => s.IsProgram)) sb.AppendLine("  <&terminal> " + Say("programma del repository, eseguito da MDE", "repository program, run by MDE"));
             if (edges.Any(e => !e.Starts)) sb.AppendLine("  - - > " + Say("gli passa qualcosa senza farlo partire", "passes something without starting it"));
+            AppendCarriedLegend(sb, edges.Any(e => e.Carries.Any(c => c.Document)), edges.Any(e => e.Carries.Any(c => !c.Document)));
             sb.AppendLine("endlegend");
             sb.AppendLine("@enduml");
             return sb.ToString().Replace("\r\n", "\n");
@@ -475,6 +478,25 @@ namespace MdExplorer.Features.Agents.Workflow
         private static string MapArrow(bool touches, bool starts)
             => touches ? (starts ? $"-[{FocusLine},bold]->" : $"-[{FocusLine},dashed]->") : starts ? "-->" : "..>";
 
+        /// <summary>
+        /// Che cosa passa su una freccia, con il simbolo di ciò che è (22/12/2026): un documento, che sta nel repository, o una
+        /// variabile del workflow, che vive nel giro. Il viola è quello dei riquadri dei documenti.
+        /// </summary>
+        private static string Carried(string names, bool document)
+        {
+            var rows = Wrap(names).Split("\\n");
+            rows[0] = (document ? DocumentIcon : VariableIcon) + " " + rows[0];
+            return string.Join("\\n", document ? rows.Select(r => $"<color:{WrittenLine}>{r}</color>") : rows);
+        }
+
+        private const string DocumentIcon = "<&document>", VariableIcon = "<&tag>";
+
+        private static void AppendCarriedLegend(StringBuilder sb, bool documents, bool variables)
+        {
+            if (documents) sb.AppendLine($"  <color:{WrittenLine}>{DocumentIcon}</color> " + Say("documento, salvato nel repository", "document, saved in the repository"));
+            if (variables) sb.AppendLine($"  {VariableIcon} " + Say("variabile del workflow", "workflow variable"));
+        }
+
         /// <summary>Il pulsante o l'esito che fa partire lo step; null se non parte da una risposta.</summary>
         private static string By(WorkflowDescriptor wf, WorkflowStep s, Scheduler.RoundState round)
         {
@@ -517,8 +539,8 @@ namespace MdExplorer.Features.Agents.Workflow
             }
             string Box(string id, string prefix) => StepBox(wf.Step(id) ?? throw new InvalidOperationException($"step '{id}' not in the workflow"), prefix + Id(id), focus: false, youAreHere: id == here);
             // Sulla freccia, come nella mappa, che cosa passa; sotto, in piccolo, il parametro in cui entra (se ha un altro nome) e il valore.
-            static string Passes(string what, string param, string value = null)
-                => Wrap(Text(what)) + (value == null ? "" : $" = «{Short(value, 30)}»")
+            static string Passes(string what, string param, string value = null, bool? document = null)
+                => (document is { } d ? Carried(Text(what), d) : Wrap(Text(what))) + (value == null ? "" : $" = «{Short(value, 30)}»")
                    + (param == null || param == what ? "" : $"\\n<size:10>{Say("nel parametro", "in the parameter")} <b>{Text(param)}</b></size>");
 
             // Sopra: un riquadro per origine, e su ogni freccia ciò che ne arriva.
@@ -548,7 +570,7 @@ namespace MdExplorer.Features.Agents.Workflow
                         var paths = i.Files.Where(f => f.Step == source.Step && f.Output == source.Input).Select(f => f.Path).ToList();
                         if (paths.Count == 0) paths = wf.Step(source.Step).Outputs.Where(o => o.Id == source.Input).Select(o => o.Path).ToList();
                         var names = paths.Select(x => WorkflowDocumentNames.Of(x, titleOf)).ToList();
-                        FromStep(source.Step, Passes(names.Count > 0 ? string.Join(", ", names) : source.Input, i.Id));
+                        FromStep(source.Step, Passes(names.Count > 0 ? string.Join(", ", names) : source.Input, i.Id, document: true));
                     }
                     if (i.Sources.Count == 0) From(fix, written, Passes(i.Id, null));
                 }
@@ -557,7 +579,7 @@ namespace MdExplorer.Features.Agents.Workflow
                 else
                     foreach (var v in i.Variables)
                     {
-                        var line = Passes(v.Name, i.Id, i.Variables.Count == 1 && i.Value != null && !i.Value.Contains("{") ? i.Value : null);
+                        var line = Passes(v.Name, i.Id, i.Variables.Count == 1 && i.Value != null && !i.Value.Contains("{") ? i.Value : null, document: false);
                         if (v.Origin == "launch" || v.Step == null) From(launch, StartBox(launch), line); else FromStep(v.Step, line);
                     }
             }
@@ -591,11 +613,11 @@ namespace MdExplorer.Features.Agents.Workflow
             for (var k = 0; k < sheet.Deliveries.Count; k++)
             {
                 var d = sheet.Deliveries[k];
-                sb.AppendLine($"file \"<b>{DocLink(d.Path, WorkflowDocumentNames.Of(d.Path, titleOf), false)}</b>\\n<size:10><font:monospaced>{Say("consegna", "delivery")}: {Text(d.Id)}</font></size>{Note(d.Note)}" +
+                sb.AppendLine($"file \"<color:{WrittenLine}>{DocumentIcon}</color> <b>{DocLink(d.Path, WorkflowDocumentNames.Of(d.Path, titleOf), false)}</b>\\n<size:10><font:monospaced>{Say("consegna", "delivery")}: {Text(d.Id)}</font></size>{Note(d.Note)}" +
                               (approver == null ? "" : $"\\n<size:10>{Say("approva", "approved by")}: {approver}</size>") + $"\" as d_{k}");
             }
             for (var k = 0; k < sheet.Values.Count; k++)
-                sb.AppendLine($"rectangle \"<b>{Text(sheet.Values[k].Variable ?? sheet.Values[k].Id)}</b>\\n<size:10><font:monospaced>{Say("valore", "value")}: {Text(sheet.Values[k].Id)}</font></size>{Note(sheet.Values[k].Description)}\" <<value>> as v_{k}");
+                sb.AppendLine($"rectangle \"{(sheet.Values[k].Variable == null ? "" : VariableIcon + " ")}<b>{Text(sheet.Values[k].Variable ?? sheet.Values[k].Id)}</b>\\n<size:10><font:monospaced>{Say("valore", "value")}: {Text(sheet.Values[k].Id)}</font></size>{Note(sheet.Values[k].Description)}\" <<value>> as v_{k}");
 
             // Sotto: chi usa ciò che lo step consegna, e chi parte da lui senza riceverne niente (come nella mappa).
             var receivers = sheet.Deliveries.SelectMany(d => d.UsedBy).Concat(sheet.Values.SelectMany(v => v.UsedBy)).Select(u => u.Step).ToHashSet();
@@ -664,6 +686,8 @@ namespace MdExplorer.Features.Agents.Workflow
                     : Say("documento o valore che lo step consegna", "document or value the step delivers")));
             sb.AppendLine("  ──> " + Say("fa partire lo step; sulla freccia, che cosa gli passa", "starts the step; on the arrow, what it passes"));
             if (anyDashed) sb.AppendLine("  - - > " + Say("gli passa qualcosa senza farlo partire", "passes something without starting it"));
+            AppendCarriedLegend(sb, sheet.Deliveries.Count > 0 || sheet.Inputs.Any(i => i.Kind == "files" && i.Sources.Count > 0),
+                sheet.Values.Any(v => v.Variable != null) || sheet.Inputs.Any(i => i.Kind != "entry" && i.Variables.Count > 0));
             if (asked.Count > 0) sb.AppendLine($"  <color:{AttentionLine}>- - ></color> " + Say("una modifica chiesta, non ancora fatta", "a change asked, not made yet"));
             sb.AppendLine("endlegend");
             sb.AppendLine("@enduml");

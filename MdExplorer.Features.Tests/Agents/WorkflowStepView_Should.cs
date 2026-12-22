@@ -98,6 +98,22 @@ namespace MdExplorer.Features.Tests.Agents
             }
         }
 
+        /// <summary>22/12/2026: sulla freccia si distingue un documento del repository da una variabile del workflow.</summary>
+        [TestMethod]
+        public void Mark_documents_and_variables_with_their_own_symbol()
+        {
+            var map = WorkflowPlantuml.RenderMap(GaraDiProva.Bound(), "tecnica").Split('\n');
+            var arrow = map.Single(l => l.StartsWith("s_ricerca ") && l.Contains("> s_tecnica"));
+            StringAssert.Contains(arrow, "<&tag> codice", "una variabile");
+            var fromTecnica = map.Single(l => l.StartsWith("s_tecnica ") && l.Contains("> s_sintesi"));
+            StringAssert.Contains(fromTecnica, "<&document> ", "la scheda è un documento");
+            Assert.IsFalse(fromTecnica.Contains("<&tag>"), fromTecnica);
+            Assert.AreEqual(2, map.SkipWhile(l => !l.StartsWith("legend")).Count(l => l.Contains("<&document>") || l.Contains("<&tag>")), "la legenda li spiega");
+
+            var detail = View("sintesi").Split('\n');
+            Assert.AreEqual(3, detail.Count(l => l.Contains("> step") && l.Contains("<b>schede</b>") && l.Contains("<&document> ")), "gli stessi simboli nel dettaglio");
+        }
+
         [TestMethod]
         public void Link_each_step_of_the_map_to_its_close_view()
         {
