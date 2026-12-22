@@ -1473,8 +1473,8 @@ namespace MdExplorer.Services.AgentRun
                 var round = RoundLedger.Load(_store.Root(held.ProjectPath), held.WorkflowRound);
                 // Un incarico rimasto in posta per un passo che nel registro non è più «da avviare» (l'ha avviato un altro
                 // computer): la scheda non c'è, e non è un errore.
-                if (WorkflowScheduler.View(wf, round, step).Status != StepStatus.Held) return null;
-                var action = WorkflowScheduler.Resume(wf, round, step);
+                var action = ToStartAction(held.ProjectPath, wf, round, step);
+                if (action == null) return null;
                 return MdExplorer.Features.Agents.Workflow.StepSheets.Of(wf, action, _ownership.GetActiveOwnership(held.ProjectPath), round, Me(held.ProjectPath));
             }
             catch (Exception ex)
@@ -1483,6 +1483,23 @@ namespace MdExplorer.Services.AgentRun
                 return null;
             }
         }
+
+        /// <summary>
+        /// L'incarico di uno step «da avviare», per mostrarlo; null se non lo è. Uno step aperto a più persone («il primo
+        /// disponibile») è «da avviare» solo nella posta: nel registro non c'è ancora niente (22/12/2026: la posta non ne
+        /// mostrava la scheda, né «Vedi dove sei nel workflow»).
+        /// </summary>
+        private SchedulerAction ToStartAction(string projectPath, WorkflowDescriptor wf, RoundState round, WorkflowStep step)
+        {
+            var views = WorkflowScheduler.Views(wf, round);
+            if (views[step.Id].Status == StepStatus.Held) return WorkflowScheduler.Resume(wf, round, step);
+            return OpenAndReady(wf, round, views, step, OwnerOf(projectPath, wf, round, step)) ? WorkflowScheduler.Resume(wf, round, step, open: true) : null;
+        }
+
+        /// <summary>Lo step è aperto a più persone, e ciò che lo fa partire è già successo: aspetta che una lo avvii.</summary>
+        private static bool OpenAndReady(WorkflowDescriptor wf, RoundState round, IReadOnlyDictionary<string, StepView> views, WorkflowStep step, StepOwner owner)
+            => step.IsAgent && owner.Open && round.Cancelled == null && views[step.Id].Status == StepStatus.NotStarted
+               && WorkflowScheduler.TriggerSatisfied(wf, round, views, step);
 
         public IReadOnlyList<AgentWorkflowStep> StepsOf(string projectPath, string agent)
         {
@@ -1519,9 +1536,7 @@ namespace MdExplorer.Services.AgentRun
                 if (target == null || !target.IsAgent)
                     throw new InvalidOperationException(MdExplorer.Features.Services.UiText.Say("Lo step da vicino si apre sullo step di un agente.", "The close view opens on an agent's step."));
                 // In un giro, se il passo aspetta l'avvio, la scheda porta i valori del giro; altrimenti il workflow com'è scritto.
-                var action = round != null && WorkflowScheduler.View(wf, round, target).Status == StepStatus.Held
-                    ? WorkflowScheduler.Resume(wf, round, target)
-                    : WorkflowScheduler.Outline(wf, target);
+                var action = (round == null ? null : ToStartAction(projectPath, wf, round, target)) ?? WorkflowScheduler.Outline(wf, target);
                 var sheet = MdExplorer.Features.Agents.Workflow.StepSheets.Of(wf, action, _ownership.GetActiveOwnership(projectPath), round, Me(projectPath));
                 var waiting = PendingChangesOf(projectPath, document, round?.Header?.Id, target.Id).Select(v => new StepSheetPending
                 {
@@ -2106,6 +2121,8 @@ namespace MdExplorer.Services.AgentRun
             {
                 // Il passo a cui si è tornati (D17) non aspetta altri passi: aspetta il suo responsabile.
                 StepStatus.NotStarted when round.LastReturnFor(step.Id)?.To == step.Id => "tostart",
+                // Aperto a più persone: non aspetta gli step prima, aspetta che una lo avvii.
+                StepStatus.NotStarted when owner.Open && OpenAndReady(wf, round, WorkflowScheduler.Views(wf, round), step, owner) => "tostart",
                 StepStatus.NotStarted => "waiting",
                 StepStatus.Held => "tostart",
                 StepStatus.Asked => "asked",

@@ -321,8 +321,13 @@
   .detail-text { margin-top: 6px; }
 }
 
-// La mappa del workflow dalla scheda del passo.
-.step-sheet .sheet-map { float: right; margin: 0 0 8px 12px; }
+// La mappa del workflow dalla scheda del passo. In riga col titolo e non «float»: il titolo, semitrasparente, si disegnava
+// sopra il pulsante e ne copriva il centro (22/12/2026: si cliccava solo sui bordi).
+.step-sheet .sheet-head {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-top: 6px;
+  .sheet-title { margin: 0; }
+  .sheet-map { flex: none; }
+}
 .doc-bar .doc-path.plain { font-family: inherit; font-size: 13.5px; }
 
 // «Chiedi una modifica» (Il passo in vista, F4): il modulo nella scheda del passo e il dettaglio della richiesta.

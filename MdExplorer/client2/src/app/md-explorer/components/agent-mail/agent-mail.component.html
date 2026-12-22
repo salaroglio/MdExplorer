@@ -400,12 +400,14 @@
           </p>
           <ng-container *ngIf="selected.assignment.sheet as sheet; else plainAssignment">
             <div class="step-sheet">
-              <button mat-stroked-button class="sheet-map" *ngIf="selected.assignment.workflowRound" (click)="openWorkflowMap(selected.assignment)">
-                <mat-icon>account_tree</mat-icon> {{ 'AGENT_MAIL.SHEET.MAP' | translate }}
-              </button>
               <p class="sheet-blocked" *ngIf="sheet.blocked"><mat-icon>error_outline</mat-icon><span>{{ sheet.blocked }}</span></p>
 
-              <h4 class="sheet-title">{{ 'AGENT_MAIL.SHEET.FROM' | translate }}</h4>
+              <div class="sheet-head">
+                <h4 class="sheet-title">{{ 'AGENT_MAIL.SHEET.FROM' | translate }}</h4>
+                <button mat-stroked-button color="primary" class="sheet-map" *ngIf="selected.assignment.workflowRound" (click)="openWorkflowMap(selected.assignment)">
+                  <mat-icon>account_tree</mat-icon> {{ 'AGENT_MAIL.SHEET.MAP' | translate }}
+                </button>
+              </div>
               <p class="sheet-line" *ngIf="!sheet.from.length">{{ 'AGENT_MAIL.SHEET.FROM_LAUNCH' | translate }}</p>
               <p class="sheet-line" *ngIf="sheet.from.length && sheet.button">
                 {{ (sheet.pressedBy ? 'AGENT_MAIL.SHEET.FROM_BUTTON_BY' : 'AGENT_MAIL.SHEET.FROM_BUTTON') | translate: { who: personText(sheet.pressedBy), button: sheet.button, step: sheet.from[0].label } }}

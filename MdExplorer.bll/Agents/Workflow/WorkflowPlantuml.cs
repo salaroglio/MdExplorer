@@ -447,7 +447,7 @@ namespace MdExplorer.Features.Agents.Workflow
             if (hereNode != null) sb.AppendLine($"  <back:{Focus}>   </back> {Say("lo step su cui lavori, con ciò che riceve e consegna", "the step you work on, with what it receives and delivers")}");
             if (steps.Any(s => s.IsPerson) || edges.Any(e => e.From == start)) sb.AppendLine($"  <back:{Attention}>   </back> {Say("lo fa una persona", "done by a person")}");
             sb.AppendLine("  ──> " + Say("fa partire lo step; sulla freccia, che cosa gli passa", "starts the step; on the arrow, what it passes"));
-            if (steps.Any(s => s.IsAgent)) sb.AppendLine("  " + Say("un clic sul nome di uno step lo apre da vicino", "a click on a step's name opens it up close"));
+            if (steps.Any(s => s.IsAgent)) sb.AppendLine("  " + Say("un clic sul nome di uno step ne apre il dettaglio: che cosa riceve e che cosa consegna", "a click on a step's name opens its details: what it receives and what it delivers"));
             if (steps.Any(s => s.IsProgram)) sb.AppendLine("  <&terminal> " + Say("programma del repository, eseguito da MDE", "repository program, run by MDE"));
             if (edges.Any(e => !e.Starts)) sb.AppendLine("  - - > " + Say("gli passa qualcosa senza farlo partire", "passes something without starting it"));
             sb.AppendLine("endlegend");

@@ -1018,8 +1018,17 @@ var InteractiveSvg = (function() {
                     e.preventDefault();
                     if (/\/api\/MdExplorerWorkflowMap\/render/i.test(window.location.pathname)) {
                         var target = new URL(window.location.href);
+                        // «here» è lo step su cui si lavora: guardandone altri si ricorda, e il workflow torna a segnare quello.
+                        var here = target.searchParams.get('here') || target.searchParams.get('step');
                         target.searchParams.set('step', decodeURIComponent(viewMatch[2]));
-                        if (viewMatch[1] === 'step') target.searchParams.set('view', 'step'); else target.searchParams.delete('view');
+                        if (viewMatch[1] === 'step') {
+                            target.searchParams.set('view', 'step');
+                            if (here) target.searchParams.set('here', here);
+                        } else {
+                            target.searchParams.delete('view');
+                            target.searchParams.delete('here');
+                            if (here) target.searchParams.set('step', here);
+                        }
                         window.location.assign(target.toString());
                     }
                     return;
