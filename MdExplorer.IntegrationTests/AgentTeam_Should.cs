@@ -144,7 +144,13 @@ namespace MdExplorer.IntegrationTests
 
             var held = (await ctx.WaitForMessages(m => m.Any(x => x.ToAgent == "tecnico"))).Single(x => x.ToAgent == "tecnico");
             var (_, inbox) = await ctx.GetJson("/api/A2A/mailbox/inbox?projectPath=" + Uri.EscapeDataString(path));
-            var openTo = inbox.RootElement.GetProperty("toStart").EnumerateArray().Single(t => t.GetProperty("id").GetGuid() == held.Id).GetProperty("openTo");
+            var entry = inbox.RootElement.GetProperty("toStart").EnumerateArray().Single(t => t.GetProperty("id").GetGuid() == held.Id);
+            // 22/12/2026: uno step aperto arrivava senza scheda, quindi senza «Vedi dove sei nel workflow».
+            Assert.AreEqual("scheda", entry.GetProperty("sheet").GetProperty("step").GetString(), "la scheda c'è come per uno step di una persona sola");
+            var (_, rounds) = await ctx.GetJson("/api/A2A/workflow/rounds?projectPath=" + Uri.EscapeDataString(path));
+            var state = rounds.RootElement.GetProperty("rounds")[0].GetProperty("steps").EnumerateArray().Single(x => x.GetProperty("step").GetString() == "scheda");
+            Assert.AreEqual("tostart", state.GetProperty("state").GetString(), "aspetta chi lo avvii, non gli step prima");
+            var openTo = entry.GetProperty("openTo");
             CollectionAssert.AreEquivalent(new[] { Me, Marco }, openTo.EnumerateArray().Select(o => o.GetProperty("email").GetString()).ToList(), "la posta dice a chi è aperto");
             Assert.AreEqual("Marco", openTo.EnumerateArray().Single(o => o.GetProperty("email").GetString() == Marco).GetProperty("name").GetString());
             var root = Ledger(ctx, path);

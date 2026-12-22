@@ -1004,7 +1004,7 @@ var InteractiveSvg = (function() {
                     window.mdeToggleWorkflowSkills(toggle);
                     return;
                 }
-                // La mappa di un workflow e il passo da vicino («mdeview:step/<passo>», «mdeview:map/<passo>»): la pagina
+                // La mappa di un workflow e il dettaglio di uno step («mdeview:step/<passo>»; indietro si torna dalla barra della pagina): la pagina
                 // è la stessa, con un'altra vista. Vale solo dentro quella pagina, che sa di quale workflow si parla.
                 var viewLink = toggle ? (toggle.getAttribute('href') || toggle.getAttribute('xlink:href') || '') : '';
                 // Il nome breve di un documento che non si apre (una famiglia di file, uno non ancora scritto): il link
@@ -1013,13 +1013,16 @@ var InteractiveSvg = (function() {
                     e.preventDefault();
                     return;
                 }
-                var viewMatch = /^mdeview:(step|map)\/([^?#]+)/.exec(viewLink);
+                var viewMatch = /^mdeview:step\/([^?#]+)/.exec(viewLink);
                 if (viewMatch) {
                     e.preventDefault();
                     if (/\/api\/MdExplorerWorkflowMap\/render/i.test(window.location.pathname)) {
                         var target = new URL(window.location.href);
-                        target.searchParams.set('step', decodeURIComponent(viewMatch[2]));
-                        if (viewMatch[1] === 'step') target.searchParams.set('view', 'step'); else target.searchParams.delete('view');
+                        // «here» è lo step su cui si lavora: guardandone altri si ricorda, e il workflow torna a segnare quello.
+                        var here = target.searchParams.get('here') || target.searchParams.get('step');
+                        target.searchParams.set('step', decodeURIComponent(viewMatch[1]));
+                        target.searchParams.set('view', 'step');
+                        if (here) target.searchParams.set('here', here);
                         window.location.assign(target.toString());
                     }
                     return;

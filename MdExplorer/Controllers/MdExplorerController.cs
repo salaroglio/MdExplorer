@@ -592,16 +592,36 @@ namespace MdExplorer.Controllers
             var projectPath = Request.Query["projectPath"].ToString();
             if (string.IsNullOrWhiteSpace(projectPath)) projectPath = GetProjectPath();
             var executor = HttpContext.RequestServices.GetService<MdExplorer.Services.AgentRun.IAgentWorkflowExecutor>();
+            var closeUp = string.Equals(Request.Query["view"].ToString(), "step", StringComparison.OrdinalIgnoreCase);
             MdExplorer.Services.AgentRun.WorkflowMapView map;
             try
             {
                 map = executor.WorkflowMap(projectPath, Request.Query["workflow"].ToString(), Request.Query["round"].ToString(), Request.Query["step"].ToString(),
-                    closeUp: string.Equals(Request.Query["view"].ToString(), "step", StringComparison.OrdinalIgnoreCase));
+                    closeUp: closeUp, youAreHere: Request.Query["here"].ToString());
             }
             catch (InvalidOperationException ex) { return UnprocessableEntity(ex.Message); }
 
             // Niente titolo nella pagina: lo dice la barra di chi la mostra, e un titolo aprirebbe l'indice a lato.
             var markdown = $"```plantuml\n{map.Plantuml}```\n";
+            // Il dettaglio di uno step: come si torna al workflow, e che cosa si sta guardando (22/12/2026). Si torna allo
+            // step da cui si era partiti (here), non a quello appena guardato: «sei qui» deve restare vero.
+            var backBar = "";
+            if (closeUp)
+            {
+                var back = Request.Query.Where(q => q.Key != "view" && q.Key != "here" && q.Key != "step")
+                    .Select(q => new KeyValuePair<string, string>(q.Key, q.Value.ToString())).ToList();
+                var here = Request.Query["here"].ToString();
+                back.Add(new KeyValuePair<string, string>("step", string.IsNullOrWhiteSpace(here) ? Request.Query["step"].ToString() : here));
+                var href = "/api/MdExplorerWorkflowMap/render" + QueryString.Create(back).Value;
+                backBar = "<style>body { padding-top: 60px !important; }"
+                    + ".mde-map-back { position: fixed; top: 0; left: 0; right: 0; z-index: 50; display: flex; align-items: center; gap: 14px; padding: 10px 16px; font: 14px Roboto, sans-serif;"
+                    + " background: var(--mde-bg-primary, #fff); color: var(--mde-text-primary, #202124); border-bottom: 1px solid var(--mde-border-color, rgba(0,0,0,.14)); }"
+                    + ".mde-map-back a { flex: none; padding: 7px 14px; border-radius: 4px; background: #1976d2; color: #fff !important; text-decoration: none; font-weight: 500; }</style>"
+                    + $"<div class=\"mde-map-back\"><a href=\"{WebUtility.HtmlEncode(href)}\">← {UiText.Say("Torna al workflow", "Back to the workflow")}</a><span>"
+                    + WebUtility.HtmlEncode(UiText.Say($"Dettaglio dello step «{map.Step}»: che cosa riceve e da chi, che cosa consegna e chi lo usa.",
+                        $"Details of the step «{map.Step}»: what it receives and from whom, what it delivers and who uses it."))
+                    + "</span></div>";
+            }
             // La pagina non è un file: i suoi indirizzi relativi partono dalla radice del progetto.
             var fullPath = Path.Combine(projectPath, "workflow-map.md");
             var monitoredMd = new MonitoredMDModel
@@ -613,7 +633,7 @@ namespace MdExplorer.Controllers
                 markdown, "/workflow-map.md", fullPath, connectionId, monitoredMd, theme,
                 explicitRoot: projectPath, readOnly: true, generateDiagrams: true,
                 // La pagina è un diagramma solo: l'indice a lato non ha niente da elencare.
-                extraHtml: "<style>.mdeTocSticky-top, .mdeVerticalTab { display: none !important; }</style>",
+                extraHtml: "<style>.mdeTocSticky-top, .mdeVerticalTab { display: none !important; }</style>" + backBar,
                 viewKind: "changes");
             var htmlContent = (doc1.DocumentElement != null && doc1.DocumentElement.GetAttribute("_html_fallback") == "true")
                 ? doc1.DocumentElement.InnerText
