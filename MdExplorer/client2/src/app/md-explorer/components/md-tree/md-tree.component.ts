@@ -323,7 +323,7 @@ export class MdTreeComponent implements OnInit, AfterViewInit, OnDestroy {
 
     // Creazione di nuovi file markdown (queued + debounced)
     this.mdServerMessages.markdownFileCreated$.pipe(takeUntil(this.destroy$)).subscribe(data => {
-      this.enqueueEvent(() => this.handleNewMarkdownFileCreated(data), 'fileCreated');
+      this.enqueueEvent(() => this.ifInShownTree(data, () => this.handleNewMarkdownFileCreated(data)), 'fileCreated');
     });
 
     // Cancellazione di file markdown (queued + debounced)
@@ -333,7 +333,7 @@ export class MdTreeComponent implements OnInit, AfterViewInit, OnDestroy {
 
     // Creazione cartella (queued + debounced)
     this.mdServerMessages.folderCreated$.pipe(takeUntil(this.destroy$)).subscribe(data => {
-      this.enqueueEvent(() => this.handleFolderCreated(data), 'folderCreated');
+      this.enqueueEvent(() => this.ifInShownTree(data, () => this.handleFolderCreated(data)), 'folderCreated');
     });
 
     // Contenuto non-.md di una cartella cambiato sul disco (queued + debounced): occhio e file rivelati.
@@ -374,8 +374,9 @@ export class MdTreeComponent implements OnInit, AfterViewInit, OnDestroy {
     this.mdServerMessages.fileSystemStorm$.pipe(takeUntil(this.destroy$)).subscribe(changes => {
       console.log(`⚡ FileSystem storm ended - ${changes?.length || 0} deduplicated changes`);
       this.flushEventQueue();
-      if (changes && changes.length > 0) {
-        this.processStormChanges(changes);
+      const ours = (changes || []).filter(c => this.mdFileService.isInShownTree(c.fullPath || c.FullPath));
+      if (ours.length > 0) {
+        this.processStormChanges(ours);
       }
     });
 
@@ -524,6 +525,7 @@ export class MdTreeComponent implements OnInit, AfterViewInit, OnDestroy {
       // OnPush: solo markForCheck. NIENTE detectChanges() sincrono: era la fonte
       // del rendering rientrante che corrompeva il differ del MatTree.
       this.changeDetectorRef.markForCheck();
+      this.refreshStickyAncestors();
     });
   }
 
@@ -1757,6 +1759,8 @@ export class MdTreeComponent implements OnInit, AfterViewInit, OnDestroy {
 
     // Setup sticky scroll listener
     setTimeout(() => this.setupStickyScroll(), 200);
+    // Aprire o chiudere una cartella sposta le righe senza far scorrere: anche qui le intestazioni vanno rifatte
+    this.treeControl.expansionModel.changed.pipe(takeUntil(this.destroy$)).subscribe(() => this.refreshStickyAncestors());
 
     // Registra i listener per TOC Generation progress
     this.mdServerMessages.addTocGenerationProgressListener((data, objectThis) => {
@@ -2009,6 +2013,13 @@ export class MdTreeComponent implements OnInit, AfterViewInit, OnDestroy {
   }
   
   // ── Event Queue with debounce + batching ──
+
+  /** Si controlla quando l'evento si applica, non quando arriva: nel frattempo la finestra può aver cambiato cartella. */
+  private ifInShownTree(data: any, handler: () => void): void {
+    const path = data?.fullPath || data?.FullPath;
+    if (this.mdFileService.isInShownTree(path)) handler();
+    else console.log('[md-tree] evento di un\'altra cartella, non applicato:', path);
+  }
 
   private enqueueEvent(handler: () => void, label: string = ''): void {
     this.eventQueue.push({ handler, label });
@@ -2621,6 +2632,22 @@ export class MdTreeComponent implements OnInit, AfterViewInit, OnDestroy {
       .subscribe(() => this.updateStickyAncestors(wrapper));
   }
 
+  private stickyRefreshTimer: any = null;
+
+  /**
+   * Le cartelle ripetute in cima si ricalcolano anche quando cambia l'ALBERO, non solo quando si scorre. Uscendo dalla
+   * copia di un agente restavano quelle della copia, sopra le righe del progetto: sembravano cartelle doppie
+   * (22/12/2026). Si aspetta il disegno delle righe nuove, perché il calcolo legge le righe sullo schermo.
+   */
+  private refreshStickyAncestors(): void {
+    if (this.stickyRefreshTimer) return;
+    this.stickyRefreshTimer = setTimeout(() => {
+      this.stickyRefreshTimer = null;
+      const wrapper = document.querySelector('.tree-scroll-wrapper') as HTMLElement;
+      if (wrapper) this.updateStickyAncestors(wrapper);
+    });
+  }
+
   private updateStickyAncestors(wrapper: HTMLElement): void {
     if (!this.stickyScrollEnabled) {
       if (this.stickyAncestors.length > 0) {
@@ -2675,7 +2702,7 @@ export class MdTreeComponent implements OnInit, AfterViewInit, OnDestroy {
 
     // Only trigger markForCheck if ancestors actually changed
     const same = ancestors.length === this.stickyAncestors.length &&
-      ancestors.every((a, i) => a.fullPath === this.stickyAncestors[i]?.fullPath);
+      ancestors.every((a, i) => a === this.stickyAncestors[i]);
     if (!same) {
       this.stickyAncestors = ancestors;
       this.changeDetectorRef.markForCheck();
@@ -2695,6 +2722,7 @@ export class MdTreeComponent implements OnInit, AfterViewInit, OnDestroy {
 
     // Pulisci event queue e batch timer
     this.clearEventQueue();
+    clearTimeout(this.stickyRefreshTimer);
 
     // Unsubscribe scroll listener
     this.scrollSub?.unsubscribe();

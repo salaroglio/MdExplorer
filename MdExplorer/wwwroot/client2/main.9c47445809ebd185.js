@@ -16952,7 +16952,7 @@ class MdFileService {
     newFolder.type = 'folder';
     newFolder.expandable = true;
     newFolder.childrens = newFolder.childrens ?? [];
-    const parentFullPath = data.length > 1 ? data[data.length - 2].fullPath : this.projectRootPath();
+    const parentFullPath = data.length > 1 ? data[data.length - 2].fullPath : this.treeRootPath();
     if (!this.addFileToParent(newFolder, parentFullPath)) {
       // Non succede finché il server manda percorsi del progetto aperto: se succede, si vede nel log invece di sparire.
       console.error(`[addNewDirectory] cartella '${newFolder.fullPath}' non inserita: '${parentFullPath}' non è nell'albero`);
@@ -17214,6 +17214,27 @@ class MdFileService {
    */
   getRootNode() {
     return this.dataStore.mdFiles?.find(n => n.type === 'emptyroot');
+  }
+  /**
+   * La cartella mostrata ORA dall'albero, senza separatore finale. Dentro la copia di un agente o di un giro è la
+   * copia, non il progetto aperto: per questo la dice la risposta del server e non `currentProjects$`.
+   */
+  treeRootPath() {
+    const root = this.getRootNode()?.fullPath;
+    return root ? root.replace(/[\/\\]$/, '') : this.projectRootPath();
+  }
+  /**
+   * Il percorso appartiene all'albero mostrato ora? Entrando in una copia o uscendone, un evento del disco partito
+   * dall'altra cartella può arrivare dopo il cambio: applicarlo farebbe comparire le sue cartelle una seconda volta,
+   * sotto `.worktrees/`. Le copie stanno dentro il progetto, quindi vanno escluse per nome.
+   */
+  isInShownTree(fullPath) {
+    const root = this.treeRootPath();
+    if (!root || !fullPath) return false;
+    const norm = p => p.toLowerCase().replace(/\//g, '\\');
+    const prefix = norm(root) + '\\';
+    const path = norm(fullPath);
+    return path.startsWith(prefix) && path.substring(prefix.length).split('\\')[0] !== '.worktrees';
   }
   isRootPath(folderFullPath) {
     const root = this.getRootNode();
@@ -17497,18 +17518,13 @@ class MdFileService {
    * Restituisce il nodo della cartella più profonda creata (il punto di inserimento), oppure null.
    */
   createMissingFolderHierarchy(parentDirPath) {
-    // Get project root path
-    const {
-      ProjectsService
-    } = __webpack_require__(/*! ./projects.service */ 9753);
-    const projectsService = this.injector.get(ProjectsService);
-    const currentProject = projectsService.currentProjects$.getValue();
-    if (!currentProject || !currentProject.path) return null;
-    const projectRoot = currentProject.path.replace(/[\/\\]$/, '');
+    // La radice è quella dell'albero mostrato: dentro una copia non è la cartella del progetto
+    const projectRoot = this.treeRootPath();
+    if (!projectRoot) return null;
     // Normalize paths for comparison
     const normParent = parentDirPath.toLowerCase().replace(/\//g, '\\');
     const normRoot = projectRoot.toLowerCase().replace(/\//g, '\\');
-    if (!normParent.startsWith(normRoot)) return null;
+    if (normParent !== normRoot && !normParent.startsWith(normRoot + '\\')) return null;
     // Walk UP from parentDirPath toward projectRoot, collecting missing folder paths
     const missingPaths = [];
     let currentPath = parentDirPath;
@@ -24734,8 +24750,8 @@ __webpack_require__.r(__webpack_exports__);
 // Questo file è generato automaticamente dallo script update-version.js
 // Non modificarlo manualmente.
 const versionInfo = {
-  version: '2026.12.21.1',
-  buildTime: '2026.12.21 09:47:37'
+  version: '2026.12.22.1',
+  buildTime: '2026.12.22 13:00:38'
 };
 
 /***/ }),
@@ -24769,4 +24785,4 @@ _angular_platform_browser__WEBPACK_IMPORTED_MODULE_3__.platformBrowser().bootstr
 /******/ var __webpack_exports__ = __webpack_require__.O();
 /******/ }
 ]);
-//# sourceMappingURL=main.bfd3d8b8c248f741.js.map
+//# sourceMappingURL=main.9c47445809ebd185.js.map
