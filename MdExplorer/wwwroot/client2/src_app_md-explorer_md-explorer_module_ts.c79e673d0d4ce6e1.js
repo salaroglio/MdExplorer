@@ -11743,7 +11743,7 @@ __webpack_require__.r(__webpack_exports__);
 
 function AgentMailComponent_span_9_Template(rf, ctx) {
   if (rf & 1) {
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementStart"](0, "span", 20);
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementStart"](0, "span", 21);
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtext"](1);
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵpipe"](2, "translate");
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementEnd"]();
@@ -11755,12 +11755,12 @@ function AgentMailComponent_span_9_Template(rf, ctx) {
 }
 function AgentMailComponent_button_11_Template(rf, ctx) {
   if (rf & 1) {
-    const _r10 = _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵgetCurrentView"]();
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementStart"](0, "button", 21);
+    const _r11 = _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵgetCurrentView"]();
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementStart"](0, "button", 22);
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵlistener"]("click", function AgentMailComponent_button_11_Template_button_click_0_listener() {
-      _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵrestoreView"](_r10);
-      const ctx_r9 = _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵnextContext"]();
-      return _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵresetView"](ctx_r9.openWorkflowSettings());
+      _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵrestoreView"](_r11);
+      const ctx_r10 = _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵnextContext"]();
+      return _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵresetView"](ctx_r10.openWorkflowSettings());
     });
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵpipe"](1, "translate");
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementStart"](2, "mat-icon");
@@ -11778,12 +11778,12 @@ function AgentMailComponent_button_11_Template(rf, ctx) {
 }
 function AgentMailComponent_button_12_Template(rf, ctx) {
   if (rf & 1) {
-    const _r12 = _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵgetCurrentView"]();
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementStart"](0, "button", 22);
+    const _r13 = _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵgetCurrentView"]();
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementStart"](0, "button", 23);
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵlistener"]("click", function AgentMailComponent_button_12_Template_button_click_0_listener() {
-      _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵrestoreView"](_r12);
-      const ctx_r11 = _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵnextContext"]();
-      return _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵresetView"](ctx_r11.openStartWorkflow());
+      _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵrestoreView"](_r13);
+      const ctx_r12 = _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵnextContext"]();
+      return _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵresetView"](ctx_r12.openStartWorkflow());
     });
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵpipe"](1, "translate");
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementStart"](2, "mat-icon");
@@ -11806,12 +11806,12 @@ const _c0 = function (a0) {
 };
 function AgentMailComponent_button_13_Template(rf, ctx) {
   if (rf & 1) {
-    const _r14 = _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵgetCurrentView"]();
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementStart"](0, "button", 23);
+    const _r15 = _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵgetCurrentView"]();
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementStart"](0, "button", 24);
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵlistener"]("click", function AgentMailComponent_button_13_Template_button_click_0_listener() {
-      _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵrestoreView"](_r14);
-      const ctx_r13 = _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵnextContext"]();
-      return _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵresetView"](ctx_r13.archiveRead());
+      _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵrestoreView"](_r15);
+      const ctx_r14 = _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵnextContext"]();
+      return _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵresetView"](ctx_r14.archiveRead());
     });
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵpipe"](1, "translate");
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementStart"](2, "mat-icon");
@@ -11828,23 +11828,47 @@ function AgentMailComponent_button_13_Template(rf, ctx) {
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtextInterpolate1"](" ", _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵpipeBind2"](5, 5, "AGENT_MAIL.ARCHIVE_READ", _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵpureFunction1"](8, _c0, ctx_r3.readToArchive.length)), " ");
   }
 }
-function AgentMailComponent_div_27_Template(rf, ctx) {
+function AgentMailComponent_button_14_Template(rf, ctx) {
   if (rf & 1) {
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementStart"](0, "div", 24)(1, "mat-icon");
+    const _r17 = _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵgetCurrentView"]();
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementStart"](0, "button", 25);
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵlistener"]("click", function AgentMailComponent_button_14_Template_button_click_0_listener() {
+      _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵrestoreView"](_r17);
+      const ctx_r16 = _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵnextContext"]();
+      return _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵresetView"](ctx_r16.archiveClosedRounds());
+    });
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵpipe"](1, "translate");
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementStart"](2, "mat-icon");
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtext"](3, "inventory_2");
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementEnd"]();
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtext"](4);
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵpipe"](5, "translate");
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementEnd"]();
+  }
+  if (rf & 2) {
+    const ctx_r4 = _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵnextContext"]();
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵproperty"]("disabled", ctx_r4.loading)("matTooltip", _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵpipeBind1"](1, 3, "AGENT_MAIL.ROUNDS_ARCHIVE_TIP"));
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵadvance"](4);
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtextInterpolate1"](" ", _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵpipeBind2"](5, 5, "AGENT_MAIL.ROUNDS_ARCHIVE", _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵpureFunction1"](8, _c0, ctx_r4.closedRounds)), " ");
+  }
+}
+function AgentMailComponent_div_28_Template(rf, ctx) {
+  if (rf & 1) {
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementStart"](0, "div", 26)(1, "mat-icon");
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtext"](2, "error_outline");
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementEnd"]();
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtext"](3);
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementEnd"]();
   }
   if (rf & 2) {
-    const ctx_r4 = _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵnextContext"]();
+    const ctx_r5 = _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵnextContext"]();
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵadvance"](3);
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtextInterpolate1"](" ", ctx_r4.error, "");
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtextInterpolate1"](" ", ctx_r5.error, "");
   }
 }
-function AgentMailComponent_div_30_Template(rf, ctx) {
+function AgentMailComponent_div_31_Template(rf, ctx) {
   if (rf & 1) {
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementStart"](0, "div", 25)(1, "mat-icon");
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementStart"](0, "div", 27)(1, "mat-icon");
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtext"](2, "mark_email_read");
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementEnd"]();
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementStart"](3, "p");
@@ -11853,28 +11877,28 @@ function AgentMailComponent_div_30_Template(rf, ctx) {
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementEnd"]()();
   }
   if (rf & 2) {
-    const ctx_r5 = _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵnextContext"]();
+    const ctx_r6 = _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵnextContext"]();
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵadvance"](4);
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtextInterpolate"](_angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵpipeBind1"](5, 1, ctx_r5.showArchive ? "AGENT_MAIL.EMPTY_ARCHIVE" : "AGENT_MAIL.EMPTY"));
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtextInterpolate"](_angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵpipeBind1"](5, 1, ctx_r6.showArchive ? "AGENT_MAIL.EMPTY_ARCHIVE" : "AGENT_MAIL.EMPTY"));
   }
 }
-function AgentMailComponent_ng_container_31_div_1_Template(rf, ctx) {
+function AgentMailComponent_ng_container_32_div_1_Template(rf, ctx) {
   if (rf & 1) {
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementStart"](0, "div", 29)(1, "span", 30);
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementStart"](0, "div", 31)(1, "span", 32);
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtext"](2);
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵpipe"](3, "translate");
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementEnd"]();
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementStart"](4, "span", 31);
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementStart"](4, "span", 33);
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtext"](5);
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementEnd"]()();
   }
   if (rf & 2) {
-    const item_r15 = _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵnextContext"]().$implicit;
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵproperty"]("ngClass", "section-" + item_r15.section.key);
+    const item_r18 = _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵnextContext"]().$implicit;
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵproperty"]("ngClass", "section-" + item_r18.section.key);
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵadvance"](2);
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtextInterpolate"](_angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵpipeBind1"](3, 3, "AGENT_MAIL.SECTION_" + item_r15.section.key));
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtextInterpolate"](_angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵpipeBind1"](3, 3, "AGENT_MAIL.SECTION_" + item_r18.section.key));
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵadvance"](3);
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtextInterpolate"](item_r15.section.count);
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtextInterpolate"](item_r18.section.count);
   }
 }
 const _c1 = function (a0) {
@@ -11882,17 +11906,17 @@ const _c1 = function (a0) {
     agent: a0
   };
 };
-function AgentMailComponent_ng_container_31_div_2_span_5_Template(rf, ctx) {
+function AgentMailComponent_ng_container_32_div_2_span_5_Template(rf, ctx) {
   if (rf & 1) {
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementStart"](0, "span", 39);
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementStart"](0, "span", 41);
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtext"](1);
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵpipe"](2, "translate");
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementEnd"]();
   }
   if (rf & 2) {
-    const item_r15 = _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵnextContext"](2).$implicit;
+    const item_r18 = _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵnextContext"](2).$implicit;
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵadvance"](1);
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtextInterpolate"](_angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵpipeBind2"](2, 1, "AGENT_MAIL.AWAITED_WORK", _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵpureFunction1"](4, _c1, item_r15.from)));
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtextInterpolate"](_angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵpipeBind2"](2, 1, "AGENT_MAIL.AWAITED_WORK", _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵpureFunction1"](4, _c1, item_r18.from)));
   }
 }
 const _c2 = function (a0, a1) {
@@ -11901,22 +11925,22 @@ const _c2 = function (a0, a1) {
     owner: a1
   };
 };
-function AgentMailComponent_ng_container_31_div_2_span_6_Template(rf, ctx) {
+function AgentMailComponent_ng_container_32_div_2_span_6_Template(rf, ctx) {
   if (rf & 1) {
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementStart"](0, "span", 39);
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementStart"](0, "span", 41);
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtext"](1);
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵpipe"](2, "translate");
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementEnd"]();
   }
   if (rf & 2) {
-    const item_r15 = _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵnextContext"](2).$implicit;
+    const item_r18 = _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵnextContext"](2).$implicit;
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵadvance"](1);
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtextInterpolate"](_angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵpipeBind2"](2, 1, "AGENT_MAIL.AWAITED_STEP", _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵpureFunction2"](4, _c2, item_r15.awaited.label, item_r15.awaited.owner || item_r15.from)));
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtextInterpolate"](_angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵpipeBind2"](2, 1, "AGENT_MAIL.AWAITED_STEP", _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵpureFunction2"](4, _c2, item_r18.awaited.label, item_r18.awaited.owner || item_r18.from)));
   }
 }
-function AgentMailComponent_ng_container_31_div_2_span_10_Template(rf, ctx) {
+function AgentMailComponent_ng_container_32_div_2_span_10_Template(rf, ctx) {
   if (rf & 1) {
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementStart"](0, "span", 40);
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementStart"](0, "span", 42);
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtext"](1);
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵpipe"](2, "translate");
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementEnd"]();
@@ -11926,47 +11950,47 @@ function AgentMailComponent_ng_container_31_div_2_span_10_Template(rf, ctx) {
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtextInterpolate1"](" \u00B7 ", _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵpipeBind1"](2, 1, "AGENT_MAIL.STEP_SILENT"), "");
   }
 }
-function AgentMailComponent_ng_container_31_div_2_Template(rf, ctx) {
+function AgentMailComponent_ng_container_32_div_2_Template(rf, ctx) {
   if (rf & 1) {
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementStart"](0, "div", 32);
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelement"](1, "span", 33);
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementStart"](2, "mat-icon", 34);
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementStart"](0, "div", 34);
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelement"](1, "span", 35);
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementStart"](2, "mat-icon", 36);
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtext"](3);
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementEnd"]();
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementStart"](4, "span", 35);
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtemplate"](5, AgentMailComponent_ng_container_31_div_2_span_5_Template, 3, 6, "span", 36);
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtemplate"](6, AgentMailComponent_ng_container_31_div_2_span_6_Template, 3, 7, "span", 36);
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementStart"](7, "span", 37);
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementStart"](4, "span", 37);
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtemplate"](5, AgentMailComponent_ng_container_32_div_2_span_5_Template, 3, 6, "span", 38);
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtemplate"](6, AgentMailComponent_ng_container_32_div_2_span_6_Template, 3, 7, "span", 38);
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementStart"](7, "span", 39);
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtext"](8);
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵpipe"](9, "translate");
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtemplate"](10, AgentMailComponent_ng_container_31_div_2_span_10_Template, 3, 3, "span", 38);
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtemplate"](10, AgentMailComponent_ng_container_32_div_2_span_10_Template, 3, 3, "span", 40);
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementEnd"]()()();
   }
   if (rf & 2) {
-    const item_r15 = _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵnextContext"]().$implicit;
-    const ctx_r17 = _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵnextContext"]();
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵclassProp"]("changed", item_r15.changed);
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵproperty"]("ngClass", "awaited-" + item_r15.awaited.state)("title", item_r15.awaited.note || "");
+    const item_r18 = _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵnextContext"]().$implicit;
+    const ctx_r20 = _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵnextContext"]();
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵclassProp"]("changed", item_r18.changed);
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵproperty"]("ngClass", "awaited-" + item_r18.awaited.state)("title", item_r18.awaited.note || "");
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵadvance"](3);
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtextInterpolate"](ctx_r17.awaitedIcon(item_r15.awaited.state));
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtextInterpolate"](ctx_r20.awaitedIcon(item_r18.awaited.state));
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵadvance"](2);
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵproperty"]("ngIf", !item_r15.awaited.label);
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵproperty"]("ngIf", !item_r18.awaited.label);
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵadvance"](1);
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵproperty"]("ngIf", item_r15.awaited.label);
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵproperty"]("ngIf", item_r18.awaited.label);
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵadvance"](2);
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtextInterpolate"](_angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵpipeBind1"](9, 9, "AGENT_MAIL.AWAITED_" + item_r15.awaited.state));
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtextInterpolate"](_angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵpipeBind1"](9, 9, "AGENT_MAIL.AWAITED_" + item_r18.awaited.state));
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵadvance"](2);
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵproperty"]("ngIf", item_r15.awaited.silent);
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵproperty"]("ngIf", item_r18.awaited.silent);
   }
 }
-function AgentMailComponent_ng_container_31_button_3_span_1_Template(rf, ctx) {
+function AgentMailComponent_ng_container_32_button_3_span_1_Template(rf, ctx) {
   if (rf & 1) {
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelement"](0, "span", 33);
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelement"](0, "span", 35);
   }
 }
-function AgentMailComponent_ng_container_31_button_3_mat_icon_10_Template(rf, ctx) {
+function AgentMailComponent_ng_container_32_button_3_mat_icon_10_Template(rf, ctx) {
   if (rf & 1) {
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementStart"](0, "mat-icon", 49);
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementStart"](0, "mat-icon", 51);
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵpipe"](1, "translate");
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtext"](2, "rule");
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementEnd"]();
@@ -11975,97 +11999,97 @@ function AgentMailComponent_ng_container_31_button_3_mat_icon_10_Template(rf, ct
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵproperty"]("matTooltip", _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵpipeBind1"](1, 1, "AGENT_MAIL.HAS_PENDING"));
   }
 }
-function AgentMailComponent_ng_container_31_button_3_span_14_Template(rf, ctx) {
+function AgentMailComponent_ng_container_32_button_3_span_14_Template(rf, ctx) {
   if (rf & 1) {
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementStart"](0, "span", 50);
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementStart"](0, "span", 52);
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtext"](1);
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵpipe"](2, "translate");
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementEnd"]();
   }
   if (rf & 2) {
-    const item_r15 = _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵnextContext"](2).$implicit;
+    const item_r18 = _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵnextContext"](2).$implicit;
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵadvance"](1);
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtextInterpolate1"](" ", _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵpipeBind1"](2, 1, item_r15.kind === "review" ? "AGENT_MAIL.KIND_REVIEW" : item_r15.kind === "tostart" ? "AGENT_MAIL.KIND_TOSTART" : item_r15.kind === "round" ? "AGENT_MAIL.KIND_ROUND" : item_r15.kind === "change" ? "AGENT_MAIL.KIND_CHANGE" : "AGENT_MAIL.KIND_FEDERATION"), " ");
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtextInterpolate1"](" ", _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵpipeBind1"](2, 1, item_r18.kind === "review" ? "AGENT_MAIL.KIND_REVIEW" : item_r18.kind === "tostart" ? "AGENT_MAIL.KIND_TOSTART" : item_r18.kind === "round" ? "AGENT_MAIL.KIND_ROUND" : item_r18.kind === "change" ? "AGENT_MAIL.KIND_CHANGE" : "AGENT_MAIL.KIND_FEDERATION"), " ");
   }
 }
-function AgentMailComponent_ng_container_31_button_3_Template(rf, ctx) {
+function AgentMailComponent_ng_container_32_button_3_Template(rf, ctx) {
   if (rf & 1) {
-    const _r32 = _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵgetCurrentView"]();
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementStart"](0, "button", 41);
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵlistener"]("click", function AgentMailComponent_ng_container_31_button_3_Template_button_click_0_listener() {
-      _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵrestoreView"](_r32);
-      const item_r15 = _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵnextContext"]().$implicit;
-      const ctx_r30 = _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵnextContext"]();
-      return _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵresetView"](ctx_r30.select(item_r15));
+    const _r35 = _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵgetCurrentView"]();
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementStart"](0, "button", 43);
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵlistener"]("click", function AgentMailComponent_ng_container_32_button_3_Template_button_click_0_listener() {
+      _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵrestoreView"](_r35);
+      const item_r18 = _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵnextContext"]().$implicit;
+      const ctx_r33 = _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵnextContext"]();
+      return _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵresetView"](ctx_r33.select(item_r18));
     });
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtemplate"](1, AgentMailComponent_ng_container_31_button_3_span_1_Template, 1, 0, "span", 42);
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelement"](2, "span", 43);
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementStart"](3, "mat-icon", 34);
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtemplate"](1, AgentMailComponent_ng_container_32_button_3_span_1_Template, 1, 0, "span", 44);
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelement"](2, "span", 45);
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementStart"](3, "mat-icon", 36);
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtext"](4);
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementEnd"]();
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementStart"](5, "span", 35)(6, "span", 44)(7, "span", 39);
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementStart"](5, "span", 37)(6, "span", 46)(7, "span", 41);
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtext"](8);
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵpipe"](9, "translate");
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementEnd"]();
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtemplate"](10, AgentMailComponent_ng_container_31_button_3_mat_icon_10_Template, 3, 3, "mat-icon", 45);
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementStart"](11, "span", 46);
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtemplate"](10, AgentMailComponent_ng_container_32_button_3_mat_icon_10_Template, 3, 3, "mat-icon", 47);
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementStart"](11, "span", 48);
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtext"](12);
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵpipe"](13, "date");
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementEnd"]()();
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtemplate"](14, AgentMailComponent_ng_container_31_button_3_span_14_Template, 3, 3, "span", 47);
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementStart"](15, "span", 48);
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtemplate"](14, AgentMailComponent_ng_container_32_button_3_span_14_Template, 3, 3, "span", 49);
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementStart"](15, "span", 50);
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtext"](16);
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementEnd"]()()();
   }
   if (rf & 2) {
-    const item_r15 = _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵnextContext"]().$implicit;
-    const ctx_r18 = _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵnextContext"]();
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵclassProp"]("selected", ctx_r18.selected === item_r15)("unread", item_r15.unread)("child", item_r15.child)("stopped", (item_r15.request == null ? null : item_r15.request.status) === "rejected");
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵproperty"]("ngClass", "kind-" + item_r15.kind);
+    const item_r18 = _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵnextContext"]().$implicit;
+    const ctx_r21 = _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵnextContext"]();
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵclassProp"]("selected", ctx_r21.selected === item_r18)("unread", item_r18.unread)("child", item_r18.child)("stopped", (item_r18.request == null ? null : item_r18.request.status) === "rejected");
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵproperty"]("ngClass", "kind-" + item_r18.kind);
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵadvance"](1);
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵproperty"]("ngIf", item_r15.child);
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵproperty"]("ngIf", item_r18.child);
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵadvance"](3);
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtextInterpolate"](item_r15.kind === "message" ? (item_r15.message == null ? null : item_r15.message.personStep) ? "person" : "smart_toy" : item_r15.kind === "tostart" ? "pending_actions" : item_r15.kind === "review" ? (item_r15.request == null ? null : item_r15.request.status) === "rejected" ? "block" : "rule" : item_r15.kind === "round" ? (item_r15.round == null ? null : item_r15.round.cancelled) ? "cancel" : (item_r15.round == null ? null : item_r15.round.finished) ? "task_alt" : (item_r15.round == null ? null : item_r15.round.stopped) ? "pause_circle" : "account_tree" : item_r15.kind === "change" ? "alt_route" : "hub");
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtextInterpolate"](item_r18.kind === "message" ? (item_r18.message == null ? null : item_r18.message.personStep) ? "person" : "smart_toy" : item_r18.kind === "tostart" ? "pending_actions" : item_r18.kind === "review" ? (item_r18.request == null ? null : item_r18.request.status) === "rejected" ? "block" : "rule" : item_r18.kind === "round" ? (item_r18.round == null ? null : item_r18.round.cancelled) ? "cancel" : (item_r18.round == null ? null : item_r18.round.finished) ? "task_alt" : (item_r18.round == null ? null : item_r18.round.stopped) ? "pause_circle" : "account_tree" : item_r18.kind === "change" ? "alt_route" : "hub");
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵadvance"](4);
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtextInterpolate"](item_r15.child ? _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵpipeBind1"](9, 17, (item_r15.request == null ? null : item_r15.request.status) === "rejected" ? "AGENT_MAIL.CHILD_STOPPED" : "AGENT_MAIL.CHILD_REVIEW") : item_r15.from);
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtextInterpolate"](item_r18.child ? _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵpipeBind1"](9, 17, (item_r18.request == null ? null : item_r18.request.status) === "rejected" ? "AGENT_MAIL.CHILD_STOPPED" : "AGENT_MAIL.CHILD_REVIEW") : item_r18.from);
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵadvance"](2);
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵproperty"]("ngIf", item_r15.hasPending);
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵproperty"]("ngIf", item_r18.hasPending);
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵadvance"](1);
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵproperty"]("title", item_r15.when);
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵproperty"]("title", item_r18.when);
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵadvance"](1);
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtextInterpolate"](_angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵpipeBind2"](13, 19, item_r15.when, "short"));
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtextInterpolate"](_angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵpipeBind2"](13, 19, item_r18.when, "short"));
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵadvance"](2);
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵproperty"]("ngIf", item_r15.kind !== "message" && !item_r15.child);
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵproperty"]("ngIf", item_r18.kind !== "message" && !item_r18.child);
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵadvance"](2);
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtextInterpolate"](item_r15.preview);
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtextInterpolate"](item_r18.preview);
   }
 }
-function AgentMailComponent_ng_container_31_Template(rf, ctx) {
+function AgentMailComponent_ng_container_32_Template(rf, ctx) {
   if (rf & 1) {
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementContainerStart"](0);
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtemplate"](1, AgentMailComponent_ng_container_31_div_1_Template, 6, 5, "div", 26);
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtemplate"](2, AgentMailComponent_ng_container_31_div_2_Template, 11, 11, "div", 27);
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtemplate"](3, AgentMailComponent_ng_container_31_button_3_Template, 17, 22, "button", 28);
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtemplate"](1, AgentMailComponent_ng_container_32_div_1_Template, 6, 5, "div", 28);
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtemplate"](2, AgentMailComponent_ng_container_32_div_2_Template, 11, 11, "div", 29);
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtemplate"](3, AgentMailComponent_ng_container_32_button_3_Template, 17, 22, "button", 30);
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementContainerEnd"]();
   }
   if (rf & 2) {
-    const item_r15 = ctx.$implicit;
+    const item_r18 = ctx.$implicit;
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵadvance"](1);
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵproperty"]("ngIf", item_r15.kind === "section");
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵproperty"]("ngIf", item_r18.kind === "section");
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵadvance"](1);
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵproperty"]("ngIf", item_r15.kind === "awaited");
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵproperty"]("ngIf", item_r18.kind === "awaited");
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵadvance"](1);
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵproperty"]("ngIf", item_r15.kind !== "awaited" && item_r15.kind !== "section");
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵproperty"]("ngIf", item_r18.kind !== "awaited" && item_r18.kind !== "section");
   }
 }
-function AgentMailComponent_ng_container_33_button_9_Template(rf, ctx) {
+function AgentMailComponent_ng_container_34_button_9_Template(rf, ctx) {
   if (rf & 1) {
-    const _r37 = _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵgetCurrentView"]();
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementStart"](0, "button", 57);
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵlistener"]("click", function AgentMailComponent_ng_container_33_button_9_Template_button_click_0_listener() {
-      _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵrestoreView"](_r37);
-      const ctx_r36 = _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵnextContext"](2);
-      return _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵresetView"](ctx_r36.changeBindings());
+    const _r40 = _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵgetCurrentView"]();
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementStart"](0, "button", 59);
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵlistener"]("click", function AgentMailComponent_ng_container_34_button_9_Template_button_click_0_listener() {
+      _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵrestoreView"](_r40);
+      const ctx_r39 = _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵnextContext"](2);
+      return _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵresetView"](ctx_r39.changeBindings());
     });
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵpipe"](1, "translate");
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementStart"](2, "mat-icon");
@@ -12081,29 +12105,29 @@ function AgentMailComponent_ng_container_33_button_9_Template(rf, ctx) {
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtextInterpolate1"](" ", _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵpipeBind1"](5, 4, "AGENT_MAIL.SHEET.BINDINGS"), " ");
   }
 }
-function AgentMailComponent_ng_container_33_span_10_Template(rf, ctx) {
+function AgentMailComponent_ng_container_34_span_10_Template(rf, ctx) {
   if (rf & 1) {
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementStart"](0, "span", 58);
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementStart"](0, "span", 60);
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtext"](1);
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵpipe"](2, "translate");
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementEnd"]();
   }
   if (rf & 2) {
-    const ctx_r35 = _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵnextContext"](2);
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵclassProp"]("pending", ctx_r35.document.pending);
+    const ctx_r38 = _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵnextContext"](2);
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵclassProp"]("pending", ctx_r38.document.pending);
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵadvance"](1);
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtextInterpolate1"](" ", _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵpipeBind1"](2, 3, ctx_r35.document.pending ? "AGENT_MAIL.DOC_PENDING" : "AGENT_MAIL.DOC_IN_PROJECT"), " ");
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtextInterpolate1"](" ", _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵpipeBind1"](2, 3, ctx_r38.document.pending ? "AGENT_MAIL.DOC_PENDING" : "AGENT_MAIL.DOC_IN_PROJECT"), " ");
   }
 }
-function AgentMailComponent_ng_container_33_Template(rf, ctx) {
+function AgentMailComponent_ng_container_34_Template(rf, ctx) {
   if (rf & 1) {
-    const _r39 = _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵgetCurrentView"]();
+    const _r42 = _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵgetCurrentView"]();
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementContainerStart"](0);
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementStart"](1, "div", 51)(2, "button", 52);
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵlistener"]("click", function AgentMailComponent_ng_container_33_Template_button_click_2_listener() {
-      _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵrestoreView"](_r39);
-      const ctx_r38 = _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵnextContext"]();
-      return _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵresetView"](ctx_r38.closeDocument());
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementStart"](1, "div", 53)(2, "button", 54);
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵlistener"]("click", function AgentMailComponent_ng_container_34_Template_button_click_2_listener() {
+      _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵrestoreView"](_r42);
+      const ctx_r41 = _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵnextContext"]();
+      return _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵresetView"](ctx_r41.closeDocument());
     });
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementStart"](3, "mat-icon");
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtext"](4, "arrow_back");
@@ -12111,34 +12135,34 @@ function AgentMailComponent_ng_container_33_Template(rf, ctx) {
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtext"](5);
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵpipe"](6, "translate");
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementEnd"]();
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementStart"](7, "span", 53);
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementStart"](7, "span", 55);
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtext"](8);
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementEnd"]();
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtemplate"](9, AgentMailComponent_ng_container_33_button_9_Template, 6, 6, "button", 54);
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtemplate"](10, AgentMailComponent_ng_container_33_span_10_Template, 3, 5, "span", 55);
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtemplate"](9, AgentMailComponent_ng_container_34_button_9_Template, 6, 6, "button", 56);
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtemplate"](10, AgentMailComponent_ng_container_34_span_10_Template, 3, 5, "span", 57);
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementEnd"]();
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelement"](11, "iframe", 56);
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelement"](11, "iframe", 58);
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementContainerEnd"]();
   }
   if (rf & 2) {
-    const ctx_r7 = _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵnextContext"]();
+    const ctx_r8 = _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵnextContext"]();
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵadvance"](5);
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtextInterpolate1"](" ", _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵpipeBind1"](6, 7, "AGENT_MAIL.BACK"), " ");
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵadvance"](2);
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵclassProp"]("plain", ctx_r7.document.map);
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵclassProp"]("plain", ctx_r8.document.map);
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵadvance"](1);
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtextInterpolate"](ctx_r7.document.path);
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtextInterpolate"](ctx_r8.document.path);
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵadvance"](1);
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵproperty"]("ngIf", ctx_r7.document.map);
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵproperty"]("ngIf", ctx_r8.document.map);
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵadvance"](1);
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵproperty"]("ngIf", !ctx_r7.document.map);
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵproperty"]("ngIf", !ctx_r8.document.map);
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵadvance"](1);
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵproperty"]("src", ctx_r7.document.url, _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵsanitizeResourceUrl"]);
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵproperty"]("src", ctx_r8.document.url, _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵsanitizeResourceUrl"]);
   }
 }
-function AgentMailComponent_ng_container_34_div_1_Template(rf, ctx) {
+function AgentMailComponent_ng_container_35_div_1_Template(rf, ctx) {
   if (rf & 1) {
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementStart"](0, "div", 25)(1, "mat-icon");
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementStart"](0, "div", 27)(1, "mat-icon");
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtext"](2, "inbox");
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementEnd"]();
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementStart"](3, "p");
@@ -12151,14 +12175,14 @@ function AgentMailComponent_ng_container_34_div_1_Template(rf, ctx) {
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtextInterpolate"](_angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵpipeBind1"](5, 1, "AGENT_MAIL.NOTHING_SELECTED"));
   }
 }
-function AgentMailComponent_ng_container_34_div_2_button_13_Template(rf, ctx) {
+function AgentMailComponent_ng_container_35_div_2_button_13_Template(rf, ctx) {
   if (rf & 1) {
-    const _r61 = _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵgetCurrentView"]();
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementStart"](0, "button", 84);
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵlistener"]("click", function AgentMailComponent_ng_container_34_div_2_button_13_Template_button_click_0_listener() {
-      _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵrestoreView"](_r61);
-      const ctx_r60 = _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵnextContext"](3);
-      return _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵresetView"](ctx_r60.askCancelRound(ctx_r60.selected));
+    const _r67 = _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵgetCurrentView"]();
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementStart"](0, "button", 88);
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵlistener"]("click", function AgentMailComponent_ng_container_35_div_2_button_13_Template_button_click_0_listener() {
+      _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵrestoreView"](_r67);
+      const ctx_r66 = _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵnextContext"](3);
+      return _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵresetView"](ctx_r66.askCancelRound(ctx_r66.selected));
     });
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵpipe"](1, "translate");
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementStart"](2, "mat-icon");
@@ -12174,9 +12198,9 @@ function AgentMailComponent_ng_container_34_div_2_button_13_Template(rf, ctx) {
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtextInterpolate1"](" ", _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵpipeBind1"](5, 4, "AGENT_MAIL.ROUND_CANCEL"), " ");
   }
 }
-function AgentMailComponent_ng_container_34_div_2_span_14_Template(rf, ctx) {
+function AgentMailComponent_ng_container_35_div_2_span_14_Template(rf, ctx) {
   if (rf & 1) {
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementStart"](0, "span", 85)(1, "button", 86)(2, "mat-icon");
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementStart"](0, "span", 89)(1, "button", 90)(2, "mat-icon");
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtext"](3, "cancel");
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementEnd"]();
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtext"](4);
@@ -12184,20 +12208,36 @@ function AgentMailComponent_ng_container_34_div_2_span_14_Template(rf, ctx) {
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementEnd"]()();
   }
   if (rf & 2) {
-    const ctx_r48 = _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵnextContext"](3);
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵproperty"]("matTooltip", ctx_r48.selected.round.whyNotCancel);
+    const ctx_r51 = _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵnextContext"](3);
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵproperty"]("matTooltip", ctx_r51.selected.round.whyNotCancel);
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵadvance"](4);
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtextInterpolate1"](" ", _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵpipeBind1"](5, 2, "AGENT_MAIL.ROUND_CANCEL"), " ");
   }
 }
-function AgentMailComponent_ng_container_34_div_2_button_15_Template(rf, ctx) {
+function AgentMailComponent_ng_container_35_div_2_span_15_Template(rf, ctx) {
   if (rf & 1) {
-    const _r63 = _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵgetCurrentView"]();
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementStart"](0, "button", 87);
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵlistener"]("click", function AgentMailComponent_ng_container_34_div_2_button_15_Template_button_click_0_listener() {
-      _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵrestoreView"](_r63);
-      const ctx_r62 = _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵnextContext"](3);
-      return _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵresetView"](ctx_r62.archiveRound(ctx_r62.selected, true));
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementStart"](0, "span", 91)(1, "button", 92)(2, "mat-icon");
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtext"](3, "inventory_2");
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementEnd"]();
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtext"](4);
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵpipe"](5, "translate");
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementEnd"]()();
+  }
+  if (rf & 2) {
+    const ctx_r52 = _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵnextContext"](3);
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵproperty"]("matTooltip", ctx_r52.selected.round.whyNotArchive);
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵadvance"](4);
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtextInterpolate1"](" ", _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵpipeBind1"](5, 2, "AGENT_MAIL.ROUND_ARCHIVE"), " ");
+  }
+}
+function AgentMailComponent_ng_container_35_div_2_button_16_Template(rf, ctx) {
+  if (rf & 1) {
+    const _r69 = _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵgetCurrentView"]();
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementStart"](0, "button", 93);
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵlistener"]("click", function AgentMailComponent_ng_container_35_div_2_button_16_Template_button_click_0_listener() {
+      _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵrestoreView"](_r69);
+      const ctx_r68 = _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵnextContext"](3);
+      return _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵresetView"](ctx_r68.archiveRound(ctx_r68.selected, true));
     });
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵpipe"](1, "translate");
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementStart"](2, "mat-icon");
@@ -12213,14 +12253,14 @@ function AgentMailComponent_ng_container_34_div_2_button_15_Template(rf, ctx) {
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtextInterpolate1"](" ", _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵpipeBind1"](5, 4, "AGENT_MAIL.ROUND_ARCHIVE"), " ");
   }
 }
-function AgentMailComponent_ng_container_34_div_2_button_16_Template(rf, ctx) {
+function AgentMailComponent_ng_container_35_div_2_button_17_Template(rf, ctx) {
   if (rf & 1) {
-    const _r65 = _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵgetCurrentView"]();
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementStart"](0, "button", 88);
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵlistener"]("click", function AgentMailComponent_ng_container_34_div_2_button_16_Template_button_click_0_listener() {
-      _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵrestoreView"](_r65);
-      const ctx_r64 = _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵnextContext"](3);
-      return _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵresetView"](ctx_r64.archiveRound(ctx_r64.selected, false));
+    const _r71 = _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵgetCurrentView"]();
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementStart"](0, "button", 94);
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵlistener"]("click", function AgentMailComponent_ng_container_35_div_2_button_17_Template_button_click_0_listener() {
+      _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵrestoreView"](_r71);
+      const ctx_r70 = _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵnextContext"](3);
+      return _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵresetView"](ctx_r70.archiveRound(ctx_r70.selected, false));
     });
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementStart"](1, "mat-icon");
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtext"](2, "unarchive");
@@ -12230,8 +12270,10 @@ function AgentMailComponent_ng_container_34_div_2_button_16_Template(rf, ctx) {
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementEnd"]();
   }
   if (rf & 2) {
+    const ctx_r54 = _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵnextContext"](3);
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵproperty"]("disabled", !!ctx_r54.selected.round.whyNotArchive);
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵadvance"](3);
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtextInterpolate1"](" ", _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵpipeBind1"](4, 1, "AGENT_MAIL.UNARCHIVE"), " ");
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtextInterpolate1"](" ", _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵpipeBind1"](4, 2, "AGENT_MAIL.UNARCHIVE"), " ");
   }
 }
 const _c3 = function (a0, a1) {
@@ -12240,7 +12282,7 @@ const _c3 = function (a0, a1) {
     base: a1
   };
 };
-function AgentMailComponent_ng_container_34_div_2_div_17_span_3_Template(rf, ctx) {
+function AgentMailComponent_ng_container_35_div_2_div_18_span_3_Template(rf, ctx) {
   if (rf & 1) {
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementStart"](0, "span");
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtext"](1);
@@ -12248,9 +12290,9 @@ function AgentMailComponent_ng_container_34_div_2_div_17_span_3_Template(rf, ctx
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementEnd"]();
   }
   if (rf & 2) {
-    const ctx_r66 = _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵnextContext"](4);
+    const ctx_r72 = _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵnextContext"](4);
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵadvance"](1);
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtextInterpolate"](_angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵpipeBind2"](2, 1, "AGENT_MAIL.ROUND_BRANCH", _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵpureFunction2"](4, _c3, ctx_r66.selected.round.branch, ctx_r66.selected.round.baseBranch)));
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtextInterpolate"](_angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵpipeBind2"](2, 1, "AGENT_MAIL.ROUND_BRANCH", _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵpureFunction2"](4, _c3, ctx_r72.selected.round.branch, ctx_r72.selected.round.baseBranch)));
   }
 }
 const _c4 = function (a0) {
@@ -12258,7 +12300,7 @@ const _c4 = function (a0) {
     into: a0
   };
 };
-function AgentMailComponent_ng_container_34_div_2_div_17_span_4_Template(rf, ctx) {
+function AgentMailComponent_ng_container_35_div_2_div_18_span_4_Template(rf, ctx) {
   if (rf & 1) {
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementStart"](0, "span");
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtext"](1);
@@ -12266,9 +12308,9 @@ function AgentMailComponent_ng_container_34_div_2_div_17_span_4_Template(rf, ctx
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementEnd"]();
   }
   if (rf & 2) {
-    const ctx_r67 = _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵnextContext"](4);
+    const ctx_r73 = _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵnextContext"](4);
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵadvance"](1);
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtextInterpolate"](_angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵpipeBind2"](2, 1, "AGENT_MAIL.ROUND_BRANCH_MERGED", _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵpureFunction1"](4, _c4, ctx_r67.selected.round.endedBranch)));
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtextInterpolate"](_angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵpipeBind2"](2, 1, "AGENT_MAIL.ROUND_BRANCH_MERGED", _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵpureFunction1"](4, _c4, ctx_r73.selected.round.endedBranch)));
   }
 }
 const _c5 = function (a0) {
@@ -12276,7 +12318,7 @@ const _c5 = function (a0) {
     name: a0
   };
 };
-function AgentMailComponent_ng_container_34_div_2_div_17_span_5_Template(rf, ctx) {
+function AgentMailComponent_ng_container_35_div_2_div_18_span_5_Template(rf, ctx) {
   if (rf & 1) {
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementStart"](0, "span");
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtext"](1);
@@ -12284,19 +12326,19 @@ function AgentMailComponent_ng_container_34_div_2_div_17_span_5_Template(rf, ctx
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementEnd"]();
   }
   if (rf & 2) {
-    const ctx_r68 = _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵnextContext"](4);
+    const ctx_r74 = _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵnextContext"](4);
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵadvance"](1);
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtextInterpolate"](_angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵpipeBind2"](2, 1, "AGENT_MAIL.ROUND_BRANCH_KEPT", _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵpureFunction1"](4, _c5, ctx_r68.selected.round.endedBranch)));
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtextInterpolate"](_angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵpipeBind2"](2, 1, "AGENT_MAIL.ROUND_BRANCH_KEPT", _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵpureFunction1"](4, _c5, ctx_r74.selected.round.endedBranch)));
   }
 }
-function AgentMailComponent_ng_container_34_div_2_div_17_ng_container_7_button_1_Template(rf, ctx) {
+function AgentMailComponent_ng_container_35_div_2_div_18_ng_container_7_button_1_Template(rf, ctx) {
   if (rf & 1) {
-    const _r74 = _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵgetCurrentView"]();
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementStart"](0, "button", 94);
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵlistener"]("click", function AgentMailComponent_ng_container_34_div_2_div_17_ng_container_7_button_1_Template_button_click_0_listener() {
-      _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵrestoreView"](_r74);
-      const ctx_r73 = _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵnextContext"](5);
-      return _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵresetView"](ctx_r73.enterRound(ctx_r73.selected.round.id));
+    const _r80 = _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵgetCurrentView"]();
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementStart"](0, "button", 100);
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵlistener"]("click", function AgentMailComponent_ng_container_35_div_2_div_18_ng_container_7_button_1_Template_button_click_0_listener() {
+      _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵrestoreView"](_r80);
+      const ctx_r79 = _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵnextContext"](5);
+      return _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵresetView"](ctx_r79.enterRound(ctx_r79.selected.round.id));
     });
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵpipe"](1, "translate");
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementStart"](2, "mat-icon");
@@ -12307,15 +12349,15 @@ function AgentMailComponent_ng_container_34_div_2_div_17_ng_container_7_button_1
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementEnd"]();
   }
   if (rf & 2) {
-    const ctx_r70 = _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵnextContext"](5);
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵproperty"]("disabled", ctx_r70.deciding)("matTooltip", _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵpipeBind1"](1, 3, "AGENT_MAIL.ROUND_ENTER_TIP"));
+    const ctx_r76 = _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵnextContext"](5);
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵproperty"]("disabled", ctx_r76.deciding)("matTooltip", _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵpipeBind1"](1, 3, "AGENT_MAIL.ROUND_ENTER_TIP"));
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵadvance"](4);
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtextInterpolate1"](" ", _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵpipeBind1"](5, 5, "AGENT_MAIL.ROUND_ENTER"), " ");
   }
 }
-function AgentMailComponent_ng_container_34_div_2_div_17_ng_container_7_span_2_Template(rf, ctx) {
+function AgentMailComponent_ng_container_35_div_2_div_18_ng_container_7_span_2_Template(rf, ctx) {
   if (rf & 1) {
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementStart"](0, "span", 95);
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementStart"](0, "span", 101);
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtext"](1);
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵpipe"](2, "translate");
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementEnd"]();
@@ -12330,14 +12372,14 @@ const _c6 = function (a0) {
     base: a0
   };
 };
-function AgentMailComponent_ng_container_34_div_2_div_17_ng_container_7_button_9_Template(rf, ctx) {
+function AgentMailComponent_ng_container_35_div_2_div_18_ng_container_7_button_9_Template(rf, ctx) {
   if (rf & 1) {
-    const _r76 = _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵgetCurrentView"]();
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementStart"](0, "button", 96);
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵlistener"]("click", function AgentMailComponent_ng_container_34_div_2_div_17_ng_container_7_button_9_Template_button_click_0_listener() {
-      _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵrestoreView"](_r76);
-      const ctx_r75 = _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵnextContext"](5);
-      return _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵresetView"](ctx_r75.mergingRound = true);
+    const _r82 = _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵgetCurrentView"]();
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementStart"](0, "button", 102);
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵlistener"]("click", function AgentMailComponent_ng_container_35_div_2_div_18_ng_container_7_button_9_Template_button_click_0_listener() {
+      _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵrestoreView"](_r82);
+      const ctx_r81 = _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵnextContext"](5);
+      return _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵresetView"](ctx_r81.mergingRound = true);
     });
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵpipe"](1, "translate");
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementStart"](2, "mat-icon");
@@ -12348,23 +12390,23 @@ function AgentMailComponent_ng_container_34_div_2_div_17_ng_container_7_button_9
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementEnd"]();
   }
   if (rf & 2) {
-    const ctx_r72 = _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵnextContext"](5);
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵproperty"]("disabled", ctx_r72.deciding || ctx_r72.mergingRound)("matTooltip", _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵpipeBind1"](1, 3, "AGENT_MAIL.ROUND_MERGE_TIP"));
+    const ctx_r78 = _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵnextContext"](5);
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵproperty"]("disabled", ctx_r78.deciding || ctx_r78.mergingRound)("matTooltip", _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵpipeBind1"](1, 3, "AGENT_MAIL.ROUND_MERGE_TIP"));
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵadvance"](4);
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtextInterpolate1"](" ", _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵpipeBind2"](5, 5, "AGENT_MAIL.ROUND_MERGE", _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵpureFunction1"](8, _c6, ctx_r72.selected.round.baseBranch)), " ");
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtextInterpolate1"](" ", _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵpipeBind2"](5, 5, "AGENT_MAIL.ROUND_MERGE", _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵpureFunction1"](8, _c6, ctx_r78.selected.round.baseBranch)), " ");
   }
 }
-function AgentMailComponent_ng_container_34_div_2_div_17_ng_container_7_Template(rf, ctx) {
+function AgentMailComponent_ng_container_35_div_2_div_18_ng_container_7_Template(rf, ctx) {
   if (rf & 1) {
-    const _r78 = _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵgetCurrentView"]();
+    const _r84 = _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵgetCurrentView"]();
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementContainerStart"](0);
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtemplate"](1, AgentMailComponent_ng_container_34_div_2_div_17_ng_container_7_button_1_Template, 6, 7, "button", 90);
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtemplate"](2, AgentMailComponent_ng_container_34_div_2_div_17_ng_container_7_span_2_Template, 3, 3, "span", 91);
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementStart"](3, "button", 92);
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵlistener"]("click", function AgentMailComponent_ng_container_34_div_2_div_17_ng_container_7_Template_button_click_3_listener() {
-      _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵrestoreView"](_r78);
-      const ctx_r77 = _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵnextContext"](4);
-      return _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵresetView"](ctx_r77.openStructure(ctx_r77.selected));
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtemplate"](1, AgentMailComponent_ng_container_35_div_2_div_18_ng_container_7_button_1_Template, 6, 7, "button", 96);
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtemplate"](2, AgentMailComponent_ng_container_35_div_2_div_18_ng_container_7_span_2_Template, 3, 3, "span", 97);
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementStart"](3, "button", 98);
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵlistener"]("click", function AgentMailComponent_ng_container_35_div_2_div_18_ng_container_7_Template_button_click_3_listener() {
+      _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵrestoreView"](_r84);
+      const ctx_r83 = _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵnextContext"](4);
+      return _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵresetView"](ctx_r83.openStructure(ctx_r83.selected));
     });
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵpipe"](4, "translate");
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementStart"](5, "mat-icon");
@@ -12373,86 +12415,106 @@ function AgentMailComponent_ng_container_34_div_2_div_17_ng_container_7_Template
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtext"](7);
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵpipe"](8, "translate");
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementEnd"]();
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtemplate"](9, AgentMailComponent_ng_container_34_div_2_div_17_ng_container_7_button_9_Template, 6, 10, "button", 93);
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtemplate"](9, AgentMailComponent_ng_container_35_div_2_div_18_ng_container_7_button_9_Template, 6, 10, "button", 99);
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementContainerEnd"]();
   }
   if (rf & 2) {
-    const ctx_r69 = _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵnextContext"](4);
+    const ctx_r75 = _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵnextContext"](4);
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵadvance"](1);
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵproperty"]("ngIf", !ctx_r69.insideRound(ctx_r69.selected.round.id));
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵproperty"]("ngIf", !ctx_r75.insideRound(ctx_r75.selected.round.id));
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵadvance"](1);
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵproperty"]("ngIf", ctx_r69.insideRound(ctx_r69.selected.round.id));
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵproperty"]("ngIf", ctx_r75.insideRound(ctx_r75.selected.round.id));
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵadvance"](1);
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵproperty"]("disabled", ctx_r69.deciding)("matTooltip", _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵpipeBind1"](4, 6, "AGENT_MAIL.ROUND_STRUCTURE_TIP"));
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵproperty"]("disabled", ctx_r75.deciding)("matTooltip", _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵpipeBind1"](4, 6, "AGENT_MAIL.ROUND_STRUCTURE_TIP"));
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵadvance"](4);
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtextInterpolate1"](" ", _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵpipeBind1"](8, 8, "AGENT_MAIL.ROUND_STRUCTURE"), " ");
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵadvance"](2);
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵproperty"]("ngIf", ctx_r69.selected.round.finished || ctx_r69.selected.round.stopped);
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵproperty"]("ngIf", ctx_r75.selected.round.finished || ctx_r75.selected.round.stopped);
   }
 }
-function AgentMailComponent_ng_container_34_div_2_div_17_Template(rf, ctx) {
+function AgentMailComponent_ng_container_35_div_2_div_18_Template(rf, ctx) {
   if (rf & 1) {
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementStart"](0, "div", 89)(1, "mat-icon");
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementStart"](0, "div", 95)(1, "mat-icon");
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtext"](2, "call_split");
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementEnd"]();
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtemplate"](3, AgentMailComponent_ng_container_34_div_2_div_17_span_3_Template, 3, 7, "span", 19);
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtemplate"](4, AgentMailComponent_ng_container_34_div_2_div_17_span_4_Template, 3, 6, "span", 19);
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtemplate"](5, AgentMailComponent_ng_container_34_div_2_div_17_span_5_Template, 3, 6, "span", 19);
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtemplate"](3, AgentMailComponent_ng_container_35_div_2_div_18_span_3_Template, 3, 7, "span", 20);
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtemplate"](4, AgentMailComponent_ng_container_35_div_2_div_18_span_4_Template, 3, 6, "span", 20);
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtemplate"](5, AgentMailComponent_ng_container_35_div_2_div_18_span_5_Template, 3, 6, "span", 20);
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelement"](6, "span", 6);
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtemplate"](7, AgentMailComponent_ng_container_34_div_2_div_17_ng_container_7_Template, 10, 10, "ng-container", 19);
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtemplate"](7, AgentMailComponent_ng_container_35_div_2_div_18_ng_container_7_Template, 10, 10, "ng-container", 20);
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementEnd"]();
   }
   if (rf & 2) {
-    const ctx_r51 = _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵnextContext"](3);
+    const ctx_r55 = _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵnextContext"](3);
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵadvance"](3);
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵproperty"]("ngIf", !ctx_r51.selected.round.endedHow);
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵproperty"]("ngIf", !ctx_r55.selected.round.endedHow);
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵadvance"](1);
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵproperty"]("ngIf", ctx_r51.selected.round.endedHow === "fuso");
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵproperty"]("ngIf", ctx_r55.selected.round.endedHow === "fuso");
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵadvance"](1);
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵproperty"]("ngIf", ctx_r51.selected.round.endedHow === "ramo-di-progetto");
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵproperty"]("ngIf", ctx_r55.selected.round.endedHow === "ramo-di-progetto");
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵadvance"](2);
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵproperty"]("ngIf", !ctx_r51.selected.round.endedHow);
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵproperty"]("ngIf", !ctx_r55.selected.round.endedHow);
   }
 }
-const _c7 = function (a0) {
+const _c7 = function (a0, a1) {
+  return {
+    who: a0,
+    when: a1
+  };
+};
+function AgentMailComponent_ng_container_35_div_2_p_22_Template(rf, ctx) {
+  if (rf & 1) {
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementStart"](0, "p", 77);
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtext"](1);
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵpipe"](2, "translate");
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵpipe"](3, "date");
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementEnd"]();
+  }
+  if (rf & 2) {
+    const ctx_r56 = _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵnextContext"](3);
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵadvance"](1);
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtextInterpolate"](_angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵpipeBind2"](2, 1, "AGENT_MAIL.ROUND_ARCHIVED_BY", _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵpureFunction2"](7, _c7, ctx_r56.selected.round.archivedBy, _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵpipeBind2"](3, 4, ctx_r56.selected.round.archivedAt, "medium"))));
+  }
+}
+const _c8 = function (a0) {
   return {
     note: a0
   };
 };
-function AgentMailComponent_ng_container_34_div_2_p_21_Template(rf, ctx) {
+function AgentMailComponent_ng_container_35_div_2_p_23_Template(rf, ctx) {
   if (rf & 1) {
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementStart"](0, "p", 74);
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementStart"](0, "p", 77);
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtext"](1);
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵpipe"](2, "translate");
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementEnd"]();
   }
   if (rf & 2) {
-    const ctx_r52 = _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵnextContext"](3);
+    const ctx_r57 = _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵnextContext"](3);
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵadvance"](1);
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtextInterpolate"](_angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵpipeBind2"](2, 1, "AGENT_MAIL.ROUND_CANCEL_NOTE", _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵpureFunction1"](4, _c7, ctx_r52.selected.round.cancelNote)));
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtextInterpolate"](_angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵpipeBind2"](2, 1, "AGENT_MAIL.ROUND_CANCEL_NOTE", _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵpureFunction1"](4, _c8, ctx_r57.selected.round.cancelNote)));
   }
 }
-function AgentMailComponent_ng_container_34_div_2_div_22_Template(rf, ctx) {
+function AgentMailComponent_ng_container_35_div_2_div_24_Template(rf, ctx) {
   if (rf & 1) {
-    const _r80 = _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵgetCurrentView"]();
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementStart"](0, "div", 97)(1, "p", 79);
+    const _r86 = _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵgetCurrentView"]();
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementStart"](0, "div", 103)(1, "p", 82);
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtext"](2);
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵpipe"](3, "translate");
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementEnd"]();
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementStart"](4, "div", 98)(5, "button", 99);
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵlistener"]("click", function AgentMailComponent_ng_container_34_div_2_div_22_Template_button_click_5_listener() {
-      _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵrestoreView"](_r80);
-      const ctx_r79 = _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵnextContext"](3);
-      return _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵresetView"](ctx_r79.mergingRound = false);
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementStart"](4, "div", 104)(5, "button", 105);
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵlistener"]("click", function AgentMailComponent_ng_container_35_div_2_div_24_Template_button_click_5_listener() {
+      _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵrestoreView"](_r86);
+      const ctx_r85 = _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵnextContext"](3);
+      return _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵresetView"](ctx_r85.mergingRound = false);
     });
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtext"](6);
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵpipe"](7, "translate");
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementEnd"]();
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementStart"](8, "button", 100);
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵlistener"]("click", function AgentMailComponent_ng_container_34_div_2_div_22_Template_button_click_8_listener() {
-      _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵrestoreView"](_r80);
-      const ctx_r81 = _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵnextContext"](3);
-      return _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵresetView"](ctx_r81.mergeRound(ctx_r81.selected));
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementStart"](8, "button", 106);
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵlistener"]("click", function AgentMailComponent_ng_container_35_div_2_div_24_Template_button_click_8_listener() {
+      _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵrestoreView"](_r86);
+      const ctx_r87 = _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵnextContext"](3);
+      return _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵresetView"](ctx_r87.mergeRound(ctx_r87.selected));
     });
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementStart"](9, "mat-icon");
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtext"](10, "merge");
@@ -12462,69 +12524,69 @@ function AgentMailComponent_ng_container_34_div_2_div_22_Template(rf, ctx) {
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementEnd"]()()();
   }
   if (rf & 2) {
-    const ctx_r53 = _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵnextContext"](3);
+    const ctx_r58 = _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵnextContext"](3);
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵadvance"](2);
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtextInterpolate"](_angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵpipeBind2"](3, 5, "AGENT_MAIL.ROUND_MERGE_CONFIRM_TEXT", _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵpureFunction2"](13, _c3, ctx_r53.selected.round.branch, ctx_r53.selected.round.baseBranch)));
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtextInterpolate"](_angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵpipeBind2"](3, 5, "AGENT_MAIL.ROUND_MERGE_CONFIRM_TEXT", _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵpureFunction2"](13, _c3, ctx_r58.selected.round.branch, ctx_r58.selected.round.baseBranch)));
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵadvance"](3);
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵproperty"]("disabled", ctx_r53.deciding);
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵproperty"]("disabled", ctx_r58.deciding);
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵadvance"](1);
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtextInterpolate"](_angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵpipeBind1"](7, 8, "COMMON.CANCEL"));
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵadvance"](2);
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵproperty"]("disabled", ctx_r53.deciding);
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵproperty"]("disabled", ctx_r58.deciding);
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵadvance"](3);
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtextInterpolate1"](" ", _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵpipeBind2"](12, 10, "AGENT_MAIL.ROUND_MERGE", _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵpureFunction1"](16, _c6, ctx_r53.selected.round.baseBranch)), " ");
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtextInterpolate1"](" ", _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵpipeBind2"](12, 10, "AGENT_MAIL.ROUND_MERGE", _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵpureFunction1"](16, _c6, ctx_r58.selected.round.baseBranch)), " ");
   }
 }
-function AgentMailComponent_ng_container_34_div_2_div_23_app_structure_pick_6_Template(rf, ctx) {
+function AgentMailComponent_ng_container_35_div_2_div_25_app_structure_pick_6_Template(rf, ctx) {
   if (rf & 1) {
-    const _r84 = _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵgetCurrentView"]();
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementStart"](0, "app-structure-pick", 106);
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵlistener"]("picksChange", function AgentMailComponent_ng_container_34_div_2_div_23_app_structure_pick_6_Template_app_structure_pick_picksChange_0_listener($event) {
-      _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵrestoreView"](_r84);
-      const ctx_r83 = _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵnextContext"](4);
-      return _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵresetView"](ctx_r83.cancelPicks = $event);
-    })("loadingChange", function AgentMailComponent_ng_container_34_div_2_div_23_app_structure_pick_6_Template_app_structure_pick_loadingChange_0_listener($event) {
-      _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵrestoreView"](_r84);
-      const ctx_r85 = _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵnextContext"](4);
-      return _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵresetView"](ctx_r85.cancelPicksLoading = $event);
+    const _r90 = _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵgetCurrentView"]();
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementStart"](0, "app-structure-pick", 112);
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵlistener"]("picksChange", function AgentMailComponent_ng_container_35_div_2_div_25_app_structure_pick_6_Template_app_structure_pick_picksChange_0_listener($event) {
+      _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵrestoreView"](_r90);
+      const ctx_r89 = _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵnextContext"](4);
+      return _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵresetView"](ctx_r89.cancelPicks = $event);
+    })("loadingChange", function AgentMailComponent_ng_container_35_div_2_div_25_app_structure_pick_6_Template_app_structure_pick_loadingChange_0_listener($event) {
+      _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵrestoreView"](_r90);
+      const ctx_r91 = _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵnextContext"](4);
+      return _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵresetView"](ctx_r91.cancelPicksLoading = $event);
     });
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementEnd"]();
   }
   if (rf & 2) {
-    const ctx_r82 = _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵnextContext"](4);
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵproperty"]("load", ctx_r82.cancelPickLoad)("diffOf", ctx_r82.cancelPickDiff)("disabled", ctx_r82.deciding);
+    const ctx_r88 = _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵnextContext"](4);
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵproperty"]("load", ctx_r88.cancelPickLoad)("diffOf", ctx_r88.cancelPickDiff)("disabled", ctx_r88.deciding);
   }
 }
-function AgentMailComponent_ng_container_34_div_2_div_23_Template(rf, ctx) {
+function AgentMailComponent_ng_container_35_div_2_div_25_Template(rf, ctx) {
   if (rf & 1) {
-    const _r87 = _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵgetCurrentView"]();
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementStart"](0, "div", 101)(1, "label", 102);
+    const _r93 = _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵgetCurrentView"]();
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementStart"](0, "div", 107)(1, "label", 108);
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtext"](2);
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵpipe"](3, "translate");
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementEnd"]();
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementStart"](4, "textarea", 103);
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵlistener"]("ngModelChange", function AgentMailComponent_ng_container_34_div_2_div_23_Template_textarea_ngModelChange_4_listener($event) {
-      _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵrestoreView"](_r87);
-      const ctx_r86 = _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵnextContext"](3);
-      return _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵresetView"](ctx_r86.cancelRoundNote = $event);
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementStart"](4, "textarea", 109);
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵlistener"]("ngModelChange", function AgentMailComponent_ng_container_35_div_2_div_25_Template_textarea_ngModelChange_4_listener($event) {
+      _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵrestoreView"](_r93);
+      const ctx_r92 = _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵnextContext"](3);
+      return _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵresetView"](ctx_r92.cancelRoundNote = $event);
     });
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵpipe"](5, "translate");
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementEnd"]();
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtemplate"](6, AgentMailComponent_ng_container_34_div_2_div_23_app_structure_pick_6_Template, 1, 3, "app-structure-pick", 104);
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementStart"](7, "div", 98)(8, "button", 99);
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵlistener"]("click", function AgentMailComponent_ng_container_34_div_2_div_23_Template_button_click_8_listener() {
-      _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵrestoreView"](_r87);
-      const ctx_r88 = _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵnextContext"](3);
-      return _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵresetView"](ctx_r88.closeCancelRound());
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtemplate"](6, AgentMailComponent_ng_container_35_div_2_div_25_app_structure_pick_6_Template, 1, 3, "app-structure-pick", 110);
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementStart"](7, "div", 104)(8, "button", 105);
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵlistener"]("click", function AgentMailComponent_ng_container_35_div_2_div_25_Template_button_click_8_listener() {
+      _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵrestoreView"](_r93);
+      const ctx_r94 = _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵnextContext"](3);
+      return _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵresetView"](ctx_r94.closeCancelRound());
     });
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtext"](9);
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵpipe"](10, "translate");
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementEnd"]();
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementStart"](11, "button", 105);
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵlistener"]("click", function AgentMailComponent_ng_container_34_div_2_div_23_Template_button_click_11_listener() {
-      _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵrestoreView"](_r87);
-      const ctx_r89 = _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵnextContext"](3);
-      return _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵresetView"](ctx_r89.cancelRound(ctx_r89.selected));
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementStart"](11, "button", 111);
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵlistener"]("click", function AgentMailComponent_ng_container_35_div_2_div_25_Template_button_click_11_listener() {
+      _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵrestoreView"](_r93);
+      const ctx_r95 = _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵnextContext"](3);
+      return _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵresetView"](ctx_r95.cancelRound(ctx_r95.selected));
     });
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementStart"](12, "mat-icon");
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtext"](13, "cancel");
@@ -12534,32 +12596,32 @@ function AgentMailComponent_ng_container_34_div_2_div_23_Template(rf, ctx) {
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementEnd"]()()();
   }
   if (rf & 2) {
-    const ctx_r54 = _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵnextContext"](3);
+    const ctx_r59 = _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵnextContext"](3);
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵadvance"](2);
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtextInterpolate"](_angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵpipeBind1"](3, 8, "AGENT_MAIL.ROUND_CANCEL_LABEL"));
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵadvance"](2);
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵproperty"]("ngModel", ctx_r54.cancelRoundNote)("placeholder", _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵpipeBind1"](5, 10, "AGENT_MAIL.ROUND_CANCEL_PLACEHOLDER"));
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵproperty"]("ngModel", ctx_r59.cancelRoundNote)("placeholder", _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵpipeBind1"](5, 10, "AGENT_MAIL.ROUND_CANCEL_PLACEHOLDER"));
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵadvance"](2);
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵproperty"]("ngIf", ctx_r54.cancelPickLoad);
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵproperty"]("ngIf", ctx_r59.cancelPickLoad);
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵadvance"](2);
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵproperty"]("disabled", ctx_r54.deciding);
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵproperty"]("disabled", ctx_r59.deciding);
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵadvance"](1);
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtextInterpolate"](_angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵpipeBind1"](10, 12, "COMMON.CANCEL"));
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵadvance"](2);
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵproperty"]("disabled", ctx_r54.deciding || ctx_r54.cancelPicksLoading);
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵproperty"]("disabled", ctx_r59.deciding || ctx_r59.cancelPicksLoading);
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵadvance"](3);
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtextInterpolate1"](" ", _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵpipeBind1"](15, 14, "AGENT_MAIL.ROUND_CANCEL_CONFIRM"), " ");
   }
 }
-function AgentMailComponent_ng_container_34_div_2_div_24_button_10_Template(rf, ctx) {
+function AgentMailComponent_ng_container_35_div_2_div_26_button_10_Template(rf, ctx) {
   if (rf & 1) {
-    const _r93 = _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵgetCurrentView"]();
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementStart"](0, "button", 111);
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵlistener"]("click", function AgentMailComponent_ng_container_34_div_2_div_24_button_10_Template_button_click_0_listener() {
-      _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵrestoreView"](_r93);
-      const w_r90 = _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵnextContext"]().$implicit;
-      const ctx_r92 = _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵnextContext"](3);
-      return _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵresetView"](ctx_r92.retryStep(ctx_r92.selected.round, w_r90.step));
+    const _r99 = _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵgetCurrentView"]();
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementStart"](0, "button", 117);
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵlistener"]("click", function AgentMailComponent_ng_container_35_div_2_div_26_button_10_Template_button_click_0_listener() {
+      _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵrestoreView"](_r99);
+      const w_r96 = _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵnextContext"]().$implicit;
+      const ctx_r98 = _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵnextContext"](3);
+      return _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵresetView"](ctx_r98.retryStep(ctx_r98.selected.round, w_r96.step));
     });
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementStart"](1, "mat-icon");
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtext"](2, "replay");
@@ -12569,46 +12631,46 @@ function AgentMailComponent_ng_container_34_div_2_div_24_button_10_Template(rf, 
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementEnd"]();
   }
   if (rf & 2) {
-    const ctx_r91 = _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵnextContext"](4);
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵproperty"]("disabled", ctx_r91.deciding);
+    const ctx_r97 = _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵnextContext"](4);
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵproperty"]("disabled", ctx_r97.deciding);
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵadvance"](3);
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtextInterpolate1"](" ", _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵpipeBind1"](4, 2, "AGENT_MAIL.ROUND_RETRY"), " ");
   }
 }
-const _c8 = function (a0, a1) {
+const _c9 = function (a0, a1) {
   return {
     step: a0,
     state: a1
   };
 };
-function AgentMailComponent_ng_container_34_div_2_div_24_Template(rf, ctx) {
+function AgentMailComponent_ng_container_35_div_2_div_26_Template(rf, ctx) {
   if (rf & 1) {
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementStart"](0, "div", 107)(1, "mat-icon");
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementStart"](0, "div", 113)(1, "mat-icon");
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtext"](2, "error");
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementEnd"]();
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementStart"](3, "div")(4, "div", 108);
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementStart"](3, "div")(4, "div", 114);
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtext"](5);
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵpipe"](6, "translate");
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵpipe"](7, "translate");
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementEnd"]();
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementStart"](8, "div", 109);
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementStart"](8, "div", 115);
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtext"](9);
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementEnd"]();
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtemplate"](10, AgentMailComponent_ng_container_34_div_2_div_24_button_10_Template, 5, 4, "button", 110);
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtemplate"](10, AgentMailComponent_ng_container_35_div_2_div_26_button_10_Template, 5, 4, "button", 116);
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementEnd"]()();
   }
   if (rf & 2) {
-    const w_r90 = ctx.$implicit;
-    const ctx_r55 = _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵnextContext"](3);
+    const w_r96 = ctx.$implicit;
+    const ctx_r60 = _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵnextContext"](3);
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵadvance"](5);
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtextInterpolate"](_angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵpipeBind2"](6, 3, "AGENT_MAIL.ROUND_PROBLEM", _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵpureFunction2"](8, _c8, w_r90.label, _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵpipeBind1"](7, 6, "AGENT_MAIL.AWAITED_" + w_r90.state))));
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtextInterpolate"](_angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵpipeBind2"](6, 3, "AGENT_MAIL.ROUND_PROBLEM", _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵpureFunction2"](8, _c9, w_r96.label, _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵpipeBind1"](7, 6, "AGENT_MAIL.AWAITED_" + w_r96.state))));
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵadvance"](4);
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtextInterpolate"](w_r90.note);
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtextInterpolate"](w_r96.note);
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵadvance"](1);
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵproperty"]("ngIf", w_r90.state === "failed" && w_r90.step && !ctx_r55.selected.round.cancelled);
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵproperty"]("ngIf", w_r96.state === "failed" && w_r96.step && !ctx_r60.selected.round.cancelled);
   }
 }
-function AgentMailComponent_ng_container_34_div_2_ng_container_25_ng_container_5_Template(rf, ctx) {
+function AgentMailComponent_ng_container_35_div_2_ng_container_27_ng_container_5_Template(rf, ctx) {
   if (rf & 1) {
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementContainerStart"](0);
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementStart"](1, "dt")(2, "code");
@@ -12620,41 +12682,41 @@ function AgentMailComponent_ng_container_34_div_2_ng_container_25_ng_container_5
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementContainerEnd"]();
   }
   if (rf & 2) {
-    const v_r96 = ctx.$implicit;
+    const v_r102 = ctx.$implicit;
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵadvance"](3);
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtextInterpolate"](v_r96.name);
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtextInterpolate"](v_r102.name);
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵadvance"](2);
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtextInterpolate"](v_r96.value);
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtextInterpolate"](v_r102.value);
   }
 }
-function AgentMailComponent_ng_container_34_div_2_ng_container_25_Template(rf, ctx) {
+function AgentMailComponent_ng_container_35_div_2_ng_container_27_Template(rf, ctx) {
   if (rf & 1) {
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementContainerStart"](0);
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementStart"](1, "div", 79);
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementStart"](1, "div", 82);
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtext"](2);
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵpipe"](3, "translate");
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementEnd"]();
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementStart"](4, "dl", 112);
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtemplate"](5, AgentMailComponent_ng_container_34_div_2_ng_container_25_ng_container_5_Template, 6, 2, "ng-container", 113);
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementStart"](4, "dl", 118);
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtemplate"](5, AgentMailComponent_ng_container_35_div_2_ng_container_27_ng_container_5_Template, 6, 2, "ng-container", 84);
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementEnd"]();
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementContainerEnd"]();
   }
   if (rf & 2) {
-    const ctx_r56 = _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵnextContext"](3);
+    const ctx_r61 = _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵnextContext"](3);
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵadvance"](2);
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtextInterpolate"](_angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵpipeBind1"](3, 2, "AGENT_MAIL.ROUND_VALUES"));
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵadvance"](3);
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵproperty"]("ngForOf", ctx_r56.selected.round.namedValues);
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵproperty"]("ngForOf", ctx_r61.selected.round.namedValues);
   }
 }
-const _c9 = function (a0) {
+const _c10 = function (a0) {
   return {
     when: a0
   };
 };
-function AgentMailComponent_ng_container_34_div_2_div_30_span_8_Template(rf, ctx) {
+function AgentMailComponent_ng_container_35_div_2_ng_container_32_span_9_Template(rf, ctx) {
   if (rf & 1) {
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementStart"](0, "span", 121);
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementStart"](0, "span", 127);
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵpipe"](1, "translate");
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtext"](2);
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵpipe"](3, "translate");
@@ -12662,15 +12724,15 @@ function AgentMailComponent_ng_container_34_div_2_div_30_span_8_Template(rf, ctx
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementEnd"]();
   }
   if (rf & 2) {
-    const w_r97 = _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵnextContext"]().$implicit;
+    const w_r103 = _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵnextContext"]().$implicit;
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵproperty"]("title", _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵpipeBind1"](1, 2, "AGENT_MAIL.STEP_HELD_TIP"));
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵadvance"](2);
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtextInterpolate"](_angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵpipeBind2"](3, 4, "AGENT_MAIL.STEP_HELD", _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵpureFunction1"](10, _c9, _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵpipeBind2"](4, 7, w_r97.heldSince, "short"))));
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtextInterpolate"](_angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵpipeBind2"](3, 4, "AGENT_MAIL.STEP_HELD", _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵpureFunction1"](10, _c10, _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵpipeBind2"](4, 7, w_r103.heldSince, "short"))));
   }
 }
-function AgentMailComponent_ng_container_34_div_2_div_30_span_9_Template(rf, ctx) {
+function AgentMailComponent_ng_container_35_div_2_ng_container_32_span_10_Template(rf, ctx) {
   if (rf & 1) {
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementStart"](0, "span", 122);
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementStart"](0, "span", 128);
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵpipe"](1, "translate");
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtext"](2);
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵpipe"](3, "translate");
@@ -12682,15 +12744,15 @@ function AgentMailComponent_ng_container_34_div_2_div_30_span_9_Template(rf, ctx
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtextInterpolate"](_angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵpipeBind1"](3, 4, "AGENT_MAIL.STEP_SILENT"));
   }
 }
-function AgentMailComponent_ng_container_34_div_2_div_30_button_10_Template(rf, ctx) {
+function AgentMailComponent_ng_container_35_div_2_ng_container_32_button_11_Template(rf, ctx) {
   if (rf & 1) {
-    const _r103 = _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵgetCurrentView"]();
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementStart"](0, "button", 123);
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵlistener"]("click", function AgentMailComponent_ng_container_34_div_2_div_30_button_10_Template_button_click_0_listener() {
-      _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵrestoreView"](_r103);
-      const w_r97 = _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵnextContext"]().$implicit;
-      const ctx_r102 = _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵnextContext"](3);
-      return _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵresetView"](ctx_r102.takeStep(ctx_r102.selected, w_r97));
+    const _r110 = _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵgetCurrentView"]();
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementStart"](0, "button", 129);
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵlistener"]("click", function AgentMailComponent_ng_container_35_div_2_ng_container_32_button_11_Template_button_click_0_listener() {
+      _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵrestoreView"](_r110);
+      const w_r103 = _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵnextContext"]().$implicit;
+      const ctx_r109 = _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵnextContext"](3);
+      return _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵresetView"](ctx_r109.takeStep(ctx_r109.selected, w_r103));
     });
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵpipe"](1, "translate");
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementStart"](2, "mat-icon");
@@ -12706,49 +12768,142 @@ function AgentMailComponent_ng_container_34_div_2_div_30_button_10_Template(rf, 
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtextInterpolate1"](" ", _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵpipeBind1"](5, 4, "AGENT_MAIL.STEP_TAKE"), " ");
   }
 }
-function AgentMailComponent_ng_container_34_div_2_div_30_Template(rf, ctx) {
+const _c11 = function (a0) {
+  return {
+    kb: a0
+  };
+};
+function AgentMailComponent_ng_container_35_div_2_ng_container_32_details_15_span_5_Template(rf, ctx) {
   if (rf & 1) {
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementStart"](0, "div", 114)(1, "mat-icon");
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtext"](2);
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementStart"](0, "span", 134);
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtext"](1);
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵpipe"](2, "translate");
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementEnd"]();
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementStart"](3, "span", 115);
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtext"](4);
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementEnd"]();
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementStart"](5, "span", 116);
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtext"](6);
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementEnd"]();
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelement"](7, "span", 6);
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtemplate"](8, AgentMailComponent_ng_container_34_div_2_div_30_span_8_Template, 5, 12, "span", 117);
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtemplate"](9, AgentMailComponent_ng_container_34_div_2_div_30_span_9_Template, 4, 6, "span", 118);
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtemplate"](10, AgentMailComponent_ng_container_34_div_2_div_30_button_10_Template, 6, 6, "button", 119);
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementStart"](11, "span", 120);
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtext"](12);
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵpipe"](13, "translate");
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementEnd"]()();
   }
   if (rf & 2) {
-    const w_r97 = ctx.$implicit;
-    const ctx_r57 = _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵnextContext"](3);
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵproperty"]("ngClass", "awaited-" + w_r97.state)("title", w_r97.note || "");
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵadvance"](2);
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtextInterpolate"](ctx_r57.awaitedIcon(w_r97.state));
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵadvance"](2);
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtextInterpolate"](w_r97.label);
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵadvance"](2);
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtextInterpolate"](w_r97.owner || w_r97.agent || w_r97.person);
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵadvance"](2);
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵproperty"]("ngIf", w_r97.heldSince);
+    const m_r112 = _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵnextContext"]().$implicit;
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵadvance"](1);
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵproperty"]("ngIf", w_r97.silent);
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵadvance"](1);
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵproperty"]("ngIf", w_r97.canTake && !ctx_r57.showArchive);
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵadvance"](2);
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtextInterpolate"](_angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵpipeBind1"](13, 9, "AGENT_MAIL.AWAITED_" + w_r97.state));
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtextInterpolate"](_angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵpipeBind2"](2, 1, "AGENT_MAIL.LONG_MESSAGE", _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵpureFunction1"](4, _c11, m_r112.longKb)));
   }
 }
-function AgentMailComponent_ng_container_34_div_2_p_34_Template(rf, ctx) {
+function AgentMailComponent_ng_container_35_div_2_ng_container_32_details_15_div_8_span_1_Template(rf, ctx) {
   if (rf & 1) {
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementStart"](0, "p", 124);
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementStart"](0, "span", 137);
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtext"](1);
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementEnd"]();
+  }
+  if (rf & 2) {
+    const r_r117 = ctx.$implicit;
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵadvance"](1);
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtextInterpolate"](r_r117);
+  }
+}
+function AgentMailComponent_ng_container_35_div_2_ng_container_32_details_15_div_8_Template(rf, ctx) {
+  if (rf & 1) {
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementStart"](0, "div", 135);
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtemplate"](1, AgentMailComponent_ng_container_35_div_2_ng_container_32_details_15_div_8_span_1_Template, 2, 1, "span", 136);
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementEnd"]();
+  }
+  if (rf & 2) {
+    const m_r112 = _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵnextContext"]().$implicit;
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵadvance"](1);
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵproperty"]("ngForOf", m_r112.replies);
+  }
+}
+const _c12 = function (a0, a1) {
+  return {
+    agent: a0,
+    when: a1
+  };
+};
+function AgentMailComponent_ng_container_35_div_2_ng_container_32_details_15_Template(rf, ctx) {
+  if (rf & 1) {
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementStart"](0, "details", 130)(1, "summary");
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtext"](2);
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵpipe"](3, "translate");
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵpipe"](4, "date");
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtemplate"](5, AgentMailComponent_ng_container_35_div_2_ng_container_32_details_15_span_5_Template, 3, 6, "span", 131);
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementEnd"]();
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementStart"](6, "div", 132);
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtext"](7);
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementEnd"]();
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtemplate"](8, AgentMailComponent_ng_container_35_div_2_ng_container_32_details_15_div_8_Template, 2, 1, "div", 133);
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementEnd"]();
+  }
+  if (rf & 2) {
+    const m_r112 = ctx.$implicit;
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵadvance"](2);
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtextInterpolate1"](" ", _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵpipeBind2"](3, 4, "AGENT_MAIL.STEP_MESSAGE", _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵpureFunction2"](10, _c12, m_r112.agent, _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵpipeBind2"](4, 7, m_r112.at, "short"))), " ");
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵadvance"](3);
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵproperty"]("ngIf", m_r112.longKb);
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵadvance"](2);
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtextInterpolate"](m_r112.body);
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵadvance"](1);
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵproperty"]("ngIf", m_r112.replies.length);
+  }
+}
+function AgentMailComponent_ng_container_35_div_2_ng_container_32_Template(rf, ctx) {
+  if (rf & 1) {
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementContainerStart"](0);
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementStart"](1, "div", 119)(2, "mat-icon");
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtext"](3);
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementEnd"]();
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementStart"](4, "span", 120);
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtext"](5);
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementEnd"]();
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementStart"](6, "span", 121);
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtext"](7);
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementEnd"]();
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelement"](8, "span", 6);
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtemplate"](9, AgentMailComponent_ng_container_35_div_2_ng_container_32_span_9_Template, 5, 12, "span", 122);
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtemplate"](10, AgentMailComponent_ng_container_35_div_2_ng_container_32_span_10_Template, 4, 6, "span", 123);
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtemplate"](11, AgentMailComponent_ng_container_35_div_2_ng_container_32_button_11_Template, 6, 6, "button", 124);
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementStart"](12, "span", 125);
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtext"](13);
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵpipe"](14, "translate");
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementEnd"]()();
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtemplate"](15, AgentMailComponent_ng_container_35_div_2_ng_container_32_details_15_Template, 9, 13, "details", 126);
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementContainerEnd"]();
+  }
+  if (rf & 2) {
+    const w_r103 = ctx.$implicit;
+    const ctx_r62 = _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵnextContext"](3);
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵadvance"](1);
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵproperty"]("ngClass", "awaited-" + w_r103.state)("title", w_r103.note || "");
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵadvance"](2);
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtextInterpolate"](ctx_r62.awaitedIcon(w_r103.state));
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵadvance"](2);
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtextInterpolate"](w_r103.label);
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵadvance"](2);
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtextInterpolate"](w_r103.owner || w_r103.agent || w_r103.person);
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵadvance"](2);
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵproperty"]("ngIf", w_r103.heldSince);
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵadvance"](1);
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵproperty"]("ngIf", w_r103.silent);
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵadvance"](1);
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵproperty"]("ngIf", w_r103.canTake && !ctx_r62.showArchive);
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵadvance"](2);
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtextInterpolate"](_angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵpipeBind1"](14, 10, "AGENT_MAIL.AWAITED_" + w_r103.state));
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵadvance"](2);
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵproperty"]("ngForOf", ctx_r62.elsewhere[w_r103.step || ""]);
+  }
+}
+function AgentMailComponent_ng_container_35_div_2_div_33_Template(rf, ctx) {
+  if (rf & 1) {
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementStart"](0, "div", 82);
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtext"](1);
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵpipe"](2, "translate");
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementEnd"]();
+  }
+  if (rf & 2) {
+    const ctx_r63 = _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵnextContext"](3);
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵadvance"](1);
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtextInterpolate"](_angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵpipeBind2"](2, 1, "AGENT_MAIL.ROUND_MESSAGES", _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵpureFunction1"](4, _c0, (ctx_r63.selected.roundMessages == null ? null : ctx_r63.selected.roundMessages.length) || 0)));
+  }
+}
+function AgentMailComponent_ng_container_35_div_2_p_34_Template(rf, ctx) {
+  if (rf & 1) {
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementStart"](0, "p", 138);
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtext"](1);
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵpipe"](2, "translate");
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementEnd"]();
@@ -12758,154 +12913,157 @@ function AgentMailComponent_ng_container_34_div_2_p_34_Template(rf, ctx) {
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtextInterpolate"](_angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵpipeBind1"](2, 1, "AGENT_MAIL.ROUND_NO_MESSAGES"));
   }
 }
-function AgentMailComponent_ng_container_34_div_2_button_35_Template(rf, ctx) {
+function AgentMailComponent_ng_container_35_div_2_button_35_Template(rf, ctx) {
   if (rf & 1) {
-    const _r107 = _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵgetCurrentView"]();
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementStart"](0, "button", 125);
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵlistener"]("click", function AgentMailComponent_ng_container_34_div_2_button_35_Template_button_click_0_listener() {
-      const restoredCtx = _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵrestoreView"](_r107);
-      const m_r105 = restoredCtx.$implicit;
-      const ctx_r106 = _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵnextContext"](3);
-      return _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵresetView"](ctx_r106.select(m_r105));
+    const _r121 = _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵgetCurrentView"]();
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementStart"](0, "button", 139);
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵlistener"]("click", function AgentMailComponent_ng_container_35_div_2_button_35_Template_button_click_0_listener() {
+      const restoredCtx = _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵrestoreView"](_r121);
+      const m_r119 = restoredCtx.$implicit;
+      const ctx_r120 = _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵnextContext"](3);
+      return _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵresetView"](ctx_r120.select(m_r119));
     });
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementStart"](1, "mat-icon");
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtext"](2, "smart_toy");
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementEnd"]();
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementStart"](3, "span", 126);
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementStart"](3, "span", 140);
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtext"](4);
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementEnd"]();
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementStart"](5, "span", 127);
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementStart"](5, "span", 141);
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtext"](6);
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementEnd"]();
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementStart"](7, "span", 128);
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementStart"](7, "span", 142);
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtext"](8);
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵpipe"](9, "date");
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementEnd"]()();
   }
   if (rf & 2) {
-    const m_r105 = ctx.$implicit;
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵclassProp"]("unread", m_r105.unread);
+    const m_r119 = ctx.$implicit;
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵclassProp"]("unread", m_r119.unread);
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵadvance"](4);
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtextInterpolate"](m_r105.from);
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtextInterpolate"](m_r119.from);
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵadvance"](2);
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtextInterpolate"](m_r105.preview);
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtextInterpolate"](m_r119.preview);
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵadvance"](2);
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtextInterpolate"](_angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵpipeBind2"](9, 5, m_r105.when, "short"));
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtextInterpolate"](_angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵpipeBind2"](9, 5, m_r119.when, "short"));
   }
 }
-const _c10 = function (a0, a1, a2) {
+const _c13 = function (a0, a1, a2) {
   return {
     done: a0,
     total: a1,
     who: a2
   };
 };
-const _c11 = function (a0, a1) {
+const _c14 = function (a0, a1) {
   return {
     who: a0,
     id: a1
   };
 };
-function AgentMailComponent_ng_container_34_div_2_Template(rf, ctx) {
+function AgentMailComponent_ng_container_35_div_2_Template(rf, ctx) {
   if (rf & 1) {
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementStart"](0, "div", 63)(1, "div", 64)(2, "mat-icon", 65);
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementStart"](0, "div", 65)(1, "div", 66)(2, "mat-icon", 67);
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtext"](3);
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementEnd"]();
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementStart"](4, "span", 66);
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementStart"](4, "span", 68);
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtext"](5);
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementEnd"]();
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementStart"](6, "span", 67);
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementStart"](6, "span", 69);
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtext"](7);
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵpipe"](8, "translate");
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementEnd"]();
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelement"](9, "span", 6);
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementStart"](10, "span", 68);
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementStart"](10, "span", 70);
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtext"](11);
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵpipe"](12, "date");
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementEnd"]();
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtemplate"](13, AgentMailComponent_ng_container_34_div_2_button_13_Template, 6, 6, "button", 69);
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtemplate"](14, AgentMailComponent_ng_container_34_div_2_span_14_Template, 6, 4, "span", 70);
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtemplate"](15, AgentMailComponent_ng_container_34_div_2_button_15_Template, 6, 6, "button", 71);
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtemplate"](16, AgentMailComponent_ng_container_34_div_2_button_16_Template, 5, 3, "button", 72);
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtemplate"](13, AgentMailComponent_ng_container_35_div_2_button_13_Template, 6, 6, "button", 71);
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtemplate"](14, AgentMailComponent_ng_container_35_div_2_span_14_Template, 6, 4, "span", 72);
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtemplate"](15, AgentMailComponent_ng_container_35_div_2_span_15_Template, 6, 4, "span", 73);
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtemplate"](16, AgentMailComponent_ng_container_35_div_2_button_16_Template, 6, 6, "button", 74);
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtemplate"](17, AgentMailComponent_ng_container_35_div_2_button_17_Template, 5, 4, "button", 75);
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementEnd"]();
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtemplate"](17, AgentMailComponent_ng_container_34_div_2_div_17_Template, 8, 4, "div", 73);
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementStart"](18, "p", 74);
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtext"](19);
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵpipe"](20, "translate");
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtemplate"](18, AgentMailComponent_ng_container_35_div_2_div_18_Template, 8, 4, "div", 76);
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementStart"](19, "p", 77);
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtext"](20);
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵpipe"](21, "translate");
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementEnd"]();
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtemplate"](21, AgentMailComponent_ng_container_34_div_2_p_21_Template, 3, 6, "p", 75);
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtemplate"](22, AgentMailComponent_ng_container_34_div_2_div_22_Template, 13, 18, "div", 76);
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtemplate"](23, AgentMailComponent_ng_container_34_div_2_div_23_Template, 16, 16, "div", 77);
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtemplate"](24, AgentMailComponent_ng_container_34_div_2_div_24_Template, 11, 11, "div", 78);
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtemplate"](25, AgentMailComponent_ng_container_34_div_2_ng_container_25_Template, 6, 4, "ng-container", 19);
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementStart"](26, "div", 79);
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtext"](27);
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵpipe"](28, "translate");
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtemplate"](22, AgentMailComponent_ng_container_35_div_2_p_22_Template, 4, 10, "p", 78);
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtemplate"](23, AgentMailComponent_ng_container_35_div_2_p_23_Template, 3, 6, "p", 78);
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtemplate"](24, AgentMailComponent_ng_container_35_div_2_div_24_Template, 13, 18, "div", 79);
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtemplate"](25, AgentMailComponent_ng_container_35_div_2_div_25_Template, 16, 16, "div", 80);
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtemplate"](26, AgentMailComponent_ng_container_35_div_2_div_26_Template, 11, 11, "div", 81);
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtemplate"](27, AgentMailComponent_ng_container_35_div_2_ng_container_27_Template, 6, 4, "ng-container", 20);
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementStart"](28, "div", 82);
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtext"](29);
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵpipe"](30, "translate");
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementEnd"]();
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementStart"](29, "div", 80);
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtemplate"](30, AgentMailComponent_ng_container_34_div_2_div_30_Template, 14, 11, "div", 81);
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementStart"](31, "div", 83);
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtemplate"](32, AgentMailComponent_ng_container_35_div_2_ng_container_32_Template, 16, 12, "ng-container", 84);
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementEnd"]();
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementStart"](31, "div", 79);
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtext"](32);
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵpipe"](33, "translate");
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementEnd"]();
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtemplate"](34, AgentMailComponent_ng_container_34_div_2_p_34_Template, 3, 3, "p", 82);
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtemplate"](35, AgentMailComponent_ng_container_34_div_2_button_35_Template, 10, 8, "button", 83);
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtemplate"](33, AgentMailComponent_ng_container_35_div_2_div_33_Template, 3, 6, "div", 85);
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtemplate"](34, AgentMailComponent_ng_container_35_div_2_p_34_Template, 3, 3, "p", 86);
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtemplate"](35, AgentMailComponent_ng_container_35_div_2_button_35_Template, 10, 8, "button", 87);
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementEnd"]();
   }
   if (rf & 2) {
-    const ctx_r41 = _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵnextContext"](2);
+    const ctx_r44 = _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵnextContext"](2);
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵadvance"](3);
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtextInterpolate"](ctx_r41.selected.round.cancelled ? "cancel" : ctx_r41.selected.round.finished ? "task_alt" : ctx_r41.selected.round.stopped ? "pause_circle" : "account_tree");
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtextInterpolate"](ctx_r44.selected.round.cancelled ? "cancel" : ctx_r44.selected.round.finished ? "task_alt" : ctx_r44.selected.round.stopped ? "pause_circle" : "account_tree");
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵadvance"](2);
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtextInterpolate"](ctx_r41.selected.from);
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtextInterpolate"](ctx_r44.selected.from);
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵadvance"](2);
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtextInterpolate"](_angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵpipeBind2"](8, 20, ctx_r41.roundStateKey(ctx_r41.selected.round), _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵpureFunction3"](34, _c10, ctx_r41.selected.round.stepsDone, ctx_r41.selected.round.stepsTotal, ctx_r41.selected.round.cancelledBy || "?")));
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtextInterpolate"](_angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵpipeBind2"](8, 22, ctx_r44.roundStateKey(ctx_r44.selected.round), _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵpureFunction3"](33, _c13, ctx_r44.selected.round.stepsDone, ctx_r44.selected.round.stepsTotal, ctx_r44.selected.round.cancelledBy || "?")));
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵadvance"](4);
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtextInterpolate"](_angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵpipeBind2"](12, 23, ctx_r41.selected.round.startedAt, "medium"));
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtextInterpolate"](_angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵpipeBind2"](12, 25, ctx_r44.selected.round.startedAt, "medium"));
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵadvance"](2);
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵproperty"]("ngIf", ctx_r41.selected.round.canCancel && !ctx_r41.cancellingRound);
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵproperty"]("ngIf", ctx_r44.selected.round.canCancel && !ctx_r44.cancellingRound);
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵadvance"](1);
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵproperty"]("ngIf", ctx_r41.selected.round.whyNotCancel);
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵproperty"]("ngIf", ctx_r44.selected.round.whyNotCancel);
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵadvance"](1);
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵproperty"]("ngIf", !ctx_r41.showArchive && (ctx_r41.selected.round.finished || ctx_r41.selected.round.stopped || ctx_r41.selected.round.cancelled));
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵproperty"]("ngIf", !ctx_r44.showArchive && ctx_r44.selected.round.whyNotArchive);
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵadvance"](1);
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵproperty"]("ngIf", ctx_r41.showArchive);
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵproperty"]("ngIf", !ctx_r44.showArchive && !ctx_r44.selected.round.whyNotArchive && (ctx_r44.selected.round.finished || ctx_r44.selected.round.stopped || ctx_r44.selected.round.cancelled));
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵadvance"](1);
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵproperty"]("ngIf", ctx_r41.selected.round.ownBranch && !ctx_r41.selected.round.cancelled);
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵproperty"]("ngIf", ctx_r44.showArchive);
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵadvance"](1);
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵproperty"]("ngIf", ctx_r44.selected.round.ownBranch && !ctx_r44.selected.round.cancelled);
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵadvance"](2);
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtextInterpolate"](_angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵpipeBind2"](20, 26, "AGENT_MAIL.ROUND_HINT", _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵpureFunction2"](38, _c11, ctx_r41.selected.round.startedBy || "?", ctx_r41.selected.round.id)));
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtextInterpolate"](_angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵpipeBind2"](21, 28, "AGENT_MAIL.ROUND_HINT", _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵpureFunction2"](37, _c14, ctx_r44.selected.round.startedBy || "?", ctx_r44.selected.round.id)));
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵadvance"](2);
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵproperty"]("ngIf", ctx_r41.selected.round.cancelled && ctx_r41.selected.round.cancelNote);
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵproperty"]("ngIf", ctx_r44.selected.round.archivedBy);
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵadvance"](1);
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵproperty"]("ngIf", ctx_r41.mergingRound && ctx_r41.selected.round.ownBranch);
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵproperty"]("ngIf", ctx_r44.selected.round.cancelled && ctx_r44.selected.round.cancelNote);
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵadvance"](1);
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵproperty"]("ngIf", ctx_r41.cancellingRound);
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵproperty"]("ngIf", ctx_r44.mergingRound && ctx_r44.selected.round.ownBranch);
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵadvance"](1);
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵproperty"]("ngForOf", ctx_r41.problemSteps(ctx_r41.selected.round));
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵproperty"]("ngIf", ctx_r44.cancellingRound);
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵadvance"](1);
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵproperty"]("ngIf", ctx_r41.selected.round.namedValues == null ? null : ctx_r41.selected.round.namedValues.length);
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵproperty"]("ngForOf", ctx_r44.problemSteps(ctx_r44.selected.round));
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵadvance"](1);
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵproperty"]("ngIf", ctx_r44.selected.round.namedValues == null ? null : ctx_r44.selected.round.namedValues.length);
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵadvance"](2);
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtextInterpolate"](_angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵpipeBind1"](28, 29, "AGENT_MAIL.ROUND_STEPS"));
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtextInterpolate"](_angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵpipeBind1"](30, 31, "AGENT_MAIL.ROUND_STEPS"));
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵadvance"](3);
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵproperty"]("ngForOf", ctx_r41.selected.round.steps);
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵadvance"](2);
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtextInterpolate"](_angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵpipeBind2"](33, 31, "AGENT_MAIL.ROUND_MESSAGES", _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵpureFunction1"](41, _c0, (ctx_r41.selected.roundMessages == null ? null : ctx_r41.selected.roundMessages.length) || 0)));
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵadvance"](2);
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵproperty"]("ngIf", !(ctx_r41.selected.roundMessages == null ? null : ctx_r41.selected.roundMessages.length));
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵproperty"]("ngForOf", ctx_r44.selected.round.steps);
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵadvance"](1);
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵproperty"]("ngForOf", ctx_r41.selected.roundMessages);
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵproperty"]("ngIf", (ctx_r44.selected.roundMessages == null ? null : ctx_r44.selected.roundMessages.length) || !ctx_r44.elsewhereCount);
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵadvance"](1);
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵproperty"]("ngIf", !(ctx_r44.selected.roundMessages == null ? null : ctx_r44.selected.roundMessages.length) && !ctx_r44.elsewhereCount);
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵadvance"](1);
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵproperty"]("ngForOf", ctx_r44.selected.roundMessages);
   }
 }
-function AgentMailComponent_ng_container_34_div_3_button_1_Template(rf, ctx) {
+function AgentMailComponent_ng_container_35_div_3_button_1_Template(rf, ctx) {
   if (rf & 1) {
-    const _r121 = _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵgetCurrentView"]();
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementStart"](0, "button", 140);
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵlistener"]("click", function AgentMailComponent_ng_container_34_div_3_button_1_Template_button_click_0_listener() {
-      const restoredCtx = _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵrestoreView"](_r121);
-      const r_r119 = restoredCtx.ngIf;
-      const ctx_r120 = _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵnextContext"](3);
-      return _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵresetView"](ctx_r120.select(r_r119));
+    const _r136 = _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵgetCurrentView"]();
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementStart"](0, "button", 153);
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵlistener"]("click", function AgentMailComponent_ng_container_35_div_3_button_1_Template_button_click_0_listener() {
+      const restoredCtx = _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵrestoreView"](_r136);
+      const r_r134 = restoredCtx.ngIf;
+      const ctx_r135 = _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵnextContext"](3);
+      return _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵresetView"](ctx_r135.select(r_r134));
     });
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementStart"](1, "mat-icon");
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtext"](2, "arrow_back");
@@ -12914,19 +13072,19 @@ function AgentMailComponent_ng_container_34_div_3_button_1_Template(rf, ctx) {
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementEnd"]();
   }
   if (rf & 2) {
-    const r_r119 = ctx.ngIf;
+    const r_r134 = ctx.ngIf;
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵadvance"](3);
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtextInterpolate1"](" ", r_r119.from, " ");
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtextInterpolate1"](" ", r_r134.from, " ");
   }
 }
-function AgentMailComponent_ng_container_34_div_3_button_11_Template(rf, ctx) {
+function AgentMailComponent_ng_container_35_div_3_button_11_Template(rf, ctx) {
   if (rf & 1) {
-    const _r123 = _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵgetCurrentView"]();
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementStart"](0, "button", 141);
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵlistener"]("click", function AgentMailComponent_ng_container_34_div_3_button_11_Template_button_click_0_listener() {
-      _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵrestoreView"](_r123);
-      const ctx_r122 = _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵnextContext"](3);
-      return _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵresetView"](ctx_r122.archive(ctx_r122.selected));
+    const _r138 = _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵgetCurrentView"]();
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementStart"](0, "button", 154);
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵlistener"]("click", function AgentMailComponent_ng_container_35_div_3_button_11_Template_button_click_0_listener() {
+      _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵrestoreView"](_r138);
+      const ctx_r137 = _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵnextContext"](3);
+      return _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵresetView"](ctx_r137.archive(ctx_r137.selected));
     });
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵpipe"](1, "translate");
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementStart"](2, "mat-icon");
@@ -12942,14 +13100,14 @@ function AgentMailComponent_ng_container_34_div_3_button_11_Template(rf, ctx) {
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtextInterpolate1"](" ", _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵpipeBind1"](5, 4, "AGENT_MAIL.ARCHIVE"), " ");
   }
 }
-function AgentMailComponent_ng_container_34_div_3_button_12_Template(rf, ctx) {
+function AgentMailComponent_ng_container_35_div_3_button_12_Template(rf, ctx) {
   if (rf & 1) {
-    const _r125 = _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵgetCurrentView"]();
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementStart"](0, "button", 142);
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵlistener"]("click", function AgentMailComponent_ng_container_34_div_3_button_12_Template_button_click_0_listener() {
-      _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵrestoreView"](_r125);
-      const ctx_r124 = _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵnextContext"](3);
-      return _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵresetView"](ctx_r124.startConsolidate(ctx_r124.selected));
+    const _r140 = _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵgetCurrentView"]();
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementStart"](0, "button", 155);
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵlistener"]("click", function AgentMailComponent_ng_container_35_div_3_button_12_Template_button_click_0_listener() {
+      _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵrestoreView"](_r140);
+      const ctx_r139 = _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵnextContext"](3);
+      return _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵresetView"](ctx_r139.startConsolidate(ctx_r139.selected));
     });
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵpipe"](1, "translate");
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementStart"](2, "mat-icon");
@@ -12965,14 +13123,14 @@ function AgentMailComponent_ng_container_34_div_3_button_12_Template(rf, ctx) {
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtextInterpolate1"](" ", _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵpipeBind1"](5, 4, "CONSOLIDATE.ACTION"), " ");
   }
 }
-function AgentMailComponent_ng_container_34_div_3_button_13_Template(rf, ctx) {
+function AgentMailComponent_ng_container_35_div_3_button_13_Template(rf, ctx) {
   if (rf & 1) {
-    const _r127 = _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵgetCurrentView"]();
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementStart"](0, "button", 143);
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵlistener"]("click", function AgentMailComponent_ng_container_34_div_3_button_13_Template_button_click_0_listener() {
-      _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵrestoreView"](_r127);
-      const ctx_r126 = _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵnextContext"](3);
-      return _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵresetView"](ctx_r126.unarchive(ctx_r126.selected));
+    const _r142 = _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵgetCurrentView"]();
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementStart"](0, "button", 156);
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵlistener"]("click", function AgentMailComponent_ng_container_35_div_3_button_13_Template_button_click_0_listener() {
+      _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵrestoreView"](_r142);
+      const ctx_r141 = _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵnextContext"](3);
+      return _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵresetView"](ctx_r141.unarchive(ctx_r141.selected));
     });
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementStart"](1, "mat-icon");
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtext"](2, "unarchive");
@@ -12986,33 +13144,46 @@ function AgentMailComponent_ng_container_34_div_3_button_13_Template(rf, ctx) {
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtextInterpolate1"](" ", _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵpipeBind1"](4, 1, "AGENT_MAIL.UNARCHIVE"), " ");
   }
 }
-function AgentMailComponent_ng_container_34_div_3_div_14_span_1_Template(rf, ctx) {
+function AgentMailComponent_ng_container_35_div_3_div_14_span_1_Template(rf, ctx) {
   if (rf & 1) {
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementStart"](0, "span", 146);
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementStart"](0, "span", 137);
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtext"](1);
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementEnd"]();
   }
   if (rf & 2) {
-    const t_r129 = ctx.$implicit;
+    const t_r144 = ctx.$implicit;
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵadvance"](1);
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtextInterpolate"](t_r129);
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtextInterpolate"](t_r144);
   }
 }
-function AgentMailComponent_ng_container_34_div_3_div_14_Template(rf, ctx) {
+function AgentMailComponent_ng_container_35_div_3_div_14_Template(rf, ctx) {
   if (rf & 1) {
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementStart"](0, "div", 144);
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtemplate"](1, AgentMailComponent_ng_container_34_div_3_div_14_span_1_Template, 2, 1, "span", 145);
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementStart"](0, "div", 135);
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtemplate"](1, AgentMailComponent_ng_container_35_div_3_div_14_span_1_Template, 2, 1, "span", 136);
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementEnd"]();
   }
   if (rf & 2) {
-    const ctx_r112 = _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵnextContext"](3);
+    const ctx_r126 = _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵnextContext"](3);
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵadvance"](1);
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵproperty"]("ngForOf", ctx_r112.selected.message.topics);
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵproperty"]("ngForOf", ctx_r126.selected.message.topics);
   }
 }
-function AgentMailComponent_ng_container_34_div_3_div_17_p_4_Template(rf, ctx) {
+function AgentMailComponent_ng_container_35_div_3_p_15_Template(rf, ctx) {
   if (rf & 1) {
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementStart"](0, "p", 124);
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementStart"](0, "p", 157);
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtext"](1);
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵpipe"](2, "translate");
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementEnd"]();
+  }
+  if (rf & 2) {
+    const ctx_r127 = _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵnextContext"](3);
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵadvance"](1);
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtextInterpolate"](_angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵpipeBind2"](2, 1, "AGENT_MAIL.LONG_MESSAGE", _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵpureFunction1"](4, _c11, ctx_r127.selected.message.longKb)));
+  }
+}
+function AgentMailComponent_ng_container_35_div_3_div_18_p_4_Template(rf, ctx) {
+  if (rf & 1) {
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementStart"](0, "p", 138);
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtext"](1);
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵpipe"](2, "translate");
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementEnd"]();
@@ -13022,14 +13193,14 @@ function AgentMailComponent_ng_container_34_div_3_div_17_p_4_Template(rf, ctx) {
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtextInterpolate"](_angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵpipeBind1"](2, 1, "CONSOLIDATE.EMPTY"));
   }
 }
-function AgentMailComponent_ng_container_34_div_3_div_17_label_5_Template(rf, ctx) {
+function AgentMailComponent_ng_container_35_div_3_div_18_label_5_Template(rf, ctx) {
   if (rf & 1) {
-    const _r134 = _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵgetCurrentView"]();
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementStart"](0, "label", 151)(1, "input", 152);
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵlistener"]("ngModelChange", function AgentMailComponent_ng_container_34_div_3_div_17_label_5_Template_input_ngModelChange_1_listener($event) {
-      const restoredCtx = _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵrestoreView"](_r134);
-      const f_r132 = restoredCtx.$implicit;
-      return _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵresetView"](f_r132.selected = $event);
+    const _r149 = _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵgetCurrentView"]();
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementStart"](0, "label", 162)(1, "input", 163);
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵlistener"]("ngModelChange", function AgentMailComponent_ng_container_35_div_3_div_18_label_5_Template_input_ngModelChange_1_listener($event) {
+      const restoredCtx = _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵrestoreView"](_r149);
+      const f_r147 = restoredCtx.$implicit;
+      return _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵresetView"](f_r147.selected = $event);
     });
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementEnd"]();
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementStart"](2, "span");
@@ -13037,36 +13208,36 @@ function AgentMailComponent_ng_container_34_div_3_div_17_label_5_Template(rf, ct
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementEnd"]()();
   }
   if (rf & 2) {
-    const f_r132 = ctx.$implicit;
+    const f_r147 = ctx.$implicit;
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵadvance"](1);
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵproperty"]("ngModel", f_r132.selected);
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵproperty"]("ngModel", f_r147.selected);
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵadvance"](2);
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtextInterpolate"](f_r132.statement);
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtextInterpolate"](f_r147.statement);
   }
 }
-function AgentMailComponent_ng_container_34_div_3_div_17_Template(rf, ctx) {
+function AgentMailComponent_ng_container_35_div_3_div_18_Template(rf, ctx) {
   if (rf & 1) {
-    const _r136 = _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵgetCurrentView"]();
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementStart"](0, "div", 147)(1, "div", 79);
+    const _r151 = _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵgetCurrentView"]();
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementStart"](0, "div", 158)(1, "div", 82);
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtext"](2);
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵpipe"](3, "translate");
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementEnd"]();
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtemplate"](4, AgentMailComponent_ng_container_34_div_3_div_17_p_4_Template, 3, 3, "p", 82);
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtemplate"](5, AgentMailComponent_ng_container_34_div_3_div_17_label_5_Template, 4, 2, "label", 148);
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementStart"](6, "div", 98)(7, "button", 149);
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵlistener"]("click", function AgentMailComponent_ng_container_34_div_3_div_17_Template_button_click_7_listener() {
-      _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵrestoreView"](_r136);
-      const ctx_r135 = _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵnextContext"](3);
-      return _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵresetView"](ctx_r135.consolidating = null);
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtemplate"](4, AgentMailComponent_ng_container_35_div_3_div_18_p_4_Template, 3, 3, "p", 86);
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtemplate"](5, AgentMailComponent_ng_container_35_div_3_div_18_label_5_Template, 4, 2, "label", 159);
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementStart"](6, "div", 104)(7, "button", 160);
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵlistener"]("click", function AgentMailComponent_ng_container_35_div_3_div_18_Template_button_click_7_listener() {
+      _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵrestoreView"](_r151);
+      const ctx_r150 = _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵnextContext"](3);
+      return _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵresetView"](ctx_r150.consolidating = null);
     });
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtext"](8);
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵpipe"](9, "translate");
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementEnd"]();
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementStart"](10, "button", 150);
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵlistener"]("click", function AgentMailComponent_ng_container_34_div_3_div_17_Template_button_click_10_listener() {
-      _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵrestoreView"](_r136);
-      const ctx_r137 = _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵnextContext"](3);
-      return _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵresetView"](ctx_r137.confirmConsolidate());
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementStart"](10, "button", 161);
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵlistener"]("click", function AgentMailComponent_ng_container_35_div_3_div_18_Template_button_click_10_listener() {
+      _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵrestoreView"](_r151);
+      const ctx_r152 = _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵnextContext"](3);
+      return _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵresetView"](ctx_r152.confirmConsolidate());
     });
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementStart"](11, "mat-icon");
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtext"](12, "auto_awesome");
@@ -13076,30 +13247,30 @@ function AgentMailComponent_ng_container_34_div_3_div_17_Template(rf, ctx) {
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementEnd"]()()();
   }
   if (rf & 2) {
-    const ctx_r113 = _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵnextContext"](3);
+    const ctx_r128 = _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵnextContext"](3);
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵadvance"](2);
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtextInterpolate"](_angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵpipeBind1"](3, 6, "CONSOLIDATE.HINT"));
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵadvance"](2);
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵproperty"]("ngIf", !ctx_r113.consolidating.busy && !ctx_r113.consolidating.facts.length);
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵproperty"]("ngIf", !ctx_r128.consolidating.busy && !ctx_r128.consolidating.facts.length);
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵadvance"](1);
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵproperty"]("ngForOf", ctx_r113.consolidating.facts);
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵproperty"]("ngForOf", ctx_r128.consolidating.facts);
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵadvance"](3);
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtextInterpolate"](_angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵpipeBind1"](9, 8, "COMMON.CANCEL"));
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵadvance"](2);
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵproperty"]("disabled", ctx_r113.consolidating.busy);
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵproperty"]("disabled", ctx_r128.consolidating.busy);
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵadvance"](3);
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtextInterpolate1"](" ", _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵpipeBind1"](14, 10, "CONSOLIDATE.CONFIRM"), " ");
   }
 }
-function AgentMailComponent_ng_container_34_div_3_div_18_div_4_button_10_Template(rf, ctx) {
+function AgentMailComponent_ng_container_35_div_3_div_19_div_4_button_10_Template(rf, ctx) {
   if (rf & 1) {
-    const _r144 = _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵgetCurrentView"]();
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementStart"](0, "button", 162);
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵlistener"]("click", function AgentMailComponent_ng_container_34_div_3_div_18_div_4_button_10_Template_button_click_0_listener() {
-      _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵrestoreView"](_r144);
-      const a_r139 = _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵnextContext"]().$implicit;
-      const ctx_r142 = _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵnextContext"](4);
-      return _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵresetView"](ctx_r142.openArtifact(a_r139));
+    const _r159 = _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵgetCurrentView"]();
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementStart"](0, "button", 173);
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵlistener"]("click", function AgentMailComponent_ng_container_35_div_3_div_19_div_4_button_10_Template_button_click_0_listener() {
+      _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵrestoreView"](_r159);
+      const a_r154 = _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵnextContext"]().$implicit;
+      const ctx_r157 = _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵnextContext"](4);
+      return _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵresetView"](ctx_r157.openArtifact(a_r154));
     });
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementStart"](1, "mat-icon");
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtext"](2, "open_in_new");
@@ -13113,15 +13284,15 @@ function AgentMailComponent_ng_container_34_div_3_div_18_div_4_button_10_Templat
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtextInterpolate1"](" ", _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵpipeBind1"](4, 1, "AGENT_MAIL.OPEN"), " ");
   }
 }
-function AgentMailComponent_ng_container_34_div_3_div_18_div_4_button_11_Template(rf, ctx) {
+function AgentMailComponent_ng_container_35_div_3_div_19_div_4_button_11_Template(rf, ctx) {
   if (rf & 1) {
-    const _r147 = _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵgetCurrentView"]();
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementStart"](0, "button", 163);
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵlistener"]("click", function AgentMailComponent_ng_container_34_div_3_div_18_div_4_button_11_Template_button_click_0_listener() {
-      _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵrestoreView"](_r147);
-      const a_r139 = _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵnextContext"]().$implicit;
-      const ctx_r145 = _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵnextContext"](4);
-      return _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵresetView"](ctx_r145.goToReview(a_r139));
+    const _r162 = _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵgetCurrentView"]();
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementStart"](0, "button", 174);
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵlistener"]("click", function AgentMailComponent_ng_container_35_div_3_div_19_div_4_button_11_Template_button_click_0_listener() {
+      _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵrestoreView"](_r162);
+      const a_r154 = _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵnextContext"]().$implicit;
+      const ctx_r160 = _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵnextContext"](4);
+      return _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵresetView"](ctx_r160.goToReview(a_r154));
     });
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtext"](1);
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵpipe"](2, "translate");
@@ -13132,58 +13303,58 @@ function AgentMailComponent_ng_container_34_div_3_div_18_div_4_button_11_Templat
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtextInterpolate1"](" ", _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵpipeBind1"](2, 1, "AGENT_MAIL.GO_TO_REVIEW"), " ");
   }
 }
-function AgentMailComponent_ng_container_34_div_3_div_18_div_4_Template(rf, ctx) {
+function AgentMailComponent_ng_container_35_div_3_div_19_div_4_Template(rf, ctx) {
   if (rf & 1) {
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementStart"](0, "div", 156)(1, "mat-icon");
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementStart"](0, "div", 167)(1, "mat-icon");
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtext"](2);
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementEnd"]();
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementStart"](3, "span", 157)(4, "span", 158);
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementStart"](3, "span", 168)(4, "span", 169);
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtext"](5);
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementEnd"]();
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementStart"](6, "span", 159);
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementStart"](6, "span", 170);
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtext"](7);
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵpipe"](8, "translate");
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵpipe"](9, "uppercase");
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementEnd"]()();
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtemplate"](10, AgentMailComponent_ng_container_34_div_3_div_18_div_4_button_10_Template, 5, 3, "button", 160);
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtemplate"](11, AgentMailComponent_ng_container_34_div_3_div_18_div_4_button_11_Template, 3, 3, "button", 161);
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtemplate"](10, AgentMailComponent_ng_container_35_div_3_div_19_div_4_button_10_Template, 5, 3, "button", 171);
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtemplate"](11, AgentMailComponent_ng_container_35_div_3_div_19_div_4_button_11_Template, 3, 3, "button", 172);
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementEnd"]();
   }
   if (rf & 2) {
-    const a_r139 = ctx.$implicit;
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵproperty"]("ngClass", "state-" + a_r139.state);
+    const a_r154 = ctx.$implicit;
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵproperty"]("ngClass", "state-" + a_r154.state);
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵadvance"](2);
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtextInterpolate"](a_r139.state === "missing" ? "report_problem" : "description");
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtextInterpolate"](a_r154.state === "missing" ? "report_problem" : "description");
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵadvance"](3);
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtextInterpolate"](a_r139.path);
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtextInterpolate"](a_r154.path);
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵadvance"](2);
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtextInterpolate"](_angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵpipeBind1"](8, 6, "AGENT_MAIL.STATE_" + _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵpipeBind1"](9, 8, a_r139.state)));
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtextInterpolate"](_angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵpipeBind1"](8, 6, "AGENT_MAIL.STATE_" + _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵpipeBind1"](9, 8, a_r154.state)));
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵadvance"](3);
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵproperty"]("ngIf", a_r139.state === "pending" || a_r139.state === "inProject" || a_r139.state === "inRound");
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵproperty"]("ngIf", a_r154.state === "pending" || a_r154.state === "inProject" || a_r154.state === "inRound");
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵadvance"](1);
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵproperty"]("ngIf", a_r139.state === "pending");
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵproperty"]("ngIf", a_r154.state === "pending");
   }
 }
-function AgentMailComponent_ng_container_34_div_3_div_18_Template(rf, ctx) {
+function AgentMailComponent_ng_container_35_div_3_div_19_Template(rf, ctx) {
   if (rf & 1) {
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementStart"](0, "div", 153)(1, "div", 154);
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementStart"](0, "div", 164)(1, "div", 165);
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtext"](2);
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵpipe"](3, "translate");
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementEnd"]();
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtemplate"](4, AgentMailComponent_ng_container_34_div_3_div_18_div_4_Template, 12, 10, "div", 155);
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtemplate"](4, AgentMailComponent_ng_container_35_div_3_div_19_div_4_Template, 12, 10, "div", 166);
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementEnd"]();
   }
   if (rf & 2) {
-    const ctx_r114 = _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵnextContext"](3);
+    const ctx_r129 = _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵnextContext"](3);
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵadvance"](2);
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtextInterpolate"](_angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵpipeBind1"](3, 2, "AGENT_MAIL.ARTIFACTS"));
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵadvance"](2);
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵproperty"]("ngForOf", ctx_r114.artifacts);
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵproperty"]("ngForOf", ctx_r129.artifacts);
   }
 }
-function AgentMailComponent_ng_container_34_div_3_div_20_Template(rf, ctx) {
+function AgentMailComponent_ng_container_35_div_3_div_21_Template(rf, ctx) {
   if (rf & 1) {
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementStart"](0, "div", 164)(1, "mat-icon");
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementStart"](0, "div", 175)(1, "mat-icon");
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtext"](2);
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementEnd"]();
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementStart"](3, "span");
@@ -13192,22 +13363,22 @@ function AgentMailComponent_ng_container_34_div_3_div_20_Template(rf, ctx) {
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementEnd"]()();
   }
   if (rf & 2) {
-    const lock_r148 = ctx.ngIf;
-    const ctx_r115 = _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵnextContext"](3);
+    const lock_r163 = ctx.ngIf;
+    const ctx_r130 = _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵnextContext"](3);
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵadvance"](2);
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtextInterpolate"](lock_r148 === "pending" ? "lock_clock" : "block");
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtextInterpolate"](lock_r163 === "pending" ? "lock_clock" : "block");
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵadvance"](2);
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtextInterpolate"](_angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵpipeBind2"](5, 2, lock_r148 === "pending" ? "AGENT_MAIL.REPLY_LOCK_PENDING" : "AGENT_MAIL.REPLY_LOCK_REJECTED", _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵpureFunction1"](5, _c1, ctx_r115.selected.from)));
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtextInterpolate"](_angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵpipeBind2"](5, 2, lock_r163 === "pending" ? "AGENT_MAIL.REPLY_LOCK_PENDING" : "AGENT_MAIL.REPLY_LOCK_REJECTED", _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵpureFunction1"](5, _c1, ctx_r130.selected.from)));
   }
 }
-function AgentMailComponent_ng_container_34_div_3_ng_container_21_div_4_button_6_Template(rf, ctx) {
+function AgentMailComponent_ng_container_35_div_3_ng_container_22_div_4_button_6_Template(rf, ctx) {
   if (rf & 1) {
-    const _r154 = _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵgetCurrentView"]();
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementStart"](0, "button", 169);
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵlistener"]("click", function AgentMailComponent_ng_container_34_div_3_ng_container_21_div_4_button_6_Template_button_click_0_listener() {
-      _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵrestoreView"](_r154);
-      const ctx_r153 = _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵnextContext"](5);
-      return _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵresetView"](ctx_r153.enterRound(ctx_r153.selected.message.workflowRound));
+    const _r169 = _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵgetCurrentView"]();
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementStart"](0, "button", 180);
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵlistener"]("click", function AgentMailComponent_ng_container_35_div_3_ng_container_22_div_4_button_6_Template_button_click_0_listener() {
+      _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵrestoreView"](_r169);
+      const ctx_r168 = _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵnextContext"](5);
+      return _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵresetView"](ctx_r168.enterRound(ctx_r168.selected.message.workflowRound));
     });
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementStart"](1, "mat-icon");
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtext"](2, "login");
@@ -13217,77 +13388,77 @@ function AgentMailComponent_ng_container_34_div_3_ng_container_21_div_4_button_6
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementEnd"]();
   }
   if (rf & 2) {
-    const ctx_r152 = _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵnextContext"](5);
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵproperty"]("disabled", ctx_r152.deciding);
+    const ctx_r167 = _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵnextContext"](5);
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵproperty"]("disabled", ctx_r167.deciding);
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵadvance"](3);
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtextInterpolate1"](" ", _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵpipeBind1"](4, 2, "AGENT_MAIL.ROUND_ENTER"), " ");
   }
 }
-function AgentMailComponent_ng_container_34_div_3_ng_container_21_div_4_Template(rf, ctx) {
+function AgentMailComponent_ng_container_35_div_3_ng_container_22_div_4_Template(rf, ctx) {
   if (rf & 1) {
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementStart"](0, "div", 167)(1, "mat-icon");
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementStart"](0, "div", 178)(1, "mat-icon");
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtext"](2);
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementEnd"]();
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementStart"](3, "span");
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtext"](4);
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵpipe"](5, "translate");
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementEnd"]();
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtemplate"](6, AgentMailComponent_ng_container_34_div_3_ng_container_21_div_4_button_6_Template, 5, 4, "button", 168);
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtemplate"](6, AgentMailComponent_ng_container_35_div_3_ng_container_22_div_4_button_6_Template, 5, 4, "button", 179);
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementEnd"]();
   }
   if (rf & 2) {
-    const ctx_r149 = _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵnextContext"](4);
+    const ctx_r164 = _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵnextContext"](4);
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵadvance"](2);
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtextInterpolate"](ctx_r149.insideRound(ctx_r149.selected.message.workflowRound) ? "check_circle" : "info");
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtextInterpolate"](ctx_r164.insideRound(ctx_r164.selected.message.workflowRound) ? "check_circle" : "info");
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵadvance"](2);
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtextInterpolate"](_angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵpipeBind1"](5, 3, ctx_r149.insideRound(ctx_r149.selected.message.workflowRound) ? "AGENT_MAIL.STEP_IN_ROUND_COPY" : "AGENT_MAIL.STEP_OUTSIDE_ROUND_COPY"));
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtextInterpolate"](_angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵpipeBind1"](5, 3, ctx_r164.insideRound(ctx_r164.selected.message.workflowRound) ? "AGENT_MAIL.STEP_IN_ROUND_COPY" : "AGENT_MAIL.STEP_OUTSIDE_ROUND_COPY"));
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵadvance"](2);
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵproperty"]("ngIf", !ctx_r149.insideRound(ctx_r149.selected.message.workflowRound));
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵproperty"]("ngIf", !ctx_r164.insideRound(ctx_r164.selected.message.workflowRound));
   }
 }
-function AgentMailComponent_ng_container_34_div_3_ng_container_21_p_5_Template(rf, ctx) {
+function AgentMailComponent_ng_container_35_div_3_ng_container_22_p_5_Template(rf, ctx) {
   if (rf & 1) {
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementStart"](0, "p", 124);
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementStart"](0, "p", 138);
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtext"](1);
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵpipe"](2, "translate");
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementEnd"]();
   }
   if (rf & 2) {
-    const ctx_r150 = _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵnextContext"](4);
+    const ctx_r165 = _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵnextContext"](4);
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵadvance"](1);
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtextInterpolate"](_angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵpipeBind1"](2, 1, ctx_r150.selected.message.recheck ? "AGENT_MAIL.RECHECK_CLOSED" : "AGENT_MAIL.STEP_CLOSED"));
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtextInterpolate"](_angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵpipeBind1"](2, 1, ctx_r165.selected.message.recheck ? "AGENT_MAIL.RECHECK_CLOSED" : "AGENT_MAIL.STEP_CLOSED"));
   }
 }
-function AgentMailComponent_ng_container_34_div_3_ng_container_21_div_6_div_7_div_1_Template(rf, ctx) {
+function AgentMailComponent_ng_container_35_div_3_ng_container_22_div_6_div_7_div_1_Template(rf, ctx) {
   if (rf & 1) {
-    const _r162 = _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵgetCurrentView"]();
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementStart"](0, "div", 178)(1, "label", 179);
+    const _r177 = _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵgetCurrentView"]();
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementStart"](0, "div", 188)(1, "label", 189);
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtext"](2);
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵpipe"](3, "translate");
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementEnd"]();
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementStart"](4, "input", 180);
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵlistener"]("ngModelChange", function AgentMailComponent_ng_container_34_div_3_ng_container_21_div_6_div_7_div_1_Template_input_ngModelChange_4_listener($event) {
-      const restoredCtx = _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵrestoreView"](_r162);
-      const n_r160 = restoredCtx.$implicit;
-      const ctx_r161 = _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵnextContext"](6);
-      return _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵresetView"](ctx_r161.choosing.values[n_r160] = $event);
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementStart"](4, "input", 190);
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵlistener"]("ngModelChange", function AgentMailComponent_ng_container_35_div_3_ng_container_22_div_6_div_7_div_1_Template_input_ngModelChange_4_listener($event) {
+      const restoredCtx = _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵrestoreView"](_r177);
+      const n_r175 = restoredCtx.$implicit;
+      const ctx_r176 = _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵnextContext"](6);
+      return _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵresetView"](ctx_r176.choosing.values[n_r175] = $event);
     });
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementEnd"]()();
   }
   if (rf & 2) {
-    const n_r160 = ctx.$implicit;
-    const ctx_r157 = _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵnextContext"](6);
+    const n_r175 = ctx.$implicit;
+    const ctx_r172 = _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵnextContext"](6);
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵadvance"](1);
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵproperty"]("for", "value-" + n_r160);
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵproperty"]("for", "value-" + n_r175);
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵadvance"](1);
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtextInterpolate"](_angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵpipeBind2"](3, 4, "AGENT_MAIL.OUTCOME_VALUE", _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵpureFunction1"](7, _c5, n_r160)));
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtextInterpolate"](_angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵpipeBind2"](3, 4, "AGENT_MAIL.OUTCOME_VALUE", _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵpureFunction1"](7, _c5, n_r175)));
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵadvance"](2);
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵproperty"]("id", "value-" + n_r160)("ngModel", ctx_r157.choosing.values[n_r160]);
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵproperty"]("id", "value-" + n_r175)("ngModel", ctx_r172.choosing.values[n_r175]);
   }
 }
-function AgentMailComponent_ng_container_34_div_3_ng_container_21_div_6_div_7_div_2_Template(rf, ctx) {
+function AgentMailComponent_ng_container_35_div_3_ng_container_22_div_6_div_7_div_2_Template(rf, ctx) {
   if (rf & 1) {
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementStart"](0, "div", 79);
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementStart"](0, "div", 82);
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtext"](1);
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵpipe"](2, "translate");
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementEnd"]();
@@ -13297,9 +13468,9 @@ function AgentMailComponent_ng_container_34_div_3_ng_container_21_div_6_div_7_di
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtextInterpolate"](_angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵpipeBind1"](2, 1, "AGENT_MAIL.CHOOSE_OWNER_TITLE"));
   }
 }
-function AgentMailComponent_ng_container_34_div_3_ng_container_21_div_6_div_7_div_3_option_8_Template(rf, ctx) {
+function AgentMailComponent_ng_container_35_div_3_ng_container_22_div_6_div_7_div_3_option_8_Template(rf, ctx) {
   if (rf & 1) {
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementStart"](0, "option", 185);
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementStart"](0, "option", 195);
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtext"](1);
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵpipe"](2, "translate");
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementEnd"]();
@@ -13309,87 +13480,87 @@ function AgentMailComponent_ng_container_34_div_3_ng_container_21_div_6_div_7_di
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtextInterpolate"](_angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵpipeBind1"](2, 1, "AGENT_MAIL.CHOOSE_OWNER_ANY"));
   }
 }
-function AgentMailComponent_ng_container_34_div_3_ng_container_21_div_6_div_7_div_3_option_9_Template(rf, ctx) {
+function AgentMailComponent_ng_container_35_div_3_ng_container_22_div_6_div_7_div_3_option_9_Template(rf, ctx) {
   if (rf & 1) {
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementStart"](0, "option", 186);
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementStart"](0, "option", 196);
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtext"](1);
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementEnd"]();
   }
   if (rf & 2) {
-    const o_r166 = ctx.$implicit;
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵproperty"]("ngValue", o_r166.email);
+    const o_r181 = ctx.$implicit;
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵproperty"]("ngValue", o_r181.email);
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵadvance"](1);
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtextInterpolate"](o_r166.name ? o_r166.name + " (" + o_r166.email + ")" : o_r166.email);
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtextInterpolate"](o_r181.name ? o_r181.name + " (" + o_r181.email + ")" : o_r181.email);
   }
 }
-const _c12 = function (a0, a1) {
+const _c15 = function (a0, a1) {
   return {
     step: a0,
     agent: a1
   };
 };
-function AgentMailComponent_ng_container_34_div_3_ng_container_21_div_6_div_7_div_3_Template(rf, ctx) {
+function AgentMailComponent_ng_container_35_div_3_ng_container_22_div_6_div_7_div_3_Template(rf, ctx) {
   if (rf & 1) {
-    const _r168 = _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵgetCurrentView"]();
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementStart"](0, "div", 178)(1, "label", 179);
+    const _r183 = _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵgetCurrentView"]();
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementStart"](0, "div", 188)(1, "label", 189);
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtext"](2);
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵpipe"](3, "translate");
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementEnd"]();
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementStart"](4, "select", 181);
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵlistener"]("ngModelChange", function AgentMailComponent_ng_container_34_div_3_ng_container_21_div_6_div_7_div_3_Template_select_ngModelChange_4_listener($event) {
-      const restoredCtx = _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵrestoreView"](_r168);
-      const t_r163 = restoredCtx.$implicit;
-      const ctx_r167 = _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵnextContext"](6);
-      return _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵresetView"](ctx_r167.choosing.picks[t_r163.step] = $event);
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementStart"](4, "select", 191);
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵlistener"]("ngModelChange", function AgentMailComponent_ng_container_35_div_3_ng_container_22_div_6_div_7_div_3_Template_select_ngModelChange_4_listener($event) {
+      const restoredCtx = _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵrestoreView"](_r183);
+      const t_r178 = restoredCtx.$implicit;
+      const ctx_r182 = _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵnextContext"](6);
+      return _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵresetView"](ctx_r182.choosing.picks[t_r178.step] = $event);
     });
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementStart"](5, "option", 182);
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementStart"](5, "option", 192);
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtext"](6);
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵpipe"](7, "translate");
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementEnd"]();
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtemplate"](8, AgentMailComponent_ng_container_34_div_3_ng_container_21_div_6_div_7_div_3_option_8_Template, 3, 3, "option", 183);
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtemplate"](9, AgentMailComponent_ng_container_34_div_3_ng_container_21_div_6_div_7_div_3_option_9_Template, 2, 2, "option", 184);
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtemplate"](8, AgentMailComponent_ng_container_35_div_3_ng_container_22_div_6_div_7_div_3_option_8_Template, 3, 3, "option", 193);
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtemplate"](9, AgentMailComponent_ng_container_35_div_3_ng_container_22_div_6_div_7_div_3_option_9_Template, 2, 2, "option", 194);
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementEnd"]()();
   }
   if (rf & 2) {
-    const t_r163 = ctx.$implicit;
-    const ctx_r159 = _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵnextContext"](6);
+    const t_r178 = ctx.$implicit;
+    const ctx_r174 = _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵnextContext"](6);
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵadvance"](1);
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵproperty"]("for", "owner-" + t_r163.step);
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵproperty"]("for", "owner-" + t_r178.step);
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵadvance"](1);
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtextInterpolate"](_angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵpipeBind2"](3, 8, "AGENT_MAIL.CHOOSE_OWNER_STEP", _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵpureFunction2"](13, _c12, t_r163.label, t_r163.agent || t_r163.person)));
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtextInterpolate"](_angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵpipeBind2"](3, 8, "AGENT_MAIL.CHOOSE_OWNER_STEP", _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵpureFunction2"](13, _c15, t_r178.label, t_r178.agent || t_r178.person)));
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵadvance"](2);
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵproperty"]("id", "owner-" + t_r163.step)("ngModel", ctx_r159.choosing.picks[t_r163.step]);
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵproperty"]("id", "owner-" + t_r178.step)("ngModel", ctx_r174.choosing.picks[t_r178.step]);
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵadvance"](1);
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵproperty"]("ngValue", undefined);
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵadvance"](1);
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtextInterpolate"](_angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵpipeBind1"](7, 11, "AGENT_MAIL.CHOOSE_OWNER_PICK"));
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵadvance"](2);
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵproperty"]("ngIf", !t_r163.person);
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵproperty"]("ngIf", !t_r178.person);
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵadvance"](1);
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵproperty"]("ngForOf", t_r163.owners);
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵproperty"]("ngForOf", t_r178.owners);
   }
 }
-function AgentMailComponent_ng_container_34_div_3_ng_container_21_div_6_div_7_Template(rf, ctx) {
+function AgentMailComponent_ng_container_35_div_3_ng_container_22_div_6_div_7_Template(rf, ctx) {
   if (rf & 1) {
-    const _r170 = _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵgetCurrentView"]();
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementStart"](0, "div", 174);
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtemplate"](1, AgentMailComponent_ng_container_34_div_3_ng_container_21_div_6_div_7_div_1_Template, 5, 9, "div", 175);
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtemplate"](2, AgentMailComponent_ng_container_34_div_3_ng_container_21_div_6_div_7_div_2_Template, 3, 3, "div", 176);
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtemplate"](3, AgentMailComponent_ng_container_34_div_3_ng_container_21_div_6_div_7_div_3_Template, 10, 16, "div", 175);
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementStart"](4, "div", 98)(5, "button", 99);
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵlistener"]("click", function AgentMailComponent_ng_container_34_div_3_ng_container_21_div_6_div_7_Template_button_click_5_listener() {
-      _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵrestoreView"](_r170);
-      const ctx_r169 = _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵnextContext"](5);
-      return _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵresetView"](ctx_r169.choosing = null);
+    const _r185 = _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵgetCurrentView"]();
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementStart"](0, "div", 185);
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtemplate"](1, AgentMailComponent_ng_container_35_div_3_ng_container_22_div_6_div_7_div_1_Template, 5, 9, "div", 186);
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtemplate"](2, AgentMailComponent_ng_container_35_div_3_ng_container_22_div_6_div_7_div_2_Template, 3, 3, "div", 85);
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtemplate"](3, AgentMailComponent_ng_container_35_div_3_ng_container_22_div_6_div_7_div_3_Template, 10, 16, "div", 186);
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementStart"](4, "div", 104)(5, "button", 105);
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵlistener"]("click", function AgentMailComponent_ng_container_35_div_3_ng_container_22_div_6_div_7_Template_button_click_5_listener() {
+      _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵrestoreView"](_r185);
+      const ctx_r184 = _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵnextContext"](5);
+      return _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵresetView"](ctx_r184.choosing = null);
     });
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtext"](6);
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵpipe"](7, "translate");
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementEnd"]();
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementStart"](8, "button", 177);
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵlistener"]("click", function AgentMailComponent_ng_container_34_div_3_ng_container_21_div_6_div_7_Template_button_click_8_listener() {
-      _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵrestoreView"](_r170);
-      const ctx_r171 = _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵnextContext"](5);
-      return _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵresetView"](ctx_r171.confirmChoice());
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementStart"](8, "button", 187);
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵlistener"]("click", function AgentMailComponent_ng_container_35_div_3_ng_container_22_div_6_div_7_Template_button_click_8_listener() {
+      _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵrestoreView"](_r185);
+      const ctx_r186 = _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵnextContext"](5);
+      return _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵresetView"](ctx_r186.confirmChoice());
     });
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementStart"](9, "mat-icon");
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtext"](10, "send");
@@ -13398,120 +13569,120 @@ function AgentMailComponent_ng_container_34_div_3_ng_container_21_div_6_div_7_Te
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementEnd"]()()();
   }
   if (rf & 2) {
-    const r_r155 = _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵnextContext"]().$implicit;
-    const ctx_r156 = _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵnextContext"](4);
+    const r_r170 = _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵnextContext"]().$implicit;
+    const ctx_r171 = _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵnextContext"](4);
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵadvance"](1);
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵproperty"]("ngForOf", ctx_r156.choosing.valueNames);
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵproperty"]("ngForOf", ctx_r171.choosing.valueNames);
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵadvance"](1);
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵproperty"]("ngIf", ctx_r156.choosing.targets.length);
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵproperty"]("ngIf", ctx_r171.choosing.targets.length);
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵadvance"](1);
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵproperty"]("ngForOf", ctx_r156.choosing.targets);
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵproperty"]("ngForOf", ctx_r171.choosing.targets);
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵadvance"](2);
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵproperty"]("disabled", ctx_r156.sending);
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵproperty"]("disabled", ctx_r171.sending);
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵadvance"](1);
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtextInterpolate"](_angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵpipeBind1"](7, 7, "COMMON.CANCEL"));
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵadvance"](2);
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵproperty"]("disabled", !ctx_r156.canConfirmChoice());
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵproperty"]("disabled", !ctx_r171.canConfirmChoice());
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵadvance"](3);
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtextInterpolate1"](" ", r_r155.label, " ");
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtextInterpolate1"](" ", r_r170.label, " ");
   }
 }
-function AgentMailComponent_ng_container_34_div_3_ng_container_21_div_6_Template(rf, ctx) {
+function AgentMailComponent_ng_container_35_div_3_ng_container_22_div_6_Template(rf, ctx) {
   if (rf & 1) {
-    const _r174 = _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵgetCurrentView"]();
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementStart"](0, "div", 170)(1, "button", 171);
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵlistener"]("click", function AgentMailComponent_ng_container_34_div_3_ng_container_21_div_6_Template_button_click_1_listener() {
-      const restoredCtx = _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵrestoreView"](_r174);
-      const r_r155 = restoredCtx.$implicit;
-      const ctx_r173 = _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵnextContext"](4);
-      return _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵresetView"](ctx_r173.replyWith(r_r155));
+    const _r189 = _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵgetCurrentView"]();
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementStart"](0, "div", 181)(1, "button", 182);
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵlistener"]("click", function AgentMailComponent_ng_container_35_div_3_ng_container_22_div_6_Template_button_click_1_listener() {
+      const restoredCtx = _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵrestoreView"](_r189);
+      const r_r170 = restoredCtx.$implicit;
+      const ctx_r188 = _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵnextContext"](4);
+      return _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵresetView"](ctx_r188.replyWith(r_r170));
     });
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementStart"](2, "mat-icon");
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtext"](3, "send");
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementEnd"]();
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtext"](4);
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementEnd"]();
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementStart"](5, "p", 172);
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementStart"](5, "p", 183);
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtext"](6);
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementEnd"]();
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtemplate"](7, AgentMailComponent_ng_container_34_div_3_ng_container_21_div_6_div_7_Template, 12, 9, "div", 173);
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtemplate"](7, AgentMailComponent_ng_container_35_div_3_ng_container_22_div_6_div_7_Template, 12, 9, "div", 184);
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementEnd"]();
   }
   if (rf & 2) {
-    const r_r155 = ctx.$implicit;
-    const ctx_r151 = _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵnextContext"](4);
+    const r_r170 = ctx.$implicit;
+    const ctx_r166 = _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵnextContext"](4);
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵadvance"](1);
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵproperty"]("disabled", ctx_r151.sending || !!ctx_r151.replyLock() || ctx_r151.selected.message.personStep && ctx_r151.selected.message.answered);
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵproperty"]("disabled", ctx_r166.sending || !!ctx_r166.replyLock() || ctx_r166.selected.message.personStep && ctx_r166.selected.message.answered);
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵadvance"](3);
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtextInterpolate1"](" ", r_r155.label, " ");
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtextInterpolate1"](" ", r_r170.label, " ");
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵadvance"](2);
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtextInterpolate"](r_r155.description);
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtextInterpolate"](r_r170.description);
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵadvance"](1);
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵproperty"]("ngIf", (ctx_r151.choosing == null ? null : ctx_r151.choosing.reply) === r_r155);
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵproperty"]("ngIf", (ctx_r166.choosing == null ? null : ctx_r166.choosing.reply) === r_r170);
   }
 }
-function AgentMailComponent_ng_container_34_div_3_ng_container_21_Template(rf, ctx) {
+function AgentMailComponent_ng_container_35_div_3_ng_container_22_Template(rf, ctx) {
   if (rf & 1) {
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementContainerStart"](0);
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementStart"](1, "div", 79);
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementStart"](1, "div", 82);
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtext"](2);
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵpipe"](3, "translate");
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementEnd"]();
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtemplate"](4, AgentMailComponent_ng_container_34_div_3_ng_container_21_div_4_Template, 7, 5, "div", 165);
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtemplate"](5, AgentMailComponent_ng_container_34_div_3_ng_container_21_p_5_Template, 3, 3, "p", 82);
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtemplate"](6, AgentMailComponent_ng_container_34_div_3_ng_container_21_div_6_Template, 8, 4, "div", 166);
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtemplate"](4, AgentMailComponent_ng_container_35_div_3_ng_container_22_div_4_Template, 7, 5, "div", 176);
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtemplate"](5, AgentMailComponent_ng_container_35_div_3_ng_container_22_p_5_Template, 3, 3, "p", 86);
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtemplate"](6, AgentMailComponent_ng_container_35_div_3_ng_container_22_div_6_Template, 8, 4, "div", 177);
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementContainerEnd"]();
   }
   if (rf & 2) {
-    const ctx_r116 = _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵnextContext"](3);
+    const ctx_r131 = _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵnextContext"](3);
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵadvance"](2);
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtextInterpolate"](_angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵpipeBind2"](3, 4, ctx_r116.selected.message.recheck ? "AGENT_MAIL.RECHECK_LABEL" : ctx_r116.selected.message.personStep ? "AGENT_MAIL.OUTCOMES_LABEL" : "AGENT_MAIL.REPLIES_LABEL", _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵpureFunction1"](7, _c1, ctx_r116.selected.from)));
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtextInterpolate"](_angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵpipeBind2"](3, 4, ctx_r131.selected.message.recheck ? "AGENT_MAIL.RECHECK_LABEL" : ctx_r131.selected.message.personStep ? "AGENT_MAIL.OUTCOMES_LABEL" : "AGENT_MAIL.REPLIES_LABEL", _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵpureFunction1"](7, _c1, ctx_r131.selected.from)));
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵadvance"](2);
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵproperty"]("ngIf", ctx_r116.selected.message.roundCopy && !ctx_r116.selected.message.answered);
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵproperty"]("ngIf", ctx_r131.selected.message.roundCopy && !ctx_r131.selected.message.answered);
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵadvance"](1);
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵproperty"]("ngIf", ctx_r116.selected.message.personStep && ctx_r116.selected.message.answered);
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵproperty"]("ngIf", ctx_r131.selected.message.personStep && ctx_r131.selected.message.answered);
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵadvance"](1);
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵproperty"]("ngForOf", ctx_r116.selected.message.replies);
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵproperty"]("ngForOf", ctx_r131.selected.message.replies);
   }
 }
-function AgentMailComponent_ng_container_34_div_3_p_22_Template(rf, ctx) {
+function AgentMailComponent_ng_container_35_div_3_p_23_Template(rf, ctx) {
   if (rf & 1) {
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementStart"](0, "p", 124);
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementStart"](0, "p", 138);
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtext"](1);
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵpipe"](2, "translate");
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementEnd"]();
   }
   if (rf & 2) {
-    const ctx_r117 = _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵnextContext"](3);
+    const ctx_r132 = _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵnextContext"](3);
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵadvance"](1);
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtextInterpolate1"](" ", _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵpipeBind2"](2, 1, "AGENT_MAIL.REPLIES_NONE", _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵpureFunction1"](4, _c1, ctx_r117.selected.from)), " ");
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtextInterpolate1"](" ", _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵpipeBind2"](2, 1, "AGENT_MAIL.REPLIES_NONE", _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵpureFunction1"](4, _c1, ctx_r132.selected.from)), " ");
   }
 }
-function AgentMailComponent_ng_container_34_div_3_ng_container_23_Template(rf, ctx) {
+function AgentMailComponent_ng_container_35_div_3_ng_container_24_Template(rf, ctx) {
   if (rf & 1) {
-    const _r176 = _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵgetCurrentView"]();
+    const _r191 = _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵgetCurrentView"]();
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementContainerStart"](0);
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementStart"](1, "label", 187);
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementStart"](1, "label", 197);
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtext"](2);
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵpipe"](3, "translate");
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementEnd"]();
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementStart"](4, "p", 188);
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementStart"](4, "p", 198);
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtext"](5);
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵpipe"](6, "translate");
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementEnd"]();
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementStart"](7, "textarea", 189);
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵlistener"]("ngModelChange", function AgentMailComponent_ng_container_34_div_3_ng_container_23_Template_textarea_ngModelChange_7_listener($event) {
-      _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵrestoreView"](_r176);
-      const ctx_r175 = _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵnextContext"](3);
-      return _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵresetView"](ctx_r175.replyDraft = $event);
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementStart"](7, "textarea", 199);
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵlistener"]("ngModelChange", function AgentMailComponent_ng_container_35_div_3_ng_container_24_Template_textarea_ngModelChange_7_listener($event) {
+      _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵrestoreView"](_r191);
+      const ctx_r190 = _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵnextContext"](3);
+      return _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵresetView"](ctx_r190.replyDraft = $event);
     });
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵpipe"](8, "translate");
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementEnd"]();
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementStart"](9, "div", 190)(10, "button", 191);
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵlistener"]("click", function AgentMailComponent_ng_container_34_div_3_ng_container_23_Template_button_click_10_listener() {
-      _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵrestoreView"](_r176);
-      const ctx_r177 = _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵnextContext"](3);
-      return _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵresetView"](ctx_r177.reply());
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementStart"](9, "div", 200)(10, "button", 201);
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵlistener"]("click", function AgentMailComponent_ng_container_35_div_3_ng_container_24_Template_button_click_10_listener() {
+      _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵrestoreView"](_r191);
+      const ctx_r192 = _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵnextContext"](3);
+      return _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵresetView"](ctx_r192.reply());
     });
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementStart"](11, "mat-icon");
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtext"](12, "send");
@@ -13522,88 +13693,91 @@ function AgentMailComponent_ng_container_34_div_3_ng_container_23_Template(rf, c
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementContainerEnd"]();
   }
   if (rf & 2) {
-    const ctx_r118 = _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵnextContext"](3);
+    const ctx_r133 = _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵnextContext"](3);
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵadvance"](2);
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtextInterpolate"](_angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵpipeBind2"](3, 7, (ctx_r118.selected.message.replies == null ? null : ctx_r118.selected.message.replies.length) ? "AGENT_MAIL.REPLY_FREE_LABEL" : "AGENT_MAIL.REPLY_LABEL", _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵpureFunction1"](17, _c1, ctx_r118.selected.from)));
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtextInterpolate"](_angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵpipeBind2"](3, 7, (ctx_r133.selected.message.replies == null ? null : ctx_r133.selected.message.replies.length) ? "AGENT_MAIL.REPLY_FREE_LABEL" : "AGENT_MAIL.REPLY_LABEL", _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵpureFunction1"](17, _c1, ctx_r133.selected.from)));
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵadvance"](3);
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtextInterpolate"](_angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵpipeBind2"](6, 10, "AGENT_MAIL.REPLY_FREE_HINT", _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵpureFunction1"](19, _c1, ctx_r118.selected.from)));
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtextInterpolate"](_angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵpipeBind2"](6, 10, "AGENT_MAIL.REPLY_FREE_HINT", _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵpureFunction1"](19, _c1, ctx_r133.selected.from)));
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵadvance"](2);
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵproperty"]("ngModel", ctx_r118.replyDraft)("disabled", !!ctx_r118.replyLock())("placeholder", _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵpipeBind1"](8, 13, "MAILBOX.REPLY_PLACEHOLDER"));
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵproperty"]("ngModel", ctx_r133.replyDraft)("disabled", !!ctx_r133.replyLock())("placeholder", _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵpipeBind1"](8, 13, "MAILBOX.REPLY_PLACEHOLDER"));
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵadvance"](3);
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵproperty"]("disabled", !ctx_r118.canReply());
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵproperty"]("disabled", !ctx_r133.canReply());
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵadvance"](3);
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtextInterpolate1"](" ", _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵpipeBind1"](14, 15, "MAILBOX.REPLY_BUTTON"), " ");
   }
 }
-function AgentMailComponent_ng_container_34_div_3_Template(rf, ctx) {
+function AgentMailComponent_ng_container_35_div_3_Template(rf, ctx) {
   if (rf & 1) {
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementStart"](0, "div", 129);
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtemplate"](1, AgentMailComponent_ng_container_34_div_3_button_1_Template, 4, 1, "button", 130);
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementStart"](2, "div", 64)(3, "mat-icon", 65);
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementStart"](0, "div", 143);
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtemplate"](1, AgentMailComponent_ng_container_35_div_3_button_1_Template, 4, 1, "button", 144);
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementStart"](2, "div", 66)(3, "mat-icon", 67);
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtext"](4);
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementEnd"]();
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementStart"](5, "span", 66);
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementStart"](5, "span", 68);
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtext"](6);
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementEnd"]();
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelement"](7, "span", 6);
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementStart"](8, "span", 68);
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementStart"](8, "span", 70);
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtext"](9);
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵpipe"](10, "date");
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementEnd"]();
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtemplate"](11, AgentMailComponent_ng_container_34_div_3_button_11_Template, 6, 6, "button", 131);
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtemplate"](12, AgentMailComponent_ng_container_34_div_3_button_12_Template, 6, 6, "button", 132);
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtemplate"](13, AgentMailComponent_ng_container_34_div_3_button_13_Template, 5, 3, "button", 133);
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtemplate"](11, AgentMailComponent_ng_container_35_div_3_button_11_Template, 6, 6, "button", 145);
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtemplate"](12, AgentMailComponent_ng_container_35_div_3_button_12_Template, 6, 6, "button", 146);
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtemplate"](13, AgentMailComponent_ng_container_35_div_3_button_13_Template, 5, 3, "button", 147);
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementEnd"]();
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtemplate"](14, AgentMailComponent_ng_container_34_div_3_div_14_Template, 2, 1, "div", 134);
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementStart"](15, "div", 135);
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtext"](16);
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtemplate"](14, AgentMailComponent_ng_container_35_div_3_div_14_Template, 2, 1, "div", 133);
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtemplate"](15, AgentMailComponent_ng_container_35_div_3_p_15_Template, 3, 6, "p", 148);
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementStart"](16, "div", 132);
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtext"](17);
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementEnd"]();
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtemplate"](17, AgentMailComponent_ng_container_34_div_3_div_17_Template, 15, 12, "div", 136);
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtemplate"](18, AgentMailComponent_ng_container_34_div_3_div_18_Template, 5, 4, "div", 137);
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementStart"](19, "div", 138);
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtemplate"](20, AgentMailComponent_ng_container_34_div_3_div_20_Template, 6, 7, "div", 139);
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtemplate"](21, AgentMailComponent_ng_container_34_div_3_ng_container_21_Template, 7, 9, "ng-container", 19);
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtemplate"](22, AgentMailComponent_ng_container_34_div_3_p_22_Template, 3, 6, "p", 82);
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtemplate"](23, AgentMailComponent_ng_container_34_div_3_ng_container_23_Template, 15, 21, "ng-container", 19);
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtemplate"](18, AgentMailComponent_ng_container_35_div_3_div_18_Template, 15, 12, "div", 149);
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtemplate"](19, AgentMailComponent_ng_container_35_div_3_div_19_Template, 5, 4, "div", 150);
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementStart"](20, "div", 151);
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtemplate"](21, AgentMailComponent_ng_container_35_div_3_div_21_Template, 6, 7, "div", 152);
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtemplate"](22, AgentMailComponent_ng_container_35_div_3_ng_container_22_Template, 7, 9, "ng-container", 20);
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtemplate"](23, AgentMailComponent_ng_container_35_div_3_p_23_Template, 3, 6, "p", 86);
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtemplate"](24, AgentMailComponent_ng_container_35_div_3_ng_container_24_Template, 15, 21, "ng-container", 20);
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementEnd"]()();
   }
   if (rf & 2) {
-    const ctx_r42 = _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵnextContext"](2);
+    const ctx_r45 = _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵnextContext"](2);
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵadvance"](1);
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵproperty"]("ngIf", ctx_r42.roundOf(ctx_r42.selected));
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵproperty"]("ngIf", ctx_r45.roundOf(ctx_r45.selected));
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵadvance"](3);
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtextInterpolate"]((ctx_r42.selected.message == null ? null : ctx_r42.selected.message.personStep) ? "person" : "smart_toy");
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtextInterpolate"]((ctx_r45.selected.message == null ? null : ctx_r45.selected.message.personStep) ? "person" : "smart_toy");
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵadvance"](2);
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtextInterpolate"](ctx_r42.selected.from);
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtextInterpolate"](ctx_r45.selected.from);
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵadvance"](3);
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtextInterpolate"](_angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵpipeBind2"](10, 15, ctx_r42.selected.when, "medium"));
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtextInterpolate"](_angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵpipeBind2"](10, 16, ctx_r45.selected.when, "medium"));
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵadvance"](2);
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵproperty"]("ngIf", !ctx_r42.showArchive);
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵproperty"]("ngIf", !ctx_r45.showArchive);
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵadvance"](1);
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵproperty"]("ngIf", ctx_r42.memoryOn);
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵproperty"]("ngIf", ctx_r45.memoryOn);
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵadvance"](1);
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵproperty"]("ngIf", ctx_r42.showArchive);
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵproperty"]("ngIf", ctx_r45.showArchive && !ctx_r45.selected.parentRound);
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵadvance"](1);
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵproperty"]("ngIf", ctx_r42.selected.message.topics == null ? null : ctx_r42.selected.message.topics.length);
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵproperty"]("ngIf", ctx_r45.selected.message.topics == null ? null : ctx_r45.selected.message.topics.length);
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵadvance"](1);
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵproperty"]("ngIf", ctx_r45.selected.message.longKb);
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵadvance"](2);
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtextInterpolate"](ctx_r42.selected.message.body);
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtextInterpolate"](ctx_r45.selected.message.body);
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵadvance"](1);
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵproperty"]("ngIf", ctx_r42.consolidating);
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵproperty"]("ngIf", ctx_r45.consolidating);
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵadvance"](1);
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵproperty"]("ngIf", ctx_r42.artifacts.length);
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵproperty"]("ngIf", ctx_r45.artifacts.length);
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵadvance"](2);
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵproperty"]("ngIf", ctx_r42.replyLock());
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵproperty"]("ngIf", ctx_r45.replyLock());
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵadvance"](1);
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵproperty"]("ngIf", ctx_r42.selected.message.replies == null ? null : ctx_r42.selected.message.replies.length);
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵproperty"]("ngIf", ctx_r45.selected.message.replies == null ? null : ctx_r45.selected.message.replies.length);
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵadvance"](1);
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵproperty"]("ngIf", ctx_r42.selected.message.declaresReplies && !(ctx_r42.selected.message.replies == null ? null : ctx_r42.selected.message.replies.length));
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵproperty"]("ngIf", ctx_r45.selected.message.declaresReplies && !(ctx_r45.selected.message.replies == null ? null : ctx_r45.selected.message.replies.length));
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵadvance"](1);
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵproperty"]("ngIf", !ctx_r42.selected.message.personStep);
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵproperty"]("ngIf", !ctx_r45.selected.message.personStep);
   }
 }
-function AgentMailComponent_ng_container_34_div_4_p_13_Template(rf, ctx) {
+function AgentMailComponent_ng_container_35_div_4_p_13_Template(rf, ctx) {
   if (rf & 1) {
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementStart"](0, "p", 74);
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementStart"](0, "p", 77);
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtext"](1);
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵpipe"](2, "translate");
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementEnd"]();
@@ -13613,61 +13787,61 @@ function AgentMailComponent_ng_container_34_div_4_p_13_Template(rf, ctx) {
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtextInterpolate"](_angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵpipeBind1"](2, 1, "AGENT_MAIL.REVIEW_HINT"));
   }
 }
-function AgentMailComponent_ng_container_34_div_4_Template(rf, ctx) {
+function AgentMailComponent_ng_container_35_div_4_Template(rf, ctx) {
   if (rf & 1) {
-    const _r180 = _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵgetCurrentView"]();
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementStart"](0, "div", 129)(1, "div", 64)(2, "mat-icon", 65);
+    const _r195 = _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵgetCurrentView"]();
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementStart"](0, "div", 143)(1, "div", 66)(2, "mat-icon", 67);
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtext"](3);
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementEnd"]();
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementStart"](4, "span", 66);
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementStart"](4, "span", 68);
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtext"](5);
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementEnd"]();
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementStart"](6, "span", 67);
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementStart"](6, "span", 69);
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtext"](7);
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵpipe"](8, "translate");
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementEnd"]();
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelement"](9, "span", 6);
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementStart"](10, "span", 68);
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementStart"](10, "span", 70);
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtext"](11);
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵpipe"](12, "date");
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementEnd"]()();
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtemplate"](13, AgentMailComponent_ng_container_34_div_4_p_13_Template, 3, 3, "p", 75);
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementStart"](14, "app-agent-review", 192);
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵlistener"]("changed", function AgentMailComponent_ng_container_34_div_4_Template_app_agent_review_changed_14_listener() {
-      _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵrestoreView"](_r180);
-      const ctx_r179 = _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵnextContext"](2);
-      return _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵresetView"](ctx_r179.reload());
-    })("openFile", function AgentMailComponent_ng_container_34_div_4_Template_app_agent_review_openFile_14_listener($event) {
-      _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵrestoreView"](_r180);
-      const ctx_r181 = _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵnextContext"](2);
-      return _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵresetView"](ctx_r181.openDelivered($event.request, $event.path));
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtemplate"](13, AgentMailComponent_ng_container_35_div_4_p_13_Template, 3, 3, "p", 78);
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementStart"](14, "app-agent-review", 202);
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵlistener"]("changed", function AgentMailComponent_ng_container_35_div_4_Template_app_agent_review_changed_14_listener() {
+      _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵrestoreView"](_r195);
+      const ctx_r194 = _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵnextContext"](2);
+      return _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵresetView"](ctx_r194.reload());
+    })("openFile", function AgentMailComponent_ng_container_35_div_4_Template_app_agent_review_openFile_14_listener($event) {
+      _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵrestoreView"](_r195);
+      const ctx_r196 = _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵnextContext"](2);
+      return _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵresetView"](ctx_r196.openDelivered($event.request, $event.path));
     });
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementEnd"]()();
   }
   if (rf & 2) {
-    const ctx_r43 = _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵnextContext"](2);
+    const ctx_r46 = _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵnextContext"](2);
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵadvance"](3);
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtextInterpolate"]((ctx_r43.selected.request == null ? null : ctx_r43.selected.request.status) === "rejected" ? "block" : "rule");
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtextInterpolate"]((ctx_r46.selected.request == null ? null : ctx_r46.selected.request.status) === "rejected" ? "block" : "rule");
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵadvance"](2);
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtextInterpolate"](ctx_r43.selected.from);
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtextInterpolate"](ctx_r46.selected.from);
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵadvance"](2);
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtextInterpolate"](_angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵpipeBind1"](8, 7, (ctx_r43.selected.request == null ? null : ctx_r43.selected.request.status) === "rejected" ? "AGENT_MAIL.KIND_STOPPED" : "AGENT_MAIL.KIND_REVIEW"));
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtextInterpolate"](_angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵpipeBind1"](8, 7, (ctx_r46.selected.request == null ? null : ctx_r46.selected.request.status) === "rejected" ? "AGENT_MAIL.KIND_STOPPED" : "AGENT_MAIL.KIND_REVIEW"));
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵadvance"](4);
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtextInterpolate"](_angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵpipeBind2"](12, 9, ctx_r43.selected.when, "medium"));
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtextInterpolate"](_angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵpipeBind2"](12, 9, ctx_r46.selected.when, "medium"));
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵadvance"](2);
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵproperty"]("ngIf", (ctx_r43.selected.request == null ? null : ctx_r43.selected.request.status) !== "rejected");
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵproperty"]("ngIf", (ctx_r46.selected.request == null ? null : ctx_r46.selected.request.status) !== "rejected");
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵadvance"](1);
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵproperty"]("onlyRequestId", ctx_r43.selected.id)("embedded", true);
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵproperty"]("onlyRequestId", ctx_r46.selected.id)("embedded", true);
   }
 }
-const _c13 = function (a0) {
+const _c16 = function (a0) {
   return {
     people: a0
   };
 };
-function AgentMailComponent_ng_container_34_div_5_p_16_Template(rf, ctx) {
+function AgentMailComponent_ng_container_35_div_5_p_16_Template(rf, ctx) {
   if (rf & 1) {
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementStart"](0, "p", 199)(1, "mat-icon");
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementStart"](0, "p", 209)(1, "mat-icon");
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtext"](2, "group");
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementEnd"]();
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementStart"](3, "span");
@@ -13676,19 +13850,19 @@ function AgentMailComponent_ng_container_34_div_5_p_16_Template(rf, ctx) {
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementEnd"]()();
   }
   if (rf & 2) {
-    const ctx_r182 = _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵnextContext"](3);
+    const ctx_r197 = _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵnextContext"](3);
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵadvance"](4);
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtextInterpolate"](_angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵpipeBind2"](5, 1, "AGENT_MAIL.OPEN_TO", _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵpureFunction1"](4, _c13, ctx_r182.namesOf(ctx_r182.selected.assignment.openTo))));
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtextInterpolate"](_angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵpipeBind2"](5, 1, "AGENT_MAIL.OPEN_TO", _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵpureFunction1"](4, _c16, ctx_r197.namesOf(ctx_r197.selected.assignment.openTo))));
   }
 }
-function AgentMailComponent_ng_container_34_div_5_ng_container_17_button_2_Template(rf, ctx) {
+function AgentMailComponent_ng_container_35_div_5_ng_container_17_button_2_Template(rf, ctx) {
   if (rf & 1) {
-    const _r204 = _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵgetCurrentView"]();
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementStart"](0, "button", 209);
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵlistener"]("click", function AgentMailComponent_ng_container_34_div_5_ng_container_17_button_2_Template_button_click_0_listener() {
-      _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵrestoreView"](_r204);
-      const ctx_r203 = _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵnextContext"](4);
-      return _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵresetView"](ctx_r203.openWorkflowMap(ctx_r203.selected.assignment));
+    const _r219 = _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵgetCurrentView"]();
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementStart"](0, "button", 219);
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵlistener"]("click", function AgentMailComponent_ng_container_35_div_5_ng_container_17_button_2_Template_button_click_0_listener() {
+      _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵrestoreView"](_r219);
+      const ctx_r218 = _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵnextContext"](4);
+      return _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵresetView"](ctx_r218.openWorkflowMap(ctx_r218.selected.assignment));
     });
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementStart"](1, "mat-icon");
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtext"](2, "account_tree");
@@ -13702,9 +13876,9 @@ function AgentMailComponent_ng_container_34_div_5_ng_container_17_button_2_Templ
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtextInterpolate1"](" ", _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵpipeBind1"](4, 1, "AGENT_MAIL.SHEET.MAP"), " ");
   }
 }
-function AgentMailComponent_ng_container_34_div_5_ng_container_17_p_3_Template(rf, ctx) {
+function AgentMailComponent_ng_container_35_div_5_ng_container_17_p_3_Template(rf, ctx) {
   if (rf & 1) {
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementStart"](0, "p", 210)(1, "mat-icon");
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementStart"](0, "p", 220)(1, "mat-icon");
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtext"](2, "error_outline");
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementEnd"]();
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementStart"](3, "span");
@@ -13712,14 +13886,14 @@ function AgentMailComponent_ng_container_34_div_5_ng_container_17_p_3_Template(r
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementEnd"]()();
   }
   if (rf & 2) {
-    const sheet_r190 = _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵnextContext"]().ngIf;
+    const sheet_r205 = _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵnextContext"]().ngIf;
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵadvance"](4);
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtextInterpolate"](sheet_r190.blocked);
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtextInterpolate"](sheet_r205.blocked);
   }
 }
-function AgentMailComponent_ng_container_34_div_5_ng_container_17_p_7_Template(rf, ctx) {
+function AgentMailComponent_ng_container_35_div_5_ng_container_17_p_7_Template(rf, ctx) {
   if (rf & 1) {
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementStart"](0, "p", 211);
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementStart"](0, "p", 221);
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtext"](1);
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵpipe"](2, "translate");
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementEnd"]();
@@ -13729,66 +13903,66 @@ function AgentMailComponent_ng_container_34_div_5_ng_container_17_p_7_Template(r
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtextInterpolate"](_angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵpipeBind1"](2, 1, "AGENT_MAIL.SHEET.FROM_LAUNCH"));
   }
 }
-const _c14 = function (a0, a1, a2) {
+const _c17 = function (a0, a1, a2) {
   return {
     who: a0,
     button: a1,
     step: a2
   };
 };
-function AgentMailComponent_ng_container_34_div_5_ng_container_17_p_8_Template(rf, ctx) {
+function AgentMailComponent_ng_container_35_div_5_ng_container_17_p_8_Template(rf, ctx) {
   if (rf & 1) {
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementStart"](0, "p", 211);
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementStart"](0, "p", 221);
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtext"](1);
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵpipe"](2, "translate");
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementEnd"]();
   }
   if (rf & 2) {
-    const sheet_r190 = _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵnextContext"]().ngIf;
-    const ctx_r194 = _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵnextContext"](3);
+    const sheet_r205 = _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵnextContext"]().ngIf;
+    const ctx_r209 = _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵnextContext"](3);
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵadvance"](1);
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtextInterpolate1"](" ", _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵpipeBind2"](2, 1, sheet_r190.pressedBy ? "AGENT_MAIL.SHEET.FROM_BUTTON_BY" : "AGENT_MAIL.SHEET.FROM_BUTTON", _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵpureFunction3"](4, _c14, ctx_r194.personText(sheet_r190.pressedBy), sheet_r190.button, sheet_r190.from[0].label)), " ");
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtextInterpolate1"](" ", _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵpipeBind2"](2, 1, sheet_r205.pressedBy ? "AGENT_MAIL.SHEET.FROM_BUTTON_BY" : "AGENT_MAIL.SHEET.FROM_BUTTON", _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵpureFunction3"](4, _c17, ctx_r209.personText(sheet_r205.pressedBy), sheet_r205.button, sheet_r205.from[0].label)), " ");
   }
 }
-function AgentMailComponent_ng_container_34_div_5_ng_container_17_ng_container_9_li_5_Template(rf, ctx) {
+function AgentMailComponent_ng_container_35_div_5_ng_container_17_ng_container_9_li_5_Template(rf, ctx) {
   if (rf & 1) {
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementStart"](0, "li");
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtext"](1);
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementStart"](2, "span", 213);
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementStart"](2, "span", 223);
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtext"](3);
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementEnd"]()();
   }
   if (rf & 2) {
-    const f_r208 = ctx.$implicit;
+    const f_r223 = ctx.$implicit;
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵadvance"](1);
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtextInterpolate1"]("\u00AB", f_r208.label, "\u00BB ");
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtextInterpolate1"]("\u00AB", f_r223.label, "\u00BB ");
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵadvance"](2);
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtextInterpolate"](f_r208.who);
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtextInterpolate"](f_r223.who);
   }
 }
-function AgentMailComponent_ng_container_34_div_5_ng_container_17_ng_container_9_Template(rf, ctx) {
+function AgentMailComponent_ng_container_35_div_5_ng_container_17_ng_container_9_Template(rf, ctx) {
   if (rf & 1) {
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementContainerStart"](0);
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementStart"](1, "p", 211);
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementStart"](1, "p", 221);
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtext"](2);
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵpipe"](3, "translate");
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementEnd"]();
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementStart"](4, "ul", 212);
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtemplate"](5, AgentMailComponent_ng_container_34_div_5_ng_container_17_ng_container_9_li_5_Template, 4, 2, "li", 113);
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementStart"](4, "ul", 222);
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtemplate"](5, AgentMailComponent_ng_container_35_div_5_ng_container_17_ng_container_9_li_5_Template, 4, 2, "li", 84);
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementEnd"]();
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementContainerEnd"]();
   }
   if (rf & 2) {
-    const sheet_r190 = _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵnextContext"]().ngIf;
+    const sheet_r205 = _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵnextContext"]().ngIf;
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵadvance"](2);
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtextInterpolate"](_angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵpipeBind1"](3, 2, sheet_r190.anyOfFrom ? "AGENT_MAIL.SHEET.FROM_ANY" : "AGENT_MAIL.SHEET.FROM_AFTER"));
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtextInterpolate"](_angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵpipeBind1"](3, 2, sheet_r205.anyOfFrom ? "AGENT_MAIL.SHEET.FROM_ANY" : "AGENT_MAIL.SHEET.FROM_AFTER"));
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵadvance"](3);
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵproperty"]("ngForOf", sheet_r190.from);
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵproperty"]("ngForOf", sheet_r205.from);
   }
 }
-function AgentMailComponent_ng_container_34_div_5_ng_container_17_ng_container_10_h4_1_Template(rf, ctx) {
+function AgentMailComponent_ng_container_35_div_5_ng_container_17_ng_container_10_h4_1_Template(rf, ctx) {
   if (rf & 1) {
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementStart"](0, "h4", 203);
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementStart"](0, "h4", 213);
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtext"](1);
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵpipe"](2, "translate");
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementEnd"]();
@@ -13798,31 +13972,31 @@ function AgentMailComponent_ng_container_34_div_5_ng_container_17_ng_container_1
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtextInterpolate"](_angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵpipeBind1"](2, 1, "AGENT_MAIL.SHEET.RECEIVES"));
   }
 }
-function AgentMailComponent_ng_container_34_div_5_ng_container_17_ng_container_10_table_2_tr_16_span_6_Template(rf, ctx) {
+function AgentMailComponent_ng_container_35_div_5_ng_container_17_ng_container_10_table_2_tr_16_span_6_Template(rf, ctx) {
   if (rf & 1) {
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementStart"](0, "span");
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtext"](1);
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementEnd"]();
   }
   if (rf & 2) {
-    const i_r214 = _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵnextContext"]().$implicit;
+    const i_r229 = _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵnextContext"]().$implicit;
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵadvance"](1);
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtextInterpolate"](i_r214.value);
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtextInterpolate"](i_r229.value);
   }
 }
-function AgentMailComponent_ng_container_34_div_5_ng_container_17_ng_container_10_table_2_tr_16_div_7_Template(rf, ctx) {
+function AgentMailComponent_ng_container_35_div_5_ng_container_17_ng_container_10_table_2_tr_16_div_7_Template(rf, ctx) {
   if (rf & 1) {
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementStart"](0, "div", 218);
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementStart"](0, "div", 228);
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtext"](1);
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementEnd"]();
   }
   if (rf & 2) {
-    const f_r220 = ctx.$implicit;
+    const f_r235 = ctx.$implicit;
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵadvance"](1);
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtextInterpolate"](f_r220.path);
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtextInterpolate"](f_r235.path);
   }
 }
-function AgentMailComponent_ng_container_34_div_5_ng_container_17_ng_container_10_table_2_tr_16_ng_container_9_span_1_Template(rf, ctx) {
+function AgentMailComponent_ng_container_35_div_5_ng_container_17_ng_container_10_table_2_tr_16_ng_container_9_span_1_Template(rf, ctx) {
   if (rf & 1) {
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementStart"](0, "span");
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtext"](1);
@@ -13834,127 +14008,127 @@ function AgentMailComponent_ng_container_34_div_5_ng_container_17_ng_container_1
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtextInterpolate"](_angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵpipeBind1"](2, 1, "AGENT_MAIL.SHEET.ORIGIN_FIXED"));
   }
 }
-function AgentMailComponent_ng_container_34_div_5_ng_container_17_ng_container_10_table_2_tr_16_ng_container_9_div_2_span_1_Template(rf, ctx) {
+function AgentMailComponent_ng_container_35_div_5_ng_container_17_ng_container_10_table_2_tr_16_ng_container_9_div_2_span_1_Template(rf, ctx) {
   if (rf & 1) {
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementStart"](0, "span", 216);
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementStart"](0, "span", 226);
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtext"](1);
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementEnd"]();
   }
   if (rf & 2) {
-    const v_r223 = _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵnextContext"]().$implicit;
+    const v_r238 = _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵnextContext"]().$implicit;
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵadvance"](1);
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtextInterpolate1"]("", v_r223.name, ": ");
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtextInterpolate1"]("", v_r238.name, ": ");
   }
 }
-const _c15 = function (a0, a1) {
+const _c18 = function (a0, a1) {
   return {
     step: a0,
     button: a1
   };
 };
-function AgentMailComponent_ng_container_34_div_5_ng_container_17_ng_container_10_table_2_tr_16_ng_container_9_div_2_Template(rf, ctx) {
+function AgentMailComponent_ng_container_35_div_5_ng_container_17_ng_container_10_table_2_tr_16_ng_container_9_div_2_Template(rf, ctx) {
   if (rf & 1) {
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementStart"](0, "div");
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtemplate"](1, AgentMailComponent_ng_container_34_div_5_ng_container_17_ng_container_10_table_2_tr_16_ng_container_9_div_2_span_1_Template, 2, 1, "span", 219);
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtemplate"](1, AgentMailComponent_ng_container_35_div_5_ng_container_17_ng_container_10_table_2_tr_16_ng_container_9_div_2_span_1_Template, 2, 1, "span", 229);
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtext"](2);
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵpipe"](3, "translate");
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementEnd"]();
   }
   if (rf & 2) {
-    const v_r223 = ctx.$implicit;
-    const i_r214 = _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵnextContext"](2).$implicit;
+    const v_r238 = ctx.$implicit;
+    const i_r229 = _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵnextContext"](2).$implicit;
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵadvance"](1);
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵproperty"]("ngIf", v_r223.name !== i_r214.id);
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵproperty"]("ngIf", v_r238.name !== i_r229.id);
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵadvance"](1);
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtextInterpolate"](_angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵpipeBind2"](3, 2, "AGENT_MAIL.SHEET.ORIGIN_" + v_r223.origin, _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵpureFunction2"](5, _c15, v_r223.stepLabel, v_r223.button)));
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtextInterpolate"](_angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵpipeBind2"](3, 2, "AGENT_MAIL.SHEET.ORIGIN_" + v_r238.origin, _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵpureFunction2"](5, _c18, v_r238.stepLabel, v_r238.button)));
   }
 }
-function AgentMailComponent_ng_container_34_div_5_ng_container_17_ng_container_10_table_2_tr_16_ng_container_9_Template(rf, ctx) {
+function AgentMailComponent_ng_container_35_div_5_ng_container_17_ng_container_10_table_2_tr_16_ng_container_9_Template(rf, ctx) {
   if (rf & 1) {
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementContainerStart"](0);
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtemplate"](1, AgentMailComponent_ng_container_34_div_5_ng_container_17_ng_container_10_table_2_tr_16_ng_container_9_span_1_Template, 3, 3, "span", 19);
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtemplate"](2, AgentMailComponent_ng_container_34_div_5_ng_container_17_ng_container_10_table_2_tr_16_ng_container_9_div_2_Template, 4, 8, "div", 113);
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtemplate"](1, AgentMailComponent_ng_container_35_div_5_ng_container_17_ng_container_10_table_2_tr_16_ng_container_9_span_1_Template, 3, 3, "span", 20);
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtemplate"](2, AgentMailComponent_ng_container_35_div_5_ng_container_17_ng_container_10_table_2_tr_16_ng_container_9_div_2_Template, 4, 8, "div", 84);
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementContainerEnd"]();
   }
   if (rf & 2) {
-    const i_r214 = _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵnextContext"]().$implicit;
+    const i_r229 = _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵnextContext"]().$implicit;
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵadvance"](1);
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵproperty"]("ngIf", !i_r214.variables.length);
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵproperty"]("ngIf", !i_r229.variables.length);
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵadvance"](1);
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵproperty"]("ngForOf", i_r214.variables);
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵproperty"]("ngForOf", i_r229.variables);
   }
 }
-function AgentMailComponent_ng_container_34_div_5_ng_container_17_ng_container_10_table_2_tr_16_div_10_span_3_Template(rf, ctx) {
+function AgentMailComponent_ng_container_35_div_5_ng_container_17_ng_container_10_table_2_tr_16_div_10_span_3_Template(rf, ctx) {
   if (rf & 1) {
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementStart"](0, "span", 221);
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementStart"](0, "span", 231);
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtext"](1);
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵpipe"](2, "slice");
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementEnd"]();
   }
   if (rf & 2) {
-    const f_r228 = _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵnextContext"]().$implicit;
+    const f_r243 = _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵnextContext"]().$implicit;
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵadvance"](1);
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtextInterpolate1"](" \u00B7 ", _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵpipeBind3"](2, 1, f_r228.commit, 0, 7), "");
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtextInterpolate1"](" \u00B7 ", _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵpipeBind3"](2, 1, f_r243.commit, 0, 7), "");
   }
 }
-const _c16 = function (a0, a1) {
+const _c19 = function (a0, a1) {
   return {
     step: a0,
     output: a1
   };
 };
-function AgentMailComponent_ng_container_34_div_5_ng_container_17_ng_container_10_table_2_tr_16_div_10_Template(rf, ctx) {
+function AgentMailComponent_ng_container_35_div_5_ng_container_17_ng_container_10_table_2_tr_16_div_10_Template(rf, ctx) {
   if (rf & 1) {
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementStart"](0, "div");
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtext"](1);
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵpipe"](2, "translate");
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtemplate"](3, AgentMailComponent_ng_container_34_div_5_ng_container_17_ng_container_10_table_2_tr_16_div_10_span_3_Template, 3, 5, "span", 220);
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtemplate"](3, AgentMailComponent_ng_container_35_div_5_ng_container_17_ng_container_10_table_2_tr_16_div_10_span_3_Template, 3, 5, "span", 230);
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementEnd"]();
   }
   if (rf & 2) {
-    const f_r228 = ctx.$implicit;
+    const f_r243 = ctx.$implicit;
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵadvance"](1);
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtextInterpolate"](_angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵpipeBind2"](2, 2, "AGENT_MAIL.SHEET.ORIGIN_FILE", _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵpureFunction2"](5, _c16, f_r228.stepLabel, f_r228.output)));
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtextInterpolate"](_angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵpipeBind2"](2, 2, "AGENT_MAIL.SHEET.ORIGIN_FILE", _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵpureFunction2"](5, _c19, f_r243.stepLabel, f_r243.output)));
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵadvance"](2);
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵproperty"]("ngIf", f_r228.commit);
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵproperty"]("ngIf", f_r243.commit);
   }
 }
-function AgentMailComponent_ng_container_34_div_5_ng_container_17_ng_container_10_table_2_tr_16_Template(rf, ctx) {
+function AgentMailComponent_ng_container_35_div_5_ng_container_17_ng_container_10_table_2_tr_16_Template(rf, ctx) {
   if (rf & 1) {
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementStart"](0, "tr")(1, "td", 216);
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementStart"](0, "tr")(1, "td", 226);
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtext"](2);
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementEnd"]();
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementStart"](3, "td");
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtext"](4);
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementEnd"]();
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementStart"](5, "td");
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtemplate"](6, AgentMailComponent_ng_container_34_div_5_ng_container_17_ng_container_10_table_2_tr_16_span_6_Template, 2, 1, "span", 19);
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtemplate"](7, AgentMailComponent_ng_container_34_div_5_ng_container_17_ng_container_10_table_2_tr_16_div_7_Template, 2, 1, "div", 217);
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtemplate"](6, AgentMailComponent_ng_container_35_div_5_ng_container_17_ng_container_10_table_2_tr_16_span_6_Template, 2, 1, "span", 20);
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtemplate"](7, AgentMailComponent_ng_container_35_div_5_ng_container_17_ng_container_10_table_2_tr_16_div_7_Template, 2, 1, "div", 227);
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementEnd"]();
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementStart"](8, "td");
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtemplate"](9, AgentMailComponent_ng_container_34_div_5_ng_container_17_ng_container_10_table_2_tr_16_ng_container_9_Template, 3, 2, "ng-container", 19);
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtemplate"](10, AgentMailComponent_ng_container_34_div_5_ng_container_17_ng_container_10_table_2_tr_16_div_10_Template, 4, 8, "div", 113);
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtemplate"](9, AgentMailComponent_ng_container_35_div_5_ng_container_17_ng_container_10_table_2_tr_16_ng_container_9_Template, 3, 2, "ng-container", 20);
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtemplate"](10, AgentMailComponent_ng_container_35_div_5_ng_container_17_ng_container_10_table_2_tr_16_div_10_Template, 4, 8, "div", 84);
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementEnd"]()();
   }
   if (rf & 2) {
-    const i_r214 = ctx.$implicit;
+    const i_r229 = ctx.$implicit;
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵadvance"](2);
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtextInterpolate"](i_r214.id);
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtextInterpolate"](i_r229.id);
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵadvance"](2);
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtextInterpolate"](i_r214.description);
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtextInterpolate"](i_r229.description);
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵadvance"](2);
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵproperty"]("ngIf", i_r214.kind === "text");
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵproperty"]("ngIf", i_r229.kind === "text");
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵadvance"](1);
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵproperty"]("ngForOf", i_r214.files);
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵproperty"]("ngForOf", i_r229.files);
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵadvance"](2);
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵproperty"]("ngIf", i_r214.kind === "text");
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵproperty"]("ngIf", i_r229.kind === "text");
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵadvance"](1);
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵproperty"]("ngForOf", i_r214.files);
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵproperty"]("ngForOf", i_r229.files);
   }
 }
-function AgentMailComponent_ng_container_34_div_5_ng_container_17_ng_container_10_table_2_Template(rf, ctx) {
+function AgentMailComponent_ng_container_35_div_5_ng_container_17_ng_container_10_table_2_Template(rf, ctx) {
   if (rf & 1) {
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementStart"](0, "table", 215)(1, "thead")(2, "tr")(3, "th");
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementStart"](0, "table", 225)(1, "thead")(2, "tr")(3, "th");
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtext"](4);
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵpipe"](5, "translate");
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementEnd"]();
@@ -13971,11 +14145,11 @@ function AgentMailComponent_ng_container_34_div_5_ng_container_17_ng_container_1
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵpipe"](14, "translate");
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementEnd"]()()();
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementStart"](15, "tbody");
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtemplate"](16, AgentMailComponent_ng_container_34_div_5_ng_container_17_ng_container_10_table_2_tr_16_Template, 11, 6, "tr", 113);
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtemplate"](16, AgentMailComponent_ng_container_35_div_5_ng_container_17_ng_container_10_table_2_tr_16_Template, 11, 6, "tr", 84);
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementEnd"]()();
   }
   if (rf & 2) {
-    const received_r210 = _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵnextContext"]().ngIf;
+    const received_r225 = _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵnextContext"]().ngIf;
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵadvance"](4);
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtextInterpolate"](_angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵpipeBind1"](5, 5, "AGENT_MAIL.SHEET.COL_PARAM"));
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵadvance"](3);
@@ -13985,27 +14159,27 @@ function AgentMailComponent_ng_container_34_div_5_ng_container_17_ng_container_1
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵadvance"](3);
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtextInterpolate"](_angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵpipeBind1"](14, 11, "AGENT_MAIL.SHEET.COL_ORIGIN"));
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵadvance"](3);
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵproperty"]("ngForOf", received_r210);
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵproperty"]("ngForOf", received_r225);
   }
 }
-function AgentMailComponent_ng_container_34_div_5_ng_container_17_ng_container_10_Template(rf, ctx) {
+function AgentMailComponent_ng_container_35_div_5_ng_container_17_ng_container_10_Template(rf, ctx) {
   if (rf & 1) {
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementContainerStart"](0);
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtemplate"](1, AgentMailComponent_ng_container_34_div_5_ng_container_17_ng_container_10_h4_1_Template, 3, 3, "h4", 214);
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtemplate"](2, AgentMailComponent_ng_container_34_div_5_ng_container_17_ng_container_10_table_2_Template, 17, 13, "table", 205);
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtemplate"](1, AgentMailComponent_ng_container_35_div_5_ng_container_17_ng_container_10_h4_1_Template, 3, 3, "h4", 224);
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtemplate"](2, AgentMailComponent_ng_container_35_div_5_ng_container_17_ng_container_10_table_2_Template, 17, 13, "table", 215);
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementContainerEnd"]();
   }
   if (rf & 2) {
-    const received_r210 = ctx.ngIf;
+    const received_r225 = ctx.ngIf;
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵadvance"](1);
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵproperty"]("ngIf", received_r210.length);
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵproperty"]("ngIf", received_r225.length);
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵadvance"](1);
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵproperty"]("ngIf", received_r210.length);
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵproperty"]("ngIf", received_r225.length);
   }
 }
-function AgentMailComponent_ng_container_34_div_5_ng_container_17_ng_container_11_h4_1_Template(rf, ctx) {
+function AgentMailComponent_ng_container_35_div_5_ng_container_17_ng_container_11_h4_1_Template(rf, ctx) {
   if (rf & 1) {
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementStart"](0, "h4", 203);
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementStart"](0, "h4", 213);
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtext"](1);
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵpipe"](2, "translate");
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementEnd"]();
@@ -14015,26 +14189,26 @@ function AgentMailComponent_ng_container_34_div_5_ng_container_17_ng_container_1
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtextInterpolate"](_angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵpipeBind1"](2, 1, "AGENT_MAIL.SHEET.YOU_GIVE"));
   }
 }
-function AgentMailComponent_ng_container_34_div_5_ng_container_17_ng_container_11_table_2_tr_11_div_5_Template(rf, ctx) {
+function AgentMailComponent_ng_container_35_div_5_ng_container_17_ng_container_11_table_2_tr_11_div_5_Template(rf, ctx) {
   if (rf & 1) {
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementStart"](0, "div", 223);
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementStart"](0, "div", 233);
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtext"](1);
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementEnd"]();
   }
   if (rf & 2) {
-    const i_r236 = _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵnextContext"]().$implicit;
+    const i_r251 = _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵnextContext"]().$implicit;
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵadvance"](1);
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtextInterpolate"](i_r236.value);
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtextInterpolate"](i_r251.value);
   }
 }
-function AgentMailComponent_ng_container_34_div_5_ng_container_17_ng_container_11_table_2_tr_11_Template(rf, ctx) {
+function AgentMailComponent_ng_container_35_div_5_ng_container_17_ng_container_11_table_2_tr_11_Template(rf, ctx) {
   if (rf & 1) {
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementStart"](0, "tr")(1, "td", 216);
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementStart"](0, "tr")(1, "td", 226);
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtext"](2);
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementEnd"]();
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementStart"](3, "td");
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtext"](4);
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtemplate"](5, AgentMailComponent_ng_container_34_div_5_ng_container_17_ng_container_11_table_2_tr_11_div_5_Template, 2, 1, "div", 222);
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtemplate"](5, AgentMailComponent_ng_container_35_div_5_ng_container_17_ng_container_11_table_2_tr_11_div_5_Template, 2, 1, "div", 232);
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementEnd"]();
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementStart"](6, "td");
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtext"](7);
@@ -14042,20 +14216,20 @@ function AgentMailComponent_ng_container_34_div_5_ng_container_17_ng_container_1
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementEnd"]()();
   }
   if (rf & 2) {
-    const i_r236 = ctx.$implicit;
+    const i_r251 = ctx.$implicit;
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵadvance"](2);
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtextInterpolate"](i_r236.id);
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtextInterpolate"](i_r251.id);
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵadvance"](2);
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtextInterpolate"](i_r236.ask);
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtextInterpolate"](i_r251.ask);
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵadvance"](1);
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵproperty"]("ngIf", i_r236.value);
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵproperty"]("ngIf", i_r251.value);
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵadvance"](2);
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtextInterpolate"](_angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵpipeBind1"](8, 4, i_r236.required ? "AGENT_MAIL.SHEET.REQUIRED" : "AGENT_MAIL.SHEET.OPTIONAL"));
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtextInterpolate"](_angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵpipeBind1"](8, 4, i_r251.required ? "AGENT_MAIL.SHEET.REQUIRED" : "AGENT_MAIL.SHEET.OPTIONAL"));
   }
 }
-function AgentMailComponent_ng_container_34_div_5_ng_container_17_ng_container_11_table_2_Template(rf, ctx) {
+function AgentMailComponent_ng_container_35_div_5_ng_container_17_ng_container_11_table_2_Template(rf, ctx) {
   if (rf & 1) {
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementStart"](0, "table", 215)(1, "thead")(2, "tr")(3, "th");
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementStart"](0, "table", 225)(1, "thead")(2, "tr")(3, "th");
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtext"](4);
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵpipe"](5, "translate");
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementEnd"]();
@@ -14066,71 +14240,71 @@ function AgentMailComponent_ng_container_34_div_5_ng_container_17_ng_container_1
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelement"](9, "th");
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementEnd"]()();
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementStart"](10, "tbody");
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtemplate"](11, AgentMailComponent_ng_container_34_div_5_ng_container_17_ng_container_11_table_2_tr_11_Template, 9, 6, "tr", 113);
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtemplate"](11, AgentMailComponent_ng_container_35_div_5_ng_container_17_ng_container_11_table_2_tr_11_Template, 9, 6, "tr", 84);
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementEnd"]()();
   }
   if (rf & 2) {
-    const asked_r232 = _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵnextContext"]().ngIf;
+    const asked_r247 = _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵnextContext"]().ngIf;
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵadvance"](4);
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtextInterpolate"](_angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵpipeBind1"](5, 3, "AGENT_MAIL.SHEET.COL_PARAM"));
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵadvance"](3);
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtextInterpolate"](_angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵpipeBind1"](8, 5, "AGENT_MAIL.SHEET.COL_ASK"));
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵadvance"](4);
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵproperty"]("ngForOf", asked_r232);
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵproperty"]("ngForOf", asked_r247);
   }
 }
-function AgentMailComponent_ng_container_34_div_5_ng_container_17_ng_container_11_Template(rf, ctx) {
+function AgentMailComponent_ng_container_35_div_5_ng_container_17_ng_container_11_Template(rf, ctx) {
   if (rf & 1) {
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementContainerStart"](0);
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtemplate"](1, AgentMailComponent_ng_container_34_div_5_ng_container_17_ng_container_11_h4_1_Template, 3, 3, "h4", 214);
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtemplate"](2, AgentMailComponent_ng_container_34_div_5_ng_container_17_ng_container_11_table_2_Template, 12, 7, "table", 205);
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtemplate"](1, AgentMailComponent_ng_container_35_div_5_ng_container_17_ng_container_11_h4_1_Template, 3, 3, "h4", 224);
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtemplate"](2, AgentMailComponent_ng_container_35_div_5_ng_container_17_ng_container_11_table_2_Template, 12, 7, "table", 215);
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementContainerEnd"]();
   }
   if (rf & 2) {
-    const asked_r232 = ctx.ngIf;
+    const asked_r247 = ctx.ngIf;
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵadvance"](1);
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵproperty"]("ngIf", asked_r232.length);
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵproperty"]("ngIf", asked_r247.length);
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵadvance"](1);
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵproperty"]("ngIf", asked_r232.length);
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵproperty"]("ngIf", asked_r247.length);
   }
 }
-function AgentMailComponent_ng_container_34_div_5_ng_container_17_p_15_Template(rf, ctx) {
+function AgentMailComponent_ng_container_35_div_5_ng_container_17_p_15_Template(rf, ctx) {
   if (rf & 1) {
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementStart"](0, "p", 211);
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementStart"](0, "p", 221);
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtext"](1);
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementEnd"]();
   }
   if (rf & 2) {
-    const sheet_r190 = _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵnextContext"]().ngIf;
+    const sheet_r205 = _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵnextContext"]().ngIf;
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵadvance"](1);
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtextInterpolate"](sheet_r190.job);
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtextInterpolate"](sheet_r205.job);
   }
 }
-function AgentMailComponent_ng_container_34_div_5_ng_container_17_p_16_Template(rf, ctx) {
+function AgentMailComponent_ng_container_35_div_5_ng_container_17_p_16_Template(rf, ctx) {
   if (rf & 1) {
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementStart"](0, "p", 211);
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementStart"](0, "p", 221);
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtext"](1);
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementEnd"]();
   }
   if (rf & 2) {
-    const sheet_r190 = _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵnextContext"]().ngIf;
+    const sheet_r205 = _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵnextContext"]().ngIf;
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵadvance"](1);
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtextInterpolate"](sheet_r190.brief);
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtextInterpolate"](sheet_r205.brief);
   }
 }
-function AgentMailComponent_ng_container_34_div_5_ng_container_17_table_17_tr_16_div_6_Template(rf, ctx) {
+function AgentMailComponent_ng_container_35_div_5_ng_container_17_table_17_tr_16_div_6_Template(rf, ctx) {
   if (rf & 1) {
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementStart"](0, "div", 225);
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementStart"](0, "div", 235);
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtext"](1);
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementEnd"]();
   }
   if (rf & 2) {
-    const d_r244 = _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵnextContext"]().$implicit;
+    const d_r259 = _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵnextContext"]().$implicit;
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵadvance"](1);
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtextInterpolate"](d_r244.note);
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtextInterpolate"](d_r259.note);
   }
 }
-function AgentMailComponent_ng_container_34_div_5_ng_container_17_table_17_tr_16_span_10_Template(rf, ctx) {
+function AgentMailComponent_ng_container_35_div_5_ng_container_17_table_17_tr_16_span_10_Template(rf, ctx) {
   if (rf & 1) {
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementStart"](0, "span");
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtext"](1);
@@ -14142,13 +14316,13 @@ function AgentMailComponent_ng_container_34_div_5_ng_container_17_table_17_tr_16
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtextInterpolate"](_angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵpipeBind1"](2, 1, "AGENT_MAIL.SHEET.USED_BY_NONE"));
   }
 }
-const _c17 = function (a0, a1) {
+const _c20 = function (a0, a1) {
   return {
     step: a0,
     input: a1
   };
 };
-function AgentMailComponent_ng_container_34_div_5_ng_container_17_table_17_tr_16_div_11_Template(rf, ctx) {
+function AgentMailComponent_ng_container_35_div_5_ng_container_17_table_17_tr_16_div_11_Template(rf, ctx) {
   if (rf & 1) {
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementStart"](0, "div");
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtext"](1);
@@ -14156,60 +14330,60 @@ function AgentMailComponent_ng_container_34_div_5_ng_container_17_table_17_tr_16
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementEnd"]();
   }
   if (rf & 2) {
-    const u_r249 = ctx.$implicit;
+    const u_r264 = ctx.$implicit;
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵadvance"](1);
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtextInterpolate"](_angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵpipeBind2"](2, 1, "AGENT_MAIL.SHEET.USED_BY_INPUT", _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵpureFunction2"](4, _c17, u_r249.label, u_r249.input)));
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtextInterpolate"](_angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵpipeBind2"](2, 1, "AGENT_MAIL.SHEET.USED_BY_INPUT", _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵpureFunction2"](4, _c20, u_r264.label, u_r264.input)));
   }
 }
-function AgentMailComponent_ng_container_34_div_5_ng_container_17_table_17_tr_16_Template(rf, ctx) {
+function AgentMailComponent_ng_container_35_div_5_ng_container_17_table_17_tr_16_Template(rf, ctx) {
   if (rf & 1) {
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementStart"](0, "tr")(1, "td", 216);
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementStart"](0, "tr")(1, "td", 226);
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtext"](2);
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementEnd"]();
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementStart"](3, "td")(4, "span", 218);
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementStart"](3, "td")(4, "span", 228);
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtext"](5);
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementEnd"]();
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtemplate"](6, AgentMailComponent_ng_container_34_div_5_ng_container_17_table_17_tr_16_div_6_Template, 2, 1, "div", 224);
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtemplate"](6, AgentMailComponent_ng_container_35_div_5_ng_container_17_table_17_tr_16_div_6_Template, 2, 1, "div", 234);
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementEnd"]();
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementStart"](7, "td");
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtext"](8);
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementEnd"]();
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementStart"](9, "td");
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtemplate"](10, AgentMailComponent_ng_container_34_div_5_ng_container_17_table_17_tr_16_span_10_Template, 3, 3, "span", 19);
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtemplate"](11, AgentMailComponent_ng_container_34_div_5_ng_container_17_table_17_tr_16_div_11_Template, 3, 7, "div", 113);
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtemplate"](10, AgentMailComponent_ng_container_35_div_5_ng_container_17_table_17_tr_16_span_10_Template, 3, 3, "span", 20);
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtemplate"](11, AgentMailComponent_ng_container_35_div_5_ng_container_17_table_17_tr_16_div_11_Template, 3, 7, "div", 84);
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementEnd"]()();
   }
   if (rf & 2) {
-    const d_r244 = ctx.$implicit;
-    const sheet_r190 = _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵnextContext"](2).ngIf;
-    const ctx_r242 = _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵnextContext"](3);
+    const d_r259 = ctx.$implicit;
+    const sheet_r205 = _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵnextContext"](2).ngIf;
+    const ctx_r257 = _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵnextContext"](3);
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵadvance"](2);
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtextInterpolate"](d_r244.id);
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtextInterpolate"](d_r259.id);
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵadvance"](3);
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtextInterpolate"](d_r244.path);
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtextInterpolate"](d_r259.path);
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵadvance"](1);
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵproperty"]("ngIf", d_r244.note);
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵproperty"]("ngIf", d_r259.note);
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵadvance"](2);
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtextInterpolate"](ctx_r242.approvalText(sheet_r190));
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtextInterpolate"](ctx_r257.approvalText(sheet_r205));
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵadvance"](2);
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵproperty"]("ngIf", !d_r244.usedBy.length);
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵproperty"]("ngIf", !d_r259.usedBy.length);
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵadvance"](1);
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵproperty"]("ngForOf", d_r244.usedBy);
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵproperty"]("ngForOf", d_r259.usedBy);
   }
 }
-function AgentMailComponent_ng_container_34_div_5_ng_container_17_table_17_tr_17_div_6_Template(rf, ctx) {
+function AgentMailComponent_ng_container_35_div_5_ng_container_17_table_17_tr_17_div_6_Template(rf, ctx) {
   if (rf & 1) {
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementStart"](0, "div", 225);
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementStart"](0, "div", 235);
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtext"](1);
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementEnd"]();
   }
   if (rf & 2) {
-    const v_r251 = _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵnextContext"]().$implicit;
+    const v_r266 = _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵnextContext"]().$implicit;
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵadvance"](1);
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtextInterpolate"](v_r251.description);
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtextInterpolate"](v_r266.description);
   }
 }
-function AgentMailComponent_ng_container_34_div_5_ng_container_17_table_17_tr_17_span_11_Template(rf, ctx) {
+function AgentMailComponent_ng_container_35_div_5_ng_container_17_table_17_tr_17_span_11_Template(rf, ctx) {
   if (rf & 1) {
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementStart"](0, "span");
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtext"](1);
@@ -14221,61 +14395,61 @@ function AgentMailComponent_ng_container_34_div_5_ng_container_17_table_17_tr_17
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtextInterpolate"](_angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵpipeBind1"](2, 1, "AGENT_MAIL.SHEET.USED_BY_NONE"));
   }
 }
-function AgentMailComponent_ng_container_34_div_5_ng_container_17_table_17_tr_17_div_12_Template(rf, ctx) {
+function AgentMailComponent_ng_container_35_div_5_ng_container_17_table_17_tr_17_div_12_Template(rf, ctx) {
   if (rf & 1) {
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementStart"](0, "div");
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtext"](1);
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementEnd"]();
   }
   if (rf & 2) {
-    const u_r256 = ctx.$implicit;
+    const u_r271 = ctx.$implicit;
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵadvance"](1);
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtextInterpolate1"]("\u00AB", u_r256.label, "\u00BB");
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtextInterpolate1"]("\u00AB", u_r271.label, "\u00BB");
   }
 }
-const _c18 = function (a0) {
+const _c21 = function (a0) {
   return {
     variable: a0
   };
 };
-function AgentMailComponent_ng_container_34_div_5_ng_container_17_table_17_tr_17_Template(rf, ctx) {
+function AgentMailComponent_ng_container_35_div_5_ng_container_17_table_17_tr_17_Template(rf, ctx) {
   if (rf & 1) {
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementStart"](0, "tr")(1, "td", 216);
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementStart"](0, "tr")(1, "td", 226);
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtext"](2);
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementEnd"]();
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementStart"](3, "td");
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtext"](4);
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵpipe"](5, "translate");
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtemplate"](6, AgentMailComponent_ng_container_34_div_5_ng_container_17_table_17_tr_17_div_6_Template, 2, 1, "div", 224);
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtemplate"](6, AgentMailComponent_ng_container_35_div_5_ng_container_17_table_17_tr_17_div_6_Template, 2, 1, "div", 234);
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementEnd"]();
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementStart"](7, "td");
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtext"](8);
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵpipe"](9, "translate");
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementEnd"]();
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementStart"](10, "td");
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtemplate"](11, AgentMailComponent_ng_container_34_div_5_ng_container_17_table_17_tr_17_span_11_Template, 3, 3, "span", 19);
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtemplate"](12, AgentMailComponent_ng_container_34_div_5_ng_container_17_table_17_tr_17_div_12_Template, 2, 1, "div", 113);
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtemplate"](11, AgentMailComponent_ng_container_35_div_5_ng_container_17_table_17_tr_17_span_11_Template, 3, 3, "span", 20);
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtemplate"](12, AgentMailComponent_ng_container_35_div_5_ng_container_17_table_17_tr_17_div_12_Template, 2, 1, "div", 84);
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementEnd"]()();
   }
   if (rf & 2) {
-    const v_r251 = ctx.$implicit;
+    const v_r266 = ctx.$implicit;
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵadvance"](2);
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtextInterpolate"](v_r251.id);
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtextInterpolate"](v_r266.id);
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵadvance"](2);
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtextInterpolate"](_angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵpipeBind2"](5, 6, "AGENT_MAIL.SHEET.VALUE_OF_ROUND", _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵpureFunction1"](11, _c18, v_r251.variable || v_r251.id)));
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtextInterpolate"](_angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵpipeBind2"](5, 6, "AGENT_MAIL.SHEET.VALUE_OF_ROUND", _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵpureFunction1"](11, _c21, v_r266.variable || v_r266.id)));
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵadvance"](2);
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵproperty"]("ngIf", v_r251.description);
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵproperty"]("ngIf", v_r266.description);
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵadvance"](2);
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtextInterpolate"](_angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵpipeBind1"](9, 9, "AGENT_MAIL.SHEET.VALUE_NO_APPROVAL"));
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵadvance"](3);
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵproperty"]("ngIf", !v_r251.usedBy.length);
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵproperty"]("ngIf", !v_r266.usedBy.length);
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵadvance"](1);
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵproperty"]("ngForOf", v_r251.usedBy);
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵproperty"]("ngForOf", v_r266.usedBy);
   }
 }
-function AgentMailComponent_ng_container_34_div_5_ng_container_17_table_17_Template(rf, ctx) {
+function AgentMailComponent_ng_container_35_div_5_ng_container_17_table_17_Template(rf, ctx) {
   if (rf & 1) {
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementStart"](0, "table", 215)(1, "thead")(2, "tr")(3, "th");
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementStart"](0, "table", 225)(1, "thead")(2, "tr")(3, "th");
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtext"](4);
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵpipe"](5, "translate");
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementEnd"]();
@@ -14292,12 +14466,12 @@ function AgentMailComponent_ng_container_34_div_5_ng_container_17_table_17_Templ
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵpipe"](14, "translate");
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementEnd"]()()();
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementStart"](15, "tbody");
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtemplate"](16, AgentMailComponent_ng_container_34_div_5_ng_container_17_table_17_tr_16_Template, 12, 6, "tr", 113);
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtemplate"](17, AgentMailComponent_ng_container_34_div_5_ng_container_17_table_17_tr_17_Template, 13, 13, "tr", 113);
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtemplate"](16, AgentMailComponent_ng_container_35_div_5_ng_container_17_table_17_tr_16_Template, 12, 6, "tr", 84);
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtemplate"](17, AgentMailComponent_ng_container_35_div_5_ng_container_17_table_17_tr_17_Template, 13, 13, "tr", 84);
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementEnd"]()();
   }
   if (rf & 2) {
-    const sheet_r190 = _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵnextContext"]().ngIf;
+    const sheet_r205 = _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵnextContext"]().ngIf;
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵadvance"](4);
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtextInterpolate"](_angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵpipeBind1"](5, 6, "AGENT_MAIL.SHEET.COL_DELIVERY"));
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵadvance"](3);
@@ -14307,75 +14481,75 @@ function AgentMailComponent_ng_container_34_div_5_ng_container_17_table_17_Templ
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵadvance"](3);
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtextInterpolate"](_angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵpipeBind1"](14, 12, "AGENT_MAIL.SHEET.COL_USED_BY"));
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵadvance"](3);
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵproperty"]("ngForOf", sheet_r190.deliveries);
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵproperty"]("ngForOf", sheet_r205.deliveries);
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵadvance"](1);
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵproperty"]("ngForOf", sheet_r190.values);
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵproperty"]("ngForOf", sheet_r205.values);
   }
 }
-function AgentMailComponent_ng_container_34_div_5_ng_container_17_p_18_span_3_ng_container_3_Template(rf, ctx) {
+function AgentMailComponent_ng_container_35_div_5_ng_container_17_p_18_span_3_ng_container_3_Template(rf, ctx) {
   if (rf & 1) {
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementContainerStart"](0);
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtext"](1);
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementContainerEnd"]();
   }
   if (rf & 2) {
-    const r_r259 = _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵnextContext"]().$implicit;
+    const r_r274 = _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵnextContext"]().$implicit;
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵadvance"](1);
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtextInterpolate1"](", \u00AB", r_r259.section, "\u00BB");
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtextInterpolate1"](", \u00AB", r_r274.section, "\u00BB");
   }
 }
-function AgentMailComponent_ng_container_34_div_5_ng_container_17_p_18_span_3_ng_container_4_Template(rf, ctx) {
+function AgentMailComponent_ng_container_35_div_5_ng_container_17_p_18_span_3_ng_container_4_Template(rf, ctx) {
   if (rf & 1) {
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementContainerStart"](0);
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtext"](1, "; ");
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementContainerEnd"]();
   }
 }
-function AgentMailComponent_ng_container_34_div_5_ng_container_17_p_18_span_3_Template(rf, ctx) {
+function AgentMailComponent_ng_container_35_div_5_ng_container_17_p_18_span_3_Template(rf, ctx) {
   if (rf & 1) {
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementStart"](0, "span")(1, "span", 218);
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementStart"](0, "span")(1, "span", 228);
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtext"](2);
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementEnd"]();
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtemplate"](3, AgentMailComponent_ng_container_34_div_5_ng_container_17_p_18_span_3_ng_container_3_Template, 2, 1, "ng-container", 19);
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtemplate"](4, AgentMailComponent_ng_container_34_div_5_ng_container_17_p_18_span_3_ng_container_4_Template, 2, 0, "ng-container", 19);
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtemplate"](3, AgentMailComponent_ng_container_35_div_5_ng_container_17_p_18_span_3_ng_container_3_Template, 2, 1, "ng-container", 20);
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtemplate"](4, AgentMailComponent_ng_container_35_div_5_ng_container_17_p_18_span_3_ng_container_4_Template, 2, 0, "ng-container", 20);
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementEnd"]();
   }
   if (rf & 2) {
-    const r_r259 = ctx.$implicit;
-    const last_r260 = ctx.last;
+    const r_r274 = ctx.$implicit;
+    const last_r275 = ctx.last;
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵadvance"](2);
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtextInterpolate"](r_r259.path);
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtextInterpolate"](r_r274.path);
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵadvance"](1);
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵproperty"]("ngIf", r_r259.section);
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵproperty"]("ngIf", r_r274.section);
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵadvance"](1);
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵproperty"]("ngIf", !last_r260);
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵproperty"]("ngIf", !last_r275);
   }
 }
-function AgentMailComponent_ng_container_34_div_5_ng_container_17_p_18_Template(rf, ctx) {
+function AgentMailComponent_ng_container_35_div_5_ng_container_17_p_18_Template(rf, ctx) {
   if (rf & 1) {
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementStart"](0, "p", 226);
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementStart"](0, "p", 236);
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtext"](1);
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵpipe"](2, "translate");
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtemplate"](3, AgentMailComponent_ng_container_34_div_5_ng_container_17_p_18_span_3_Template, 5, 3, "span", 113);
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtemplate"](3, AgentMailComponent_ng_container_35_div_5_ng_container_17_p_18_span_3_Template, 5, 3, "span", 84);
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementEnd"]();
   }
   if (rf & 2) {
-    const sheet_r190 = _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵnextContext"]().ngIf;
+    const sheet_r205 = _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵnextContext"]().ngIf;
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵadvance"](1);
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtextInterpolate1"](" ", _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵpipeBind1"](2, 2, "AGENT_MAIL.SHEET.READS"), " ");
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵadvance"](2);
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵproperty"]("ngForOf", sheet_r190.reads);
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵproperty"]("ngForOf", sheet_r205.reads);
   }
 }
-function AgentMailComponent_ng_container_34_div_5_ng_container_17_div_19_button_1_Template(rf, ctx) {
+function AgentMailComponent_ng_container_35_div_5_ng_container_17_div_19_button_1_Template(rf, ctx) {
   if (rf & 1) {
-    const _r269 = _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵgetCurrentView"]();
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementStart"](0, "button", 230);
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵlistener"]("click", function AgentMailComponent_ng_container_34_div_5_ng_container_17_div_19_button_1_Template_button_click_0_listener() {
-      _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵrestoreView"](_r269);
-      const sheet_r190 = _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵnextContext"](2).ngIf;
-      const ctx_r267 = _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵnextContext"](3);
-      return _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵresetView"](ctx_r267.beginAsk(sheet_r190));
+    const _r284 = _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵgetCurrentView"]();
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementStart"](0, "button", 240);
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵlistener"]("click", function AgentMailComponent_ng_container_35_div_5_ng_container_17_div_19_button_1_Template_button_click_0_listener() {
+      _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵrestoreView"](_r284);
+      const sheet_r205 = _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵnextContext"](2).ngIf;
+      const ctx_r282 = _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵnextContext"](3);
+      return _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵresetView"](ctx_r282.beginAsk(sheet_r205));
     });
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵpipe"](1, "translate");
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementStart"](2, "mat-icon");
@@ -14391,77 +14565,77 @@ function AgentMailComponent_ng_container_34_div_5_ng_container_17_div_19_button_
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtextInterpolate1"](" ", _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵpipeBind1"](5, 4, "AGENT_MAIL.CHANGE.ASK"), " ");
   }
 }
-const _c19 = function (a0) {
+const _c22 = function (a0) {
   return {
     step: a0
   };
 };
-function AgentMailComponent_ng_container_34_div_5_ng_container_17_div_19_div_2_option_5_Template(rf, ctx) {
+function AgentMailComponent_ng_container_35_div_5_ng_container_17_div_19_div_2_option_5_Template(rf, ctx) {
   if (rf & 1) {
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementStart"](0, "option", 240);
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementStart"](0, "option", 250);
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtext"](1);
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵpipe"](2, "translate");
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementEnd"]();
   }
   if (rf & 2) {
-    const n_r271 = ctx.$implicit;
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵproperty"]("value", n_r271.key);
+    const n_r286 = ctx.$implicit;
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵproperty"]("value", n_r286.key);
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵadvance"](1);
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtextInterpolate"](_angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵpipeBind2"](2, 2, "AGENT_MAIL.CHANGE.OPTION_" + n_r271.direction, _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵpureFunction1"](5, _c19, n_r271.label)));
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtextInterpolate"](_angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵpipeBind2"](2, 2, "AGENT_MAIL.CHANGE.OPTION_" + n_r286.direction, _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵpureFunction1"](5, _c22, n_r286.label)));
   }
 }
-function AgentMailComponent_ng_container_34_div_5_ng_container_17_div_19_div_2_Template(rf, ctx) {
+function AgentMailComponent_ng_container_35_div_5_ng_container_17_div_19_div_2_Template(rf, ctx) {
   if (rf & 1) {
-    const _r273 = _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵgetCurrentView"]();
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementStart"](0, "div", 231)(1, "label", 232);
+    const _r288 = _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵgetCurrentView"]();
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementStart"](0, "div", 241)(1, "label", 242);
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtext"](2);
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵpipe"](3, "translate");
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementEnd"]();
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementStart"](4, "select", 233);
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵlistener"]("ngModelChange", function AgentMailComponent_ng_container_34_div_5_ng_container_17_div_19_div_2_Template_select_ngModelChange_4_listener($event) {
-      _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵrestoreView"](_r273);
-      const ctx_r272 = _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵnextContext"](5);
-      return _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵresetView"](ctx_r272.asking.other = $event);
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementStart"](4, "select", 243);
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵlistener"]("ngModelChange", function AgentMailComponent_ng_container_35_div_5_ng_container_17_div_19_div_2_Template_select_ngModelChange_4_listener($event) {
+      _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵrestoreView"](_r288);
+      const ctx_r287 = _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵnextContext"](5);
+      return _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵresetView"](ctx_r287.asking.other = $event);
     });
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtemplate"](5, AgentMailComponent_ng_container_34_div_5_ng_container_17_div_19_div_2_option_5_Template, 3, 7, "option", 234);
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtemplate"](5, AgentMailComponent_ng_container_35_div_5_ng_container_17_div_19_div_2_option_5_Template, 3, 7, "option", 244);
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementEnd"]();
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementStart"](6, "label", 235);
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementStart"](6, "label", 245);
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtext"](7);
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵpipe"](8, "translate");
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementEnd"]();
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementStart"](9, "textarea", 236);
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵlistener"]("ngModelChange", function AgentMailComponent_ng_container_34_div_5_ng_container_17_div_19_div_2_Template_textarea_ngModelChange_9_listener($event) {
-      _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵrestoreView"](_r273);
-      const ctx_r274 = _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵnextContext"](5);
-      return _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵresetView"](ctx_r274.asking.what = $event);
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementStart"](9, "textarea", 246);
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵlistener"]("ngModelChange", function AgentMailComponent_ng_container_35_div_5_ng_container_17_div_19_div_2_Template_textarea_ngModelChange_9_listener($event) {
+      _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵrestoreView"](_r288);
+      const ctx_r289 = _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵnextContext"](5);
+      return _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵresetView"](ctx_r289.asking.what = $event);
     });
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementEnd"]();
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementStart"](10, "label", 237);
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementStart"](10, "label", 247);
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtext"](11);
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵpipe"](12, "translate");
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementEnd"]();
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementStart"](13, "input", 238);
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵlistener"]("ngModelChange", function AgentMailComponent_ng_container_34_div_5_ng_container_17_div_19_div_2_Template_input_ngModelChange_13_listener($event) {
-      _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵrestoreView"](_r273);
-      const ctx_r275 = _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵnextContext"](5);
-      return _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵresetView"](ctx_r275.asking.why = $event);
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementStart"](13, "input", 248);
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵlistener"]("ngModelChange", function AgentMailComponent_ng_container_35_div_5_ng_container_17_div_19_div_2_Template_input_ngModelChange_13_listener($event) {
+      _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵrestoreView"](_r288);
+      const ctx_r290 = _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵnextContext"](5);
+      return _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵresetView"](ctx_r290.asking.why = $event);
     });
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementEnd"]();
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementStart"](14, "div", 98)(15, "button", 149);
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵlistener"]("click", function AgentMailComponent_ng_container_34_div_5_ng_container_17_div_19_div_2_Template_button_click_15_listener() {
-      _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵrestoreView"](_r273);
-      const ctx_r276 = _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵnextContext"](5);
-      return _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵresetView"](ctx_r276.asking = null);
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementStart"](14, "div", 104)(15, "button", 160);
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵlistener"]("click", function AgentMailComponent_ng_container_35_div_5_ng_container_17_div_19_div_2_Template_button_click_15_listener() {
+      _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵrestoreView"](_r288);
+      const ctx_r291 = _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵnextContext"](5);
+      return _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵresetView"](ctx_r291.asking = null);
     });
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtext"](16);
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵpipe"](17, "translate");
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementEnd"]();
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementStart"](18, "button", 239);
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵlistener"]("click", function AgentMailComponent_ng_container_34_div_5_ng_container_17_div_19_div_2_Template_button_click_18_listener() {
-      _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵrestoreView"](_r273);
-      const sheet_r190 = _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵnextContext"](2).ngIf;
-      const ctx_r277 = _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵnextContext"](3);
-      return _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵresetView"](ctx_r277.sendAsk(ctx_r277.selected.assignment, sheet_r190));
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementStart"](18, "button", 249);
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵlistener"]("click", function AgentMailComponent_ng_container_35_div_5_ng_container_17_div_19_div_2_Template_button_click_18_listener() {
+      _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵrestoreView"](_r288);
+      const sheet_r205 = _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵnextContext"](2).ngIf;
+      const ctx_r292 = _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵnextContext"](3);
+      return _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵresetView"](ctx_r292.sendAsk(ctx_r292.selected.assignment, sheet_r205));
     });
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementStart"](19, "mat-icon");
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtext"](20, "send");
@@ -14471,131 +14645,131 @@ function AgentMailComponent_ng_container_34_div_5_ng_container_17_div_19_div_2_T
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementEnd"]()()();
   }
   if (rf & 2) {
-    const sheet_r190 = _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵnextContext"](2).ngIf;
-    const ctx_r266 = _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵnextContext"](3);
+    const sheet_r205 = _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵnextContext"](2).ngIf;
+    const ctx_r281 = _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵnextContext"](3);
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵadvance"](2);
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtextInterpolate"](_angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵpipeBind1"](3, 10, "AGENT_MAIL.CHANGE.ASK_OTHER"));
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵadvance"](2);
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵproperty"]("ngModel", ctx_r266.asking.other);
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵproperty"]("ngModel", ctx_r281.asking.other);
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵadvance"](1);
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵproperty"]("ngForOf", ctx_r266.neighbours(sheet_r190));
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵproperty"]("ngForOf", ctx_r281.neighbours(sheet_r205));
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵadvance"](2);
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtextInterpolate"](_angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵpipeBind1"](8, 12, "AGENT_MAIL.CHANGE.ASK_WHAT"));
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵadvance"](2);
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵproperty"]("ngModel", ctx_r266.asking.what);
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵproperty"]("ngModel", ctx_r281.asking.what);
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵadvance"](2);
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtextInterpolate"](_angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵpipeBind1"](12, 14, "AGENT_MAIL.CHANGE.ASK_WHY"));
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵadvance"](2);
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵproperty"]("ngModel", ctx_r266.asking.why);
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵproperty"]("ngModel", ctx_r281.asking.why);
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵadvance"](3);
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtextInterpolate"](_angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵpipeBind1"](17, 16, "COMMON.CANCEL"));
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵadvance"](2);
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵproperty"]("disabled", ctx_r266.deciding || !ctx_r266.asking.what.trim());
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵproperty"]("disabled", ctx_r281.deciding || !ctx_r281.asking.what.trim());
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵadvance"](3);
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtextInterpolate1"](" ", _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵpipeBind1"](22, 18, "AGENT_MAIL.CHANGE.SEND"), " ");
   }
 }
-function AgentMailComponent_ng_container_34_div_5_ng_container_17_div_19_Template(rf, ctx) {
+function AgentMailComponent_ng_container_35_div_5_ng_container_17_div_19_Template(rf, ctx) {
   if (rf & 1) {
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementStart"](0, "div", 227);
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtemplate"](1, AgentMailComponent_ng_container_34_div_5_ng_container_17_div_19_button_1_Template, 6, 6, "button", 228);
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtemplate"](2, AgentMailComponent_ng_container_34_div_5_ng_container_17_div_19_div_2_Template, 23, 20, "div", 229);
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementStart"](0, "div", 237);
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtemplate"](1, AgentMailComponent_ng_container_35_div_5_ng_container_17_div_19_button_1_Template, 6, 6, "button", 238);
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtemplate"](2, AgentMailComponent_ng_container_35_div_5_ng_container_17_div_19_div_2_Template, 23, 20, "div", 239);
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementEnd"]();
   }
   if (rf & 2) {
-    const ctx_r202 = _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵnextContext"](4);
+    const ctx_r217 = _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵnextContext"](4);
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵadvance"](1);
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵproperty"]("ngIf", !ctx_r202.asking);
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵproperty"]("ngIf", !ctx_r217.asking);
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵadvance"](1);
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵproperty"]("ngIf", ctx_r202.asking);
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵproperty"]("ngIf", ctx_r217.asking);
   }
 }
-function AgentMailComponent_ng_container_34_div_5_ng_container_17_Template(rf, ctx) {
+function AgentMailComponent_ng_container_35_div_5_ng_container_17_Template(rf, ctx) {
   if (rf & 1) {
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementContainerStart"](0);
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementStart"](1, "div", 200);
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtemplate"](2, AgentMailComponent_ng_container_34_div_5_ng_container_17_button_2_Template, 5, 3, "button", 201);
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtemplate"](3, AgentMailComponent_ng_container_34_div_5_ng_container_17_p_3_Template, 5, 1, "p", 202);
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementStart"](4, "h4", 203);
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementStart"](1, "div", 210);
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtemplate"](2, AgentMailComponent_ng_container_35_div_5_ng_container_17_button_2_Template, 5, 3, "button", 211);
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtemplate"](3, AgentMailComponent_ng_container_35_div_5_ng_container_17_p_3_Template, 5, 1, "p", 212);
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementStart"](4, "h4", 213);
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtext"](5);
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵpipe"](6, "translate");
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementEnd"]();
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtemplate"](7, AgentMailComponent_ng_container_34_div_5_ng_container_17_p_7_Template, 3, 3, "p", 204);
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtemplate"](8, AgentMailComponent_ng_container_34_div_5_ng_container_17_p_8_Template, 3, 8, "p", 204);
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtemplate"](9, AgentMailComponent_ng_container_34_div_5_ng_container_17_ng_container_9_Template, 6, 4, "ng-container", 19);
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtemplate"](10, AgentMailComponent_ng_container_34_div_5_ng_container_17_ng_container_10_Template, 3, 2, "ng-container", 19);
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtemplate"](11, AgentMailComponent_ng_container_34_div_5_ng_container_17_ng_container_11_Template, 3, 2, "ng-container", 19);
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementStart"](12, "h4", 203);
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtemplate"](7, AgentMailComponent_ng_container_35_div_5_ng_container_17_p_7_Template, 3, 3, "p", 214);
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtemplate"](8, AgentMailComponent_ng_container_35_div_5_ng_container_17_p_8_Template, 3, 8, "p", 214);
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtemplate"](9, AgentMailComponent_ng_container_35_div_5_ng_container_17_ng_container_9_Template, 6, 4, "ng-container", 20);
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtemplate"](10, AgentMailComponent_ng_container_35_div_5_ng_container_17_ng_container_10_Template, 3, 2, "ng-container", 20);
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtemplate"](11, AgentMailComponent_ng_container_35_div_5_ng_container_17_ng_container_11_Template, 3, 2, "ng-container", 20);
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementStart"](12, "h4", 213);
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtext"](13);
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵpipe"](14, "translate");
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementEnd"]();
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtemplate"](15, AgentMailComponent_ng_container_34_div_5_ng_container_17_p_15_Template, 2, 1, "p", 204);
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtemplate"](16, AgentMailComponent_ng_container_34_div_5_ng_container_17_p_16_Template, 2, 1, "p", 204);
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtemplate"](17, AgentMailComponent_ng_container_34_div_5_ng_container_17_table_17_Template, 18, 14, "table", 205);
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtemplate"](18, AgentMailComponent_ng_container_34_div_5_ng_container_17_p_18_Template, 4, 4, "p", 206);
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtemplate"](15, AgentMailComponent_ng_container_35_div_5_ng_container_17_p_15_Template, 2, 1, "p", 214);
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtemplate"](16, AgentMailComponent_ng_container_35_div_5_ng_container_17_p_16_Template, 2, 1, "p", 214);
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtemplate"](17, AgentMailComponent_ng_container_35_div_5_ng_container_17_table_17_Template, 18, 14, "table", 215);
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtemplate"](18, AgentMailComponent_ng_container_35_div_5_ng_container_17_p_18_Template, 4, 4, "p", 216);
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementEnd"]();
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtemplate"](19, AgentMailComponent_ng_container_34_div_5_ng_container_17_div_19_Template, 3, 2, "div", 207);
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementStart"](20, "details", 208)(21, "summary");
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtemplate"](19, AgentMailComponent_ng_container_35_div_5_ng_container_17_div_19_Template, 3, 2, "div", 217);
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementStart"](20, "details", 218)(21, "summary");
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtext"](22);
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵpipe"](23, "translate");
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementEnd"]();
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementStart"](24, "div", 135);
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementStart"](24, "div", 132);
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtext"](25);
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementEnd"]()();
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementContainerEnd"]();
   }
   if (rf & 2) {
-    const sheet_r190 = ctx.ngIf;
-    const ctx_r183 = _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵnextContext"](3);
+    const sheet_r205 = ctx.ngIf;
+    const ctx_r198 = _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵnextContext"](3);
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵadvance"](2);
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵproperty"]("ngIf", ctx_r183.selected.assignment.workflowRound);
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵproperty"]("ngIf", ctx_r198.selected.assignment.workflowRound);
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵadvance"](1);
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵproperty"]("ngIf", sheet_r190.blocked);
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵproperty"]("ngIf", sheet_r205.blocked);
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵadvance"](2);
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtextInterpolate"](_angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵpipeBind1"](6, 16, "AGENT_MAIL.SHEET.FROM"));
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵadvance"](2);
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵproperty"]("ngIf", !sheet_r190.from.length);
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵproperty"]("ngIf", !sheet_r205.from.length);
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵadvance"](1);
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵproperty"]("ngIf", sheet_r190.from.length && sheet_r190.button);
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵproperty"]("ngIf", sheet_r205.from.length && sheet_r205.button);
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵadvance"](1);
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵproperty"]("ngIf", sheet_r190.from.length && !sheet_r190.button);
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵproperty"]("ngIf", sheet_r205.from.length && !sheet_r205.button);
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵadvance"](1);
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵproperty"]("ngIf", ctx_r183.sheetReceives(sheet_r190));
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵproperty"]("ngIf", ctx_r198.sheetReceives(sheet_r205));
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵadvance"](1);
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵproperty"]("ngIf", ctx_r183.sheetAsks(sheet_r190));
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵproperty"]("ngIf", ctx_r198.sheetAsks(sheet_r205));
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵadvance"](2);
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtextInterpolate"](_angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵpipeBind1"](14, 18, "AGENT_MAIL.SHEET.WILL_DO"));
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵadvance"](2);
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵproperty"]("ngIf", sheet_r190.job);
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵproperty"]("ngIf", sheet_r205.job);
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵadvance"](1);
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵproperty"]("ngIf", sheet_r190.brief);
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵproperty"]("ngIf", sheet_r205.brief);
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵadvance"](1);
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵproperty"]("ngIf", sheet_r190.deliveries.length || sheet_r190.values.length);
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵproperty"]("ngIf", sheet_r205.deliveries.length || sheet_r205.values.length);
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵadvance"](1);
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵproperty"]("ngIf", sheet_r190.reads.length);
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵproperty"]("ngIf", sheet_r205.reads.length);
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵadvance"](1);
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵproperty"]("ngIf", ctx_r183.neighbours(sheet_r190).length);
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵproperty"]("ngIf", ctx_r198.neighbours(sheet_r205).length);
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵadvance"](3);
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtextInterpolate"](_angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵpipeBind1"](23, 20, "AGENT_MAIL.SHEET.RAW"));
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵadvance"](3);
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtextInterpolate"](ctx_r183.selected.assignment.body);
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtextInterpolate"](ctx_r198.selected.assignment.body);
   }
 }
-function AgentMailComponent_ng_container_34_div_5_ng_template_18_Template(rf, ctx) {
+function AgentMailComponent_ng_container_35_div_5_ng_template_18_Template(rf, ctx) {
   if (rf & 1) {
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementStart"](0, "div", 135);
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementStart"](0, "div", 132);
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtext"](1);
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementEnd"]();
   }
   if (rf & 2) {
-    const ctx_r185 = _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵnextContext"](3);
+    const ctx_r200 = _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵnextContext"](3);
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵadvance"](1);
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtextInterpolate"](ctx_r185.selected.assignment.body);
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtextInterpolate"](ctx_r200.selected.assignment.body);
   }
 }
-function AgentMailComponent_ng_container_34_div_5_p_20_Template(rf, ctx) {
+function AgentMailComponent_ng_container_35_div_5_p_20_Template(rf, ctx) {
   if (rf & 1) {
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementStart"](0, "p", 241)(1, "mat-icon");
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementStart"](0, "p", 251)(1, "mat-icon");
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtext"](2, "undo");
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementEnd"]();
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementStart"](3, "span")(4, "strong");
@@ -14606,21 +14780,21 @@ function AgentMailComponent_ng_container_34_div_5_p_20_Template(rf, ctx) {
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementEnd"]()();
   }
   if (rf & 2) {
-    const ctx_r186 = _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵnextContext"](3);
+    const ctx_r201 = _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵnextContext"](3);
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵadvance"](5);
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtextInterpolate"](_angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵpipeBind1"](6, 2, "AGENT_MAIL.TOSTART_REWORK_NOTE"));
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵadvance"](2);
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtextInterpolate1"](" ", ctx_r186.selected.assignment.reworkNote, "");
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtextInterpolate1"](" ", ctx_r201.selected.assignment.reworkNote, "");
   }
 }
-function AgentMailComponent_ng_container_34_div_5_div_21_button_1_Template(rf, ctx) {
+function AgentMailComponent_ng_container_35_div_5_div_21_button_1_Template(rf, ctx) {
   if (rf & 1) {
-    const _r282 = _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵgetCurrentView"]();
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementStart"](0, "button", 245);
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵlistener"]("click", function AgentMailComponent_ng_container_34_div_5_div_21_button_1_Template_button_click_0_listener() {
-      _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵrestoreView"](_r282);
-      const ctx_r281 = _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵnextContext"](4);
-      return _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵresetView"](ctx_r281.passing = true);
+    const _r297 = _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵgetCurrentView"]();
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementStart"](0, "button", 255);
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵlistener"]("click", function AgentMailComponent_ng_container_35_div_5_div_21_button_1_Template_button_click_0_listener() {
+      _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵrestoreView"](_r297);
+      const ctx_r296 = _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵnextContext"](4);
+      return _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵresetView"](ctx_r296.passing = true);
     });
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementStart"](1, "mat-icon");
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtext"](2, "forward");
@@ -14630,22 +14804,22 @@ function AgentMailComponent_ng_container_34_div_5_div_21_button_1_Template(rf, c
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementEnd"]();
   }
   if (rf & 2) {
-    const ctx_r280 = _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵnextContext"](4);
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵproperty"]("disabled", ctx_r280.deciding);
+    const ctx_r295 = _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵnextContext"](4);
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵproperty"]("disabled", ctx_r295.deciding);
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵadvance"](3);
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtextInterpolate1"](" ", _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵpipeBind1"](4, 2, "AGENT_MAIL.TOSTART_PASS"), " ");
   }
 }
-function AgentMailComponent_ng_container_34_div_5_div_21_Template(rf, ctx) {
+function AgentMailComponent_ng_container_35_div_5_div_21_Template(rf, ctx) {
   if (rf & 1) {
-    const _r284 = _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵgetCurrentView"]();
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementStart"](0, "div", 98);
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtemplate"](1, AgentMailComponent_ng_container_34_div_5_div_21_button_1_Template, 5, 4, "button", 242);
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementStart"](2, "button", 243);
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵlistener"]("click", function AgentMailComponent_ng_container_34_div_5_div_21_Template_button_click_2_listener() {
-      _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵrestoreView"](_r284);
-      const ctx_r283 = _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵnextContext"](3);
-      return _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵresetView"](ctx_r283.declining = true);
+    const _r299 = _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵgetCurrentView"]();
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementStart"](0, "div", 104);
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtemplate"](1, AgentMailComponent_ng_container_35_div_5_div_21_button_1_Template, 5, 4, "button", 252);
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementStart"](2, "button", 253);
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵlistener"]("click", function AgentMailComponent_ng_container_35_div_5_div_21_Template_button_click_2_listener() {
+      _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵrestoreView"](_r299);
+      const ctx_r298 = _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵnextContext"](3);
+      return _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵresetView"](ctx_r298.declining = true);
     });
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementStart"](3, "mat-icon");
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtext"](4, "do_not_disturb_on");
@@ -14653,11 +14827,11 @@ function AgentMailComponent_ng_container_34_div_5_div_21_Template(rf, ctx) {
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtext"](5);
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵpipe"](6, "translate");
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementEnd"]();
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementStart"](7, "button", 244);
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵlistener"]("click", function AgentMailComponent_ng_container_34_div_5_div_21_Template_button_click_7_listener() {
-      _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵrestoreView"](_r284);
-      const ctx_r285 = _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵnextContext"](3);
-      return _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵresetView"](ctx_r285.openStart(ctx_r285.selected));
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementStart"](7, "button", 254);
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵlistener"]("click", function AgentMailComponent_ng_container_35_div_5_div_21_Template_button_click_7_listener() {
+      _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵrestoreView"](_r299);
+      const ctx_r300 = _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵnextContext"](3);
+      return _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵresetView"](ctx_r300.openStart(ctx_r300.selected));
     });
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementStart"](8, "mat-icon");
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtext"](9, "play_arrow");
@@ -14667,79 +14841,79 @@ function AgentMailComponent_ng_container_34_div_5_div_21_Template(rf, ctx) {
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementEnd"]()();
   }
   if (rf & 2) {
-    const ctx_r187 = _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵnextContext"](3);
+    const ctx_r202 = _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵnextContext"](3);
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵadvance"](1);
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵproperty"]("ngIf", ctx_r187.selected.assignment.passTo == null ? null : ctx_r187.selected.assignment.passTo.length);
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵproperty"]("ngIf", ctx_r202.selected.assignment.passTo == null ? null : ctx_r202.selected.assignment.passTo.length);
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵadvance"](1);
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵproperty"]("disabled", ctx_r187.deciding);
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵproperty"]("disabled", ctx_r202.deciding);
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵadvance"](3);
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtextInterpolate1"](" ", _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵpipeBind1"](6, 5, "AGENT_MAIL.TOSTART_DECLINE"), " ");
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵadvance"](2);
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵproperty"]("disabled", ctx_r187.deciding);
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵproperty"]("disabled", ctx_r202.deciding);
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵadvance"](3);
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtextInterpolate1"](" ", _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵpipeBind1"](11, 7, "AGENT_MAIL.TOSTART_OPEN"), " ");
   }
 }
-function AgentMailComponent_ng_container_34_div_5_div_22_option_8_Template(rf, ctx) {
+function AgentMailComponent_ng_container_35_div_5_div_22_option_8_Template(rf, ctx) {
   if (rf & 1) {
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementStart"](0, "option", 240);
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementStart"](0, "option", 250);
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtext"](1);
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementEnd"]();
   }
   if (rf & 2) {
-    const o_r287 = ctx.$implicit;
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵproperty"]("value", o_r287.email);
+    const o_r302 = ctx.$implicit;
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵproperty"]("value", o_r302.email);
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵadvance"](1);
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtextInterpolate"](o_r287.name ? o_r287.name + " (" + o_r287.email + ")" : o_r287.email);
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtextInterpolate"](o_r302.name ? o_r302.name + " (" + o_r302.email + ")" : o_r302.email);
   }
 }
-function AgentMailComponent_ng_container_34_div_5_div_22_Template(rf, ctx) {
+function AgentMailComponent_ng_container_35_div_5_div_22_Template(rf, ctx) {
   if (rf & 1) {
-    const _r289 = _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵgetCurrentView"]();
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementStart"](0, "div", 101)(1, "label", 246);
+    const _r304 = _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵgetCurrentView"]();
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementStart"](0, "div", 107)(1, "label", 256);
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtext"](2);
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵpipe"](3, "translate");
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementEnd"]();
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementStart"](4, "select", 247);
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵlistener"]("ngModelChange", function AgentMailComponent_ng_container_34_div_5_div_22_Template_select_ngModelChange_4_listener($event) {
-      _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵrestoreView"](_r289);
-      const ctx_r288 = _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵnextContext"](3);
-      return _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵresetView"](ctx_r288.passTo = $event);
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementStart"](4, "select", 257);
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵlistener"]("ngModelChange", function AgentMailComponent_ng_container_35_div_5_div_22_Template_select_ngModelChange_4_listener($event) {
+      _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵrestoreView"](_r304);
+      const ctx_r303 = _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵnextContext"](3);
+      return _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵresetView"](ctx_r303.passTo = $event);
     });
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementStart"](5, "option", 248);
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementStart"](5, "option", 258);
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtext"](6);
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵpipe"](7, "translate");
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementEnd"]();
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtemplate"](8, AgentMailComponent_ng_container_34_div_5_div_22_option_8_Template, 2, 2, "option", 234);
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtemplate"](8, AgentMailComponent_ng_container_35_div_5_div_22_option_8_Template, 2, 2, "option", 244);
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementEnd"]();
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementStart"](9, "label", 249);
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementStart"](9, "label", 259);
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtext"](10);
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵpipe"](11, "translate");
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementEnd"]();
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementStart"](12, "textarea", 250);
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵlistener"]("ngModelChange", function AgentMailComponent_ng_container_34_div_5_div_22_Template_textarea_ngModelChange_12_listener($event) {
-      _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵrestoreView"](_r289);
-      const ctx_r290 = _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵnextContext"](3);
-      return _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵresetView"](ctx_r290.passNote = $event);
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementStart"](12, "textarea", 260);
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵlistener"]("ngModelChange", function AgentMailComponent_ng_container_35_div_5_div_22_Template_textarea_ngModelChange_12_listener($event) {
+      _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵrestoreView"](_r304);
+      const ctx_r305 = _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵnextContext"](3);
+      return _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵresetView"](ctx_r305.passNote = $event);
     });
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵpipe"](13, "translate");
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementEnd"]();
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementStart"](14, "div", 98)(15, "button", 99);
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵlistener"]("click", function AgentMailComponent_ng_container_34_div_5_div_22_Template_button_click_15_listener() {
-      _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵrestoreView"](_r289);
-      const ctx_r291 = _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵnextContext"](3);
-      ctx_r291.passing = false;
-      ctx_r291.passTo = "";
-      return _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵresetView"](ctx_r291.passNote = "");
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementStart"](14, "div", 104)(15, "button", 105);
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵlistener"]("click", function AgentMailComponent_ng_container_35_div_5_div_22_Template_button_click_15_listener() {
+      _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵrestoreView"](_r304);
+      const ctx_r306 = _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵnextContext"](3);
+      ctx_r306.passing = false;
+      ctx_r306.passTo = "";
+      return _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵresetView"](ctx_r306.passNote = "");
     });
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtext"](16);
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵpipe"](17, "translate");
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementEnd"]();
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementStart"](18, "button", 251);
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵlistener"]("click", function AgentMailComponent_ng_container_34_div_5_div_22_Template_button_click_18_listener() {
-      _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵrestoreView"](_r289);
-      const ctx_r292 = _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵnextContext"](3);
-      return _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵresetView"](ctx_r292.passStart(ctx_r292.selected));
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementStart"](18, "button", 261);
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵlistener"]("click", function AgentMailComponent_ng_container_35_div_5_div_22_Template_button_click_18_listener() {
+      _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵrestoreView"](_r304);
+      const ctx_r307 = _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵnextContext"](3);
+      return _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵresetView"](ctx_r307.passStart(ctx_r307.selected));
     });
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementStart"](19, "mat-icon");
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtext"](20, "forward");
@@ -14749,64 +14923,64 @@ function AgentMailComponent_ng_container_34_div_5_div_22_Template(rf, ctx) {
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementEnd"]()()();
   }
   if (rf & 2) {
-    const ctx_r188 = _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵnextContext"](3);
+    const ctx_r203 = _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵnextContext"](3);
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵadvance"](2);
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtextInterpolate"](_angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵpipeBind1"](3, 11, "AGENT_MAIL.TOSTART_PASS_TO"));
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵadvance"](2);
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵproperty"]("ngModel", ctx_r188.passTo);
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵproperty"]("ngModel", ctx_r203.passTo);
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵadvance"](2);
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtextInterpolate"](_angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵpipeBind1"](7, 13, "AGENT_MAIL.CHOOSE_OWNER_PICK"));
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵadvance"](2);
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵproperty"]("ngForOf", ctx_r188.selected.assignment.passTo);
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵproperty"]("ngForOf", ctx_r203.selected.assignment.passTo);
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵadvance"](2);
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtextInterpolate"](_angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵpipeBind1"](11, 15, "AGENT_MAIL.TOSTART_PASS_NOTE"));
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵadvance"](2);
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵproperty"]("ngModel", ctx_r188.passNote)("placeholder", _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵpipeBind1"](13, 17, "AGENT_MAIL.TOSTART_PASS_NOTE_PLACEHOLDER"));
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵproperty"]("ngModel", ctx_r203.passNote)("placeholder", _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵpipeBind1"](13, 17, "AGENT_MAIL.TOSTART_PASS_NOTE_PLACEHOLDER"));
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵadvance"](3);
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵproperty"]("disabled", ctx_r188.deciding);
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵproperty"]("disabled", ctx_r203.deciding);
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵadvance"](1);
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtextInterpolate"](_angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵpipeBind1"](17, 19, "COMMON.CANCEL"));
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵadvance"](2);
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵproperty"]("disabled", ctx_r188.deciding || !ctx_r188.passTo);
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵproperty"]("disabled", ctx_r203.deciding || !ctx_r203.passTo);
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵadvance"](3);
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtextInterpolate1"](" ", _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵpipeBind1"](22, 21, "AGENT_MAIL.TOSTART_PASS_CONFIRM"), " ");
   }
 }
-const _c20 = function (a0) {
+const _c23 = function (a0) {
   return {
     from: a0
   };
 };
-function AgentMailComponent_ng_container_34_div_5_div_23_Template(rf, ctx) {
+function AgentMailComponent_ng_container_35_div_5_div_23_Template(rf, ctx) {
   if (rf & 1) {
-    const _r294 = _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵgetCurrentView"]();
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementStart"](0, "div", 101)(1, "label", 252);
+    const _r309 = _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵgetCurrentView"]();
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementStart"](0, "div", 107)(1, "label", 262);
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtext"](2);
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵpipe"](3, "translate");
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementEnd"]();
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementStart"](4, "textarea", 253);
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵlistener"]("ngModelChange", function AgentMailComponent_ng_container_34_div_5_div_23_Template_textarea_ngModelChange_4_listener($event) {
-      _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵrestoreView"](_r294);
-      const ctx_r293 = _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵnextContext"](3);
-      return _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵresetView"](ctx_r293.declineReason = $event);
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementStart"](4, "textarea", 263);
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵlistener"]("ngModelChange", function AgentMailComponent_ng_container_35_div_5_div_23_Template_textarea_ngModelChange_4_listener($event) {
+      _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵrestoreView"](_r309);
+      const ctx_r308 = _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵnextContext"](3);
+      return _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵresetView"](ctx_r308.declineReason = $event);
     });
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵpipe"](5, "translate");
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementEnd"]();
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementStart"](6, "div", 98)(7, "button", 99);
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵlistener"]("click", function AgentMailComponent_ng_container_34_div_5_div_23_Template_button_click_7_listener() {
-      _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵrestoreView"](_r294);
-      const ctx_r295 = _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵnextContext"](3);
-      ctx_r295.declining = false;
-      return _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵresetView"](ctx_r295.declineReason = "");
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementStart"](6, "div", 104)(7, "button", 105);
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵlistener"]("click", function AgentMailComponent_ng_container_35_div_5_div_23_Template_button_click_7_listener() {
+      _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵrestoreView"](_r309);
+      const ctx_r310 = _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵnextContext"](3);
+      ctx_r310.declining = false;
+      return _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵresetView"](ctx_r310.declineReason = "");
     });
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtext"](8);
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵpipe"](9, "translate");
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementEnd"]();
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementStart"](10, "button", 254);
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵlistener"]("click", function AgentMailComponent_ng_container_34_div_5_div_23_Template_button_click_10_listener() {
-      _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵrestoreView"](_r294);
-      const ctx_r296 = _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵnextContext"](3);
-      return _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵresetView"](ctx_r296.declineStart(ctx_r296.selected));
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementStart"](10, "button", 264);
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵlistener"]("click", function AgentMailComponent_ng_container_35_div_5_div_23_Template_button_click_10_listener() {
+      _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵrestoreView"](_r309);
+      const ctx_r311 = _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵnextContext"](3);
+      return _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵresetView"](ctx_r311.declineStart(ctx_r311.selected));
     });
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementStart"](11, "mat-icon");
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtext"](12, "do_not_disturb_on");
@@ -14816,86 +14990,86 @@ function AgentMailComponent_ng_container_34_div_5_div_23_Template(rf, ctx) {
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementEnd"]()()();
   }
   if (rf & 2) {
-    const ctx_r189 = _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵnextContext"](3);
+    const ctx_r204 = _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵnextContext"](3);
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵadvance"](2);
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtextInterpolate"](_angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵpipeBind2"](3, 7, ctx_r189.selected.assignment.workflowRound ? "AGENT_MAIL.TOSTART_DECLINE_LABEL_ROUND" : "AGENT_MAIL.TOSTART_DECLINE_LABEL", _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵpureFunction1"](16, _c20, ctx_r189.selected.assignment.fromAgent)));
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtextInterpolate"](_angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵpipeBind2"](3, 7, ctx_r204.selected.assignment.workflowRound ? "AGENT_MAIL.TOSTART_DECLINE_LABEL_ROUND" : "AGENT_MAIL.TOSTART_DECLINE_LABEL", _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵpureFunction1"](16, _c23, ctx_r204.selected.assignment.fromAgent)));
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵadvance"](2);
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵproperty"]("ngModel", ctx_r189.declineReason)("placeholder", _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵpipeBind1"](5, 10, "AGENT_MAIL.TOSTART_DECLINE_PLACEHOLDER"));
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵproperty"]("ngModel", ctx_r204.declineReason)("placeholder", _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵpipeBind1"](5, 10, "AGENT_MAIL.TOSTART_DECLINE_PLACEHOLDER"));
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵadvance"](3);
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵproperty"]("disabled", ctx_r189.deciding);
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵproperty"]("disabled", ctx_r204.deciding);
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵadvance"](1);
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtextInterpolate"](_angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵpipeBind1"](9, 12, "COMMON.CANCEL"));
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵadvance"](2);
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵproperty"]("disabled", ctx_r189.deciding || !ctx_r189.declineReason.trim());
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵproperty"]("disabled", ctx_r204.deciding || !ctx_r204.declineReason.trim());
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵadvance"](3);
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtextInterpolate1"](" ", _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵpipeBind1"](14, 14, "AGENT_MAIL.TOSTART_DECLINE_CONFIRM"), " ");
   }
 }
-const _c21 = function (a0, a1, a2) {
+const _c24 = function (a0, a1, a2) {
   return {
     from: a0,
     agent: a1,
     step: a2
   };
 };
-function AgentMailComponent_ng_container_34_div_5_Template(rf, ctx) {
+function AgentMailComponent_ng_container_35_div_5_Template(rf, ctx) {
   if (rf & 1) {
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementStart"](0, "div", 193)(1, "div", 64)(2, "mat-icon", 65);
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementStart"](0, "div", 203)(1, "div", 66)(2, "mat-icon", 67);
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtext"](3, "pending_actions");
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementEnd"]();
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementStart"](4, "span", 66);
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementStart"](4, "span", 68);
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtext"](5);
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementEnd"]();
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementStart"](6, "span", 67);
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementStart"](6, "span", 69);
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtext"](7);
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵpipe"](8, "translate");
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementEnd"]();
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelement"](9, "span", 6);
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementStart"](10, "span", 68);
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementStart"](10, "span", 70);
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtext"](11);
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵpipe"](12, "date");
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementEnd"]()();
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementStart"](13, "p", 74);
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementStart"](13, "p", 77);
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtext"](14);
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵpipe"](15, "translate");
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementEnd"]();
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtemplate"](16, AgentMailComponent_ng_container_34_div_5_p_16_Template, 6, 6, "p", 194);
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtemplate"](17, AgentMailComponent_ng_container_34_div_5_ng_container_17_Template, 26, 22, "ng-container", 195);
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtemplate"](18, AgentMailComponent_ng_container_34_div_5_ng_template_18_Template, 2, 1, "ng-template", null, 196, _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtemplateRefExtractor"]);
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtemplate"](20, AgentMailComponent_ng_container_34_div_5_p_20_Template, 8, 4, "p", 197);
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtemplate"](21, AgentMailComponent_ng_container_34_div_5_div_21_Template, 12, 9, "div", 198);
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtemplate"](22, AgentMailComponent_ng_container_34_div_5_div_22_Template, 23, 23, "div", 77);
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtemplate"](23, AgentMailComponent_ng_container_34_div_5_div_23_Template, 15, 18, "div", 77);
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtemplate"](16, AgentMailComponent_ng_container_35_div_5_p_16_Template, 6, 6, "p", 204);
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtemplate"](17, AgentMailComponent_ng_container_35_div_5_ng_container_17_Template, 26, 22, "ng-container", 205);
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtemplate"](18, AgentMailComponent_ng_container_35_div_5_ng_template_18_Template, 2, 1, "ng-template", null, 206, _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtemplateRefExtractor"]);
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtemplate"](20, AgentMailComponent_ng_container_35_div_5_p_20_Template, 8, 4, "p", 207);
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtemplate"](21, AgentMailComponent_ng_container_35_div_5_div_21_Template, 12, 9, "div", 208);
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtemplate"](22, AgentMailComponent_ng_container_35_div_5_div_22_Template, 23, 23, "div", 80);
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtemplate"](23, AgentMailComponent_ng_container_35_div_5_div_23_Template, 15, 18, "div", 80);
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementEnd"]();
   }
   if (rf & 2) {
-    const _r184 = _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵreference"](19);
-    const ctx_r44 = _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵnextContext"](2);
+    const _r199 = _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵreference"](19);
+    const ctx_r47 = _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵnextContext"](2);
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵadvance"](5);
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtextInterpolate"](ctx_r44.selected.assignment.toAgent);
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtextInterpolate"](ctx_r47.selected.assignment.toAgent);
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵadvance"](2);
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtextInterpolate"](_angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵpipeBind1"](8, 11, "AGENT_MAIL.KIND_TOSTART"));
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵadvance"](4);
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtextInterpolate"](_angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵpipeBind2"](12, 13, ctx_r44.selected.when, "medium"));
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtextInterpolate"](_angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵpipeBind2"](12, 13, ctx_r47.selected.when, "medium"));
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵadvance"](3);
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtextInterpolate1"](" ", _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵpipeBind2"](15, 16, "AGENT_MAIL.TOSTART_HINT", _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵpureFunction3"](19, _c21, ctx_r44.requester(ctx_r44.selected.assignment), ctx_r44.selected.assignment.toAgent, ctx_r44.selected.assignment.step || ctx_r44.selected.assignment.toAgent)), " ");
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtextInterpolate1"](" ", _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵpipeBind2"](15, 16, "AGENT_MAIL.TOSTART_HINT", _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵpureFunction3"](19, _c24, ctx_r47.requester(ctx_r47.selected.assignment), ctx_r47.selected.assignment.toAgent, ctx_r47.selected.assignment.step || ctx_r47.selected.assignment.toAgent)), " ");
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵadvance"](2);
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵproperty"]("ngIf", ctx_r44.selected.assignment.openTo == null ? null : ctx_r44.selected.assignment.openTo.length);
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵproperty"]("ngIf", ctx_r47.selected.assignment.openTo == null ? null : ctx_r47.selected.assignment.openTo.length);
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵadvance"](1);
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵproperty"]("ngIf", ctx_r44.selected.assignment.sheet)("ngIfElse", _r184);
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵproperty"]("ngIf", ctx_r47.selected.assignment.sheet)("ngIfElse", _r199);
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵadvance"](3);
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵproperty"]("ngIf", ctx_r44.selected.assignment.reworkNote);
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵproperty"]("ngIf", ctx_r47.selected.assignment.reworkNote);
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵadvance"](1);
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵproperty"]("ngIf", !ctx_r44.declining && !ctx_r44.passing);
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵproperty"]("ngIf", !ctx_r47.declining && !ctx_r47.passing);
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵadvance"](1);
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵproperty"]("ngIf", ctx_r44.passing);
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵproperty"]("ngIf", ctx_r47.passing);
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵadvance"](1);
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵproperty"]("ngIf", ctx_r44.declining);
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵproperty"]("ngIf", ctx_r47.declining);
   }
 }
-function AgentMailComponent_ng_container_34_div_6_tr_24_Template(rf, ctx) {
+function AgentMailComponent_ng_container_35_div_6_tr_24_Template(rf, ctx) {
   if (rf & 1) {
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementStart"](0, "tr")(1, "td", 216);
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementStart"](0, "tr")(1, "td", 226);
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtext"](2);
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵpipe"](3, "translate");
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementEnd"]();
@@ -14904,21 +15078,21 @@ function AgentMailComponent_ng_container_34_div_6_tr_24_Template(rf, ctx) {
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementEnd"]()();
   }
   if (rf & 2) {
-    const c_r297 = _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵnextContext"]().ngIf;
+    const c_r312 = _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵnextContext"]().ngIf;
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵadvance"](2);
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtextInterpolate"](_angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵpipeBind1"](3, 2, "AGENT_MAIL.CHANGE.WHY"));
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵadvance"](3);
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtextInterpolate"](c_r297.why);
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtextInterpolate"](c_r312.why);
   }
 }
-const _c22 = function (a0) {
+const _c25 = function (a0) {
   return {
     round: a0
   };
 };
-function AgentMailComponent_ng_container_34_div_6_tr_32_Template(rf, ctx) {
+function AgentMailComponent_ng_container_35_div_6_tr_32_Template(rf, ctx) {
   if (rf & 1) {
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementStart"](0, "tr")(1, "td", 216);
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementStart"](0, "tr")(1, "td", 226);
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtext"](2);
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵpipe"](3, "translate");
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementEnd"]();
@@ -14928,91 +15102,91 @@ function AgentMailComponent_ng_container_34_div_6_tr_32_Template(rf, ctx) {
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementEnd"]()();
   }
   if (rf & 2) {
-    const c_r297 = _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵnextContext"]().ngIf;
+    const c_r312 = _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵnextContext"]().ngIf;
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵadvance"](2);
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtextInterpolate"](_angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵpipeBind1"](3, 2, "AGENT_MAIL.CHANGE.ROUND"));
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵadvance"](3);
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtextInterpolate"](_angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵpipeBind2"](6, 4, "AGENT_MAIL.CHANGE.ROUND_VALUE", _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵpureFunction1"](7, _c22, c_r297.round)));
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtextInterpolate"](_angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵpipeBind2"](6, 4, "AGENT_MAIL.CHANGE.ROUND_VALUE", _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵpureFunction1"](7, _c25, c_r312.round)));
   }
 }
-function AgentMailComponent_ng_container_34_div_6_tr_33_div_7_Template(rf, ctx) {
+function AgentMailComponent_ng_container_35_div_6_tr_33_div_7_Template(rf, ctx) {
   if (rf & 1) {
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementStart"](0, "div", 225);
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementStart"](0, "div", 235);
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtext"](1);
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementEnd"]();
   }
   if (rf & 2) {
-    const c_r297 = _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵnextContext"](2).ngIf;
+    const c_r312 = _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵnextContext"](2).ngIf;
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵadvance"](1);
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtextInterpolate"](c_r297.note);
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtextInterpolate"](c_r312.note);
   }
 }
-const _c23 = function (a0) {
+const _c26 = function (a0) {
   return {
     who: a0
   };
 };
-function AgentMailComponent_ng_container_34_div_6_tr_33_Template(rf, ctx) {
+function AgentMailComponent_ng_container_35_div_6_tr_33_Template(rf, ctx) {
   if (rf & 1) {
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementStart"](0, "tr")(1, "td", 216);
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementStart"](0, "tr")(1, "td", 226);
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtext"](2);
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵpipe"](3, "translate");
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementEnd"]();
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementStart"](4, "td");
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtext"](5);
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵpipe"](6, "translate");
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtemplate"](7, AgentMailComponent_ng_container_34_div_6_tr_33_div_7_Template, 2, 1, "div", 224);
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtemplate"](7, AgentMailComponent_ng_container_35_div_6_tr_33_div_7_Template, 2, 1, "div", 234);
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementEnd"]()();
   }
   if (rf & 2) {
-    const c_r297 = _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵnextContext"]().ngIf;
-    const ctx_r300 = _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵnextContext"](2);
+    const c_r312 = _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵnextContext"]().ngIf;
+    const ctx_r315 = _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵnextContext"](2);
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵadvance"](2);
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtextInterpolate"](_angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵpipeBind1"](3, 3, "AGENT_MAIL.CHANGE.OUTCOME"));
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵadvance"](3);
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtextInterpolate"](_angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵpipeBind2"](6, 5, c_r297.status === "done" ? "AGENT_MAIL.CHANGE.OUTCOME_DONE" : "AGENT_MAIL.CHANGE.OUTCOME_DECLINED", _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵpureFunction1"](8, _c23, ctx_r300.ownersOf(c_r297))));
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtextInterpolate"](_angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵpipeBind2"](6, 5, c_r312.status === "done" ? "AGENT_MAIL.CHANGE.OUTCOME_DONE" : "AGENT_MAIL.CHANGE.OUTCOME_DECLINED", _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵpureFunction1"](8, _c26, ctx_r315.ownersOf(c_r312))));
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵadvance"](2);
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵproperty"]("ngIf", c_r297.note);
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵproperty"]("ngIf", c_r312.note);
   }
 }
-function AgentMailComponent_ng_container_34_div_6_ng_container_34_div_4_Template(rf, ctx) {
+function AgentMailComponent_ng_container_35_div_6_ng_container_34_div_4_Template(rf, ctx) {
   if (rf & 1) {
-    const _r311 = _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵgetCurrentView"]();
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementStart"](0, "div", 231)(1, "label", 260);
+    const _r326 = _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵgetCurrentView"]();
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementStart"](0, "div", 241)(1, "label", 270);
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtext"](2);
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵpipe"](3, "translate");
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementEnd"]();
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementStart"](4, "textarea", 261);
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵlistener"]("ngModelChange", function AgentMailComponent_ng_container_34_div_6_ng_container_34_div_4_Template_textarea_ngModelChange_4_listener($event) {
-      _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵrestoreView"](_r311);
-      const ctx_r310 = _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵnextContext"](4);
-      return _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵresetView"](ctx_r310.refusing = $event);
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementStart"](4, "textarea", 271);
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵlistener"]("ngModelChange", function AgentMailComponent_ng_container_35_div_6_ng_container_34_div_4_Template_textarea_ngModelChange_4_listener($event) {
+      _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵrestoreView"](_r326);
+      const ctx_r325 = _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵnextContext"](4);
+      return _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵresetView"](ctx_r325.refusing = $event);
     });
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementEnd"]()();
   }
   if (rf & 2) {
-    const ctx_r309 = _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵnextContext"](4);
+    const ctx_r324 = _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵnextContext"](4);
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵadvance"](2);
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtextInterpolate"](_angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵpipeBind1"](3, 2, "AGENT_MAIL.CHANGE.REFUSE_WHY"));
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵadvance"](2);
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵproperty"]("ngModel", ctx_r309.refusing);
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵproperty"]("ngModel", ctx_r324.refusing);
   }
 }
-function AgentMailComponent_ng_container_34_div_6_ng_container_34_Template(rf, ctx) {
+function AgentMailComponent_ng_container_35_div_6_ng_container_34_Template(rf, ctx) {
   if (rf & 1) {
-    const _r313 = _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵgetCurrentView"]();
+    const _r328 = _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵgetCurrentView"]();
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementContainerStart"](0);
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementStart"](1, "p", 74);
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementStart"](1, "p", 77);
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtext"](2);
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵpipe"](3, "translate");
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementEnd"]();
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtemplate"](4, AgentMailComponent_ng_container_34_div_6_ng_container_34_div_4_Template, 5, 4, "div", 229);
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementStart"](5, "div", 98)(6, "button", 257);
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵlistener"]("click", function AgentMailComponent_ng_container_34_div_6_ng_container_34_Template_button_click_6_listener() {
-      _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵrestoreView"](_r313);
-      const c_r297 = _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵnextContext"]().ngIf;
-      const ctx_r312 = _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵnextContext"](2);
-      return _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵresetView"](ctx_r312.refusing === null ? ctx_r312.refusing = "" : ctx_r312.decideChange(c_r297, false));
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtemplate"](4, AgentMailComponent_ng_container_35_div_6_ng_container_34_div_4_Template, 5, 4, "div", 239);
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementStart"](5, "div", 104)(6, "button", 267);
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵlistener"]("click", function AgentMailComponent_ng_container_35_div_6_ng_container_34_Template_button_click_6_listener() {
+      _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵrestoreView"](_r328);
+      const c_r312 = _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵnextContext"]().ngIf;
+      const ctx_r327 = _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵnextContext"](2);
+      return _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵresetView"](ctx_r327.refusing === null ? ctx_r327.refusing = "" : ctx_r327.decideChange(c_r312, false));
     });
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementStart"](7, "mat-icon");
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtext"](8, "block");
@@ -15020,12 +15194,12 @@ function AgentMailComponent_ng_container_34_div_6_ng_container_34_Template(rf, c
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtext"](9);
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵpipe"](10, "translate");
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementEnd"]();
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementStart"](11, "button", 258);
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵlistener"]("click", function AgentMailComponent_ng_container_34_div_6_ng_container_34_Template_button_click_11_listener() {
-      _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵrestoreView"](_r313);
-      const c_r297 = _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵnextContext"]().ngIf;
-      const ctx_r315 = _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵnextContext"](2);
-      return _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵresetView"](ctx_r315.changeWithMark(c_r297));
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementStart"](11, "button", 268);
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵlistener"]("click", function AgentMailComponent_ng_container_35_div_6_ng_container_34_Template_button_click_11_listener() {
+      _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵrestoreView"](_r328);
+      const c_r312 = _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵnextContext"]().ngIf;
+      const ctx_r330 = _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵnextContext"](2);
+      return _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵresetView"](ctx_r330.changeWithMark(c_r312));
     });
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementStart"](12, "mat-icon");
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtext"](13, "smart_toy");
@@ -15033,12 +15207,12 @@ function AgentMailComponent_ng_container_34_div_6_ng_container_34_Template(rf, c
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtext"](14);
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵpipe"](15, "translate");
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementEnd"]();
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementStart"](16, "button", 259);
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵlistener"]("click", function AgentMailComponent_ng_container_34_div_6_ng_container_34_Template_button_click_16_listener() {
-      _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵrestoreView"](_r313);
-      const c_r297 = _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵnextContext"]().ngIf;
-      const ctx_r317 = _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵnextContext"](2);
-      return _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵresetView"](ctx_r317.decideChange(c_r297, true));
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementStart"](16, "button", 269);
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵlistener"]("click", function AgentMailComponent_ng_container_35_div_6_ng_container_34_Template_button_click_16_listener() {
+      _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵrestoreView"](_r328);
+      const c_r312 = _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵnextContext"]().ngIf;
+      const ctx_r332 = _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵnextContext"](2);
+      return _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵresetView"](ctx_r332.decideChange(c_r312, true));
     });
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵpipe"](17, "translate");
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementStart"](18, "mat-icon");
@@ -15050,49 +15224,49 @@ function AgentMailComponent_ng_container_34_div_6_ng_container_34_Template(rf, c
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementContainerEnd"]();
   }
   if (rf & 2) {
-    const c_r297 = _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵnextContext"]().ngIf;
-    const ctx_r301 = _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵnextContext"](2);
+    const c_r312 = _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵnextContext"]().ngIf;
+    const ctx_r316 = _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵnextContext"](2);
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵadvance"](2);
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtextInterpolate"](_angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵpipeBind1"](3, 9, "AGENT_MAIL.CHANGE.HOW"));
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵadvance"](2);
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵproperty"]("ngIf", ctx_r301.refusing !== null);
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵproperty"]("ngIf", ctx_r316.refusing !== null);
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵadvance"](2);
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵproperty"]("disabled", ctx_r301.deciding || ctx_r301.refusing !== null && !ctx_r301.refusing.trim());
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵproperty"]("disabled", ctx_r316.deciding || ctx_r316.refusing !== null && !ctx_r316.refusing.trim());
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵadvance"](3);
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtextInterpolate1"](" ", _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵpipeBind1"](10, 11, "AGENT_MAIL.CHANGE.REFUSE"), " ");
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵadvance"](2);
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵproperty"]("disabled", ctx_r301.deciding);
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵproperty"]("disabled", ctx_r316.deciding);
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵadvance"](3);
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtextInterpolate1"](" ", _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵpipeBind1"](15, 13, "AGENT_MAIL.CHANGE.WITH_MARK"), " ");
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵadvance"](2);
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵproperty"]("disabled", ctx_r301.deciding)("matTooltip", _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵpipeBind1"](17, 15, c_r297.round ? "AGENT_MAIL.CHANGE.DONE_TIP_ROUND" : "AGENT_MAIL.CHANGE.DONE_TIP"));
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵproperty"]("disabled", ctx_r316.deciding)("matTooltip", _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵpipeBind1"](17, 15, c_r312.round ? "AGENT_MAIL.CHANGE.DONE_TIP_ROUND" : "AGENT_MAIL.CHANGE.DONE_TIP"));
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵadvance"](4);
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtextInterpolate1"](" ", _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵpipeBind1"](21, 17, "AGENT_MAIL.CHANGE.DONE"), " ");
   }
 }
-function AgentMailComponent_ng_container_34_div_6_p_35_Template(rf, ctx) {
+function AgentMailComponent_ng_container_35_div_6_p_35_Template(rf, ctx) {
   if (rf & 1) {
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementStart"](0, "p", 74);
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementStart"](0, "p", 77);
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtext"](1);
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵpipe"](2, "translate");
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementEnd"]();
   }
   if (rf & 2) {
-    const c_r297 = _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵnextContext"]().ngIf;
-    const ctx_r302 = _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵnextContext"](2);
+    const c_r312 = _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵnextContext"]().ngIf;
+    const ctx_r317 = _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵnextContext"](2);
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵadvance"](1);
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtextInterpolate"](_angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵpipeBind2"](2, 1, "AGENT_MAIL.CHANGE.WAITING", _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵpureFunction1"](4, _c23, ctx_r302.ownersOf(c_r297))));
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtextInterpolate"](_angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵpipeBind2"](2, 1, "AGENT_MAIL.CHANGE.WAITING", _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵpureFunction1"](4, _c26, ctx_r317.ownersOf(c_r312))));
   }
 }
-function AgentMailComponent_ng_container_34_div_6_div_36_Template(rf, ctx) {
+function AgentMailComponent_ng_container_35_div_6_div_36_Template(rf, ctx) {
   if (rf & 1) {
-    const _r323 = _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵgetCurrentView"]();
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementStart"](0, "div", 98)(1, "button", 262);
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵlistener"]("click", function AgentMailComponent_ng_container_34_div_6_div_36_Template_button_click_1_listener() {
-      _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵrestoreView"](_r323);
-      const c_r297 = _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵnextContext"]().ngIf;
-      const ctx_r321 = _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵnextContext"](2);
-      return _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵresetView"](ctx_r321.seenChange(c_r297));
+    const _r338 = _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵgetCurrentView"]();
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementStart"](0, "div", 104)(1, "button", 272);
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵlistener"]("click", function AgentMailComponent_ng_container_35_div_6_div_36_Template_button_click_1_listener() {
+      _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵrestoreView"](_r338);
+      const c_r312 = _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵnextContext"]().ngIf;
+      const ctx_r336 = _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵnextContext"](2);
+      return _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵresetView"](ctx_r336.seenChange(c_r312));
     });
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementStart"](2, "mat-icon");
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtext"](3, "done");
@@ -15106,7 +15280,7 @@ function AgentMailComponent_ng_container_34_div_6_div_36_Template(rf, ctx) {
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtextInterpolate1"](" ", _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵpipeBind1"](5, 1, "AGENT_MAIL.CHANGE.SEEN"), " ");
   }
 }
-const _c24 = function (a0, a1, a2, a3) {
+const _c27 = function (a0, a1, a2, a3) {
   return {
     who: a0,
     step: a1,
@@ -15114,42 +15288,42 @@ const _c24 = function (a0, a1, a2, a3) {
     workflow: a3
   };
 };
-const _c25 = function (a0, a1) {
+const _c28 = function (a0, a1) {
   return {
     who: a0,
     agent: a1
   };
 };
-function AgentMailComponent_ng_container_34_div_6_Template(rf, ctx) {
+function AgentMailComponent_ng_container_35_div_6_Template(rf, ctx) {
   if (rf & 1) {
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementStart"](0, "div", 255)(1, "div", 64)(2, "mat-icon", 65);
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementStart"](0, "div", 265)(1, "div", 66)(2, "mat-icon", 67);
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtext"](3, "alt_route");
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementEnd"]();
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementStart"](4, "span", 66);
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementStart"](4, "span", 68);
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtext"](5);
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementEnd"]();
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementStart"](6, "span", 67);
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementStart"](6, "span", 69);
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtext"](7);
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵpipe"](8, "translate");
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementEnd"]();
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelement"](9, "span", 6);
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementStart"](10, "span", 68);
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementStart"](10, "span", 70);
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtext"](11);
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵpipe"](12, "date");
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementEnd"]()();
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementStart"](13, "p", 74);
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementStart"](13, "p", 77);
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtext"](14);
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵpipe"](15, "translate");
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementEnd"]();
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementStart"](16, "table", 256)(17, "tbody")(18, "tr")(19, "td", 216);
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementStart"](16, "table", 266)(17, "tbody")(18, "tr")(19, "td", 226);
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtext"](20);
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵpipe"](21, "translate");
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementEnd"]();
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementStart"](22, "td");
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtext"](23);
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementEnd"]()();
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtemplate"](24, AgentMailComponent_ng_container_34_div_6_tr_24_Template, 6, 4, "tr", 19);
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementStart"](25, "tr")(26, "td", 216);
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtemplate"](24, AgentMailComponent_ng_container_35_div_6_tr_24_Template, 6, 4, "tr", 20);
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementStart"](25, "tr")(26, "td", 226);
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtext"](27);
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵpipe"](28, "translate");
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementEnd"]();
@@ -15157,83 +15331,83 @@ function AgentMailComponent_ng_container_34_div_6_Template(rf, ctx) {
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtext"](30);
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵpipe"](31, "translate");
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementEnd"]()();
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtemplate"](32, AgentMailComponent_ng_container_34_div_6_tr_32_Template, 7, 9, "tr", 19);
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtemplate"](33, AgentMailComponent_ng_container_34_div_6_tr_33_Template, 8, 10, "tr", 19);
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtemplate"](32, AgentMailComponent_ng_container_35_div_6_tr_32_Template, 7, 9, "tr", 20);
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtemplate"](33, AgentMailComponent_ng_container_35_div_6_tr_33_Template, 8, 10, "tr", 20);
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementEnd"]()();
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtemplate"](34, AgentMailComponent_ng_container_34_div_6_ng_container_34_Template, 22, 19, "ng-container", 19);
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtemplate"](35, AgentMailComponent_ng_container_34_div_6_p_35_Template, 3, 6, "p", 75);
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtemplate"](36, AgentMailComponent_ng_container_34_div_6_div_36_Template, 6, 3, "div", 198);
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtemplate"](34, AgentMailComponent_ng_container_35_div_6_ng_container_34_Template, 22, 19, "ng-container", 20);
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtemplate"](35, AgentMailComponent_ng_container_35_div_6_p_35_Template, 3, 6, "p", 78);
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtemplate"](36, AgentMailComponent_ng_container_35_div_6_div_36_Template, 6, 3, "div", 208);
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementEnd"]();
   }
   if (rf & 2) {
-    const c_r297 = ctx.ngIf;
-    const ctx_r45 = _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵnextContext"](2);
+    const c_r312 = ctx.ngIf;
+    const ctx_r48 = _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵnextContext"](2);
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵadvance"](5);
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtextInterpolate"](c_r297.byName);
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtextInterpolate"](c_r312.byName);
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵadvance"](2);
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtextInterpolate"](_angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵpipeBind1"](8, 14, "AGENT_MAIL.KIND_CHANGE"));
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵadvance"](4);
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtextInterpolate"](_angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵpipeBind2"](12, 16, c_r297.at, "medium"));
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtextInterpolate"](_angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵpipeBind2"](12, 16, c_r312.at, "medium"));
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵadvance"](3);
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtextInterpolate1"](" ", _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵpipeBind2"](15, 19, "AGENT_MAIL.CHANGE.HINT_" + c_r297.direction, _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵpureFunction4"](29, _c24, c_r297.byName, c_r297.stepLabel, c_r297.otherLabel, c_r297.workflowTitle || "")), " ");
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtextInterpolate1"](" ", _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵpipeBind2"](15, 19, "AGENT_MAIL.CHANGE.HINT_" + c_r312.direction, _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵpureFunction4"](29, _c27, c_r312.byName, c_r312.stepLabel, c_r312.otherLabel, c_r312.workflowTitle || "")), " ");
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵadvance"](6);
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtextInterpolate"](_angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵpipeBind1"](21, 22, "AGENT_MAIL.CHANGE.WHAT"));
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵadvance"](3);
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtextInterpolate"](c_r297.what);
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtextInterpolate"](c_r312.what);
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵadvance"](1);
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵproperty"]("ngIf", c_r297.why);
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵproperty"]("ngIf", c_r312.why);
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵadvance"](3);
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtextInterpolate"](_angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵpipeBind1"](28, 24, "AGENT_MAIL.CHANGE.WHO_DOES"));
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵadvance"](3);
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtextInterpolate"](_angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵpipeBind2"](31, 26, "AGENT_MAIL.CHANGE.WHO_DOES_VALUE", _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵpureFunction2"](34, _c25, ctx_r45.ownersOf(c_r297), c_r297.otherAgent || "?")));
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtextInterpolate"](_angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵpipeBind2"](31, 26, "AGENT_MAIL.CHANGE.WHO_DOES_VALUE", _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵpureFunction2"](34, _c28, ctx_r48.ownersOf(c_r312), c_r312.otherAgent || "?")));
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵadvance"](2);
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵproperty"]("ngIf", c_r297.round);
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵproperty"]("ngIf", c_r312.round);
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵadvance"](1);
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵproperty"]("ngIf", c_r297.status !== "pending");
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵproperty"]("ngIf", c_r312.status !== "pending");
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵadvance"](1);
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵproperty"]("ngIf", c_r297.mine && c_r297.status === "pending");
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵproperty"]("ngIf", c_r312.mine && c_r312.status === "pending");
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵadvance"](1);
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵproperty"]("ngIf", !c_r297.mine && c_r297.status === "pending");
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵproperty"]("ngIf", !c_r312.mine && c_r312.status === "pending");
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵadvance"](1);
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵproperty"]("ngIf", c_r297.askedByMe && c_r297.status !== "pending");
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵproperty"]("ngIf", c_r312.askedByMe && c_r312.status !== "pending");
   }
 }
-const _c26 = function (a0, a1) {
+const _c29 = function (a0, a1) {
   return {
     from: a0,
     target: a1
   };
 };
-function AgentMailComponent_ng_container_34_div_7_Template(rf, ctx) {
+function AgentMailComponent_ng_container_35_div_7_Template(rf, ctx) {
   if (rf & 1) {
-    const _r325 = _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵgetCurrentView"]();
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementStart"](0, "div", 129)(1, "div", 64)(2, "mat-icon", 65);
+    const _r340 = _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵgetCurrentView"]();
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementStart"](0, "div", 143)(1, "div", 66)(2, "mat-icon", 67);
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtext"](3, "hub");
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementEnd"]();
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementStart"](4, "span", 66);
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementStart"](4, "span", 68);
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtext"](5);
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementEnd"]();
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementStart"](6, "span", 67);
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementStart"](6, "span", 69);
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtext"](7);
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵpipe"](8, "translate");
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementEnd"]();
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelement"](9, "span", 6);
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementStart"](10, "span", 68);
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementStart"](10, "span", 70);
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtext"](11);
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵpipe"](12, "date");
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementEnd"]()();
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementStart"](13, "p", 74);
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementStart"](13, "p", 77);
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtext"](14);
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵpipe"](15, "translate");
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementEnd"]();
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementStart"](16, "div", 135);
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementStart"](16, "div", 132);
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtext"](17);
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementEnd"]();
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementStart"](18, "div", 98)(19, "button", 263);
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵlistener"]("click", function AgentMailComponent_ng_container_34_div_7_Template_button_click_19_listener() {
-      _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵrestoreView"](_r325);
-      const ctx_r324 = _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵnextContext"](2);
-      return _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵresetView"](ctx_r324.rejectFederation(ctx_r324.selected.federation));
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementStart"](18, "div", 104)(19, "button", 273);
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵlistener"]("click", function AgentMailComponent_ng_container_35_div_7_Template_button_click_19_listener() {
+      _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵrestoreView"](_r340);
+      const ctx_r339 = _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵnextContext"](2);
+      return _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵresetView"](ctx_r339.rejectFederation(ctx_r339.selected.federation));
     });
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementStart"](20, "mat-icon");
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtext"](21, "block");
@@ -15241,11 +15415,11 @@ function AgentMailComponent_ng_container_34_div_7_Template(rf, ctx) {
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtext"](22);
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵpipe"](23, "translate");
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementEnd"]();
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementStart"](24, "button", 264);
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵlistener"]("click", function AgentMailComponent_ng_container_34_div_7_Template_button_click_24_listener() {
-      _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵrestoreView"](_r325);
-      const ctx_r326 = _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵnextContext"](2);
-      return _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵresetView"](ctx_r326.approveFederation(ctx_r326.selected.federation));
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementStart"](24, "button", 274);
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵlistener"]("click", function AgentMailComponent_ng_container_35_div_7_Template_button_click_24_listener() {
+      _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵrestoreView"](_r340);
+      const ctx_r341 = _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵnextContext"](2);
+      return _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵresetView"](ctx_r341.approveFederation(ctx_r341.selected.federation));
     });
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementStart"](25, "mat-icon");
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtext"](26, "verified_user");
@@ -15255,55 +15429,55 @@ function AgentMailComponent_ng_container_34_div_7_Template(rf, ctx) {
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementEnd"]()()();
   }
   if (rf & 2) {
-    const ctx_r46 = _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵnextContext"](2);
+    const ctx_r49 = _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵnextContext"](2);
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵadvance"](5);
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtextInterpolate"](ctx_r46.selected.from);
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtextInterpolate"](ctx_r49.selected.from);
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵadvance"](2);
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtextInterpolate"](_angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵpipeBind1"](8, 9, "AGENT_MAIL.KIND_FEDERATION"));
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵadvance"](4);
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtextInterpolate"](_angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵpipeBind2"](12, 11, ctx_r46.selected.when, "medium"));
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtextInterpolate"](_angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵpipeBind2"](12, 11, ctx_r49.selected.when, "medium"));
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵadvance"](3);
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtextInterpolate1"](" ", _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵpipeBind2"](15, 14, "AGENT_MAIL.FEDERATION_HINT", _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵpureFunction2"](21, _c26, ctx_r46.selected.federation.fromAgent || "?", ctx_r46.selected.federation.targetAgent)), " ");
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtextInterpolate1"](" ", _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵpipeBind2"](15, 14, "AGENT_MAIL.FEDERATION_HINT", _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵpureFunction2"](21, _c29, ctx_r49.selected.federation.fromAgent || "?", ctx_r49.selected.federation.targetAgent)), " ");
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵadvance"](3);
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtextInterpolate"](ctx_r46.selected.federation.message);
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtextInterpolate"](ctx_r49.selected.federation.message);
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵadvance"](2);
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵproperty"]("disabled", ctx_r46.deciding);
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵproperty"]("disabled", ctx_r49.deciding);
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵadvance"](3);
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtextInterpolate1"](" ", _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵpipeBind1"](23, 17, "FEDERATION.REJECT"), " ");
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵadvance"](2);
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵproperty"]("disabled", ctx_r46.deciding);
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵproperty"]("disabled", ctx_r49.deciding);
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵadvance"](3);
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtextInterpolate1"](" ", _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵpipeBind1"](28, 19, "FEDERATION.APPROVE"), " ");
   }
 }
-function AgentMailComponent_ng_container_34_Template(rf, ctx) {
+function AgentMailComponent_ng_container_35_Template(rf, ctx) {
   if (rf & 1) {
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementContainerStart"](0);
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtemplate"](1, AgentMailComponent_ng_container_34_div_1_Template, 6, 3, "div", 16);
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtemplate"](2, AgentMailComponent_ng_container_34_div_2_Template, 36, 43, "div", 59);
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtemplate"](3, AgentMailComponent_ng_container_34_div_3_Template, 24, 18, "div", 60);
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtemplate"](4, AgentMailComponent_ng_container_34_div_4_Template, 15, 12, "div", 60);
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtemplate"](5, AgentMailComponent_ng_container_34_div_5_Template, 24, 23, "div", 61);
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtemplate"](6, AgentMailComponent_ng_container_34_div_6_Template, 37, 37, "div", 62);
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtemplate"](7, AgentMailComponent_ng_container_34_div_7_Template, 29, 24, "div", 60);
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtemplate"](1, AgentMailComponent_ng_container_35_div_1_Template, 6, 3, "div", 17);
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtemplate"](2, AgentMailComponent_ng_container_35_div_2_Template, 36, 40, "div", 61);
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtemplate"](3, AgentMailComponent_ng_container_35_div_3_Template, 25, 19, "div", 62);
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtemplate"](4, AgentMailComponent_ng_container_35_div_4_Template, 15, 12, "div", 62);
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtemplate"](5, AgentMailComponent_ng_container_35_div_5_Template, 24, 23, "div", 63);
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtemplate"](6, AgentMailComponent_ng_container_35_div_6_Template, 37, 37, "div", 64);
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtemplate"](7, AgentMailComponent_ng_container_35_div_7_Template, 29, 24, "div", 62);
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementContainerEnd"]();
   }
   if (rf & 2) {
-    const ctx_r8 = _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵnextContext"]();
+    const ctx_r9 = _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵnextContext"]();
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵadvance"](1);
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵproperty"]("ngIf", !ctx_r8.selected && !ctx_r8.loading);
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵproperty"]("ngIf", !ctx_r9.selected && !ctx_r9.loading);
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵadvance"](1);
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵproperty"]("ngIf", (ctx_r8.selected == null ? null : ctx_r8.selected.kind) === "round");
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵproperty"]("ngIf", (ctx_r9.selected == null ? null : ctx_r9.selected.kind) === "round");
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵadvance"](1);
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵproperty"]("ngIf", (ctx_r8.selected == null ? null : ctx_r8.selected.kind) === "message");
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵproperty"]("ngIf", (ctx_r9.selected == null ? null : ctx_r9.selected.kind) === "message");
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵadvance"](1);
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵproperty"]("ngIf", (ctx_r8.selected == null ? null : ctx_r8.selected.kind) === "review");
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵproperty"]("ngIf", (ctx_r9.selected == null ? null : ctx_r9.selected.kind) === "review");
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵadvance"](1);
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵproperty"]("ngIf", (ctx_r8.selected == null ? null : ctx_r8.selected.kind) === "tostart");
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵproperty"]("ngIf", (ctx_r9.selected == null ? null : ctx_r9.selected.kind) === "tostart");
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵadvance"](1);
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵproperty"]("ngIf", (ctx_r8.selected == null ? null : ctx_r8.selected.kind) === "change" && ctx_r8.selected.change);
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵproperty"]("ngIf", (ctx_r9.selected == null ? null : ctx_r9.selected.kind) === "change" && ctx_r9.selected.change);
     _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵadvance"](1);
-    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵproperty"]("ngIf", (ctx_r8.selected == null ? null : ctx_r8.selected.kind) === "federation");
+    _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵproperty"]("ngIf", (ctx_r9.selected == null ? null : ctx_r9.selected.kind) === "federation");
   }
 }
 /** Si seleziona tutto tranne le intestazioni e le righe di stato. */
@@ -15370,6 +15544,11 @@ class AgentMailComponent {
     this.refusing = null;
     /** I passi vicini a cui si può chiedere: quelli di un agente, prima («before») e dopo («after»). */
     this.sheetNeighbours = new WeakMap();
+    /** I messaggi del giro nati su un altro computer, per step: si leggono dentro lo step, non sono «da leggere». */
+    this.elsewhere = {};
+    this.elsewhereCount = 0;
+    /** I giri chiusi che «Archivia i giri chiusi» toglie dalla posta di tutti. */
+    this.closedRounds = 0;
     /**
      * Il pulsante premuto che aspetta qualcosa da chi preme: la scelta di chi fa ogni passo (agenti o ruoli di un team) e,
      * per l'esito del passo di una persona, i valori che porta.
@@ -15442,6 +15621,7 @@ class AgentMailComponent {
         changes
       }) => {
         // In posta i giri non archiviati; nell'archivio quelli archiviati (P3).
+        this.closedRounds = (rounds.rounds || []).filter(r => r.toArchive).length;
         this.rounds = (rounds.rounds || []).filter(r => !!r.archived === this.showArchive);
         this.unread = inbox.unread || 0;
         this.messageCount = (inbox.messages || []).length;
@@ -15964,6 +16144,8 @@ class AgentMailComponent {
     this.document = null;
     this.replyDraft = '';
     this.artifacts = [];
+    this.elsewhere = {};
+    this.elsewhereCount = 0;
     this.loadArtifacts();
     // Aprire un messaggio è leggerlo.
     if (item.kind === 'message' && item.unread) {
@@ -15977,9 +16159,41 @@ class AgentMailComponent {
       });
     }
   }
+  loadElsewhere(item) {
+    this.mailbox.roundMessages(this.data?.projectPath || '', item.round.id).subscribe({
+      next: r => {
+        if (this.selected?.kind !== 'round' || this.selected.id !== item.id) return;
+        const found = (r.messages || []).filter(m => !m.here);
+        // Stessi messaggi di prima: non si ridisegna, così quello aperto resta aperto.
+        if (this.elsewhereCount === found.length) return;
+        const byStep = {};
+        for (const m of found) (byStep[m.step] = byStep[m.step] || []).push(m);
+        this.elsewhere = byStep;
+        this.elsewhereCount = found.length;
+      },
+      error: err => this.showError(err)
+    });
+  }
+  archiveClosedRounds() {
+    this.mailbox.archiveClosedRounds(this.data?.projectPath || '').subscribe({
+      next: r => {
+        this.snackBar.open(this.translate.instant('AGENT_MAIL.ROUNDS_ARCHIVED', {
+          count: r.rounds
+        }), 'OK', {
+          duration: 4000
+        });
+        this.reload();
+      },
+      error: err => this.showError(err)
+    });
+  }
   /** I percorsi di documenti che il messaggio cita, e dove stanno adesso. */
   loadArtifacts() {
     const item = this.selected;
+    if (item?.kind === 'round') {
+      this.loadElsewhere(item);
+      return;
+    }
     if (!item || item.kind !== 'message') return;
     const paths = Array.from(new Set(((item.message.body || '').match(/[A-Za-z0-9_.\-\/]+\.md\b/g) || []).filter(p => p.includes('/'))));
     if (!paths.length) {
@@ -16595,9 +16809,9 @@ class AgentMailComponent {
     this.ɵcmp = /*@__PURE__*/_angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵdefineComponent"]({
       type: AgentMailComponent,
       selectors: [["app-agent-mail"]],
-      decls: 35,
-      vars: 27,
-      consts: [[1, "mail-page"], [1, "mail-bar"], [1, "bar-icon"], [1, "bar-title"], [1, "bar-project"], ["class", "bar-archive", 4, "ngIf"], [1, "flexExpand"], ["mat-button", "", "class", "btn-workflow-settings", 3, "matTooltip", "click", 4, "ngIf"], ["mat-stroked-button", "", "color", "primary", "class", "btn-start-workflow", 3, "matTooltip", "click", 4, "ngIf"], ["mat-button", "", "class", "btn-archive-all", 3, "disabled", "matTooltip", "click", 4, "ngIf"], ["mat-button", "", 1, "btn-toggle-archive", 3, "click"], ["mat-icon-button", "", 3, "disabled", "matTooltip", "click"], ["mat-icon-button", "", 1, "btn-close-mail", 3, "matTooltip", "click"], ["class", "mail-error", 4, "ngIf"], [1, "mail-body"], [1, "mail-list"], ["class", "mail-empty", 4, "ngIf"], [4, "ngFor", "ngForOf", "ngForTrackBy"], [1, "mail-detail"], [4, "ngIf"], [1, "bar-archive"], ["mat-button", "", 1, "btn-workflow-settings", 3, "matTooltip", "click"], ["mat-stroked-button", "", "color", "primary", 1, "btn-start-workflow", 3, "matTooltip", "click"], ["mat-button", "", 1, "btn-archive-all", 3, "disabled", "matTooltip", "click"], [1, "mail-error"], [1, "mail-empty"], ["class", "mail-section", "role", "heading", "aria-level", "3", 3, "ngClass", 4, "ngIf"], ["class", "mail-row child awaited", "role", "status", 3, "ngClass", "changed", "title", 4, "ngIf"], ["type", "button", "class", "mail-row", 3, "selected", "unread", "child", "stopped", "ngClass", "click", 4, "ngIf"], ["role", "heading", "aria-level", "3", 1, "mail-section", 3, "ngClass"], [1, "section-title"], [1, "section-count"], ["role", "status", 1, "mail-row", "child", "awaited", 3, "ngClass", "title"], ["aria-hidden", "true", 1, "row-branch"], [1, "row-icon"], [1, "row-main"], ["class", "row-from", 4, "ngIf"], [1, "row-state"], ["class", "row-silent", 4, "ngIf"], [1, "row-from"], [1, "row-silent"], ["type", "button", 1, "mail-row", 3, "ngClass", "click"], ["class", "row-branch", "aria-hidden", "true", 4, "ngIf"], [1, "row-dot"], [1, "row-top"], ["class", "row-pending", 3, "matTooltip", 4, "ngIf"], [1, "row-when", 3, "title"], ["class", "row-kind", 4, "ngIf"], [1, "row-preview"], [1, "row-pending", 3, "matTooltip"], [1, "row-kind"], [1, "doc-bar"], ["mat-stroked-button", "", 1, "btn-back", 3, "click"], [1, "doc-path"], ["mat-stroked-button", "", "class", "btn-bindings", 3, "matTooltip", "click", 4, "ngIf"], ["class", "doc-state", 3, "pending", 4, "ngIf"], [1, "doc-frame", 3, "src"], ["mat-stroked-button", "", 1, "btn-bindings", 3, "matTooltip", "click"], [1, "doc-state"], ["class", "detail round", 4, "ngIf"], ["class", "detail", 4, "ngIf"], ["class", "detail tostart", 4, "ngIf"], ["class", "detail detail-change", 4, "ngIf"], [1, "detail", "round"], [1, "detail-head"], [1, "head-icon"], [1, "head-from"], [1, "head-kind"], [1, "head-when"], ["mat-stroked-button", "", "color", "warn", "class", "btn-cancel-round", 3, "matTooltip", "click", 4, "ngIf"], ["class", "cancel-round-off", 3, "matTooltip", 4, "ngIf"], ["mat-stroked-button", "", "class", "btn-archive-round", 3, "matTooltip", "click", 4, "ngIf"], ["mat-stroked-button", "", "class", "btn-unarchive-round", 3, "click", 4, "ngIf"], ["class", "round-branch", 4, "ngIf"], [1, "detail-hint"], ["class", "detail-hint", 4, "ngIf"], ["class", "decline-form merge-form", 4, "ngIf"], ["class", "decline-form", 4, "ngIf"], ["class", "round-problem", 4, "ngFor", "ngForOf"], [1, "reply-label"], [1, "round-steps"], ["class", "round-step", 3, "ngClass", "title", 4, "ngFor", "ngForOf"], ["class", "reply-none", 4, "ngIf"], ["type", "button", "class", "round-message", 3, "unread", "click", 4, "ngFor", "ngForOf"], ["mat-stroked-button", "", "color", "warn", 1, "btn-cancel-round", 3, "matTooltip", "click"], [1, "cancel-round-off", 3, "matTooltip"], ["mat-stroked-button", "", "disabled", "", 1, "btn-cancel-round"], ["mat-stroked-button", "", 1, "btn-archive-round", 3, "matTooltip", "click"], ["mat-stroked-button", "", 1, "btn-unarchive-round", 3, "click"], [1, "round-branch"], ["mat-stroked-button", "", "class", "btn-enter-round", 3, "disabled", "matTooltip", "click", 4, "ngIf"], ["class", "round-inside", 4, "ngIf"], ["mat-stroked-button", "", 1, "btn-round-structure", 3, "disabled", "matTooltip", "click"], ["mat-raised-button", "", "color", "primary", "class", "btn-merge-round", 3, "disabled", "matTooltip", "click", 4, "ngIf"], ["mat-stroked-button", "", 1, "btn-enter-round", 3, "disabled", "matTooltip", "click"], [1, "round-inside"], ["mat-raised-button", "", "color", "primary", 1, "btn-merge-round", 3, "disabled", "matTooltip", "click"], [1, "decline-form", "merge-form"], [1, "decide"], ["mat-button", "", 3, "disabled", "click"], ["mat-raised-button", "", "color", "primary", 1, "btn-confirm-merge-round", 3, "disabled", "click"], [1, "decline-form"], ["for", "round-cancel-note", 1, "reply-label"], ["id", "round-cancel-note", "rows", "2", 1, "reply-text", 3, "ngModel", "placeholder", "ngModelChange"], [3, "load", "diffOf", "disabled", "picksChange", "loadingChange", 4, "ngIf"], ["mat-raised-button", "", "color", "warn", 1, "btn-confirm-cancel-round", 3, "disabled", "click"], [3, "load", "diffOf", "disabled", "picksChange", "loadingChange"], [1, "round-problem"], [1, "round-problem__title"], [1, "round-problem__text"], ["mat-stroked-button", "", "class", "btn-retry-step", 3, "disabled", "click", 4, "ngIf"], ["mat-stroked-button", "", 1, "btn-retry-step", 3, "disabled", "click"], [1, "round-values"], [4, "ngFor", "ngForOf"], [1, "round-step", 3, "ngClass", "title"], [1, "step-label"], [1, "step-owner"], ["class", "step-held", 3, "title", 4, "ngIf"], ["class", "step-silent", 3, "title", 4, "ngIf"], ["mat-stroked-button", "", "class", "btn-take-step", 3, "matTooltip", "click", 4, "ngIf"], [1, "step-state"], [1, "step-held", 3, "title"], [1, "step-silent", 3, "title"], ["mat-stroked-button", "", 1, "btn-take-step", 3, "matTooltip", "click"], [1, "reply-none"], ["type", "button", 1, "round-message", 3, "click"], [1, "rm-from"], [1, "rm-preview"], [1, "rm-when"], [1, "detail"], ["mat-button", "", "class", "back-to-round", 3, "click", 4, "ngIf"], ["mat-stroked-button", "", "class", "btn-archive", 3, "matTooltip", "click", 4, "ngIf"], ["mat-stroked-button", "", "class", "btn-consolidate", 3, "matTooltip", "click", 4, "ngIf"], ["mat-stroked-button", "", "class", "btn-unarchive", 3, "click", 4, "ngIf"], ["class", "chips", 4, "ngIf"], [1, "detail-text"], ["class", "consolidate-panel", 4, "ngIf"], ["class", "artifacts", 4, "ngIf"], [1, "reply"], ["class", "reply-lock", "role", "status", 4, "ngIf"], ["mat-button", "", 1, "back-to-round", 3, "click"], ["mat-stroked-button", "", 1, "btn-archive", 3, "matTooltip", "click"], ["mat-stroked-button", "", 1, "btn-consolidate", 3, "matTooltip", "click"], ["mat-stroked-button", "", 1, "btn-unarchive", 3, "click"], [1, "chips"], ["class", "chip", 4, "ngFor", "ngForOf"], [1, "chip"], [1, "consolidate-panel"], ["class", "consolidate-fact", 4, "ngFor", "ngForOf"], ["mat-button", "", 3, "click"], ["mat-raised-button", "", "color", "primary", 3, "disabled", "click"], [1, "consolidate-fact"], ["type", "checkbox", 3, "ngModel", "ngModelChange"], [1, "artifacts"], [1, "artifacts-title"], ["class", "artifact", 3, "ngClass", 4, "ngFor", "ngForOf"], [1, "artifact", 3, "ngClass"], [1, "artifact-main"], [1, "artifact-path"], [1, "artifact-state"], ["mat-stroked-button", "", "class", "btn-open-artifact", 3, "click", 4, "ngIf"], ["mat-button", "", "color", "primary", "class", "btn-go-review", 3, "click", 4, "ngIf"], ["mat-stroked-button", "", 1, "btn-open-artifact", 3, "click"], ["mat-button", "", "color", "primary", 1, "btn-go-review", 3, "click"], ["role", "status", 1, "reply-lock"], ["class", "step-round-copy", 4, "ngIf"], ["class", "reply-option", 4, "ngFor", "ngForOf"], [1, "step-round-copy"], ["mat-stroked-button", "", "class", "btn-enter-round", 3, "disabled", "click", 4, "ngIf"], ["mat-stroked-button", "", 1, "btn-enter-round", 3, "disabled", "click"], [1, "reply-option"], ["mat-raised-button", "", "color", "primary", 1, "btn-reply-option", 3, "disabled", "click"], [1, "reply-option-description"], ["class", "choose-owner", 4, "ngIf"], [1, "choose-owner"], ["class", "choose-row", 4, "ngFor", "ngForOf"], ["class", "reply-label", 4, "ngIf"], ["mat-raised-button", "", "color", "primary", 1, "btn-confirm-choice", 3, "disabled", "click"], [1, "choose-row"], [3, "for"], ["type", "text", 1, "reply-text", 3, "id", "ngModel", "ngModelChange"], [3, "id", "ngModel", "ngModelChange"], ["disabled", "", 3, "ngValue"], ["ngValue", "@any", 4, "ngIf"], [3, "ngValue", 4, "ngFor", "ngForOf"], ["ngValue", "@any"], [3, "ngValue"], ["for", "agent-mail-reply", 1, "reply-label"], [1, "reply-free-hint"], ["id", "agent-mail-reply", "rows", "3", 1, "reply-text", 3, "ngModel", "disabled", "placeholder", "ngModelChange"], [1, "reply-actions"], ["mat-raised-button", "", "color", "primary", 1, "btn-reply", 3, "disabled", "click"], [3, "onlyRequestId", "embedded", "changed", "openFile"], [1, "detail", "tostart"], ["class", "open-to", 4, "ngIf"], [4, "ngIf", "ngIfElse"], ["plainAssignment", ""], ["class", "rework-note", 4, "ngIf"], ["class", "decide", 4, "ngIf"], [1, "open-to"], [1, "step-sheet"], ["mat-stroked-button", "", "class", "sheet-map", 3, "click", 4, "ngIf"], ["class", "sheet-blocked", 4, "ngIf"], [1, "sheet-title"], ["class", "sheet-line", 4, "ngIf"], ["class", "sheet-table", 4, "ngIf"], ["class", "sheet-line sheet-reads", 4, "ngIf"], ["class", "sheet-ask", 4, "ngIf"], [1, "sheet-raw"], ["mat-stroked-button", "", 1, "sheet-map", 3, "click"], [1, "sheet-blocked"], [1, "sheet-line"], [1, "sheet-list"], [1, "sheet-who"], ["class", "sheet-title", 4, "ngIf"], [1, "sheet-table"], [1, "sheet-id"], ["class", "sheet-path", 4, "ngFor", "ngForOf"], [1, "sheet-path"], ["class", "sheet-id", 4, "ngIf"], ["class", "sheet-commit", 4, "ngIf"], [1, "sheet-commit"], ["class", "sheet-given", 4, "ngIf"], [1, "sheet-given"], ["class", "sheet-note", 4, "ngIf"], [1, "sheet-note"], [1, "sheet-line", "sheet-reads"], [1, "sheet-ask"], ["mat-stroked-button", "", "class", "btn-ask-change", 3, "matTooltip", "click", 4, "ngIf"], ["class", "ask-form", 4, "ngIf"], ["mat-stroked-button", "", 1, "btn-ask-change", 3, "matTooltip", "click"], [1, "ask-form"], ["for", "ask-other"], ["id", "ask-other", 1, "reply-text", 3, "ngModel", "ngModelChange"], [3, "value", 4, "ngFor", "ngForOf"], ["for", "ask-what"], ["id", "ask-what", "rows", "2", 1, "reply-text", 3, "ngModel", "ngModelChange"], ["for", "ask-why"], ["id", "ask-why", "type", "text", 1, "reply-text", 3, "ngModel", "ngModelChange"], ["mat-raised-button", "", "color", "primary", 1, "btn-send-change", 3, "disabled", "click"], [3, "value"], [1, "rework-note"], ["mat-stroked-button", "", "class", "btn-pass-start", 3, "disabled", "click", 4, "ngIf"], ["mat-stroked-button", "", "color", "warn", 1, "btn-decline-start", 3, "disabled", "click"], ["mat-raised-button", "", "color", "primary", 1, "btn-open-start", 3, "disabled", "click"], ["mat-stroked-button", "", 1, "btn-pass-start", 3, "disabled", "click"], ["for", "tostart-pass-to", 1, "reply-label"], ["id", "tostart-pass-to", 1, "pass-select", 3, "ngModel", "ngModelChange"], ["value", "", "disabled", ""], ["for", "tostart-pass-note", 1, "reply-label"], ["id", "tostart-pass-note", "rows", "2", 1, "reply-text", 3, "ngModel", "placeholder", "ngModelChange"], ["mat-raised-button", "", "color", "primary", 1, "btn-confirm-pass", 3, "disabled", "click"], ["for", "tostart-decline", 1, "reply-label"], ["id", "tostart-decline", "rows", "3", 1, "reply-text", 3, "ngModel", "placeholder", "ngModelChange"], ["mat-raised-button", "", "color", "warn", 1, "btn-confirm-decline", 3, "disabled", "click"], [1, "detail", "detail-change"], [1, "sheet-table", "change-table"], ["mat-stroked-button", "", "color", "warn", 1, "btn-refuse-change", 3, "disabled", "click"], ["mat-stroked-button", "", 1, "btn-mark-change", 3, "disabled", "click"], ["mat-raised-button", "", "color", "primary", 1, "btn-done-change", 3, "disabled", "matTooltip", "click"], ["for", "refuse-why"], ["id", "refuse-why", "rows", "2", 1, "reply-text", 3, "ngModel", "ngModelChange"], ["mat-raised-button", "", "color", "primary", 1, "btn-seen-change", 3, "click"], ["mat-stroked-button", "", "color", "warn", 3, "disabled", "click"], ["mat-raised-button", "", "color", "primary", 1, "btn-accept-federation", 3, "disabled", "click"]],
+      decls: 36,
+      vars: 28,
+      consts: [[1, "mail-page"], [1, "mail-bar"], [1, "bar-icon"], [1, "bar-title"], [1, "bar-project"], ["class", "bar-archive", 4, "ngIf"], [1, "flexExpand"], ["mat-button", "", "class", "btn-workflow-settings", 3, "matTooltip", "click", 4, "ngIf"], ["mat-stroked-button", "", "color", "primary", "class", "btn-start-workflow", 3, "matTooltip", "click", 4, "ngIf"], ["mat-button", "", "class", "btn-archive-all", 3, "disabled", "matTooltip", "click", 4, "ngIf"], ["mat-button", "", "class", "btn-archive-closed", 3, "disabled", "matTooltip", "click", 4, "ngIf"], ["mat-button", "", 1, "btn-toggle-archive", 3, "click"], ["mat-icon-button", "", 3, "disabled", "matTooltip", "click"], ["mat-icon-button", "", 1, "btn-close-mail", 3, "matTooltip", "click"], ["class", "mail-error", 4, "ngIf"], [1, "mail-body"], [1, "mail-list"], ["class", "mail-empty", 4, "ngIf"], [4, "ngFor", "ngForOf", "ngForTrackBy"], [1, "mail-detail"], [4, "ngIf"], [1, "bar-archive"], ["mat-button", "", 1, "btn-workflow-settings", 3, "matTooltip", "click"], ["mat-stroked-button", "", "color", "primary", 1, "btn-start-workflow", 3, "matTooltip", "click"], ["mat-button", "", 1, "btn-archive-all", 3, "disabled", "matTooltip", "click"], ["mat-button", "", 1, "btn-archive-closed", 3, "disabled", "matTooltip", "click"], [1, "mail-error"], [1, "mail-empty"], ["class", "mail-section", "role", "heading", "aria-level", "3", 3, "ngClass", 4, "ngIf"], ["class", "mail-row child awaited", "role", "status", 3, "ngClass", "changed", "title", 4, "ngIf"], ["type", "button", "class", "mail-row", 3, "selected", "unread", "child", "stopped", "ngClass", "click", 4, "ngIf"], ["role", "heading", "aria-level", "3", 1, "mail-section", 3, "ngClass"], [1, "section-title"], [1, "section-count"], ["role", "status", 1, "mail-row", "child", "awaited", 3, "ngClass", "title"], ["aria-hidden", "true", 1, "row-branch"], [1, "row-icon"], [1, "row-main"], ["class", "row-from", 4, "ngIf"], [1, "row-state"], ["class", "row-silent", 4, "ngIf"], [1, "row-from"], [1, "row-silent"], ["type", "button", 1, "mail-row", 3, "ngClass", "click"], ["class", "row-branch", "aria-hidden", "true", 4, "ngIf"], [1, "row-dot"], [1, "row-top"], ["class", "row-pending", 3, "matTooltip", 4, "ngIf"], [1, "row-when", 3, "title"], ["class", "row-kind", 4, "ngIf"], [1, "row-preview"], [1, "row-pending", 3, "matTooltip"], [1, "row-kind"], [1, "doc-bar"], ["mat-stroked-button", "", 1, "btn-back", 3, "click"], [1, "doc-path"], ["mat-stroked-button", "", "class", "btn-bindings", 3, "matTooltip", "click", 4, "ngIf"], ["class", "doc-state", 3, "pending", 4, "ngIf"], [1, "doc-frame", 3, "src"], ["mat-stroked-button", "", 1, "btn-bindings", 3, "matTooltip", "click"], [1, "doc-state"], ["class", "detail round", 4, "ngIf"], ["class", "detail", 4, "ngIf"], ["class", "detail tostart", 4, "ngIf"], ["class", "detail detail-change", 4, "ngIf"], [1, "detail", "round"], [1, "detail-head"], [1, "head-icon"], [1, "head-from"], [1, "head-kind"], [1, "head-when"], ["mat-stroked-button", "", "color", "warn", "class", "btn-cancel-round", 3, "matTooltip", "click", 4, "ngIf"], ["class", "cancel-round-off", 3, "matTooltip", 4, "ngIf"], [3, "matTooltip", 4, "ngIf"], ["mat-stroked-button", "", "class", "btn-archive-round", 3, "matTooltip", "click", 4, "ngIf"], ["mat-stroked-button", "", "class", "btn-unarchive-round", 3, "disabled", "click", 4, "ngIf"], ["class", "round-branch", 4, "ngIf"], [1, "detail-hint"], ["class", "detail-hint", 4, "ngIf"], ["class", "decline-form merge-form", 4, "ngIf"], ["class", "decline-form", 4, "ngIf"], ["class", "round-problem", 4, "ngFor", "ngForOf"], [1, "reply-label"], [1, "round-steps"], [4, "ngFor", "ngForOf"], ["class", "reply-label", 4, "ngIf"], ["class", "reply-none", 4, "ngIf"], ["type", "button", "class", "round-message", 3, "unread", "click", 4, "ngFor", "ngForOf"], ["mat-stroked-button", "", "color", "warn", 1, "btn-cancel-round", 3, "matTooltip", "click"], [1, "cancel-round-off", 3, "matTooltip"], ["mat-stroked-button", "", "disabled", "", 1, "btn-cancel-round"], [3, "matTooltip"], ["mat-stroked-button", "", "disabled", "", 1, "btn-archive-round"], ["mat-stroked-button", "", 1, "btn-archive-round", 3, "matTooltip", "click"], ["mat-stroked-button", "", 1, "btn-unarchive-round", 3, "disabled", "click"], [1, "round-branch"], ["mat-stroked-button", "", "class", "btn-enter-round", 3, "disabled", "matTooltip", "click", 4, "ngIf"], ["class", "round-inside", 4, "ngIf"], ["mat-stroked-button", "", 1, "btn-round-structure", 3, "disabled", "matTooltip", "click"], ["mat-raised-button", "", "color", "primary", "class", "btn-merge-round", 3, "disabled", "matTooltip", "click", 4, "ngIf"], ["mat-stroked-button", "", 1, "btn-enter-round", 3, "disabled", "matTooltip", "click"], [1, "round-inside"], ["mat-raised-button", "", "color", "primary", 1, "btn-merge-round", 3, "disabled", "matTooltip", "click"], [1, "decline-form", "merge-form"], [1, "decide"], ["mat-button", "", 3, "disabled", "click"], ["mat-raised-button", "", "color", "primary", 1, "btn-confirm-merge-round", 3, "disabled", "click"], [1, "decline-form"], ["for", "round-cancel-note", 1, "reply-label"], ["id", "round-cancel-note", "rows", "2", 1, "reply-text", 3, "ngModel", "placeholder", "ngModelChange"], [3, "load", "diffOf", "disabled", "picksChange", "loadingChange", 4, "ngIf"], ["mat-raised-button", "", "color", "warn", 1, "btn-confirm-cancel-round", 3, "disabled", "click"], [3, "load", "diffOf", "disabled", "picksChange", "loadingChange"], [1, "round-problem"], [1, "round-problem__title"], [1, "round-problem__text"], ["mat-stroked-button", "", "class", "btn-retry-step", 3, "disabled", "click", 4, "ngIf"], ["mat-stroked-button", "", 1, "btn-retry-step", 3, "disabled", "click"], [1, "round-values"], [1, "round-step", 3, "ngClass", "title"], [1, "step-label"], [1, "step-owner"], ["class", "step-held", 3, "title", 4, "ngIf"], ["class", "step-silent", 3, "title", 4, "ngIf"], ["mat-stroked-button", "", "class", "btn-take-step", 3, "matTooltip", "click", 4, "ngIf"], [1, "step-state"], ["class", "step-message", 4, "ngFor", "ngForOf"], [1, "step-held", 3, "title"], [1, "step-silent", 3, "title"], ["mat-stroked-button", "", 1, "btn-take-step", 3, "matTooltip", "click"], [1, "step-message"], ["class", "long-message", 4, "ngIf"], [1, "detail-text"], ["class", "chips", 4, "ngIf"], [1, "long-message"], [1, "chips"], ["class", "chip", 4, "ngFor", "ngForOf"], [1, "chip"], [1, "reply-none"], ["type", "button", 1, "round-message", 3, "click"], [1, "rm-from"], [1, "rm-preview"], [1, "rm-when"], [1, "detail"], ["mat-button", "", "class", "back-to-round", 3, "click", 4, "ngIf"], ["mat-stroked-button", "", "class", "btn-archive", 3, "matTooltip", "click", 4, "ngIf"], ["mat-stroked-button", "", "class", "btn-consolidate", 3, "matTooltip", "click", 4, "ngIf"], ["mat-stroked-button", "", "class", "btn-unarchive", 3, "click", 4, "ngIf"], ["class", "detail-hint long-message", 4, "ngIf"], ["class", "consolidate-panel", 4, "ngIf"], ["class", "artifacts", 4, "ngIf"], [1, "reply"], ["class", "reply-lock", "role", "status", 4, "ngIf"], ["mat-button", "", 1, "back-to-round", 3, "click"], ["mat-stroked-button", "", 1, "btn-archive", 3, "matTooltip", "click"], ["mat-stroked-button", "", 1, "btn-consolidate", 3, "matTooltip", "click"], ["mat-stroked-button", "", 1, "btn-unarchive", 3, "click"], [1, "detail-hint", "long-message"], [1, "consolidate-panel"], ["class", "consolidate-fact", 4, "ngFor", "ngForOf"], ["mat-button", "", 3, "click"], ["mat-raised-button", "", "color", "primary", 3, "disabled", "click"], [1, "consolidate-fact"], ["type", "checkbox", 3, "ngModel", "ngModelChange"], [1, "artifacts"], [1, "artifacts-title"], ["class", "artifact", 3, "ngClass", 4, "ngFor", "ngForOf"], [1, "artifact", 3, "ngClass"], [1, "artifact-main"], [1, "artifact-path"], [1, "artifact-state"], ["mat-stroked-button", "", "class", "btn-open-artifact", 3, "click", 4, "ngIf"], ["mat-button", "", "color", "primary", "class", "btn-go-review", 3, "click", 4, "ngIf"], ["mat-stroked-button", "", 1, "btn-open-artifact", 3, "click"], ["mat-button", "", "color", "primary", 1, "btn-go-review", 3, "click"], ["role", "status", 1, "reply-lock"], ["class", "step-round-copy", 4, "ngIf"], ["class", "reply-option", 4, "ngFor", "ngForOf"], [1, "step-round-copy"], ["mat-stroked-button", "", "class", "btn-enter-round", 3, "disabled", "click", 4, "ngIf"], ["mat-stroked-button", "", 1, "btn-enter-round", 3, "disabled", "click"], [1, "reply-option"], ["mat-raised-button", "", "color", "primary", 1, "btn-reply-option", 3, "disabled", "click"], [1, "reply-option-description"], ["class", "choose-owner", 4, "ngIf"], [1, "choose-owner"], ["class", "choose-row", 4, "ngFor", "ngForOf"], ["mat-raised-button", "", "color", "primary", 1, "btn-confirm-choice", 3, "disabled", "click"], [1, "choose-row"], [3, "for"], ["type", "text", 1, "reply-text", 3, "id", "ngModel", "ngModelChange"], [3, "id", "ngModel", "ngModelChange"], ["disabled", "", 3, "ngValue"], ["ngValue", "@any", 4, "ngIf"], [3, "ngValue", 4, "ngFor", "ngForOf"], ["ngValue", "@any"], [3, "ngValue"], ["for", "agent-mail-reply", 1, "reply-label"], [1, "reply-free-hint"], ["id", "agent-mail-reply", "rows", "3", 1, "reply-text", 3, "ngModel", "disabled", "placeholder", "ngModelChange"], [1, "reply-actions"], ["mat-raised-button", "", "color", "primary", 1, "btn-reply", 3, "disabled", "click"], [3, "onlyRequestId", "embedded", "changed", "openFile"], [1, "detail", "tostart"], ["class", "open-to", 4, "ngIf"], [4, "ngIf", "ngIfElse"], ["plainAssignment", ""], ["class", "rework-note", 4, "ngIf"], ["class", "decide", 4, "ngIf"], [1, "open-to"], [1, "step-sheet"], ["mat-stroked-button", "", "class", "sheet-map", 3, "click", 4, "ngIf"], ["class", "sheet-blocked", 4, "ngIf"], [1, "sheet-title"], ["class", "sheet-line", 4, "ngIf"], ["class", "sheet-table", 4, "ngIf"], ["class", "sheet-line sheet-reads", 4, "ngIf"], ["class", "sheet-ask", 4, "ngIf"], [1, "sheet-raw"], ["mat-stroked-button", "", 1, "sheet-map", 3, "click"], [1, "sheet-blocked"], [1, "sheet-line"], [1, "sheet-list"], [1, "sheet-who"], ["class", "sheet-title", 4, "ngIf"], [1, "sheet-table"], [1, "sheet-id"], ["class", "sheet-path", 4, "ngFor", "ngForOf"], [1, "sheet-path"], ["class", "sheet-id", 4, "ngIf"], ["class", "sheet-commit", 4, "ngIf"], [1, "sheet-commit"], ["class", "sheet-given", 4, "ngIf"], [1, "sheet-given"], ["class", "sheet-note", 4, "ngIf"], [1, "sheet-note"], [1, "sheet-line", "sheet-reads"], [1, "sheet-ask"], ["mat-stroked-button", "", "class", "btn-ask-change", 3, "matTooltip", "click", 4, "ngIf"], ["class", "ask-form", 4, "ngIf"], ["mat-stroked-button", "", 1, "btn-ask-change", 3, "matTooltip", "click"], [1, "ask-form"], ["for", "ask-other"], ["id", "ask-other", 1, "reply-text", 3, "ngModel", "ngModelChange"], [3, "value", 4, "ngFor", "ngForOf"], ["for", "ask-what"], ["id", "ask-what", "rows", "2", 1, "reply-text", 3, "ngModel", "ngModelChange"], ["for", "ask-why"], ["id", "ask-why", "type", "text", 1, "reply-text", 3, "ngModel", "ngModelChange"], ["mat-raised-button", "", "color", "primary", 1, "btn-send-change", 3, "disabled", "click"], [3, "value"], [1, "rework-note"], ["mat-stroked-button", "", "class", "btn-pass-start", 3, "disabled", "click", 4, "ngIf"], ["mat-stroked-button", "", "color", "warn", 1, "btn-decline-start", 3, "disabled", "click"], ["mat-raised-button", "", "color", "primary", 1, "btn-open-start", 3, "disabled", "click"], ["mat-stroked-button", "", 1, "btn-pass-start", 3, "disabled", "click"], ["for", "tostart-pass-to", 1, "reply-label"], ["id", "tostart-pass-to", 1, "pass-select", 3, "ngModel", "ngModelChange"], ["value", "", "disabled", ""], ["for", "tostart-pass-note", 1, "reply-label"], ["id", "tostart-pass-note", "rows", "2", 1, "reply-text", 3, "ngModel", "placeholder", "ngModelChange"], ["mat-raised-button", "", "color", "primary", 1, "btn-confirm-pass", 3, "disabled", "click"], ["for", "tostart-decline", 1, "reply-label"], ["id", "tostart-decline", "rows", "3", 1, "reply-text", 3, "ngModel", "placeholder", "ngModelChange"], ["mat-raised-button", "", "color", "warn", 1, "btn-confirm-decline", 3, "disabled", "click"], [1, "detail", "detail-change"], [1, "sheet-table", "change-table"], ["mat-stroked-button", "", "color", "warn", 1, "btn-refuse-change", 3, "disabled", "click"], ["mat-stroked-button", "", 1, "btn-mark-change", 3, "disabled", "click"], ["mat-raised-button", "", "color", "primary", 1, "btn-done-change", 3, "disabled", "matTooltip", "click"], ["for", "refuse-why"], ["id", "refuse-why", "rows", "2", 1, "reply-text", 3, "ngModel", "ngModelChange"], ["mat-raised-button", "", "color", "primary", 1, "btn-seen-change", 3, "click"], ["mat-stroked-button", "", "color", "warn", 3, "disabled", "click"], ["mat-raised-button", "", "color", "primary", 1, "btn-accept-federation", 3, "disabled", "click"]],
       template: function AgentMailComponent_Template(rf, ctx) {
         if (rf & 1) {
           _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementStart"](0, "div", 0)(1, "header", 1)(2, "mat-icon", 2);
@@ -16615,45 +16829,46 @@ class AgentMailComponent {
           _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtemplate"](11, AgentMailComponent_button_11_Template, 6, 6, "button", 7);
           _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtemplate"](12, AgentMailComponent_button_12_Template, 6, 6, "button", 8);
           _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtemplate"](13, AgentMailComponent_button_13_Template, 6, 10, "button", 9);
-          _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementStart"](14, "button", 10);
-          _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵlistener"]("click", function AgentMailComponent_Template_button_click_14_listener() {
+          _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtemplate"](14, AgentMailComponent_button_14_Template, 6, 10, "button", 10);
+          _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementStart"](15, "button", 11);
+          _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵlistener"]("click", function AgentMailComponent_Template_button_click_15_listener() {
             return ctx.toggleArchive();
           });
-          _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementStart"](15, "mat-icon");
-          _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtext"](16);
-          _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementEnd"]();
+          _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementStart"](16, "mat-icon");
           _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtext"](17);
-          _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵpipe"](18, "translate");
           _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementEnd"]();
-          _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementStart"](19, "button", 11);
-          _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵlistener"]("click", function AgentMailComponent_Template_button_click_19_listener() {
+          _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtext"](18);
+          _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵpipe"](19, "translate");
+          _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementEnd"]();
+          _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementStart"](20, "button", 12);
+          _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵlistener"]("click", function AgentMailComponent_Template_button_click_20_listener() {
             return ctx.reload();
           });
-          _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵpipe"](20, "translate");
-          _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementStart"](21, "mat-icon");
-          _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtext"](22, "refresh");
+          _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵpipe"](21, "translate");
+          _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementStart"](22, "mat-icon");
+          _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtext"](23, "refresh");
           _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementEnd"]()();
-          _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementStart"](23, "button", 12);
-          _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵlistener"]("click", function AgentMailComponent_Template_button_click_23_listener() {
+          _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementStart"](24, "button", 13);
+          _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵlistener"]("click", function AgentMailComponent_Template_button_click_24_listener() {
             return ctx.close();
           });
-          _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵpipe"](24, "translate");
-          _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementStart"](25, "mat-icon");
-          _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtext"](26, "close");
+          _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵpipe"](25, "translate");
+          _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementStart"](26, "mat-icon");
+          _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtext"](27, "close");
           _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementEnd"]()()();
-          _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtemplate"](27, AgentMailComponent_div_27_Template, 4, 1, "div", 13);
-          _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementStart"](28, "div", 14)(29, "aside", 15);
-          _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtemplate"](30, AgentMailComponent_div_30_Template, 6, 3, "div", 16);
-          _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtemplate"](31, AgentMailComponent_ng_container_31_Template, 4, 3, "ng-container", 17);
+          _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtemplate"](28, AgentMailComponent_div_28_Template, 4, 1, "div", 14);
+          _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementStart"](29, "div", 15)(30, "aside", 16);
+          _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtemplate"](31, AgentMailComponent_div_31_Template, 6, 3, "div", 17);
+          _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtemplate"](32, AgentMailComponent_ng_container_32_Template, 4, 3, "ng-container", 18);
           _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementEnd"]();
-          _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementStart"](32, "section", 18);
-          _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtemplate"](33, AgentMailComponent_ng_container_33_Template, 12, 9, "ng-container", 19);
-          _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtemplate"](34, AgentMailComponent_ng_container_34_Template, 8, 7, "ng-container", 19);
+          _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementStart"](33, "section", 19);
+          _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtemplate"](34, AgentMailComponent_ng_container_34_Template, 12, 9, "ng-container", 20);
+          _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtemplate"](35, AgentMailComponent_ng_container_35_Template, 8, 7, "ng-container", 20);
           _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵelementEnd"]()()();
         }
         if (rf & 2) {
           _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵadvance"](5);
-          _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtextInterpolate"](_angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵpipeBind1"](6, 19, "AGENT_MAIL.TITLE"));
+          _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtextInterpolate"](_angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵpipeBind1"](6, 20, "AGENT_MAIL.TITLE"));
           _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵadvance"](3);
           _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtextInterpolate"](ctx.projectName);
           _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵadvance"](1);
@@ -16664,16 +16879,18 @@ class AgentMailComponent {
           _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵproperty"]("ngIf", !ctx.showArchive && ctx.startable.length > 0);
           _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵadvance"](1);
           _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵproperty"]("ngIf", !ctx.showArchive && ctx.readToArchive.length > 0);
+          _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵadvance"](1);
+          _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵproperty"]("ngIf", !ctx.showArchive && ctx.closedRounds > 0);
           _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵadvance"](3);
           _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtextInterpolate"](ctx.showArchive ? "inbox" : "inventory_2");
           _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵadvance"](1);
-          _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtextInterpolate1"](" ", _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵpipeBind1"](18, 21, ctx.showArchive ? "AGENT_MAIL.SHOW_MAIL" : "AGENT_MAIL.SHOW_ARCHIVE"), " ");
+          _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵtextInterpolate1"](" ", _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵpipeBind1"](19, 22, ctx.showArchive ? "AGENT_MAIL.SHOW_MAIL" : "AGENT_MAIL.SHOW_ARCHIVE"), " ");
           _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵadvance"](2);
-          _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵproperty"]("disabled", ctx.loading)("matTooltip", _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵpipeBind1"](20, 23, "MAILBOX.REFRESH"));
+          _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵproperty"]("disabled", ctx.loading)("matTooltip", _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵpipeBind1"](21, 24, "MAILBOX.REFRESH"));
           _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵadvance"](2);
           _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵclassProp"]("spinning", ctx.loading);
           _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵadvance"](2);
-          _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵproperty"]("matTooltip", _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵpipeBind1"](24, 25, "MAILBOX.CLOSE"));
+          _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵproperty"]("matTooltip", _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵpipeBind1"](25, 26, "MAILBOX.CLOSE"));
           _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵadvance"](4);
           _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵproperty"]("ngIf", ctx.error);
           _angular_core__WEBPACK_IMPORTED_MODULE_15__["ɵɵadvance"](3);
@@ -16687,7 +16904,7 @@ class AgentMailComponent {
         }
       },
       dependencies: [_angular_common__WEBPACK_IMPORTED_MODULE_28__.NgClass, _angular_common__WEBPACK_IMPORTED_MODULE_28__.NgForOf, _angular_common__WEBPACK_IMPORTED_MODULE_28__.NgIf, _angular_material_legacy_button__WEBPACK_IMPORTED_MODULE_29__.MatLegacyButton, _angular_material_icon__WEBPACK_IMPORTED_MODULE_30__.MatIcon, _angular_material_legacy_tooltip__WEBPACK_IMPORTED_MODULE_31__.MatLegacyTooltip, _angular_forms__WEBPACK_IMPORTED_MODULE_32__.NgSelectOption, _angular_forms__WEBPACK_IMPORTED_MODULE_32__["ɵNgSelectMultipleOption"], _angular_forms__WEBPACK_IMPORTED_MODULE_32__.DefaultValueAccessor, _angular_forms__WEBPACK_IMPORTED_MODULE_32__.CheckboxControlValueAccessor, _angular_forms__WEBPACK_IMPORTED_MODULE_32__.SelectControlValueAccessor, _angular_forms__WEBPACK_IMPORTED_MODULE_32__.NgControlStatus, _angular_forms__WEBPACK_IMPORTED_MODULE_32__.NgModel, _agent_review_agent_review_component__WEBPACK_IMPORTED_MODULE_13__.AgentReviewComponent, _structure_pick_structure_pick_component__WEBPACK_IMPORTED_MODULE_14__.StructurePickComponent, _angular_common__WEBPACK_IMPORTED_MODULE_28__.UpperCasePipe, _angular_common__WEBPACK_IMPORTED_MODULE_28__.SlicePipe, _angular_common__WEBPACK_IMPORTED_MODULE_28__.DatePipe, _ngx_translate_core__WEBPACK_IMPORTED_MODULE_27__.TranslatePipe],
-      styles: ["[_nghost-%COMP%] {\n  display: block;\n  height: 100%;\n  -webkit-app-region: no-drag;\n}\n\n.flexExpand[_ngcontent-%COMP%] {\n  flex: 1 1 auto;\n}\n\n.mail-page[_ngcontent-%COMP%] {\n  display: flex;\n  flex-direction: column;\n  height: 100%;\n  background: var(--mde-bg-secondary, #fafafa);\n  color: var(--mde-text-primary, #1f1f1f);\n}\n\n.mail-bar[_ngcontent-%COMP%] {\n  display: flex;\n  align-items: center;\n  gap: 8px;\n  padding: 0 12px;\n  height: 48px;\n  flex: 0 0 auto;\n  background: var(--mde-accent-primary, #1976d2);\n  color: var(--mde-text-on-primary, #fff);\n}\n.mail-bar[_ngcontent-%COMP%]   .bar-icon[_ngcontent-%COMP%] {\n  margin-right: 2px;\n}\n.mail-bar[_ngcontent-%COMP%]   .bar-title[_ngcontent-%COMP%] {\n  font-size: 16px;\n  font-weight: 600;\n}\n.mail-bar[_ngcontent-%COMP%]   .bar-project[_ngcontent-%COMP%] {\n  font-size: 13px;\n  opacity: 0.8;\n  margin-left: 8px;\n}\n.mail-bar[_ngcontent-%COMP%]   .bar-archive[_ngcontent-%COMP%] {\n  font-size: 12px;\n  font-weight: 600;\n  padding: 2px 10px;\n  border-radius: 10px;\n  background: rgba(255, 255, 255, 0.22);\n  margin-left: 8px;\n}\n.mail-bar[_ngcontent-%COMP%]   button[_ngcontent-%COMP%] {\n  color: inherit;\n}\n\n.mail-error[_ngcontent-%COMP%] {\n  display: flex;\n  align-items: center;\n  gap: 6px;\n  padding: 8px 14px;\n  background: rgba(217, 48, 37, 0.12);\n  color: #b3261e;\n  font-size: 13px;\n}\n\n.mail-body[_ngcontent-%COMP%] {\n  display: flex;\n  flex: 1 1 auto;\n  min-height: 0;\n}\n\n.mail-list[_ngcontent-%COMP%] {\n  flex: 0 0 360px;\n  max-width: 40%;\n  overflow-y: auto;\n  border-right: 1px solid var(--mde-border-color, rgba(0, 0, 0, 0.12));\n  background: var(--mde-bg-primary, #fff);\n}\n\n.mail-row[_ngcontent-%COMP%] {\n  display: flex;\n  align-items: flex-start;\n  gap: 8px;\n  width: 100%;\n  padding: 10px 12px 10px 6px;\n  border: 0;\n  border-bottom: 1px solid var(--mde-border-color, rgba(0, 0, 0, 0.08));\n  background: transparent;\n  color: inherit;\n  text-align: left;\n  cursor: pointer;\n  font: inherit;\n}\n.mail-row[_ngcontent-%COMP%]:hover {\n  background: rgba(127, 127, 127, 0.1);\n}\n.mail-row.selected[_ngcontent-%COMP%] {\n  background: rgba(26, 115, 232, 0.14);\n}\n.mail-row[_ngcontent-%COMP%]   .row-dot[_ngcontent-%COMP%] {\n  flex: 0 0 8px;\n  height: 8px;\n  margin-top: 8px;\n  border-radius: 50%;\n  background: transparent;\n}\n.mail-row.unread[_ngcontent-%COMP%]   .row-dot[_ngcontent-%COMP%] {\n  background: #1a73e8;\n}\n.mail-row.unread[_ngcontent-%COMP%]   .row-from[_ngcontent-%COMP%] {\n  font-weight: 700;\n}\n.mail-row[_ngcontent-%COMP%]   .row-icon[_ngcontent-%COMP%] {\n  flex: 0 0 auto;\n  font-size: 20px;\n  width: 20px;\n  height: 20px;\n  margin-top: 2px;\n  opacity: 0.75;\n}\n.mail-row.kind-review[_ngcontent-%COMP%]   .row-icon[_ngcontent-%COMP%] {\n  color: #f29900;\n  opacity: 1;\n}\n.mail-row.kind-federation[_ngcontent-%COMP%]   .row-icon[_ngcontent-%COMP%] {\n  color: #9334e6;\n  opacity: 1;\n}\n.mail-row[_ngcontent-%COMP%]   .row-main[_ngcontent-%COMP%] {\n  display: flex;\n  flex-direction: column;\n  min-width: 0;\n  flex: 1 1 auto;\n}\n.mail-row[_ngcontent-%COMP%]   .row-top[_ngcontent-%COMP%] {\n  display: flex;\n  align-items: baseline;\n  gap: 8px;\n}\n.mail-row[_ngcontent-%COMP%]   .row-from[_ngcontent-%COMP%] {\n  flex: 1 1 auto;\n  font-size: 13px;\n  overflow: hidden;\n  text-overflow: ellipsis;\n  white-space: nowrap;\n}\n.mail-row[_ngcontent-%COMP%]   .row-when[_ngcontent-%COMP%] {\n  flex: 0 0 auto;\n  font-size: 11px;\n  opacity: 0.65;\n}\n.mail-row[_ngcontent-%COMP%]   .row-kind[_ngcontent-%COMP%] {\n  font-size: 11px;\n  font-weight: 600;\n  text-transform: uppercase;\n  letter-spacing: 0.04em;\n  opacity: 0.8;\n}\n.mail-row[_ngcontent-%COMP%]   .row-preview[_ngcontent-%COMP%] {\n  font-size: 12px;\n  opacity: 0.75;\n  overflow: hidden;\n  display: -webkit-box;\n  -webkit-line-clamp: 2;\n  -webkit-box-orient: vertical;\n}\n\n.mail-detail[_ngcontent-%COMP%] {\n  flex: 1 1 auto;\n  min-width: 0;\n  display: flex;\n  flex-direction: column;\n  overflow: hidden;\n}\n\n.mail-empty[_ngcontent-%COMP%] {\n  display: flex;\n  flex-direction: column;\n  align-items: center;\n  justify-content: center;\n  gap: 6px;\n  padding: 48px 16px;\n  opacity: 0.6;\n  text-align: center;\n}\n.mail-empty[_ngcontent-%COMP%]   mat-icon[_ngcontent-%COMP%] {\n  font-size: 40px;\n  width: 40px;\n  height: 40px;\n}\n\n.detail[_ngcontent-%COMP%] {\n  padding: 18px 24px;\n  overflow-y: auto;\n}\n\n.detail-head[_ngcontent-%COMP%] {\n  display: flex;\n  align-items: center;\n  gap: 8px;\n  margin-bottom: 10px;\n}\n.detail-head[_ngcontent-%COMP%]   .head-icon[_ngcontent-%COMP%] {\n  opacity: 0.8;\n}\n.detail-head[_ngcontent-%COMP%]   .head-from[_ngcontent-%COMP%] {\n  font-size: 17px;\n  font-weight: 600;\n}\n.detail-head[_ngcontent-%COMP%]   .head-kind[_ngcontent-%COMP%] {\n  font-size: 11px;\n  font-weight: 600;\n  text-transform: uppercase;\n  letter-spacing: 0.04em;\n  opacity: 0.75;\n  margin-left: 6px;\n}\n.detail-head[_ngcontent-%COMP%]   .head-when[_ngcontent-%COMP%] {\n  font-size: 12px;\n  opacity: 0.65;\n  margin-right: 8px;\n}\n\n.chips[_ngcontent-%COMP%] {\n  display: flex;\n  flex-wrap: wrap;\n  gap: 6px;\n  margin-bottom: 10px;\n}\n\n.chip[_ngcontent-%COMP%] {\n  font-size: 11px;\n  padding: 2px 8px;\n  border-radius: 10px;\n  background: rgba(127, 127, 127, 0.18);\n}\n\n.detail-hint[_ngcontent-%COMP%] {\n  font-size: 13px;\n  opacity: 0.75;\n  margin: 0 0 12px;\n}\n\n.open-to[_ngcontent-%COMP%] {\n  display: flex;\n  align-items: center;\n  gap: 6px;\n  font-size: 13px;\n  margin: -4px 0 12px;\n  padding: 4px 8px;\n  border-radius: 4px;\n  background: rgba(127, 127, 127, 0.12);\n}\n.open-to[_ngcontent-%COMP%]   mat-icon[_ngcontent-%COMP%] {\n  font-size: 18px;\n  width: 18px;\n  height: 18px;\n}\n\n.detail-text[_ngcontent-%COMP%] {\n  white-space: pre-wrap;\n  word-break: break-word;\n  font-size: 14px;\n  line-height: 1.5;\n  box-sizing: border-box;\n  padding: 14px 16px;\n  border-radius: 8px;\n  max-width: 900px;\n  background: var(--mde-bg-primary, #fff);\n  border: 1px solid var(--mde-border-color, rgba(0, 0, 0, 0.1));\n}\n\n.artifacts[_ngcontent-%COMP%] {\n  margin-top: 18px;\n  max-width: 900px;\n}\n\n.artifacts-title[_ngcontent-%COMP%] {\n  font-size: 12px;\n  font-weight: 700;\n  text-transform: uppercase;\n  letter-spacing: 0.05em;\n  opacity: 0.7;\n  margin-bottom: 6px;\n}\n\n.artifact[_ngcontent-%COMP%] {\n  display: flex;\n  align-items: center;\n  gap: 10px;\n  padding: 8px 12px;\n  margin-bottom: 6px;\n  border-radius: 8px;\n  background: var(--mde-bg-primary, #fff);\n  border: 1px solid var(--mde-border-color, rgba(0, 0, 0, 0.1));\n  border-left: 4px solid #188038;\n}\n.artifact.state-pending[_ngcontent-%COMP%] {\n  border-left-color: #f29900;\n}\n.artifact.state-toPull[_ngcontent-%COMP%] {\n  border-left-color: #1a73e8;\n}\n.artifact.state-missing[_ngcontent-%COMP%] {\n  border-left-color: #d93025;\n}\n.artifact[_ngcontent-%COMP%]   .artifact-main[_ngcontent-%COMP%] {\n  display: flex;\n  flex-direction: column;\n  min-width: 0;\n  flex: 1 1 auto;\n}\n.artifact[_ngcontent-%COMP%]   .artifact-path[_ngcontent-%COMP%] {\n  font-family: ui-monospace, Menlo, Consolas, monospace;\n  font-size: 12.5px;\n  word-break: break-all;\n}\n.artifact[_ngcontent-%COMP%]   .artifact-state[_ngcontent-%COMP%] {\n  font-size: 12px;\n  opacity: 0.75;\n}\n\n.reply[_ngcontent-%COMP%] {\n  margin-top: 22px;\n  max-width: 900px;\n}\n\n.reply-label[_ngcontent-%COMP%] {\n  display: block;\n  font-size: 12px;\n  font-weight: 600;\n  opacity: 0.8;\n  margin-bottom: 4px;\n}\n\n.reply-text[_ngcontent-%COMP%] {\n  width: 100%;\n  box-sizing: border-box;\n  padding: 10px 12px;\n  border-radius: 8px;\n  resize: vertical;\n  font: inherit;\n  font-size: 14px;\n  color: inherit;\n  background: var(--mde-bg-primary, #fff);\n  border: 1px solid var(--mde-border-color, rgba(0, 0, 0, 0.25));\n}\n\n.reply-actions[_ngcontent-%COMP%], .decide[_ngcontent-%COMP%] {\n  display: flex;\n  justify-content: flex-end;\n  gap: 8px;\n  margin-top: 8px;\n}\n\n.decide[_ngcontent-%COMP%] {\n  max-width: 900px;\n  margin-top: 14px;\n}\n\n.doc-bar[_ngcontent-%COMP%] {\n  display: flex;\n  align-items: center;\n  gap: 12px;\n  padding: 8px 14px;\n  flex: 0 0 auto;\n  border-bottom: 1px solid var(--mde-border-color, rgba(0, 0, 0, 0.12));\n}\n.doc-bar[_ngcontent-%COMP%]   .doc-path[_ngcontent-%COMP%] {\n  font-family: ui-monospace, Menlo, Consolas, monospace;\n  font-size: 12.5px;\n  flex: 1 1 auto;\n  overflow: hidden;\n  text-overflow: ellipsis;\n  white-space: nowrap;\n}\n.doc-bar[_ngcontent-%COMP%]   .doc-state[_ngcontent-%COMP%] {\n  font-size: 12px;\n  padding: 2px 10px;\n  border-radius: 10px;\n  background: rgba(24, 128, 56, 0.16);\n}\n.doc-bar[_ngcontent-%COMP%]   .doc-state.pending[_ngcontent-%COMP%] {\n  background: rgba(242, 153, 0, 0.22);\n}\n\n.doc-frame[_ngcontent-%COMP%] {\n  flex: 1 1 auto;\n  width: 100%;\n  border: 0;\n  background: #fff;\n}\n\n.spinning[_ngcontent-%COMP%] {\n  animation: _ngcontent-%COMP%_agent-mail-spin 1s linear infinite;\n}\n\n@keyframes _ngcontent-%COMP%_agent-mail-spin {\n  to {\n    transform: rotate(360deg);\n  }\n}\n.mail-row.child[_ngcontent-%COMP%] {\n  padding-left: 30px;\n  position: relative;\n  background: rgba(242, 153, 0, 0.06);\n}\n.mail-row.child.selected[_ngcontent-%COMP%] {\n  background: rgba(26, 115, 232, 0.14);\n}\n.mail-row.child[_ngcontent-%COMP%]   .row-branch[_ngcontent-%COMP%] {\n  position: absolute;\n  left: 17px;\n  top: 0;\n  width: 10px;\n  height: 20px;\n  border-left: 2px solid rgba(127, 127, 127, 0.5);\n  border-bottom: 2px solid rgba(127, 127, 127, 0.5);\n  border-bottom-left-radius: 6px;\n}\n.mail-row.child[_ngcontent-%COMP%]   .row-from[_ngcontent-%COMP%] {\n  font-weight: 600;\n}\n\n.mail-row[_ngcontent-%COMP%]   .row-pending[_ngcontent-%COMP%] {\n  flex: 0 0 auto;\n  font-size: 16px;\n  width: 16px;\n  height: 16px;\n  color: #f29900;\n}\n\n.reply-lock[_ngcontent-%COMP%] {\n  display: flex;\n  align-items: flex-start;\n  gap: 8px;\n  padding: 8px 12px;\n  margin-bottom: 10px;\n  border-radius: 6px;\n  background: rgba(242, 153, 0, 0.14);\n  font-size: 13px;\n}\n.reply-lock[_ngcontent-%COMP%]   mat-icon[_ngcontent-%COMP%] {\n  flex: 0 0 auto;\n  color: #f29900;\n}\n\n.reply-option[_ngcontent-%COMP%] {\n  margin: 8px 0 14px;\n}\n\n.reply-option-description[_ngcontent-%COMP%] {\n  margin: 6px 0 0;\n  font-size: 13px;\n  line-height: 1.45;\n  opacity: 0.85;\n  max-width: 70ch;\n}\n\n.reply-none[_ngcontent-%COMP%] {\n  font-size: 13px;\n  opacity: 0.75;\n}\n\n.reply-option[_ngcontent-%COMP%]    + .reply-label[_ngcontent-%COMP%], .reply-none[_ngcontent-%COMP%]    + .reply-label[_ngcontent-%COMP%] {\n  margin-top: 18px;\n}\n\n.reply-free-hint[_ngcontent-%COMP%] {\n  margin: 0 0 6px;\n  font-size: 12px;\n  opacity: 0.7;\n}\n\n.mail-row.awaited[_ngcontent-%COMP%] {\n  cursor: default;\n  align-items: center;\n  padding-top: 6px;\n  padding-bottom: 6px;\n}\n.mail-row.awaited[_ngcontent-%COMP%]:hover {\n  background: inherit;\n}\n.mail-row.awaited[_ngcontent-%COMP%]   .row-from[_ngcontent-%COMP%] {\n  font-weight: 500;\n}\n.mail-row.awaited[_ngcontent-%COMP%]   .row-state[_ngcontent-%COMP%] {\n  font-size: 12px;\n  font-weight: 600;\n}\n.mail-row.awaited[_ngcontent-%COMP%]   .row-icon[_ngcontent-%COMP%] {\n  margin-top: 0;\n  opacity: 1;\n}\n.mail-row.awaited.awaited-working[_ngcontent-%COMP%], .mail-row.awaited.awaited-reworking[_ngcontent-%COMP%] {\n  background: rgba(26, 115, 232, 0.1);\n}\n.mail-row.awaited.awaited-working[_ngcontent-%COMP%]   .row-icon[_ngcontent-%COMP%], .mail-row.awaited.awaited-working[_ngcontent-%COMP%]   .row-state[_ngcontent-%COMP%], .mail-row.awaited.awaited-reworking[_ngcontent-%COMP%]   .row-icon[_ngcontent-%COMP%], .mail-row.awaited.awaited-reworking[_ngcontent-%COMP%]   .row-state[_ngcontent-%COMP%] {\n  color: #1a73e8;\n}\n.mail-row.awaited.awaited-approval[_ngcontent-%COMP%] {\n  background: rgba(242, 153, 0, 0.16);\n}\n.mail-row.awaited.awaited-approval[_ngcontent-%COMP%]   .row-icon[_ngcontent-%COMP%], .mail-row.awaited.awaited-approval[_ngcontent-%COMP%]   .row-state[_ngcontent-%COMP%] {\n  color: #b06000;\n}\n.mail-row.awaited.awaited-approved[_ngcontent-%COMP%], .mail-row.awaited.awaited-done[_ngcontent-%COMP%] {\n  background: rgba(24, 128, 56, 0.12);\n}\n.mail-row.awaited.awaited-approved[_ngcontent-%COMP%]   .row-icon[_ngcontent-%COMP%], .mail-row.awaited.awaited-approved[_ngcontent-%COMP%]   .row-state[_ngcontent-%COMP%], .mail-row.awaited.awaited-done[_ngcontent-%COMP%]   .row-icon[_ngcontent-%COMP%], .mail-row.awaited.awaited-done[_ngcontent-%COMP%]   .row-state[_ngcontent-%COMP%] {\n  color: #188038;\n}\n.mail-row.awaited.awaited-rejected[_ngcontent-%COMP%], .mail-row.awaited.awaited-failed[_ngcontent-%COMP%], .mail-row.awaited.awaited-declined[_ngcontent-%COMP%] {\n  background: rgba(217, 48, 37, 0.14);\n}\n.mail-row.awaited.awaited-rejected[_ngcontent-%COMP%]   .row-icon[_ngcontent-%COMP%], .mail-row.awaited.awaited-rejected[_ngcontent-%COMP%]   .row-state[_ngcontent-%COMP%], .mail-row.awaited.awaited-failed[_ngcontent-%COMP%]   .row-icon[_ngcontent-%COMP%], .mail-row.awaited.awaited-failed[_ngcontent-%COMP%]   .row-state[_ngcontent-%COMP%], .mail-row.awaited.awaited-declined[_ngcontent-%COMP%]   .row-icon[_ngcontent-%COMP%], .mail-row.awaited.awaited-declined[_ngcontent-%COMP%]   .row-state[_ngcontent-%COMP%] {\n  color: #d93025;\n}\n.mail-row.awaited.awaited-waiting[_ngcontent-%COMP%] {\n  background: rgba(95, 99, 104, 0.08);\n}\n.mail-row.awaited.awaited-waiting[_ngcontent-%COMP%]   .row-icon[_ngcontent-%COMP%], .mail-row.awaited.awaited-waiting[_ngcontent-%COMP%]   .row-state[_ngcontent-%COMP%] {\n  color: #5f6368;\n}\n.mail-row.awaited.awaited-tostart[_ngcontent-%COMP%] {\n  background: rgba(242, 153, 0, 0.16);\n}\n.mail-row.awaited.awaited-tostart[_ngcontent-%COMP%]   .row-icon[_ngcontent-%COMP%], .mail-row.awaited.awaited-tostart[_ngcontent-%COMP%]   .row-state[_ngcontent-%COMP%] {\n  color: #b06000;\n}\n.mail-row.awaited.changed[_ngcontent-%COMP%] {\n  animation: _ngcontent-%COMP%_awaited-flash 1.1s ease-in-out 4;\n}\n\n@keyframes _ngcontent-%COMP%_awaited-flash {\n  0%, 100% {\n    box-shadow: inset 0 0 0 0 transparent;\n  }\n  50% {\n    box-shadow: inset 0 0 0 2px currentColor, inset 0 0 0 100px rgba(255, 213, 79, 0.45);\n  }\n}\n.mail-row[_ngcontent-%COMP%] {\n  box-sizing: border-box;\n}\n\n.mail-row.stopped[_ngcontent-%COMP%] {\n  background: rgba(217, 48, 37, 0.08);\n}\n.mail-row.stopped.kind-review[_ngcontent-%COMP%]   .row-icon[_ngcontent-%COMP%] {\n  color: #d93025;\n}\n\n.mail-row.kind-tostart[_ngcontent-%COMP%]   .row-icon[_ngcontent-%COMP%], .detail.tostart[_ngcontent-%COMP%]   .head-icon[_ngcontent-%COMP%] {\n  color: var(--mde-warning-fg, #F29900);\n}\n\n.decline-form[_ngcontent-%COMP%] {\n  margin-top: 12px;\n}\n\n.choose-owner[_ngcontent-%COMP%] {\n  margin: 8px 0 4px;\n  padding: 10px 12px;\n  max-width: 900px;\n  border: 1px solid rgba(127, 127, 127, 0.4);\n  border-radius: 6px;\n}\n.choose-owner[_ngcontent-%COMP%]   .choose-row[_ngcontent-%COMP%] {\n  display: flex;\n  flex-direction: column;\n  gap: 4px;\n  margin-top: 8px;\n}\n.choose-owner[_ngcontent-%COMP%]   label[_ngcontent-%COMP%] {\n  font-size: 13px;\n}\n\n.choose-owner[_ngcontent-%COMP%]   select[_ngcontent-%COMP%], .pass-select[_ngcontent-%COMP%] {\n  font: inherit;\n  padding: 4px 6px;\n  max-width: 420px;\n  color: inherit;\n  background: transparent;\n  border: 1px solid rgba(127, 127, 127, 0.5);\n  border-radius: 4px;\n}\n.choose-owner[_ngcontent-%COMP%]   select[_ngcontent-%COMP%]   option[_ngcontent-%COMP%], .pass-select[_ngcontent-%COMP%]   option[_ngcontent-%COMP%] {\n  color: initial;\n}\n\n.pass-select[_ngcontent-%COMP%] {\n  display: block;\n  margin-bottom: 10px;\n}\n\n.mail-section[_ngcontent-%COMP%] {\n  display: flex;\n  align-items: center;\n  gap: 8px;\n  padding: 10px 14px 6px;\n  font-size: 11px;\n  font-weight: 700;\n  letter-spacing: 0.06em;\n  text-transform: uppercase;\n  color: var(--mde-text-secondary, #5f6368);\n  border-bottom: 1px solid var(--mde-border-color, rgba(0, 0, 0, 0.08));\n  background: var(--mde-bg-secondary, #fafafa);\n  position: sticky;\n  top: 0;\n  z-index: 1;\n}\n.mail-section[_ngcontent-%COMP%]   .section-count[_ngcontent-%COMP%] {\n  min-width: 18px;\n  padding: 0 6px;\n  border-radius: 9px;\n  text-align: center;\n  background: rgba(95, 99, 104, 0.14);\n  font-size: 11px;\n  letter-spacing: 0;\n}\n.mail-section.section-todo[_ngcontent-%COMP%] {\n  color: #b06000;\n}\n.mail-section.section-todo[_ngcontent-%COMP%]   .section-count[_ngcontent-%COMP%] {\n  background: rgba(242, 153, 0, 0.22);\n}\n.mail-section.section-rounds[_ngcontent-%COMP%] {\n  color: #1a73e8;\n}\n.mail-section.section-rounds[_ngcontent-%COMP%]   .section-count[_ngcontent-%COMP%] {\n  background: rgba(26, 115, 232, 0.16);\n}\n\n.detail.round[_ngcontent-%COMP%]   .round-steps[_ngcontent-%COMP%] {\n  display: flex;\n  flex-direction: column;\n  gap: 6px;\n  max-width: 900px;\n  margin-bottom: 18px;\n}\n.detail.round[_ngcontent-%COMP%]   .round-step[_ngcontent-%COMP%] {\n  display: flex;\n  align-items: center;\n  gap: 10px;\n  padding: 8px 12px;\n  border-radius: 8px;\n  font-size: 13px;\n  background: rgba(95, 99, 104, 0.06);\n}\n.detail.round[_ngcontent-%COMP%]   .round-step[_ngcontent-%COMP%]   mat-icon[_ngcontent-%COMP%] {\n  font-size: 18px;\n  width: 18px;\n  height: 18px;\n}\n.detail.round[_ngcontent-%COMP%]   .round-step[_ngcontent-%COMP%]   .step-label[_ngcontent-%COMP%] {\n  font-weight: 600;\n}\n.detail.round[_ngcontent-%COMP%]   .round-step[_ngcontent-%COMP%]   .step-owner[_ngcontent-%COMP%] {\n  opacity: 0.7;\n}\n.detail.round[_ngcontent-%COMP%]   .round-step[_ngcontent-%COMP%]   .step-state[_ngcontent-%COMP%] {\n  font-weight: 600;\n}\n.detail.round[_ngcontent-%COMP%]   .round-step.awaited-working[_ngcontent-%COMP%], .detail.round[_ngcontent-%COMP%]   .round-step.awaited-reworking[_ngcontent-%COMP%] {\n  background: rgba(26, 115, 232, 0.1);\n}\n.detail.round[_ngcontent-%COMP%]   .round-step.awaited-working[_ngcontent-%COMP%]   .step-state[_ngcontent-%COMP%], .detail.round[_ngcontent-%COMP%]   .round-step.awaited-working[_ngcontent-%COMP%]   mat-icon[_ngcontent-%COMP%], .detail.round[_ngcontent-%COMP%]   .round-step.awaited-reworking[_ngcontent-%COMP%]   .step-state[_ngcontent-%COMP%], .detail.round[_ngcontent-%COMP%]   .round-step.awaited-reworking[_ngcontent-%COMP%]   mat-icon[_ngcontent-%COMP%] {\n  color: #1a73e8;\n}\n.detail.round[_ngcontent-%COMP%]   .round-step.awaited-approval[_ngcontent-%COMP%], .detail.round[_ngcontent-%COMP%]   .round-step.awaited-tostart[_ngcontent-%COMP%] {\n  background: rgba(242, 153, 0, 0.14);\n}\n.detail.round[_ngcontent-%COMP%]   .round-step.awaited-approval[_ngcontent-%COMP%]   .step-state[_ngcontent-%COMP%], .detail.round[_ngcontent-%COMP%]   .round-step.awaited-approval[_ngcontent-%COMP%]   mat-icon[_ngcontent-%COMP%], .detail.round[_ngcontent-%COMP%]   .round-step.awaited-tostart[_ngcontent-%COMP%]   .step-state[_ngcontent-%COMP%], .detail.round[_ngcontent-%COMP%]   .round-step.awaited-tostart[_ngcontent-%COMP%]   mat-icon[_ngcontent-%COMP%] {\n  color: #b06000;\n}\n.detail.round[_ngcontent-%COMP%]   .round-step.awaited-approved[_ngcontent-%COMP%], .detail.round[_ngcontent-%COMP%]   .round-step.awaited-done[_ngcontent-%COMP%] {\n  background: rgba(24, 128, 56, 0.1);\n}\n.detail.round[_ngcontent-%COMP%]   .round-step.awaited-approved[_ngcontent-%COMP%]   .step-state[_ngcontent-%COMP%], .detail.round[_ngcontent-%COMP%]   .round-step.awaited-approved[_ngcontent-%COMP%]   mat-icon[_ngcontent-%COMP%], .detail.round[_ngcontent-%COMP%]   .round-step.awaited-done[_ngcontent-%COMP%]   .step-state[_ngcontent-%COMP%], .detail.round[_ngcontent-%COMP%]   .round-step.awaited-done[_ngcontent-%COMP%]   mat-icon[_ngcontent-%COMP%] {\n  color: #188038;\n}\n.detail.round[_ngcontent-%COMP%]   .round-step.awaited-rejected[_ngcontent-%COMP%], .detail.round[_ngcontent-%COMP%]   .round-step.awaited-failed[_ngcontent-%COMP%], .detail.round[_ngcontent-%COMP%]   .round-step.awaited-declined[_ngcontent-%COMP%] {\n  background: rgba(217, 48, 37, 0.1);\n}\n.detail.round[_ngcontent-%COMP%]   .round-step.awaited-rejected[_ngcontent-%COMP%]   .step-state[_ngcontent-%COMP%], .detail.round[_ngcontent-%COMP%]   .round-step.awaited-rejected[_ngcontent-%COMP%]   mat-icon[_ngcontent-%COMP%], .detail.round[_ngcontent-%COMP%]   .round-step.awaited-failed[_ngcontent-%COMP%]   .step-state[_ngcontent-%COMP%], .detail.round[_ngcontent-%COMP%]   .round-step.awaited-failed[_ngcontent-%COMP%]   mat-icon[_ngcontent-%COMP%], .detail.round[_ngcontent-%COMP%]   .round-step.awaited-declined[_ngcontent-%COMP%]   .step-state[_ngcontent-%COMP%], .detail.round[_ngcontent-%COMP%]   .round-step.awaited-declined[_ngcontent-%COMP%]   mat-icon[_ngcontent-%COMP%] {\n  color: #d93025;\n}\n.detail.round[_ngcontent-%COMP%]   .round-message[_ngcontent-%COMP%] {\n  display: flex;\n  align-items: center;\n  gap: 10px;\n  width: 100%;\n  max-width: 900px;\n  margin-bottom: 6px;\n  padding: 8px 12px;\n  border: 1px solid var(--mde-border-color, rgba(0, 0, 0, 0.12));\n  border-radius: 8px;\n  background: var(--mde-bg-primary, #fff);\n  color: inherit;\n  font: inherit;\n  font-size: 13px;\n  text-align: left;\n  cursor: pointer;\n}\n.detail.round[_ngcontent-%COMP%]   .round-message[_ngcontent-%COMP%]   mat-icon[_ngcontent-%COMP%] {\n  font-size: 18px;\n  width: 18px;\n  height: 18px;\n  opacity: 0.7;\n}\n.detail.round[_ngcontent-%COMP%]   .round-message[_ngcontent-%COMP%]   .rm-from[_ngcontent-%COMP%] {\n  font-weight: 600;\n  white-space: nowrap;\n}\n.detail.round[_ngcontent-%COMP%]   .round-message[_ngcontent-%COMP%]   .rm-preview[_ngcontent-%COMP%] {\n  flex: 1;\n  min-width: 0;\n  overflow: hidden;\n  text-overflow: ellipsis;\n  white-space: nowrap;\n  opacity: 0.8;\n}\n.detail.round[_ngcontent-%COMP%]   .round-message[_ngcontent-%COMP%]   .rm-when[_ngcontent-%COMP%] {\n  font-size: 12px;\n  opacity: 0.6;\n  white-space: nowrap;\n}\n.detail.round[_ngcontent-%COMP%]   .round-message.unread[_ngcontent-%COMP%]   .rm-from[_ngcontent-%COMP%] {\n  color: #1a73e8;\n}\n.detail.round[_ngcontent-%COMP%]   .round-message[_ngcontent-%COMP%]:hover {\n  background: rgba(26, 115, 232, 0.06);\n}\n\n.back-to-round[_ngcontent-%COMP%] {\n  margin: 0 0 6px -8px;\n}\n\n.row-silent[_ngcontent-%COMP%] {\n  color: #b06000;\n  font-weight: 600;\n}\n\n.detail.round[_ngcontent-%COMP%]   .round-step[_ngcontent-%COMP%]   .step-silent[_ngcontent-%COMP%] {\n  font-size: 11px;\n  font-weight: 700;\n  padding: 1px 8px;\n  border-radius: 9px;\n  background: rgba(242, 153, 0, 0.22);\n  color: #b06000;\n}\n\n.consolidate-panel[_ngcontent-%COMP%] {\n  max-width: 900px;\n  margin: 12px 0;\n  padding: 10px 12px;\n  border-radius: 8px;\n  border: 1px solid var(--mde-border-color, rgba(0, 0, 0, 0.12));\n}\n.consolidate-panel[_ngcontent-%COMP%]   .consolidate-fact[_ngcontent-%COMP%] {\n  display: flex;\n  gap: 8px;\n  align-items: flex-start;\n  font-size: 13px;\n  margin: 6px 0;\n}\n\n.detail.round[_ngcontent-%COMP%]   .round-problem[_ngcontent-%COMP%] {\n  display: flex;\n  gap: 10px;\n  align-items: flex-start;\n  max-width: 900px;\n  margin: 10px 0;\n  padding: 10px 14px;\n  border-radius: 8px;\n  background: rgba(217, 48, 37, 0.1);\n  border-left: 4px solid #d93025;\n}\n.detail.round[_ngcontent-%COMP%]   .round-problem[_ngcontent-%COMP%]   mat-icon[_ngcontent-%COMP%] {\n  color: #d93025;\n  flex: none;\n}\n.detail.round[_ngcontent-%COMP%]   .round-problem__title[_ngcontent-%COMP%] {\n  font-weight: 600;\n  font-size: 14px;\n}\n.detail.round[_ngcontent-%COMP%]   .round-problem__text[_ngcontent-%COMP%] {\n  font-size: 13px;\n  line-height: 1.45;\n  margin-top: 2px;\n  white-space: pre-wrap;\n}\n\n.detail.round[_ngcontent-%COMP%]   .round-values[_ngcontent-%COMP%] {\n  display: grid;\n  grid-template-columns: max-content 1fr;\n  gap: 4px 14px;\n  max-width: 900px;\n  margin: 4px 0 12px;\n  font-size: 13px;\n}\n.detail.round[_ngcontent-%COMP%]   .round-values[_ngcontent-%COMP%]   dt[_ngcontent-%COMP%] {\n  font-weight: 600;\n}\n.detail.round[_ngcontent-%COMP%]   .round-values[_ngcontent-%COMP%]   dd[_ngcontent-%COMP%] {\n  margin: 0;\n  line-height: 1.4;\n  white-space: pre-wrap;\n  overflow-wrap: anywhere;\n}\n\n.detail.round[_ngcontent-%COMP%]   .detail-head[_ngcontent-%COMP%] {\n  flex-wrap: wrap;\n  row-gap: 6px;\n}\n\n.detail.round[_ngcontent-%COMP%]   .detail-head[_ngcontent-%COMP%]   button[_ngcontent-%COMP%] {\n  flex: none;\n}\n\n\n.detail.round[_ngcontent-%COMP%]   .round-branch[_ngcontent-%COMP%] {\n  display: flex;\n  align-items: center;\n  gap: 8px;\n  flex-wrap: wrap;\n  margin: 6px 0 10px;\n  padding: 6px 10px;\n  border: 1px solid rgba(127, 127, 127, 0.35);\n  border-radius: 6px;\n}\n\n.rework-note[_ngcontent-%COMP%] {\n  display: flex;\n  align-items: flex-start;\n  gap: 6px;\n  margin: 8px 0 0;\n  padding: 8px 10px;\n  border-radius: 6px;\n  background: rgba(66, 133, 244, 0.08);\n  font-size: 13px;\n}\n.rework-note[_ngcontent-%COMP%]   mat-icon[_ngcontent-%COMP%] {\n  font-size: 18px;\n  width: 18px;\n  height: 18px;\n}\n\n\n.step-round-copy[_ngcontent-%COMP%] {\n  display: flex;\n  align-items: center;\n  gap: 8px;\n  flex-wrap: wrap;\n  margin: 6px 0 10px;\n  padding: 6px 10px;\n  border-radius: 6px;\n  background: var(--mat-sys-surface-container, rgba(127, 127, 127, 0.08));\n}\n.step-round-copy[_ngcontent-%COMP%]   mat-icon[_ngcontent-%COMP%] {\n  flex: 0 0 auto;\n}\n\n.round-inside[_ngcontent-%COMP%] {\n  font-size: 12px;\n  opacity: 0.8;\n}\n\n.step-sheet[_ngcontent-%COMP%] {\n  max-width: 900px;\n  box-sizing: border-box;\n  padding: 6px 16px 14px;\n  border-radius: 8px;\n  font-size: 14px;\n  line-height: 1.5;\n  background: var(--mde-bg-primary, #fff);\n  border: 1px solid var(--mde-border-color, rgba(0, 0, 0, 0.1));\n}\n.step-sheet[_ngcontent-%COMP%]   .sheet-title[_ngcontent-%COMP%] {\n  margin: 14px 0 4px;\n  font-size: 12px;\n  font-weight: 700;\n  text-transform: uppercase;\n  letter-spacing: 0.05em;\n  opacity: 0.7;\n}\n.step-sheet[_ngcontent-%COMP%]   .sheet-line[_ngcontent-%COMP%] {\n  margin: 0 0 6px;\n}\n.step-sheet[_ngcontent-%COMP%]   .sheet-list[_ngcontent-%COMP%] {\n  margin: 0 0 6px;\n  padding-left: 20px;\n}\n.step-sheet[_ngcontent-%COMP%]   .sheet-who[_ngcontent-%COMP%] {\n  opacity: 0.7;\n  font-size: 12.5px;\n  margin-left: 4px;\n}\n.step-sheet[_ngcontent-%COMP%]   .sheet-table[_ngcontent-%COMP%] {\n  width: 100%;\n  border-collapse: collapse;\n  margin: 2px 0 8px;\n  font-size: 13.5px;\n}\n.step-sheet[_ngcontent-%COMP%]   .sheet-table[_ngcontent-%COMP%]   th[_ngcontent-%COMP%] {\n  text-align: left;\n  font-weight: 600;\n  font-size: 12px;\n  opacity: 0.75;\n  padding: 4px 8px;\n  border-bottom: 1px solid var(--mde-border-color, rgba(0, 0, 0, 0.14));\n}\n.step-sheet[_ngcontent-%COMP%]   .sheet-table[_ngcontent-%COMP%]   td[_ngcontent-%COMP%] {\n  vertical-align: top;\n  padding: 6px 8px;\n  border-bottom: 1px solid var(--mde-border-color, rgba(0, 0, 0, 0.07));\n  word-break: break-word;\n}\n.step-sheet[_ngcontent-%COMP%]   .sheet-table[_ngcontent-%COMP%]   tr[_ngcontent-%COMP%]:last-child   td[_ngcontent-%COMP%] {\n  border-bottom: none;\n}\n.step-sheet[_ngcontent-%COMP%]   .sheet-id[_ngcontent-%COMP%] {\n  font-family: ui-monospace, Menlo, Consolas, monospace;\n  font-size: 12.5px;\n  white-space: nowrap;\n}\n.step-sheet[_ngcontent-%COMP%]   .sheet-path[_ngcontent-%COMP%] {\n  font-family: ui-monospace, Menlo, Consolas, monospace;\n  font-size: 12.5px;\n  word-break: break-all;\n}\n.step-sheet[_ngcontent-%COMP%]   .sheet-note[_ngcontent-%COMP%], .step-sheet[_ngcontent-%COMP%]   .sheet-given[_ngcontent-%COMP%] {\n  font-size: 12.5px;\n  opacity: 0.75;\n}\n.step-sheet[_ngcontent-%COMP%]   .sheet-commit[_ngcontent-%COMP%] {\n  font-family: ui-monospace, Menlo, Consolas, monospace;\n  font-size: 12px;\n  opacity: 0.6;\n}\n.step-sheet[_ngcontent-%COMP%]   .sheet-reads[_ngcontent-%COMP%] {\n  margin-top: 4px;\n  font-size: 13px;\n}\n.step-sheet[_ngcontent-%COMP%]   .sheet-blocked[_ngcontent-%COMP%] {\n  display: flex;\n  gap: 8px;\n  align-items: flex-start;\n  margin: 10px 0 0;\n  padding: 8px 10px;\n  border-radius: 6px;\n  background: rgba(217, 48, 37, 0.08);\n  color: #b3261e;\n}\n.step-sheet[_ngcontent-%COMP%]   .sheet-blocked[_ngcontent-%COMP%]   mat-icon[_ngcontent-%COMP%] {\n  font-size: 18px;\n  width: 18px;\n  height: 18px;\n  flex: none;\n}\n\n.sheet-raw[_ngcontent-%COMP%] {\n  max-width: 900px;\n  margin-top: 10px;\n}\n.sheet-raw[_ngcontent-%COMP%]   summary[_ngcontent-%COMP%] {\n  cursor: pointer;\n  font-size: 13px;\n  opacity: 0.8;\n  padding: 4px 0;\n}\n.sheet-raw[_ngcontent-%COMP%]   .detail-text[_ngcontent-%COMP%] {\n  margin-top: 6px;\n}\n\n.step-sheet[_ngcontent-%COMP%]   .sheet-map[_ngcontent-%COMP%] {\n  float: right;\n  margin: 0 0 8px 12px;\n}\n\n.doc-bar[_ngcontent-%COMP%]   .doc-path.plain[_ngcontent-%COMP%] {\n  font-family: inherit;\n  font-size: 13.5px;\n}\n\n.sheet-ask[_ngcontent-%COMP%] {\n  margin: 12px 0 4px;\n}\n\n.ask-form[_ngcontent-%COMP%] {\n  display: flex;\n  flex-direction: column;\n  gap: 4px;\n  margin: 8px 0;\n}\n.ask-form[_ngcontent-%COMP%]   label[_ngcontent-%COMP%] {\n  font-size: 12px;\n  opacity: 0.8;\n  margin-top: 4px;\n}\n.ask-form[_ngcontent-%COMP%]   select.reply-text[_ngcontent-%COMP%] {\n  height: auto;\n  padding: 6px 8px;\n}\n\n.change-table[_ngcontent-%COMP%] {\n  margin: 8px 0 12px;\n}\n.change-table[_ngcontent-%COMP%]   td.sheet-id[_ngcontent-%COMP%] {\n  padding-right: 16px;\n  white-space: nowrap;\n  vertical-align: top;\n}\n\n.detail.round[_ngcontent-%COMP%]   .round-step[_ngcontent-%COMP%]   .step-held[_ngcontent-%COMP%] {\n  font-size: 12px;\n  color: var(--mat-sys-error, #b3261e);\n  margin-right: 8px;\n}\n/*# sourceMappingURL=data:application/json;charset=utf-8;base64,eyJ2ZXJzaW9uIjozLCJzb3VyY2VzIjpbIndlYnBhY2s6Ly8uL3NyYy9hcHAvbWQtZXhwbG9yZXIvY29tcG9uZW50cy9hZ2VudC1tYWlsL2FnZW50LW1haWwuY29tcG9uZW50LnNjc3MiXSwibmFtZXMiOltdLCJtYXBwaW5ncyI6IkFBQ0E7RUFDRSxjQUFBO0VBQWdCLFlBQUE7RUFHaEIsMkJBQUE7QUFERjs7QUFHQTtFQUFjLGNBQUE7QUFDZDs7QUFDQTtFQUNFLGFBQUE7RUFBZSxzQkFBQTtFQUF3QixZQUFBO0VBQ3ZDLDRDQUFBO0VBQThDLHVDQUFBO0FBS2hEOztBQUZBO0VBQ0UsYUFBQTtFQUFlLG1CQUFBO0VBQXFCLFFBQUE7RUFBVSxlQUFBO0VBQWlCLFlBQUE7RUFBYyxjQUFBO0VBQzdFLDhDQUFBO0VBQWdELHVDQUFBO0FBV2xEO0FBVkU7RUFBWSxpQkFBQTtBQWFkO0FBWkU7RUFBYSxlQUFBO0VBQWlCLGdCQUFBO0FBZ0JoQztBQWZFO0VBQWUsZUFBQTtFQUFpQixZQUFBO0VBQWMsZ0JBQUE7QUFvQmhEO0FBbkJFO0VBQWUsZUFBQTtFQUFpQixnQkFBQTtFQUFrQixpQkFBQTtFQUFtQixtQkFBQTtFQUFxQixxQ0FBQTtFQUF1QyxnQkFBQTtBQTJCbkk7QUExQkU7RUFBUyxjQUFBO0FBNkJYOztBQTFCQTtFQUNFLGFBQUE7RUFBZSxtQkFBQTtFQUFxQixRQUFBO0VBQVUsaUJBQUE7RUFDOUMsbUNBQUE7RUFBcUMsY0FBQTtFQUFnQixlQUFBO0FBa0N2RDs7QUEvQkE7RUFBYSxhQUFBO0VBQWUsY0FBQTtFQUFnQixhQUFBO0FBcUM1Qzs7QUFuQ0E7RUFDRSxlQUFBO0VBQWlCLGNBQUE7RUFBZ0IsZ0JBQUE7RUFDakMsb0VBQUE7RUFDQSx1Q0FBQTtBQXdDRjs7QUFyQ0E7RUFDRSxhQUFBO0VBQWUsdUJBQUE7RUFBeUIsUUFBQTtFQUFVLFdBQUE7RUFBYSwyQkFBQTtFQUMvRCxTQUFBO0VBQVcscUVBQUE7RUFDWCx1QkFBQTtFQUF5QixjQUFBO0VBQWdCLGdCQUFBO0VBQWtCLGVBQUE7RUFBaUIsYUFBQTtBQWlEOUU7QUFoREU7RUFBVSxvQ0FBQTtBQW1EWjtBQWxERTtFQUFhLG9DQUFBO0FBcURmO0FBcERFO0VBQVcsYUFBQTtFQUFlLFdBQUE7RUFBYSxlQUFBO0VBQWlCLGtCQUFBO0VBQW9CLHVCQUFBO0FBMkQ5RTtBQTFERTtFQUFvQixtQkFBQTtBQTZEdEI7QUE1REU7RUFBcUIsZ0JBQUE7QUErRHZCO0FBOURFO0VBQVksY0FBQTtFQUFnQixlQUFBO0VBQWlCLFdBQUE7RUFBYSxZQUFBO0VBQWMsZUFBQTtFQUFpQixhQUFBO0FBc0UzRjtBQXJFRTtFQUEwQixjQUFBO0VBQWdCLFVBQUE7QUF5RTVDO0FBeEVFO0VBQThCLGNBQUE7RUFBZ0IsVUFBQTtBQTRFaEQ7QUEzRUU7RUFBWSxhQUFBO0VBQWUsc0JBQUE7RUFBd0IsWUFBQTtFQUFjLGNBQUE7QUFpRm5FO0FBaEZFO0VBQVcsYUFBQTtFQUFlLHFCQUFBO0VBQXVCLFFBQUE7QUFxRm5EO0FBcEZFO0VBQVksY0FBQTtFQUFnQixlQUFBO0VBQWlCLGdCQUFBO0VBQWtCLHVCQUFBO0VBQXlCLG1CQUFBO0FBMkYxRjtBQTFGRTtFQUFZLGNBQUE7RUFBZ0IsZUFBQTtFQUFpQixhQUFBO0FBK0YvQztBQTlGRTtFQUFZLGVBQUE7RUFBaUIsZ0JBQUE7RUFBa0IseUJBQUE7RUFBMkIsc0JBQUE7RUFBd0IsWUFBQTtBQXFHcEc7QUFwR0U7RUFDRSxlQUFBO0VBQWlCLGFBQUE7RUFBZSxnQkFBQTtFQUNoQyxvQkFBQTtFQUFzQixxQkFBQTtFQUF1Qiw0QkFBQTtBQTBHakQ7O0FBdEdBO0VBQWUsY0FBQTtFQUFnQixZQUFBO0VBQWMsYUFBQTtFQUFlLHNCQUFBO0VBQXdCLGdCQUFBO0FBOEdwRjs7QUE1R0E7RUFDRSxhQUFBO0VBQWUsc0JBQUE7RUFBd0IsbUJBQUE7RUFBcUIsdUJBQUE7RUFBeUIsUUFBQTtFQUNyRixrQkFBQTtFQUFvQixZQUFBO0VBQWMsa0JBQUE7QUFxSHBDO0FBcEhFO0VBQVcsZUFBQTtFQUFpQixXQUFBO0VBQWEsWUFBQTtBQXlIM0M7O0FBdEhBO0VBQVUsa0JBQUE7RUFBb0IsZ0JBQUE7QUEySDlCOztBQTFIQTtFQUNFLGFBQUE7RUFBZSxtQkFBQTtFQUFxQixRQUFBO0VBQVUsbUJBQUE7QUFnSWhEO0FBL0hFO0VBQWEsWUFBQTtBQWtJZjtBQWpJRTtFQUFhLGVBQUE7RUFBaUIsZ0JBQUE7QUFxSWhDO0FBcElFO0VBQWEsZUFBQTtFQUFpQixnQkFBQTtFQUFrQix5QkFBQTtFQUEyQixzQkFBQTtFQUF3QixhQUFBO0VBQWUsZ0JBQUE7QUE0SXBIO0FBM0lFO0VBQWEsZUFBQTtFQUFpQixhQUFBO0VBQWUsaUJBQUE7QUFnSi9DOztBQTlJQTtFQUFTLGFBQUE7RUFBZSxlQUFBO0VBQWlCLFFBQUE7RUFBVSxtQkFBQTtBQXFKbkQ7O0FBcEpBO0VBQVEsZUFBQTtFQUFpQixnQkFBQTtFQUFrQixtQkFBQTtFQUFxQixxQ0FBQTtBQTJKaEU7O0FBMUpBO0VBQWUsZUFBQTtFQUFpQixhQUFBO0VBQWUsZ0JBQUE7QUFnSy9DOztBQS9KQTtFQUFXLGFBQUE7RUFBZSxtQkFBQTtFQUFxQixRQUFBO0VBQVUsZUFBQTtFQUFpQixtQkFBQTtFQUFxQixnQkFBQTtFQUFrQixrQkFBQTtFQUMvRyxxQ0FBQTtBQXlLRjtBQXpLeUM7RUFBVyxlQUFBO0VBQWlCLFdBQUE7RUFBYSxZQUFBO0FBOEtsRjs7QUE3S0E7RUFDRSxxQkFBQTtFQUF1QixzQkFBQTtFQUF3QixlQUFBO0VBQWlCLGdCQUFBO0VBQWtCLHNCQUFBO0VBQ2xGLGtCQUFBO0VBQW9CLGtCQUFBO0VBQW9CLGdCQUFBO0VBQ3hDLHVDQUFBO0VBQXlDLDZEQUFBO0FBdUwzQzs7QUFwTEE7RUFBYSxnQkFBQTtFQUFrQixnQkFBQTtBQXlML0I7O0FBeExBO0VBQW1CLGVBQUE7RUFBaUIsZ0JBQUE7RUFBa0IseUJBQUE7RUFBMkIsc0JBQUE7RUFBd0IsWUFBQTtFQUFjLGtCQUFBO0FBaU12SDs7QUFoTUE7RUFDRSxhQUFBO0VBQWUsbUJBQUE7RUFBcUIsU0FBQTtFQUFXLGlCQUFBO0VBQW1CLGtCQUFBO0VBQW9CLGtCQUFBO0VBQ3RGLHVDQUFBO0VBQXlDLDZEQUFBO0VBQ3pDLDhCQUFBO0FBeU1GO0FBeE1FO0VBQWtCLDBCQUFBO0FBMk1wQjtBQTFNRTtFQUFpQiwwQkFBQTtBQTZNbkI7QUE1TUU7RUFBa0IsMEJBQUE7QUErTXBCO0FBOU1FO0VBQWlCLGFBQUE7RUFBZSxzQkFBQTtFQUF3QixZQUFBO0VBQWMsY0FBQTtBQW9OeEU7QUFuTkU7RUFBaUIscURBQUE7RUFBdUQsaUJBQUE7RUFBbUIscUJBQUE7QUF3TjdGO0FBdk5FO0VBQWtCLGVBQUE7RUFBaUIsYUFBQTtBQTJOckM7O0FBeE5BO0VBQVMsZ0JBQUE7RUFBa0IsZ0JBQUE7QUE2TjNCOztBQTVOQTtFQUFlLGNBQUE7RUFBZ0IsZUFBQTtFQUFpQixnQkFBQTtFQUFrQixZQUFBO0VBQWMsa0JBQUE7QUFvT2hGOztBQW5PQTtFQUNFLFdBQUE7RUFBYSxzQkFBQTtFQUF3QixrQkFBQTtFQUFvQixrQkFBQTtFQUFvQixnQkFBQTtFQUM3RSxhQUFBO0VBQWUsZUFBQTtFQUFpQixjQUFBO0VBQ2hDLHVDQUFBO0VBQXlDLDhEQUFBO0FBNk8zQzs7QUEzT0E7RUFBMEIsYUFBQTtFQUFlLHlCQUFBO0VBQTJCLFFBQUE7RUFBVSxlQUFBO0FBa1A5RTs7QUFqUEE7RUFBVSxnQkFBQTtFQUFrQixnQkFBQTtBQXNQNUI7O0FBcFBBO0VBQ0UsYUFBQTtFQUFlLG1CQUFBO0VBQXFCLFNBQUE7RUFBVyxpQkFBQTtFQUFtQixjQUFBO0VBQ2xFLHFFQUFBO0FBMlBGO0FBMVBFO0VBQVkscURBQUE7RUFBdUQsaUJBQUE7RUFBbUIsY0FBQTtFQUFnQixnQkFBQTtFQUFrQix1QkFBQTtFQUF5QixtQkFBQTtBQWtRbko7QUFqUUU7RUFBYSxlQUFBO0VBQWlCLGlCQUFBO0VBQW1CLG1CQUFBO0VBQXFCLG1DQUFBO0FBdVF4RTtBQXRRRTtFQUFxQixtQ0FBQTtBQXlRdkI7O0FBdlFBO0VBQWEsY0FBQTtFQUFnQixXQUFBO0VBQWEsU0FBQTtFQUFXLGdCQUFBO0FBOFFyRDs7QUE1UUE7RUFBWSw2Q0FBQTtBQWdSWjs7QUEvUUE7RUFBNkI7SUFBSyx5QkFBQTtFQW9SaEM7QUFDRjtBQWxSQTtFQUNFLGtCQUFBO0VBQW9CLGtCQUFBO0VBQ3BCLG1DQUFBO0FBcVJGO0FBcFJFO0VBQWEsb0NBQUE7QUF1UmY7QUF0UkU7RUFDRSxrQkFBQTtFQUFvQixVQUFBO0VBQVksTUFBQTtFQUFRLFdBQUE7RUFBYSxZQUFBO0VBQ3JELCtDQUFBO0VBQWlELGlEQUFBO0VBQ2pELDhCQUFBO0FBNlJKO0FBM1JFO0VBQVksZ0JBQUE7QUE4UmQ7O0FBNVJBO0VBQXlCLGNBQUE7RUFBZ0IsZUFBQTtFQUFpQixXQUFBO0VBQWEsWUFBQTtFQUFjLGNBQUE7QUFvU3JGOztBQWpTQTtFQUNFLGFBQUE7RUFBZSx1QkFBQTtFQUF5QixRQUFBO0VBQVUsaUJBQUE7RUFBbUIsbUJBQUE7RUFBcUIsa0JBQUE7RUFDMUYsbUNBQUE7RUFBcUMsZUFBQTtBQTBTdkM7QUF6U0U7RUFBVyxjQUFBO0VBQWdCLGNBQUE7QUE2UzdCOztBQTNTQTtFQUFnQixrQkFBQTtBQStTaEI7O0FBOVNBO0VBQTRCLGVBQUE7RUFBaUIsZUFBQTtFQUFpQixpQkFBQTtFQUFtQixhQUFBO0VBQWUsZUFBQTtBQXNUaEc7O0FBclRBO0VBQWMsZUFBQTtFQUFpQixhQUFBO0FBMFQvQjs7QUF4VEE7RUFBMkQsZ0JBQUE7QUE0VDNEOztBQTNUQTtFQUFtQixlQUFBO0VBQWlCLGVBQUE7RUFBaUIsWUFBQTtBQWlVckQ7O0FBOVRBO0VBQ0UsZUFBQTtFQUFpQixtQkFBQTtFQUFxQixnQkFBQTtFQUFrQixtQkFBQTtBQW9VMUQ7QUFuVUU7RUFBVSxtQkFBQTtBQXNVWjtBQXJVRTtFQUFZLGdCQUFBO0FBd1VkO0FBdlVFO0VBQWEsZUFBQTtFQUFpQixnQkFBQTtBQTJVaEM7QUExVUU7RUFBWSxhQUFBO0VBQWUsVUFBQTtBQThVN0I7QUE3VUU7RUFBeUMsbUNBQUE7QUFnVjNDO0FBaFZpRjtFQUF3QixjQUFBO0FBbVZ6RztBQWxWRTtFQUFxQixtQ0FBQTtBQXFWdkI7QUFyVjREO0VBQXdCLGNBQUE7QUF3VnBGO0FBdlZFO0VBQXFDLG1DQUFBO0FBMFZ2QztBQTFWNEU7RUFBd0IsY0FBQTtBQTZWcEc7QUE1VkU7RUFBMkQsbUNBQUE7QUErVjdEO0FBL1ZrRztFQUF3QixjQUFBO0FBa1cxSDtBQWhXRTtFQUFvQixtQ0FBQTtBQW1XdEI7QUFuVzJEO0VBQXdCLGNBQUE7QUFzV25GO0FBcldFO0VBQW9CLG1DQUFBO0FBd1d0QjtBQXhXMkQ7RUFBd0IsY0FBQTtBQTJXbkY7QUExV0U7RUFBWSwyQ0FBQTtBQTZXZDs7QUEzV0E7RUFDRTtJQUFXLHFDQUFBO0VBK1dYO0VBOVdBO0lBQU0sb0ZBQUE7RUFpWE47QUFDRjtBQTlXQTtFQUFZLHNCQUFBO0FBaVhaOztBQTlXQTtFQUFvQixtQ0FBQTtBQWtYcEI7QUFsWHlEO0VBQTBCLGNBQUE7QUFxWG5GOztBQWxYQTtFQUErRCxxQ0FBQTtBQXNYL0Q7O0FBclhBO0VBQWdCLGdCQUFBO0FBeVhoQjs7QUF2WEE7RUFDRSxpQkFBQTtFQUFtQixrQkFBQTtFQUFvQixnQkFBQTtFQUN2QywwQ0FBQTtFQUE0QyxrQkFBQTtBQTZYOUM7QUE1WEU7RUFBYyxhQUFBO0VBQWUsc0JBQUE7RUFBd0IsUUFBQTtFQUFVLGVBQUE7QUFrWWpFO0FBallFO0VBQVEsZUFBQTtBQW9ZVjs7QUFsWUE7RUFDRSxhQUFBO0VBQWUsZ0JBQUE7RUFBa0IsZ0JBQUE7RUFBa0IsY0FBQTtFQUFnQix1QkFBQTtFQUNuRSwwQ0FBQTtFQUE0QyxrQkFBQTtBQTBZOUM7QUF6WUU7RUFBUyxjQUFBO0FBNFlYOztBQTFZQTtFQUFlLGNBQUE7RUFBZ0IsbUJBQUE7QUErWS9COztBQTVZQTtFQUNFLGFBQUE7RUFBZSxtQkFBQTtFQUFxQixRQUFBO0VBQVUsc0JBQUE7RUFDOUMsZUFBQTtFQUFpQixnQkFBQTtFQUFrQixzQkFBQTtFQUF3Qix5QkFBQTtFQUMzRCx5Q0FBQTtFQUNBLHFFQUFBO0VBQ0EsNENBQUE7RUFDQSxnQkFBQTtFQUFrQixNQUFBO0VBQVEsVUFBQTtBQXVaNUI7QUF0WkU7RUFDRSxlQUFBO0VBQWlCLGNBQUE7RUFBZ0Isa0JBQUE7RUFBb0Isa0JBQUE7RUFDckQsbUNBQUE7RUFBcUMsZUFBQTtFQUFpQixpQkFBQTtBQTZaMUQ7QUEzWkU7RUFBaUIsY0FBQTtBQThabkI7QUE5Wm1DO0VBQWlCLG1DQUFBO0FBaWFwRDtBQWhhRTtFQUFtQixjQUFBO0FBbWFyQjtBQW5hcUM7RUFBaUIsb0NBQUE7QUFzYXREOztBQWphRTtFQUFlLGFBQUE7RUFBZSxzQkFBQTtFQUF3QixRQUFBO0VBQVUsZ0JBQUE7RUFBa0IsbUJBQUE7QUF5YXBGO0FBeGFFO0VBQ0UsYUFBQTtFQUFlLG1CQUFBO0VBQXFCLFNBQUE7RUFBVyxpQkFBQTtFQUFtQixrQkFBQTtFQUFvQixlQUFBO0VBQ3RGLG1DQUFBO0FBK2FKO0FBOWFJO0VBQVcsZUFBQTtFQUFpQixXQUFBO0VBQWEsWUFBQTtBQW1iN0M7QUFsYkk7RUFBYyxnQkFBQTtBQXFibEI7QUFwYkk7RUFBYyxZQUFBO0FBdWJsQjtBQXRiSTtFQUFjLGdCQUFBO0FBeWJsQjtBQXhiSTtFQUF5QyxtQ0FBQTtBQTJiN0M7QUEzYm1GO0VBQXdCLGNBQUE7QUE4YjNHO0FBN2JJO0VBQXdDLG1DQUFBO0FBZ2M1QztBQWhjaUY7RUFBd0IsY0FBQTtBQW1jekc7QUFsY0k7RUFBcUMsa0NBQUE7QUFxY3pDO0FBcmM4RTtFQUF3QixjQUFBO0FBd2N0RztBQXZjSTtFQUEyRCxrQ0FBQTtBQTBjL0Q7QUExY29HO0VBQXdCLGNBQUE7QUE2YzVIO0FBM2NFO0VBQ0UsYUFBQTtFQUFlLG1CQUFBO0VBQXFCLFNBQUE7RUFBVyxXQUFBO0VBQWEsZ0JBQUE7RUFBa0Isa0JBQUE7RUFBb0IsaUJBQUE7RUFDbEcsOERBQUE7RUFBZ0Usa0JBQUE7RUFBb0IsdUNBQUE7RUFDcEYsY0FBQTtFQUFnQixhQUFBO0VBQWUsZUFBQTtFQUFpQixnQkFBQTtFQUFrQixlQUFBO0FBeWR0RTtBQXhkSTtFQUFXLGVBQUE7RUFBaUIsV0FBQTtFQUFhLFlBQUE7RUFBYyxZQUFBO0FBOGQzRDtBQTdkSTtFQUFXLGdCQUFBO0VBQWtCLG1CQUFBO0FBaWVqQztBQWhlSTtFQUFjLE9BQUE7RUFBUyxZQUFBO0VBQWMsZ0JBQUE7RUFBa0IsdUJBQUE7RUFBeUIsbUJBQUE7RUFBcUIsWUFBQTtBQXdlekc7QUF2ZUk7RUFBVyxlQUFBO0VBQWlCLFlBQUE7RUFBYyxtQkFBQTtBQTRlOUM7QUEzZUk7RUFBb0IsY0FBQTtBQThleEI7QUE3ZUk7RUFBVSxvQ0FBQTtBQWdmZDs7QUE3ZUE7RUFBaUIsb0JBQUE7QUFpZmpCOztBQTllQTtFQUFjLGNBQUE7RUFBZ0IsZ0JBQUE7QUFtZjlCOztBQWxmQTtFQUNFLGVBQUE7RUFBaUIsZ0JBQUE7RUFBa0IsZ0JBQUE7RUFBa0Isa0JBQUE7RUFDckQsbUNBQUE7RUFBcUMsY0FBQTtBQXlmdkM7O0FBdGZBO0VBQ0UsZ0JBQUE7RUFBa0IsY0FBQTtFQUFnQixrQkFBQTtFQUFvQixrQkFBQTtFQUN0RCw4REFBQTtBQTRmRjtBQTNmRTtFQUFvQixhQUFBO0VBQWUsUUFBQTtFQUFVLHVCQUFBO0VBQXlCLGVBQUE7RUFBaUIsYUFBQTtBQWtnQnpGOztBQTlmQTtFQUNFLGFBQUE7RUFBZSxTQUFBO0VBQVcsdUJBQUE7RUFBeUIsZ0JBQUE7RUFBa0IsY0FBQTtFQUFnQixrQkFBQTtFQUFvQixrQkFBQTtFQUN6RyxrQ0FBQTtFQUFxQyw4QkFBQTtBQXdnQnZDO0FBdmdCRTtFQUFXLGNBQUE7RUFBZ0IsVUFBQTtBQTJnQjdCO0FBMWdCRTtFQUFXLGdCQUFBO0VBQWtCLGVBQUE7QUE4Z0IvQjtBQTdnQkU7RUFBVSxlQUFBO0VBQWlCLGlCQUFBO0VBQW1CLGVBQUE7RUFBaUIscUJBQUE7QUFtaEJqRTs7QUFoaEJBO0VBQ0UsYUFBQTtFQUFlLHNDQUFBO0VBQXdDLGFBQUE7RUFBZSxnQkFBQTtFQUFrQixrQkFBQTtFQUFvQixlQUFBO0FBd2hCOUc7QUF2aEJFO0VBQUssZ0JBQUE7QUEwaEJQO0FBemhCRTtFQUFLLFNBQUE7RUFBVyxnQkFBQTtFQUFrQixxQkFBQTtFQUF1Qix1QkFBQTtBQStoQjNEOztBQTVoQkE7RUFBNkIsZUFBQTtFQUFpQixZQUFBO0FBaWlCOUM7O0FBaGlCQTtFQUFvQyxVQUFBO0FBb2lCcEM7O0FBbGlCQSxpREFBQTtBQUNBO0VBQ0UsYUFBQTtFQUFlLG1CQUFBO0VBQXFCLFFBQUE7RUFBVSxlQUFBO0VBQzlDLGtCQUFBO0VBQW9CLGlCQUFBO0VBQW1CLDJDQUFBO0VBQTZDLGtCQUFBO0FBMmlCdEY7O0FBdmlCQTtFQUNFLGFBQUE7RUFBZSx1QkFBQTtFQUF5QixRQUFBO0VBQVUsZUFBQTtFQUFpQixpQkFBQTtFQUFtQixrQkFBQTtFQUN0RixvQ0FBQTtFQUFzQyxlQUFBO0FBZ2pCeEM7QUEvaUJFO0VBQVcsZUFBQTtFQUFpQixXQUFBO0VBQWEsWUFBQTtBQW9qQjNDOztBQWpqQkEsNEZBQUE7QUFDQTtFQUNFLGFBQUE7RUFBZSxtQkFBQTtFQUFxQixRQUFBO0VBQVUsZUFBQTtFQUM5QyxrQkFBQTtFQUFvQixpQkFBQTtFQUFtQixrQkFBQTtFQUN2Qyx1RUFBQTtBQXlqQkY7QUF4akJFO0VBQVcsY0FBQTtBQTJqQmI7O0FBempCQTtFQUFnQixlQUFBO0VBQWlCLFlBQUE7QUE4akJqQzs7QUEzakJBO0VBQ0UsZ0JBQUE7RUFBa0Isc0JBQUE7RUFBd0Isc0JBQUE7RUFBd0Isa0JBQUE7RUFBb0IsZUFBQTtFQUFpQixnQkFBQTtFQUN2Ryx1Q0FBQTtFQUF5Qyw2REFBQTtBQW9rQjNDO0FBbmtCRTtFQUFlLGtCQUFBO0VBQW9CLGVBQUE7RUFBaUIsZ0JBQUE7RUFBa0IseUJBQUE7RUFBMkIsc0JBQUE7RUFBd0IsWUFBQTtBQTJrQjNIO0FBMWtCRTtFQUFjLGVBQUE7QUE2a0JoQjtBQTVrQkU7RUFBYyxlQUFBO0VBQWlCLGtCQUFBO0FBZ2xCakM7QUEva0JFO0VBQWEsWUFBQTtFQUFjLGlCQUFBO0VBQW1CLGdCQUFBO0FBb2xCaEQ7QUFubEJFO0VBQ0UsV0FBQTtFQUFhLHlCQUFBO0VBQTJCLGlCQUFBO0VBQW1CLGlCQUFBO0FBd2xCL0Q7QUF2bEJJO0VBQUssZ0JBQUE7RUFBa0IsZ0JBQUE7RUFBa0IsZUFBQTtFQUFpQixhQUFBO0VBQWUsZ0JBQUE7RUFBa0IscUVBQUE7QUErbEIvRjtBQTlsQkk7RUFBSyxtQkFBQTtFQUFxQixnQkFBQTtFQUFrQixxRUFBQTtFQUF1RSxzQkFBQTtBQW9tQnZIO0FBbm1CSTtFQUFtQixtQkFBQTtBQXNtQnZCO0FBcG1CRTtFQUFZLHFEQUFBO0VBQXVELGlCQUFBO0VBQW1CLG1CQUFBO0FBeW1CeEY7QUF4bUJFO0VBQWMscURBQUE7RUFBdUQsaUJBQUE7RUFBbUIscUJBQUE7QUE2bUIxRjtBQTVtQkU7RUFBNEIsaUJBQUE7RUFBbUIsYUFBQTtBQWduQmpEO0FBL21CRTtFQUFnQixxREFBQTtFQUF1RCxlQUFBO0VBQWlCLFlBQUE7QUFvbkIxRjtBQW5uQkU7RUFBZSxlQUFBO0VBQWlCLGVBQUE7QUF1bkJsQztBQXRuQkU7RUFDRSxhQUFBO0VBQWUsUUFBQTtFQUFVLHVCQUFBO0VBQXlCLGdCQUFBO0VBQWtCLGlCQUFBO0VBQW1CLGtCQUFBO0VBQ3ZGLG1DQUFBO0VBQXFDLGNBQUE7QUE4bkJ6QztBQTduQkk7RUFBVyxlQUFBO0VBQWlCLFdBQUE7RUFBYSxZQUFBO0VBQWMsVUFBQTtBQW1vQjNEOztBQWhvQkE7RUFDRSxnQkFBQTtFQUFrQixnQkFBQTtBQW9vQnBCO0FBbm9CRTtFQUFVLGVBQUE7RUFBaUIsZUFBQTtFQUFpQixZQUFBO0VBQWMsY0FBQTtBQXlvQjVEO0FBeG9CRTtFQUFlLGVBQUE7QUEyb0JqQjs7QUF2b0JBO0VBQXlCLFlBQUE7RUFBYyxvQkFBQTtBQTRvQnZDOztBQTNvQkE7RUFBMkIsb0JBQUE7RUFBc0IsaUJBQUE7QUFncEJqRDs7QUE3b0JBO0VBQWEsa0JBQUE7QUFpcEJiOztBQWhwQkE7RUFDRSxhQUFBO0VBQWUsc0JBQUE7RUFBd0IsUUFBQTtFQUFVLGFBQUE7QUFzcEJuRDtBQXJwQkU7RUFBUSxlQUFBO0VBQWlCLFlBQUE7RUFBYSxlQUFBO0FBMHBCeEM7QUF6cEJFO0VBQW9CLFlBQUE7RUFBYyxnQkFBQTtBQTZwQnBDOztBQTNwQkE7RUFBZ0Isa0JBQUE7QUErcEJoQjtBQS9wQm9DO0VBQWMsbUJBQUE7RUFBcUIsbUJBQUE7RUFBcUIsbUJBQUE7QUFvcUI1Rjs7QUFscUJBO0VBQ0UsZUFBQTtFQUNBLG9DQUFBO0VBQ0EsaUJBQUE7QUFxcUJGIiwic291cmNlc0NvbnRlbnQiOlsiLy8gTGEgcG9zdGEgZGVnbGkgYWdlbnRpIGEgdHV0dG8gc2NoZXJtbzogYmFycmEgaW4gYWx0bywgZWxlbmNvIGEgc2luaXN0cmEsIGRldHRhZ2xpbyBhIGRlc3RyYS5cbjpob3N0IHtcbiAgZGlzcGxheTogYmxvY2s7IGhlaWdodDogMTAwJTtcbiAgLy8gTGEgYmFycmEgZGVsbGEgcG9zdGEgc3RhIHNvcHJhIGxhIGJhcnJhIGRlbCB0aXRvbG8gZGVsbGEgZmluZXN0cmEsIGNoZSDDg8KoIHpvbmEgZGkgdHJhc2NpbmFtZW50bzogc2VuemEgcXVlc3RvLCBpIHN1b2lcbiAgLy8gcHVsc2FudGkgcmljZXZldmFubyBpbCBjbGljIHNvbG8gbmVsbGEgZmFzY2lhIGNoZSBzcG9yZ2Ugc290dG8gKHZpc3RvIHN1IFdpbmRvd3MgaWwgMDcvMTApLlxuICAtd2Via2l0LWFwcC1yZWdpb246IG5vLWRyYWc7XG59XG4uZmxleEV4cGFuZCB7IGZsZXg6IDEgMSBhdXRvOyB9XG5cbi5tYWlsLXBhZ2Uge1xuICBkaXNwbGF5OiBmbGV4OyBmbGV4LWRpcmVjdGlvbjogY29sdW1uOyBoZWlnaHQ6IDEwMCU7XG4gIGJhY2tncm91bmQ6IHZhcigtLW1kZS1iZy1zZWNvbmRhcnksICNmYWZhZmEpOyBjb2xvcjogdmFyKC0tbWRlLXRleHQtcHJpbWFyeSwgIzFmMWYxZik7XG59XG5cbi5tYWlsLWJhciB7XG4gIGRpc3BsYXk6IGZsZXg7IGFsaWduLWl0ZW1zOiBjZW50ZXI7IGdhcDogOHB4OyBwYWRkaW5nOiAwIDEycHg7IGhlaWdodDogNDhweDsgZmxleDogMCAwIGF1dG87XG4gIGJhY2tncm91bmQ6IHZhcigtLW1kZS1hY2NlbnQtcHJpbWFyeSwgIzE5NzZkMik7IGNvbG9yOiB2YXIoLS1tZGUtdGV4dC1vbi1wcmltYXJ5LCAjZmZmKTtcbiAgLmJhci1pY29uIHsgbWFyZ2luLXJpZ2h0OiAycHg7IH1cbiAgLmJhci10aXRsZSB7IGZvbnQtc2l6ZTogMTZweDsgZm9udC13ZWlnaHQ6IDYwMDsgfVxuICAuYmFyLXByb2plY3QgeyBmb250LXNpemU6IDEzcHg7IG9wYWNpdHk6IDAuODsgbWFyZ2luLWxlZnQ6IDhweDsgfVxuICAuYmFyLWFyY2hpdmUgeyBmb250LXNpemU6IDEycHg7IGZvbnQtd2VpZ2h0OiA2MDA7IHBhZGRpbmc6IDJweCAxMHB4OyBib3JkZXItcmFkaXVzOiAxMHB4OyBiYWNrZ3JvdW5kOiByZ2JhKDI1NSwgMjU1LCAyNTUsIDAuMjIpOyBtYXJnaW4tbGVmdDogOHB4OyB9XG4gIGJ1dHRvbiB7IGNvbG9yOiBpbmhlcml0OyB9XG59XG5cbi5tYWlsLWVycm9yIHtcbiAgZGlzcGxheTogZmxleDsgYWxpZ24taXRlbXM6IGNlbnRlcjsgZ2FwOiA2cHg7IHBhZGRpbmc6IDhweCAxNHB4O1xuICBiYWNrZ3JvdW5kOiByZ2JhKDIxNywgNDgsIDM3LCAwLjEyKTsgY29sb3I6ICNiMzI2MWU7IGZvbnQtc2l6ZTogMTNweDtcbn1cblxuLm1haWwtYm9keSB7IGRpc3BsYXk6IGZsZXg7IGZsZXg6IDEgMSBhdXRvOyBtaW4taGVpZ2h0OiAwOyB9XG5cbi5tYWlsLWxpc3Qge1xuICBmbGV4OiAwIDAgMzYwcHg7IG1heC13aWR0aDogNDAlOyBvdmVyZmxvdy15OiBhdXRvO1xuICBib3JkZXItcmlnaHQ6IDFweCBzb2xpZCB2YXIoLS1tZGUtYm9yZGVyLWNvbG9yLCByZ2JhKDAsIDAsIDAsIDAuMTIpKTtcbiAgYmFja2dyb3VuZDogdmFyKC0tbWRlLWJnLXByaW1hcnksICNmZmYpO1xufVxuXG4ubWFpbC1yb3cge1xuICBkaXNwbGF5OiBmbGV4OyBhbGlnbi1pdGVtczogZmxleC1zdGFydDsgZ2FwOiA4cHg7IHdpZHRoOiAxMDAlOyBwYWRkaW5nOiAxMHB4IDEycHggMTBweCA2cHg7XG4gIGJvcmRlcjogMDsgYm9yZGVyLWJvdHRvbTogMXB4IHNvbGlkIHZhcigtLW1kZS1ib3JkZXItY29sb3IsIHJnYmEoMCwgMCwgMCwgMC4wOCkpO1xuICBiYWNrZ3JvdW5kOiB0cmFuc3BhcmVudDsgY29sb3I6IGluaGVyaXQ7IHRleHQtYWxpZ246IGxlZnQ7IGN1cnNvcjogcG9pbnRlcjsgZm9udDogaW5oZXJpdDtcbiAgJjpob3ZlciB7IGJhY2tncm91bmQ6IHJnYmEoMTI3LCAxMjcsIDEyNywgMC4xMCk7IH1cbiAgJi5zZWxlY3RlZCB7IGJhY2tncm91bmQ6IHJnYmEoMjYsIDExNSwgMjMyLCAwLjE0KTsgfVxuICAucm93LWRvdCB7IGZsZXg6IDAgMCA4cHg7IGhlaWdodDogOHB4OyBtYXJnaW4tdG9wOiA4cHg7IGJvcmRlci1yYWRpdXM6IDUwJTsgYmFja2dyb3VuZDogdHJhbnNwYXJlbnQ7IH1cbiAgJi51bnJlYWQgLnJvdy1kb3QgeyBiYWNrZ3JvdW5kOiAjMWE3M2U4OyB9XG4gICYudW5yZWFkIC5yb3ctZnJvbSB7IGZvbnQtd2VpZ2h0OiA3MDA7IH1cbiAgLnJvdy1pY29uIHsgZmxleDogMCAwIGF1dG87IGZvbnQtc2l6ZTogMjBweDsgd2lkdGg6IDIwcHg7IGhlaWdodDogMjBweDsgbWFyZ2luLXRvcDogMnB4OyBvcGFjaXR5OiAwLjc1OyB9XG4gICYua2luZC1yZXZpZXcgLnJvdy1pY29uIHsgY29sb3I6ICNmMjk5MDA7IG9wYWNpdHk6IDE7IH1cbiAgJi5raW5kLWZlZGVyYXRpb24gLnJvdy1pY29uIHsgY29sb3I6ICM5MzM0ZTY7IG9wYWNpdHk6IDE7IH1cbiAgLnJvdy1tYWluIHsgZGlzcGxheTogZmxleDsgZmxleC1kaXJlY3Rpb246IGNvbHVtbjsgbWluLXdpZHRoOiAwOyBmbGV4OiAxIDEgYXV0bzsgfVxuICAucm93LXRvcCB7IGRpc3BsYXk6IGZsZXg7IGFsaWduLWl0ZW1zOiBiYXNlbGluZTsgZ2FwOiA4cHg7IH1cbiAgLnJvdy1mcm9tIHsgZmxleDogMSAxIGF1dG87IGZvbnQtc2l6ZTogMTNweDsgb3ZlcmZsb3c6IGhpZGRlbjsgdGV4dC1vdmVyZmxvdzogZWxsaXBzaXM7IHdoaXRlLXNwYWNlOiBub3dyYXA7IH1cbiAgLnJvdy13aGVuIHsgZmxleDogMCAwIGF1dG87IGZvbnQtc2l6ZTogMTFweDsgb3BhY2l0eTogMC42NTsgfVxuICAucm93LWtpbmQgeyBmb250LXNpemU6IDExcHg7IGZvbnQtd2VpZ2h0OiA2MDA7IHRleHQtdHJhbnNmb3JtOiB1cHBlcmNhc2U7IGxldHRlci1zcGFjaW5nOiAwLjA0ZW07IG9wYWNpdHk6IDAuODsgfVxuICAucm93LXByZXZpZXcge1xuICAgIGZvbnQtc2l6ZTogMTJweDsgb3BhY2l0eTogMC43NTsgb3ZlcmZsb3c6IGhpZGRlbjtcbiAgICBkaXNwbGF5OiAtd2Via2l0LWJveDsgLXdlYmtpdC1saW5lLWNsYW1wOiAyOyAtd2Via2l0LWJveC1vcmllbnQ6IHZlcnRpY2FsO1xuICB9XG59XG5cbi5tYWlsLWRldGFpbCB7IGZsZXg6IDEgMSBhdXRvOyBtaW4td2lkdGg6IDA7IGRpc3BsYXk6IGZsZXg7IGZsZXgtZGlyZWN0aW9uOiBjb2x1bW47IG92ZXJmbG93OiBoaWRkZW47IH1cblxuLm1haWwtZW1wdHkge1xuICBkaXNwbGF5OiBmbGV4OyBmbGV4LWRpcmVjdGlvbjogY29sdW1uOyBhbGlnbi1pdGVtczogY2VudGVyOyBqdXN0aWZ5LWNvbnRlbnQ6IGNlbnRlcjsgZ2FwOiA2cHg7XG4gIHBhZGRpbmc6IDQ4cHggMTZweDsgb3BhY2l0eTogMC42OyB0ZXh0LWFsaWduOiBjZW50ZXI7XG4gIG1hdC1pY29uIHsgZm9udC1zaXplOiA0MHB4OyB3aWR0aDogNDBweDsgaGVpZ2h0OiA0MHB4OyB9XG59XG5cbi5kZXRhaWwgeyBwYWRkaW5nOiAxOHB4IDI0cHg7IG92ZXJmbG93LXk6IGF1dG87IH1cbi5kZXRhaWwtaGVhZCB7XG4gIGRpc3BsYXk6IGZsZXg7IGFsaWduLWl0ZW1zOiBjZW50ZXI7IGdhcDogOHB4OyBtYXJnaW4tYm90dG9tOiAxMHB4O1xuICAuaGVhZC1pY29uIHsgb3BhY2l0eTogMC44OyB9XG4gIC5oZWFkLWZyb20geyBmb250LXNpemU6IDE3cHg7IGZvbnQtd2VpZ2h0OiA2MDA7IH1cbiAgLmhlYWQta2luZCB7IGZvbnQtc2l6ZTogMTFweDsgZm9udC13ZWlnaHQ6IDYwMDsgdGV4dC10cmFuc2Zvcm06IHVwcGVyY2FzZTsgbGV0dGVyLXNwYWNpbmc6IDAuMDRlbTsgb3BhY2l0eTogMC43NTsgbWFyZ2luLWxlZnQ6IDZweDsgfVxuICAuaGVhZC13aGVuIHsgZm9udC1zaXplOiAxMnB4OyBvcGFjaXR5OiAwLjY1OyBtYXJnaW4tcmlnaHQ6IDhweDsgfVxufVxuLmNoaXBzIHsgZGlzcGxheTogZmxleDsgZmxleC13cmFwOiB3cmFwOyBnYXA6IDZweDsgbWFyZ2luLWJvdHRvbTogMTBweDsgfVxuLmNoaXAgeyBmb250LXNpemU6IDExcHg7IHBhZGRpbmc6IDJweCA4cHg7IGJvcmRlci1yYWRpdXM6IDEwcHg7IGJhY2tncm91bmQ6IHJnYmEoMTI3LCAxMjcsIDEyNywgMC4xOCk7IH1cbi5kZXRhaWwtaGludCB7IGZvbnQtc2l6ZTogMTNweDsgb3BhY2l0eTogMC43NTsgbWFyZ2luOiAwIDAgMTJweDsgfVxuLm9wZW4tdG8geyBkaXNwbGF5OiBmbGV4OyBhbGlnbi1pdGVtczogY2VudGVyOyBnYXA6IDZweDsgZm9udC1zaXplOiAxM3B4OyBtYXJnaW46IC00cHggMCAxMnB4OyBwYWRkaW5nOiA0cHggOHB4OyBib3JkZXItcmFkaXVzOiA0cHg7XG4gIGJhY2tncm91bmQ6IHJnYmEoMTI3LCAxMjcsIDEyNywgMC4xMik7IG1hdC1pY29uIHsgZm9udC1zaXplOiAxOHB4OyB3aWR0aDogMThweDsgaGVpZ2h0OiAxOHB4OyB9IH1cbi5kZXRhaWwtdGV4dCB7XG4gIHdoaXRlLXNwYWNlOiBwcmUtd3JhcDsgd29yZC1icmVhazogYnJlYWstd29yZDsgZm9udC1zaXplOiAxNHB4OyBsaW5lLWhlaWdodDogMS41OyBib3gtc2l6aW5nOiBib3JkZXItYm94O1xuICBwYWRkaW5nOiAxNHB4IDE2cHg7IGJvcmRlci1yYWRpdXM6IDhweDsgbWF4LXdpZHRoOiA5MDBweDtcbiAgYmFja2dyb3VuZDogdmFyKC0tbWRlLWJnLXByaW1hcnksICNmZmYpOyBib3JkZXI6IDFweCBzb2xpZCB2YXIoLS1tZGUtYm9yZGVyLWNvbG9yLCByZ2JhKDAsIDAsIDAsIDAuMTApKTtcbn1cblxuLmFydGlmYWN0cyB7IG1hcmdpbi10b3A6IDE4cHg7IG1heC13aWR0aDogOTAwcHg7IH1cbi5hcnRpZmFjdHMtdGl0bGUgeyBmb250LXNpemU6IDEycHg7IGZvbnQtd2VpZ2h0OiA3MDA7IHRleHQtdHJhbnNmb3JtOiB1cHBlcmNhc2U7IGxldHRlci1zcGFjaW5nOiAwLjA1ZW07IG9wYWNpdHk6IDAuNzsgbWFyZ2luLWJvdHRvbTogNnB4OyB9XG4uYXJ0aWZhY3Qge1xuICBkaXNwbGF5OiBmbGV4OyBhbGlnbi1pdGVtczogY2VudGVyOyBnYXA6IDEwcHg7IHBhZGRpbmc6IDhweCAxMnB4OyBtYXJnaW4tYm90dG9tOiA2cHg7IGJvcmRlci1yYWRpdXM6IDhweDtcbiAgYmFja2dyb3VuZDogdmFyKC0tbWRlLWJnLXByaW1hcnksICNmZmYpOyBib3JkZXI6IDFweCBzb2xpZCB2YXIoLS1tZGUtYm9yZGVyLWNvbG9yLCByZ2JhKDAsIDAsIDAsIDAuMTApKTtcbiAgYm9yZGVyLWxlZnQ6IDRweCBzb2xpZCAjMTg4MDM4O1xuICAmLnN0YXRlLXBlbmRpbmcgeyBib3JkZXItbGVmdC1jb2xvcjogI2YyOTkwMDsgfVxuICAmLnN0YXRlLXRvUHVsbCB7IGJvcmRlci1sZWZ0LWNvbG9yOiAjMWE3M2U4OyB9XG4gICYuc3RhdGUtbWlzc2luZyB7IGJvcmRlci1sZWZ0LWNvbG9yOiAjZDkzMDI1OyB9XG4gIC5hcnRpZmFjdC1tYWluIHsgZGlzcGxheTogZmxleDsgZmxleC1kaXJlY3Rpb246IGNvbHVtbjsgbWluLXdpZHRoOiAwOyBmbGV4OiAxIDEgYXV0bzsgfVxuICAuYXJ0aWZhY3QtcGF0aCB7IGZvbnQtZmFtaWx5OiB1aS1tb25vc3BhY2UsIE1lbmxvLCBDb25zb2xhcywgbW9ub3NwYWNlOyBmb250LXNpemU6IDEyLjVweDsgd29yZC1icmVhazogYnJlYWstYWxsOyB9XG4gIC5hcnRpZmFjdC1zdGF0ZSB7IGZvbnQtc2l6ZTogMTJweDsgb3BhY2l0eTogMC43NTsgfVxufVxuXG4ucmVwbHkgeyBtYXJnaW4tdG9wOiAyMnB4OyBtYXgtd2lkdGg6IDkwMHB4OyB9XG4ucmVwbHktbGFiZWwgeyBkaXNwbGF5OiBibG9jazsgZm9udC1zaXplOiAxMnB4OyBmb250LXdlaWdodDogNjAwOyBvcGFjaXR5OiAwLjg7IG1hcmdpbi1ib3R0b206IDRweDsgfVxuLnJlcGx5LXRleHQge1xuICB3aWR0aDogMTAwJTsgYm94LXNpemluZzogYm9yZGVyLWJveDsgcGFkZGluZzogMTBweCAxMnB4OyBib3JkZXItcmFkaXVzOiA4cHg7IHJlc2l6ZTogdmVydGljYWw7XG4gIGZvbnQ6IGluaGVyaXQ7IGZvbnQtc2l6ZTogMTRweDsgY29sb3I6IGluaGVyaXQ7XG4gIGJhY2tncm91bmQ6IHZhcigtLW1kZS1iZy1wcmltYXJ5LCAjZmZmKTsgYm9yZGVyOiAxcHggc29saWQgdmFyKC0tbWRlLWJvcmRlci1jb2xvciwgcmdiYSgwLCAwLCAwLCAwLjI1KSk7XG59XG4ucmVwbHktYWN0aW9ucywgLmRlY2lkZSB7IGRpc3BsYXk6IGZsZXg7IGp1c3RpZnktY29udGVudDogZmxleC1lbmQ7IGdhcDogOHB4OyBtYXJnaW4tdG9wOiA4cHg7IH1cbi5kZWNpZGUgeyBtYXgtd2lkdGg6IDkwMHB4OyBtYXJnaW4tdG9wOiAxNHB4OyB9XG5cbi5kb2MtYmFyIHtcbiAgZGlzcGxheTogZmxleDsgYWxpZ24taXRlbXM6IGNlbnRlcjsgZ2FwOiAxMnB4OyBwYWRkaW5nOiA4cHggMTRweDsgZmxleDogMCAwIGF1dG87XG4gIGJvcmRlci1ib3R0b206IDFweCBzb2xpZCB2YXIoLS1tZGUtYm9yZGVyLWNvbG9yLCByZ2JhKDAsIDAsIDAsIDAuMTIpKTtcbiAgLmRvYy1wYXRoIHsgZm9udC1mYW1pbHk6IHVpLW1vbm9zcGFjZSwgTWVubG8sIENvbnNvbGFzLCBtb25vc3BhY2U7IGZvbnQtc2l6ZTogMTIuNXB4OyBmbGV4OiAxIDEgYXV0bzsgb3ZlcmZsb3c6IGhpZGRlbjsgdGV4dC1vdmVyZmxvdzogZWxsaXBzaXM7IHdoaXRlLXNwYWNlOiBub3dyYXA7IH1cbiAgLmRvYy1zdGF0ZSB7IGZvbnQtc2l6ZTogMTJweDsgcGFkZGluZzogMnB4IDEwcHg7IGJvcmRlci1yYWRpdXM6IDEwcHg7IGJhY2tncm91bmQ6IHJnYmEoMjQsIDEyOCwgNTYsIDAuMTYpOyB9XG4gIC5kb2Mtc3RhdGUucGVuZGluZyB7IGJhY2tncm91bmQ6IHJnYmEoMjQyLCAxNTMsIDAsIDAuMjIpOyB9XG59XG4uZG9jLWZyYW1lIHsgZmxleDogMSAxIGF1dG87IHdpZHRoOiAxMDAlOyBib3JkZXI6IDA7IGJhY2tncm91bmQ6ICNmZmY7IH1cblxuLnNwaW5uaW5nIHsgYW5pbWF0aW9uOiBhZ2VudC1tYWlsLXNwaW4gMXMgbGluZWFyIGluZmluaXRlOyB9XG5Aa2V5ZnJhbWVzIGFnZW50LW1haWwtc3BpbiB7IHRvIHsgdHJhbnNmb3JtOiByb3RhdGUoMzYwZGVnKTsgfSB9XG5cbi8vIExhIHJpY2hpZXN0YSBkaSBhcHByb3ZhemlvbmUgc290dG8gaWwgbWVzc2FnZ2lvIGRlbGxvIHN0ZXNzbyB0dXJubzogcmllbnRyYXRhLCBjb24gaWwgZ2FuY2lvIGNoZSBsYSBsZWdhLlxuLm1haWwtcm93LmNoaWxkIHtcbiAgcGFkZGluZy1sZWZ0OiAzMHB4OyBwb3NpdGlvbjogcmVsYXRpdmU7XG4gIGJhY2tncm91bmQ6IHJnYmEoMjQyLCAxNTMsIDAsIDAuMDYpO1xuICAmLnNlbGVjdGVkIHsgYmFja2dyb3VuZDogcmdiYSgyNiwgMTE1LCAyMzIsIDAuMTQpOyB9XG4gIC5yb3ctYnJhbmNoIHtcbiAgICBwb3NpdGlvbjogYWJzb2x1dGU7IGxlZnQ6IDE3cHg7IHRvcDogMDsgd2lkdGg6IDEwcHg7IGhlaWdodDogMjBweDtcbiAgICBib3JkZXItbGVmdDogMnB4IHNvbGlkIHJnYmEoMTI3LCAxMjcsIDEyNywgMC41KTsgYm9yZGVyLWJvdHRvbTogMnB4IHNvbGlkIHJnYmEoMTI3LCAxMjcsIDEyNywgMC41KTtcbiAgICBib3JkZXItYm90dG9tLWxlZnQtcmFkaXVzOiA2cHg7XG4gIH1cbiAgLnJvdy1mcm9tIHsgZm9udC13ZWlnaHQ6IDYwMDsgfVxufVxuLm1haWwtcm93IC5yb3ctcGVuZGluZyB7IGZsZXg6IDAgMCBhdXRvOyBmb250LXNpemU6IDE2cHg7IHdpZHRoOiAxNnB4OyBoZWlnaHQ6IDE2cHg7IGNvbG9yOiAjZjI5OTAwOyB9XG5cbi8vIExlIHJpc3Bvc3RlIHBvc3NpYmlsaTogdW4gcHVsc2FudGUgcGVyIHJpc3Bvc3RhLCBjb24gc290dG8gY2hlIGNvc2Egc3VjY2VkZSBwcmVtZW5kb2xvLlxuLnJlcGx5LWxvY2sge1xuICBkaXNwbGF5OiBmbGV4OyBhbGlnbi1pdGVtczogZmxleC1zdGFydDsgZ2FwOiA4cHg7IHBhZGRpbmc6IDhweCAxMnB4OyBtYXJnaW4tYm90dG9tOiAxMHB4OyBib3JkZXItcmFkaXVzOiA2cHg7XG4gIGJhY2tncm91bmQ6IHJnYmEoMjQyLCAxNTMsIDAsIDAuMTQpOyBmb250LXNpemU6IDEzcHg7XG4gIG1hdC1pY29uIHsgZmxleDogMCAwIGF1dG87IGNvbG9yOiAjZjI5OTAwOyB9XG59XG4ucmVwbHktb3B0aW9uIHsgbWFyZ2luOiA4cHggMCAxNHB4OyB9XG4ucmVwbHktb3B0aW9uLWRlc2NyaXB0aW9uIHsgbWFyZ2luOiA2cHggMCAwOyBmb250LXNpemU6IDEzcHg7IGxpbmUtaGVpZ2h0OiAxLjQ1OyBvcGFjaXR5OiAwLjg1OyBtYXgtd2lkdGg6IDcwY2g7IH1cbi5yZXBseS1ub25lIHsgZm9udC1zaXplOiAxM3B4OyBvcGFjaXR5OiAwLjc1OyB9XG4vLyBJbCBjYW1wbyBsaWJlcm8gZG9wbyBpIHB1bHNhbnRpOiB1biBwbycgZGkgYXJpYSwgZSB1bmEgcmlnYSBjaGUgZGljZSBjaGUgY29zYSByaWNldmUgbCdhZ2VudGUuXG4ucmVwbHktb3B0aW9uICsgLnJlcGx5LWxhYmVsLCAucmVwbHktbm9uZSArIC5yZXBseS1sYWJlbCB7IG1hcmdpbi10b3A6IDE4cHg7IH1cbi5yZXBseS1mcmVlLWhpbnQgeyBtYXJnaW46IDAgMCA2cHg7IGZvbnQtc2l6ZTogMTJweDsgb3BhY2l0eTogMC43OyB9XG5cbi8vIExlIHJpZ2hlIGRpIHN0YXRvIGRlaSBsYXZvcmkgYXR0ZXNpOiBsbyBzZm9uZG8gZGljZSBhIGNoZSBwdW50byDDg8KoIGlsIGxhdm9ybywgZSBzaSBhY2NlbmRlIHF1YW5kbyBjYW1iaWEuXG4ubWFpbC1yb3cuYXdhaXRlZCB7XG4gIGN1cnNvcjogZGVmYXVsdDsgYWxpZ24taXRlbXM6IGNlbnRlcjsgcGFkZGluZy10b3A6IDZweDsgcGFkZGluZy1ib3R0b206IDZweDtcbiAgJjpob3ZlciB7IGJhY2tncm91bmQ6IGluaGVyaXQ7IH1cbiAgLnJvdy1mcm9tIHsgZm9udC13ZWlnaHQ6IDUwMDsgfVxuICAucm93LXN0YXRlIHsgZm9udC1zaXplOiAxMnB4OyBmb250LXdlaWdodDogNjAwOyB9XG4gIC5yb3ctaWNvbiB7IG1hcmdpbi10b3A6IDA7IG9wYWNpdHk6IDE7IH1cbiAgJi5hd2FpdGVkLXdvcmtpbmcsICYuYXdhaXRlZC1yZXdvcmtpbmcgeyBiYWNrZ3JvdW5kOiByZ2JhKDI2LCAxMTUsIDIzMiwgMC4xMCk7IC5yb3ctaWNvbiwgLnJvdy1zdGF0ZSB7IGNvbG9yOiAjMWE3M2U4OyB9IH1cbiAgJi5hd2FpdGVkLWFwcHJvdmFsIHsgYmFja2dyb3VuZDogcmdiYSgyNDIsIDE1MywgMCwgMC4xNik7IC5yb3ctaWNvbiwgLnJvdy1zdGF0ZSB7IGNvbG9yOiAjYjA2MDAwOyB9IH1cbiAgJi5hd2FpdGVkLWFwcHJvdmVkLCAmLmF3YWl0ZWQtZG9uZSB7IGJhY2tncm91bmQ6IHJnYmEoMjQsIDEyOCwgNTYsIDAuMTIpOyAucm93LWljb24sIC5yb3ctc3RhdGUgeyBjb2xvcjogIzE4ODAzODsgfSB9XG4gICYuYXdhaXRlZC1yZWplY3RlZCwgJi5hd2FpdGVkLWZhaWxlZCwgJi5hd2FpdGVkLWRlY2xpbmVkIHsgYmFja2dyb3VuZDogcmdiYSgyMTcsIDQ4LCAzNywgMC4xNCk7IC5yb3ctaWNvbiwgLnJvdy1zdGF0ZSB7IGNvbG9yOiAjZDkzMDI1OyB9IH1cbiAgLy8gQXNwZXR0YSBpbCByZXNwb25zYWJpbGUgZGVsbCdhZ2VudGU6IMODwqggZmVybW8gZmluY2jDg8KpIHVuYSBwZXJzb25hIG5vbiBsbyBhdnZpYS5cbiAgJi5hd2FpdGVkLXdhaXRpbmcgeyBiYWNrZ3JvdW5kOiByZ2JhKDk1LCA5OSwgMTA0LCAwLjA4KTsgLnJvdy1pY29uLCAucm93LXN0YXRlIHsgY29sb3I6ICM1ZjYzNjg7IH0gfVxuICAmLmF3YWl0ZWQtdG9zdGFydCB7IGJhY2tncm91bmQ6IHJnYmEoMjQyLCAxNTMsIDAsIDAuMTYpOyAucm93LWljb24sIC5yb3ctc3RhdGUgeyBjb2xvcjogI2IwNjAwMDsgfSB9XG4gICYuY2hhbmdlZCB7IGFuaW1hdGlvbjogYXdhaXRlZC1mbGFzaCAxLjFzIGVhc2UtaW4tb3V0IDQ7IH1cbn1cbkBrZXlmcmFtZXMgYXdhaXRlZC1mbGFzaCB7XG4gIDAlLCAxMDAlIHsgYm94LXNoYWRvdzogaW5zZXQgMCAwIDAgMCB0cmFuc3BhcmVudDsgfVxuICA1MCUgeyBib3gtc2hhZG93OiBpbnNldCAwIDAgMCAycHggY3VycmVudENvbG9yLCBpbnNldCAwIDAgMCAxMDBweCByZ2JhKDI1NSwgMjEzLCA3OSwgMC40NSk7IH1cbn1cblxuLy8gTGUgcmlnaGUgbm9uIGRldm9ubyBhbGxhcmdhcmUgbCdlbGVuY286IGlsIHJpZW50cm8gc3RhIGRlbnRybyBsYSBsYXJnaGV6emEuXG4ubWFpbC1yb3cgeyBib3gtc2l6aW5nOiBib3JkZXItYm94OyB9XG5cbi8vIFVuIGxhdm9ybyByaWZpdXRhdG8gZSBmZXJtbzogcm9zc28sIG5vbiDDgsKrZGEgYXBwcm92YXJlw4LCuy5cbi5tYWlsLXJvdy5zdG9wcGVkIHsgYmFja2dyb3VuZDogcmdiYSgyMTcsIDQ4LCAzNywgMC4wOCk7ICYua2luZC1yZXZpZXcgLnJvdy1pY29uIHsgY29sb3I6ICNkOTMwMjU7IH0gfVxuXG4vLyBVbiBpbmNhcmljbyBkYSBhdnZpYXJlOiBsYSByaWdhIGUgaWwgZGV0dGFnbGlvIGhhbm5vIGlsIGNvbG9yZSBkZWxsJ2F0dGVuemlvbmUsIHBlcmNow4PCqSBpbCBsYXZvcm8gZGkgcXVhbGN1bm8gw4PCqCBmZXJtby5cbi5tYWlsLXJvdy5raW5kLXRvc3RhcnQgLnJvdy1pY29uLCAuZGV0YWlsLnRvc3RhcnQgLmhlYWQtaWNvbiB7IGNvbG9yOiB2YXIoLS1tZGUtd2FybmluZy1mZywgI0YyOTkwMCk7IH1cbi5kZWNsaW5lLWZvcm0geyBtYXJnaW4tdG9wOiAxMnB4OyB9XG5cbi5jaG9vc2Utb3duZXIge1xuICBtYXJnaW46IDhweCAwIDRweDsgcGFkZGluZzogMTBweCAxMnB4OyBtYXgtd2lkdGg6IDkwMHB4O1xuICBib3JkZXI6IDFweCBzb2xpZCByZ2JhKDEyNywgMTI3LCAxMjcsIDAuNCk7IGJvcmRlci1yYWRpdXM6IDZweDtcbiAgLmNob29zZS1yb3cgeyBkaXNwbGF5OiBmbGV4OyBmbGV4LWRpcmVjdGlvbjogY29sdW1uOyBnYXA6IDRweDsgbWFyZ2luLXRvcDogOHB4OyB9XG4gIGxhYmVsIHsgZm9udC1zaXplOiAxM3B4OyB9XG59XG4uY2hvb3NlLW93bmVyIHNlbGVjdCwgLnBhc3Mtc2VsZWN0IHtcbiAgZm9udDogaW5oZXJpdDsgcGFkZGluZzogNHB4IDZweDsgbWF4LXdpZHRoOiA0MjBweDsgY29sb3I6IGluaGVyaXQ7IGJhY2tncm91bmQ6IHRyYW5zcGFyZW50O1xuICBib3JkZXI6IDFweCBzb2xpZCByZ2JhKDEyNywgMTI3LCAxMjcsIDAuNSk7IGJvcmRlci1yYWRpdXM6IDRweDtcbiAgb3B0aW9uIHsgY29sb3I6IGluaXRpYWw7IH1cbn1cbi5wYXNzLXNlbGVjdCB7IGRpc3BsYXk6IGJsb2NrOyBtYXJnaW4tYm90dG9tOiAxMHB4OyB9XG5cbi8vIExlIHNlemlvbmkgZGVsbCdlbGVuY286IERhIGZhcmUgKGFtYnJhKSwgR2lyaSBpbiBjb3JzbyAoYXp6dXJybyksIE1lc3NhZ2dpIChuZXV0cm8pLlxuLm1haWwtc2VjdGlvbiB7XG4gIGRpc3BsYXk6IGZsZXg7IGFsaWduLWl0ZW1zOiBjZW50ZXI7IGdhcDogOHB4OyBwYWRkaW5nOiAxMHB4IDE0cHggNnB4O1xuICBmb250LXNpemU6IDExcHg7IGZvbnQtd2VpZ2h0OiA3MDA7IGxldHRlci1zcGFjaW5nOiAwLjA2ZW07IHRleHQtdHJhbnNmb3JtOiB1cHBlcmNhc2U7XG4gIGNvbG9yOiB2YXIoLS1tZGUtdGV4dC1zZWNvbmRhcnksICM1ZjYzNjgpO1xuICBib3JkZXItYm90dG9tOiAxcHggc29saWQgdmFyKC0tbWRlLWJvcmRlci1jb2xvciwgcmdiYSgwLCAwLCAwLCAwLjA4KSk7XG4gIGJhY2tncm91bmQ6IHZhcigtLW1kZS1iZy1zZWNvbmRhcnksICNmYWZhZmEpO1xuICBwb3NpdGlvbjogc3RpY2t5OyB0b3A6IDA7IHotaW5kZXg6IDE7XG4gIC5zZWN0aW9uLWNvdW50IHtcbiAgICBtaW4td2lkdGg6IDE4cHg7IHBhZGRpbmc6IDAgNnB4OyBib3JkZXItcmFkaXVzOiA5cHg7IHRleHQtYWxpZ246IGNlbnRlcjtcbiAgICBiYWNrZ3JvdW5kOiByZ2JhKDk1LCA5OSwgMTA0LCAwLjE0KTsgZm9udC1zaXplOiAxMXB4OyBsZXR0ZXItc3BhY2luZzogMDtcbiAgfVxuICAmLnNlY3Rpb24tdG9kbyB7IGNvbG9yOiAjYjA2MDAwOyAuc2VjdGlvbi1jb3VudCB7IGJhY2tncm91bmQ6IHJnYmEoMjQyLCAxNTMsIDAsIDAuMjIpOyB9IH1cbiAgJi5zZWN0aW9uLXJvdW5kcyB7IGNvbG9yOiAjMWE3M2U4OyAuc2VjdGlvbi1jb3VudCB7IGJhY2tncm91bmQ6IHJnYmEoMjYsIDExNSwgMjMyLCAwLjE2KTsgfSB9XG59XG5cbi8vIElsIGRldHRhZ2xpbyBkaSB1biBnaXJvOiBpIHBhc3NpLCBwb2kgaSBtZXNzYWdnaS5cbi5kZXRhaWwucm91bmQge1xuICAucm91bmQtc3RlcHMgeyBkaXNwbGF5OiBmbGV4OyBmbGV4LWRpcmVjdGlvbjogY29sdW1uOyBnYXA6IDZweDsgbWF4LXdpZHRoOiA5MDBweDsgbWFyZ2luLWJvdHRvbTogMThweDsgfVxuICAucm91bmQtc3RlcCB7XG4gICAgZGlzcGxheTogZmxleDsgYWxpZ24taXRlbXM6IGNlbnRlcjsgZ2FwOiAxMHB4OyBwYWRkaW5nOiA4cHggMTJweDsgYm9yZGVyLXJhZGl1czogOHB4OyBmb250LXNpemU6IDEzcHg7XG4gICAgYmFja2dyb3VuZDogcmdiYSg5NSwgOTksIDEwNCwgMC4wNik7XG4gICAgbWF0LWljb24geyBmb250LXNpemU6IDE4cHg7IHdpZHRoOiAxOHB4OyBoZWlnaHQ6IDE4cHg7IH1cbiAgICAuc3RlcC1sYWJlbCB7IGZvbnQtd2VpZ2h0OiA2MDA7IH1cbiAgICAuc3RlcC1vd25lciB7IG9wYWNpdHk6IDAuNzsgfVxuICAgIC5zdGVwLXN0YXRlIHsgZm9udC13ZWlnaHQ6IDYwMDsgfVxuICAgICYuYXdhaXRlZC13b3JraW5nLCAmLmF3YWl0ZWQtcmV3b3JraW5nIHsgYmFja2dyb3VuZDogcmdiYSgyNiwgMTE1LCAyMzIsIDAuMTApOyAuc3RlcC1zdGF0ZSwgbWF0LWljb24geyBjb2xvcjogIzFhNzNlODsgfSB9XG4gICAgJi5hd2FpdGVkLWFwcHJvdmFsLCAmLmF3YWl0ZWQtdG9zdGFydCB7IGJhY2tncm91bmQ6IHJnYmEoMjQyLCAxNTMsIDAsIDAuMTQpOyAuc3RlcC1zdGF0ZSwgbWF0LWljb24geyBjb2xvcjogI2IwNjAwMDsgfSB9XG4gICAgJi5hd2FpdGVkLWFwcHJvdmVkLCAmLmF3YWl0ZWQtZG9uZSB7IGJhY2tncm91bmQ6IHJnYmEoMjQsIDEyOCwgNTYsIDAuMTApOyAuc3RlcC1zdGF0ZSwgbWF0LWljb24geyBjb2xvcjogIzE4ODAzODsgfSB9XG4gICAgJi5hd2FpdGVkLXJlamVjdGVkLCAmLmF3YWl0ZWQtZmFpbGVkLCAmLmF3YWl0ZWQtZGVjbGluZWQgeyBiYWNrZ3JvdW5kOiByZ2JhKDIxNywgNDgsIDM3LCAwLjEwKTsgLnN0ZXAtc3RhdGUsIG1hdC1pY29uIHsgY29sb3I6ICNkOTMwMjU7IH0gfVxuICB9XG4gIC5yb3VuZC1tZXNzYWdlIHtcbiAgICBkaXNwbGF5OiBmbGV4OyBhbGlnbi1pdGVtczogY2VudGVyOyBnYXA6IDEwcHg7IHdpZHRoOiAxMDAlOyBtYXgtd2lkdGg6IDkwMHB4OyBtYXJnaW4tYm90dG9tOiA2cHg7IHBhZGRpbmc6IDhweCAxMnB4O1xuICAgIGJvcmRlcjogMXB4IHNvbGlkIHZhcigtLW1kZS1ib3JkZXItY29sb3IsIHJnYmEoMCwgMCwgMCwgMC4xMikpOyBib3JkZXItcmFkaXVzOiA4cHg7IGJhY2tncm91bmQ6IHZhcigtLW1kZS1iZy1wcmltYXJ5LCAjZmZmKTtcbiAgICBjb2xvcjogaW5oZXJpdDsgZm9udDogaW5oZXJpdDsgZm9udC1zaXplOiAxM3B4OyB0ZXh0LWFsaWduOiBsZWZ0OyBjdXJzb3I6IHBvaW50ZXI7XG4gICAgbWF0LWljb24geyBmb250LXNpemU6IDE4cHg7IHdpZHRoOiAxOHB4OyBoZWlnaHQ6IDE4cHg7IG9wYWNpdHk6IDAuNzsgfVxuICAgIC5ybS1mcm9tIHsgZm9udC13ZWlnaHQ6IDYwMDsgd2hpdGUtc3BhY2U6IG5vd3JhcDsgfVxuICAgIC5ybS1wcmV2aWV3IHsgZmxleDogMTsgbWluLXdpZHRoOiAwOyBvdmVyZmxvdzogaGlkZGVuOyB0ZXh0LW92ZXJmbG93OiBlbGxpcHNpczsgd2hpdGUtc3BhY2U6IG5vd3JhcDsgb3BhY2l0eTogMC44OyB9XG4gICAgLnJtLXdoZW4geyBmb250LXNpemU6IDEycHg7IG9wYWNpdHk6IDAuNjsgd2hpdGUtc3BhY2U6IG5vd3JhcDsgfVxuICAgICYudW5yZWFkIC5ybS1mcm9tIHsgY29sb3I6ICMxYTczZTg7IH1cbiAgICAmOmhvdmVyIHsgYmFja2dyb3VuZDogcmdiYSgyNiwgMTE1LCAyMzIsIDAuMDYpOyB9XG4gIH1cbn1cbi5iYWNrLXRvLXJvdW5kIHsgbWFyZ2luOiAwIDAgNnB4IC04cHg7IH1cblxuLy8gVW4gcGFzc28gY29uc2VnbmF0byBkYSB1biB0dXJubyBjaGUgbm9uIHRpIGhhIHNjcml0dG8uXG4ucm93LXNpbGVudCB7IGNvbG9yOiAjYjA2MDAwOyBmb250LXdlaWdodDogNjAwOyB9XG4uZGV0YWlsLnJvdW5kIC5yb3VuZC1zdGVwIC5zdGVwLXNpbGVudCB7XG4gIGZvbnQtc2l6ZTogMTFweDsgZm9udC13ZWlnaHQ6IDcwMDsgcGFkZGluZzogMXB4IDhweDsgYm9yZGVyLXJhZGl1czogOXB4O1xuICBiYWNrZ3JvdW5kOiByZ2JhKDI0MiwgMTUzLCAwLCAwLjIyKTsgY29sb3I6ICNiMDYwMDA7XG59XG5cbi5jb25zb2xpZGF0ZS1wYW5lbCB7XG4gIG1heC13aWR0aDogOTAwcHg7IG1hcmdpbjogMTJweCAwOyBwYWRkaW5nOiAxMHB4IDEycHg7IGJvcmRlci1yYWRpdXM6IDhweDtcbiAgYm9yZGVyOiAxcHggc29saWQgdmFyKC0tbWRlLWJvcmRlci1jb2xvciwgcmdiYSgwLCAwLCAwLCAwLjEyKSk7XG4gIC5jb25zb2xpZGF0ZS1mYWN0IHsgZGlzcGxheTogZmxleDsgZ2FwOiA4cHg7IGFsaWduLWl0ZW1zOiBmbGV4LXN0YXJ0OyBmb250LXNpemU6IDEzcHg7IG1hcmdpbjogNnB4IDA7IH1cbn1cblxuLy8gSWwgbW90aXZvIGRpIHVuIHBhc3NvIG5vbiByaXVzY2l0bywgaW4gZXZpZGVuemEgaW4gY2ltYSBhbCBnaXJvLlxuLmRldGFpbC5yb3VuZCAucm91bmQtcHJvYmxlbSB7XG4gIGRpc3BsYXk6IGZsZXg7IGdhcDogMTBweDsgYWxpZ24taXRlbXM6IGZsZXgtc3RhcnQ7IG1heC13aWR0aDogOTAwcHg7IG1hcmdpbjogMTBweCAwOyBwYWRkaW5nOiAxMHB4IDE0cHg7IGJvcmRlci1yYWRpdXM6IDhweDtcbiAgYmFja2dyb3VuZDogcmdiYSgyMTcsIDQ4LCAzNywgMC4xMCk7IGJvcmRlci1sZWZ0OiA0cHggc29saWQgI2Q5MzAyNTtcbiAgbWF0LWljb24geyBjb2xvcjogI2Q5MzAyNTsgZmxleDogbm9uZTsgfVxuICAmX190aXRsZSB7IGZvbnQtd2VpZ2h0OiA2MDA7IGZvbnQtc2l6ZTogMTRweDsgfVxuICAmX190ZXh0IHsgZm9udC1zaXplOiAxM3B4OyBsaW5lLWhlaWdodDogMS40NTsgbWFyZ2luLXRvcDogMnB4OyB3aGl0ZS1zcGFjZTogcHJlLXdyYXA7IH1cbn1cbi8vIEkgdmFsb3JpIGRlbCBnaXJvOiB1biBub21lIGUgaWwgc3VvIHZhbG9yZSBwZXIgcmlnYS5cbi5kZXRhaWwucm91bmQgLnJvdW5kLXZhbHVlcyB7XG4gIGRpc3BsYXk6IGdyaWQ7IGdyaWQtdGVtcGxhdGUtY29sdW1uczogbWF4LWNvbnRlbnQgMWZyOyBnYXA6IDRweCAxNHB4OyBtYXgtd2lkdGg6IDkwMHB4OyBtYXJnaW46IDRweCAwIDEycHg7IGZvbnQtc2l6ZTogMTNweDtcbiAgZHQgeyBmb250LXdlaWdodDogNjAwOyB9XG4gIGRkIHsgbWFyZ2luOiAwOyBsaW5lLWhlaWdodDogMS40OyB3aGl0ZS1zcGFjZTogcHJlLXdyYXA7IG92ZXJmbG93LXdyYXA6IGFueXdoZXJlOyB9XG59XG4vLyBMYSB0ZXN0YXRhIGRlbCBnaXJvOiBjb24gdW4gdGl0b2xvIGx1bmdvIGkgcHVsc2FudGkgbm9uIHNpIHNjaGlhY2NpYW5vLCB2YW5ubyBhIGNhcG8uXG4uZGV0YWlsLnJvdW5kIC5kZXRhaWwtaGVhZCB7IGZsZXgtd3JhcDogd3JhcDsgcm93LWdhcDogNnB4OyB9XG4uZGV0YWlsLnJvdW5kIC5kZXRhaWwtaGVhZCBidXR0b24geyBmbGV4OiBub25lOyB9XG5cbi8qIElsIHJhbW8gZGVsIGdpcm8gKEY1IGRlbCByYW1vIGRlbCB3b3JrZmxvdykuICovXG4uZGV0YWlsLnJvdW5kIC5yb3VuZC1icmFuY2gge1xuICBkaXNwbGF5OiBmbGV4OyBhbGlnbi1pdGVtczogY2VudGVyOyBnYXA6IDhweDsgZmxleC13cmFwOiB3cmFwO1xuICBtYXJnaW46IDZweCAwIDEwcHg7IHBhZGRpbmc6IDZweCAxMHB4OyBib3JkZXI6IDFweCBzb2xpZCByZ2JhKDEyNywgMTI3LCAxMjcsIDAuMzUpOyBib3JkZXItcmFkaXVzOiA2cHg7XG59XG5cbi8vIFBlcmNow4PCqSBpbCBwYXNzbyDDgsKrZGEgYXZ2aWFyZcOCwrsgc2kgcmlmw4PCoCAodW4gcmlmaXV0bywgbyBsYSBub3RhIGRpIHVuIHJpdG9ybm8gYSB1biBwYXNzbyBwcmVjZWRlbnRlKS5cbi5yZXdvcmstbm90ZSB7XG4gIGRpc3BsYXk6IGZsZXg7IGFsaWduLWl0ZW1zOiBmbGV4LXN0YXJ0OyBnYXA6IDZweDsgbWFyZ2luOiA4cHggMCAwOyBwYWRkaW5nOiA4cHggMTBweDsgYm9yZGVyLXJhZGl1czogNnB4O1xuICBiYWNrZ3JvdW5kOiByZ2JhKDY2LCAxMzMsIDI0NCwgMC4wOCk7IGZvbnQtc2l6ZTogMTNweDtcbiAgbWF0LWljb24geyBmb250LXNpemU6IDE4cHg7IHdpZHRoOiAxOHB4OyBoZWlnaHQ6IDE4cHg7IH1cbn1cblxuLyogRDIwOiBkb3ZlIHNpIGNoaXVkZSBpbCBwYXNzbyBkaSB1bmEgcGVyc29uYSwgZSBsYSB2aWEgcGVyIGVudHJhcmUgbmVsbGEgY29waWEgZGVsIGdpcm8uICovXG4uc3RlcC1yb3VuZC1jb3B5IHtcbiAgZGlzcGxheTogZmxleDsgYWxpZ24taXRlbXM6IGNlbnRlcjsgZ2FwOiA4cHg7IGZsZXgtd3JhcDogd3JhcDtcbiAgbWFyZ2luOiA2cHggMCAxMHB4OyBwYWRkaW5nOiA2cHggMTBweDsgYm9yZGVyLXJhZGl1czogNnB4O1xuICBiYWNrZ3JvdW5kOiB2YXIoLS1tYXQtc3lzLXN1cmZhY2UtY29udGFpbmVyLCByZ2JhKDEyNywgMTI3LCAxMjcsIDAuMDgpKTtcbiAgbWF0LWljb24geyBmbGV4OiAwIDAgYXV0bzsgfVxufVxuLnJvdW5kLWluc2lkZSB7IGZvbnQtc2l6ZTogMTJweDsgb3BhY2l0eTogMC44OyB9XG5cbi8vIExhIHNjaGVkYSBkZWwgcGFzc28gcGVyIGNoaSBuZSByaXNwb25kZSAow4LCq0lsIHBhc3NvIGluIHZpc3Rhw4LCuywgMTEvMTIvMjAyNik6IHNlemlvbmkgYWwgcG9zdG8gZGVsIHRlc3RvIHBlciBsJ2FnZW50ZS5cbi5zdGVwLXNoZWV0IHtcbiAgbWF4LXdpZHRoOiA5MDBweDsgYm94LXNpemluZzogYm9yZGVyLWJveDsgcGFkZGluZzogNnB4IDE2cHggMTRweDsgYm9yZGVyLXJhZGl1czogOHB4OyBmb250LXNpemU6IDE0cHg7IGxpbmUtaGVpZ2h0OiAxLjU7XG4gIGJhY2tncm91bmQ6IHZhcigtLW1kZS1iZy1wcmltYXJ5LCAjZmZmKTsgYm9yZGVyOiAxcHggc29saWQgdmFyKC0tbWRlLWJvcmRlci1jb2xvciwgcmdiYSgwLCAwLCAwLCAwLjEwKSk7XG4gIC5zaGVldC10aXRsZSB7IG1hcmdpbjogMTRweCAwIDRweDsgZm9udC1zaXplOiAxMnB4OyBmb250LXdlaWdodDogNzAwOyB0ZXh0LXRyYW5zZm9ybTogdXBwZXJjYXNlOyBsZXR0ZXItc3BhY2luZzogMC4wNWVtOyBvcGFjaXR5OiAwLjc7IH1cbiAgLnNoZWV0LWxpbmUgeyBtYXJnaW46IDAgMCA2cHg7IH1cbiAgLnNoZWV0LWxpc3QgeyBtYXJnaW46IDAgMCA2cHg7IHBhZGRpbmctbGVmdDogMjBweDsgfVxuICAuc2hlZXQtd2hvIHsgb3BhY2l0eTogMC43OyBmb250LXNpemU6IDEyLjVweDsgbWFyZ2luLWxlZnQ6IDRweDsgfVxuICAuc2hlZXQtdGFibGUge1xuICAgIHdpZHRoOiAxMDAlOyBib3JkZXItY29sbGFwc2U6IGNvbGxhcHNlOyBtYXJnaW46IDJweCAwIDhweDsgZm9udC1zaXplOiAxMy41cHg7XG4gICAgdGggeyB0ZXh0LWFsaWduOiBsZWZ0OyBmb250LXdlaWdodDogNjAwOyBmb250LXNpemU6IDEycHg7IG9wYWNpdHk6IDAuNzU7IHBhZGRpbmc6IDRweCA4cHg7IGJvcmRlci1ib3R0b206IDFweCBzb2xpZCB2YXIoLS1tZGUtYm9yZGVyLWNvbG9yLCByZ2JhKDAsIDAsIDAsIDAuMTQpKTsgfVxuICAgIHRkIHsgdmVydGljYWwtYWxpZ246IHRvcDsgcGFkZGluZzogNnB4IDhweDsgYm9yZGVyLWJvdHRvbTogMXB4IHNvbGlkIHZhcigtLW1kZS1ib3JkZXItY29sb3IsIHJnYmEoMCwgMCwgMCwgMC4wNykpOyB3b3JkLWJyZWFrOiBicmVhay13b3JkOyB9XG4gICAgdHI6bGFzdC1jaGlsZCB0ZCB7IGJvcmRlci1ib3R0b206IG5vbmU7IH1cbiAgfVxuICAuc2hlZXQtaWQgeyBmb250LWZhbWlseTogdWktbW9ub3NwYWNlLCBNZW5sbywgQ29uc29sYXMsIG1vbm9zcGFjZTsgZm9udC1zaXplOiAxMi41cHg7IHdoaXRlLXNwYWNlOiBub3dyYXA7IH1cbiAgLnNoZWV0LXBhdGggeyBmb250LWZhbWlseTogdWktbW9ub3NwYWNlLCBNZW5sbywgQ29uc29sYXMsIG1vbm9zcGFjZTsgZm9udC1zaXplOiAxMi41cHg7IHdvcmQtYnJlYWs6IGJyZWFrLWFsbDsgfVxuICAuc2hlZXQtbm90ZSwgLnNoZWV0LWdpdmVuIHsgZm9udC1zaXplOiAxMi41cHg7IG9wYWNpdHk6IDAuNzU7IH1cbiAgLnNoZWV0LWNvbW1pdCB7IGZvbnQtZmFtaWx5OiB1aS1tb25vc3BhY2UsIE1lbmxvLCBDb25zb2xhcywgbW9ub3NwYWNlOyBmb250LXNpemU6IDEycHg7IG9wYWNpdHk6IDAuNjsgfVxuICAuc2hlZXQtcmVhZHMgeyBtYXJnaW4tdG9wOiA0cHg7IGZvbnQtc2l6ZTogMTNweDsgfVxuICAuc2hlZXQtYmxvY2tlZCB7XG4gICAgZGlzcGxheTogZmxleDsgZ2FwOiA4cHg7IGFsaWduLWl0ZW1zOiBmbGV4LXN0YXJ0OyBtYXJnaW46IDEwcHggMCAwOyBwYWRkaW5nOiA4cHggMTBweDsgYm9yZGVyLXJhZGl1czogNnB4O1xuICAgIGJhY2tncm91bmQ6IHJnYmEoMjE3LCA0OCwgMzcsIDAuMDgpOyBjb2xvcjogI2IzMjYxZTtcbiAgICBtYXQtaWNvbiB7IGZvbnQtc2l6ZTogMThweDsgd2lkdGg6IDE4cHg7IGhlaWdodDogMThweDsgZmxleDogbm9uZTsgfVxuICB9XG59XG4uc2hlZXQtcmF3IHtcbiAgbWF4LXdpZHRoOiA5MDBweDsgbWFyZ2luLXRvcDogMTBweDtcbiAgc3VtbWFyeSB7IGN1cnNvcjogcG9pbnRlcjsgZm9udC1zaXplOiAxM3B4OyBvcGFjaXR5OiAwLjg7IHBhZGRpbmc6IDRweCAwOyB9XG4gIC5kZXRhaWwtdGV4dCB7IG1hcmdpbi10b3A6IDZweDsgfVxufVxuXG4vLyBMYSBtYXBwYSBkZWwgd29ya2Zsb3cgZGFsbGEgc2NoZWRhIGRlbCBwYXNzby5cbi5zdGVwLXNoZWV0IC5zaGVldC1tYXAgeyBmbG9hdDogcmlnaHQ7IG1hcmdpbjogMCAwIDhweCAxMnB4OyB9XG4uZG9jLWJhciAuZG9jLXBhdGgucGxhaW4geyBmb250LWZhbWlseTogaW5oZXJpdDsgZm9udC1zaXplOiAxMy41cHg7IH1cblxuLy8gw4LCq0NoaWVkaSB1bmEgbW9kaWZpY2HDgsK7IChJbCBwYXNzbyBpbiB2aXN0YSwgRjQpOiBpbCBtb2R1bG8gbmVsbGEgc2NoZWRhIGRlbCBwYXNzbyBlIGlsIGRldHRhZ2xpbyBkZWxsYSByaWNoaWVzdGEuXG4uc2hlZXQtYXNrIHsgbWFyZ2luOiAxMnB4IDAgNHB4OyB9XG4uYXNrLWZvcm0ge1xuICBkaXNwbGF5OiBmbGV4OyBmbGV4LWRpcmVjdGlvbjogY29sdW1uOyBnYXA6IDRweDsgbWFyZ2luOiA4cHggMDtcbiAgbGFiZWwgeyBmb250LXNpemU6IDEycHg7IG9wYWNpdHk6IC44OyBtYXJnaW4tdG9wOiA0cHg7IH1cbiAgc2VsZWN0LnJlcGx5LXRleHQgeyBoZWlnaHQ6IGF1dG87IHBhZGRpbmc6IDZweCA4cHg7IH1cbn1cbi5jaGFuZ2UtdGFibGUgeyBtYXJnaW46IDhweCAwIDEycHg7IHRkLnNoZWV0LWlkIHsgcGFkZGluZy1yaWdodDogMTZweDsgd2hpdGUtc3BhY2U6IG5vd3JhcDsgdmVydGljYWwtYWxpZ246IHRvcDsgfSB9XG5cbi5kZXRhaWwucm91bmQgLnJvdW5kLXN0ZXAgLnN0ZXAtaGVsZCB7XG4gIGZvbnQtc2l6ZTogMTJweDtcbiAgY29sb3I6IHZhcigtLW1hdC1zeXMtZXJyb3IsICNiMzI2MWUpO1xuICBtYXJnaW4tcmlnaHQ6IDhweDtcbn1cbiJdLCJzb3VyY2VSb290IjoiIn0= */"]
+      styles: ["[_nghost-%COMP%] {\n  display: block;\n  height: 100%;\n  -webkit-app-region: no-drag;\n}\n\n.flexExpand[_ngcontent-%COMP%] {\n  flex: 1 1 auto;\n}\n\n.mail-page[_ngcontent-%COMP%] {\n  display: flex;\n  flex-direction: column;\n  height: 100%;\n  background: var(--mde-bg-secondary, #fafafa);\n  color: var(--mde-text-primary, #1f1f1f);\n}\n\n.mail-bar[_ngcontent-%COMP%] {\n  display: flex;\n  align-items: center;\n  gap: 8px;\n  padding: 0 12px;\n  height: 48px;\n  flex: 0 0 auto;\n  background: var(--mde-accent-primary, #1976d2);\n  color: var(--mde-text-on-primary, #fff);\n}\n.mail-bar[_ngcontent-%COMP%]   .bar-icon[_ngcontent-%COMP%] {\n  margin-right: 2px;\n}\n.mail-bar[_ngcontent-%COMP%]   .bar-title[_ngcontent-%COMP%] {\n  font-size: 16px;\n  font-weight: 600;\n}\n.mail-bar[_ngcontent-%COMP%]   .bar-project[_ngcontent-%COMP%] {\n  font-size: 13px;\n  opacity: 0.8;\n  margin-left: 8px;\n}\n.mail-bar[_ngcontent-%COMP%]   .bar-archive[_ngcontent-%COMP%] {\n  font-size: 12px;\n  font-weight: 600;\n  padding: 2px 10px;\n  border-radius: 10px;\n  background: rgba(255, 255, 255, 0.22);\n  margin-left: 8px;\n}\n.mail-bar[_ngcontent-%COMP%]   button[_ngcontent-%COMP%] {\n  color: inherit;\n}\n\n.mail-error[_ngcontent-%COMP%] {\n  display: flex;\n  align-items: center;\n  gap: 6px;\n  padding: 8px 14px;\n  background: rgba(217, 48, 37, 0.12);\n  color: #b3261e;\n  font-size: 13px;\n}\n\n.mail-body[_ngcontent-%COMP%] {\n  display: flex;\n  flex: 1 1 auto;\n  min-height: 0;\n}\n\n.mail-list[_ngcontent-%COMP%] {\n  flex: 0 0 360px;\n  max-width: 40%;\n  overflow-y: auto;\n  border-right: 1px solid var(--mde-border-color, rgba(0, 0, 0, 0.12));\n  background: var(--mde-bg-primary, #fff);\n}\n\n.mail-row[_ngcontent-%COMP%] {\n  display: flex;\n  align-items: flex-start;\n  gap: 8px;\n  width: 100%;\n  padding: 10px 12px 10px 6px;\n  border: 0;\n  border-bottom: 1px solid var(--mde-border-color, rgba(0, 0, 0, 0.08));\n  background: transparent;\n  color: inherit;\n  text-align: left;\n  cursor: pointer;\n  font: inherit;\n}\n.mail-row[_ngcontent-%COMP%]:hover {\n  background: rgba(127, 127, 127, 0.1);\n}\n.mail-row.selected[_ngcontent-%COMP%] {\n  background: rgba(26, 115, 232, 0.14);\n}\n.mail-row[_ngcontent-%COMP%]   .row-dot[_ngcontent-%COMP%] {\n  flex: 0 0 8px;\n  height: 8px;\n  margin-top: 8px;\n  border-radius: 50%;\n  background: transparent;\n}\n.mail-row.unread[_ngcontent-%COMP%]   .row-dot[_ngcontent-%COMP%] {\n  background: #1a73e8;\n}\n.mail-row.unread[_ngcontent-%COMP%]   .row-from[_ngcontent-%COMP%] {\n  font-weight: 700;\n}\n.mail-row[_ngcontent-%COMP%]   .row-icon[_ngcontent-%COMP%] {\n  flex: 0 0 auto;\n  font-size: 20px;\n  width: 20px;\n  height: 20px;\n  margin-top: 2px;\n  opacity: 0.75;\n}\n.mail-row.kind-review[_ngcontent-%COMP%]   .row-icon[_ngcontent-%COMP%] {\n  color: #f29900;\n  opacity: 1;\n}\n.mail-row.kind-federation[_ngcontent-%COMP%]   .row-icon[_ngcontent-%COMP%] {\n  color: #9334e6;\n  opacity: 1;\n}\n.mail-row[_ngcontent-%COMP%]   .row-main[_ngcontent-%COMP%] {\n  display: flex;\n  flex-direction: column;\n  min-width: 0;\n  flex: 1 1 auto;\n}\n.mail-row[_ngcontent-%COMP%]   .row-top[_ngcontent-%COMP%] {\n  display: flex;\n  align-items: baseline;\n  gap: 8px;\n}\n.mail-row[_ngcontent-%COMP%]   .row-from[_ngcontent-%COMP%] {\n  flex: 1 1 auto;\n  font-size: 13px;\n  overflow: hidden;\n  text-overflow: ellipsis;\n  white-space: nowrap;\n}\n.mail-row[_ngcontent-%COMP%]   .row-when[_ngcontent-%COMP%] {\n  flex: 0 0 auto;\n  font-size: 11px;\n  opacity: 0.65;\n}\n.mail-row[_ngcontent-%COMP%]   .row-kind[_ngcontent-%COMP%] {\n  font-size: 11px;\n  font-weight: 600;\n  text-transform: uppercase;\n  letter-spacing: 0.04em;\n  opacity: 0.8;\n}\n.mail-row[_ngcontent-%COMP%]   .row-preview[_ngcontent-%COMP%] {\n  font-size: 12px;\n  opacity: 0.75;\n  overflow: hidden;\n  display: -webkit-box;\n  -webkit-line-clamp: 2;\n  -webkit-box-orient: vertical;\n}\n\n.mail-detail[_ngcontent-%COMP%] {\n  flex: 1 1 auto;\n  min-width: 0;\n  display: flex;\n  flex-direction: column;\n  overflow: hidden;\n}\n\n.mail-empty[_ngcontent-%COMP%] {\n  display: flex;\n  flex-direction: column;\n  align-items: center;\n  justify-content: center;\n  gap: 6px;\n  padding: 48px 16px;\n  opacity: 0.6;\n  text-align: center;\n}\n.mail-empty[_ngcontent-%COMP%]   mat-icon[_ngcontent-%COMP%] {\n  font-size: 40px;\n  width: 40px;\n  height: 40px;\n}\n\n.detail[_ngcontent-%COMP%] {\n  padding: 18px 24px;\n  overflow-y: auto;\n}\n\n.detail-head[_ngcontent-%COMP%] {\n  display: flex;\n  align-items: center;\n  gap: 8px;\n  margin-bottom: 10px;\n}\n.detail-head[_ngcontent-%COMP%]   .head-icon[_ngcontent-%COMP%] {\n  opacity: 0.8;\n}\n.detail-head[_ngcontent-%COMP%]   .head-from[_ngcontent-%COMP%] {\n  font-size: 17px;\n  font-weight: 600;\n}\n.detail-head[_ngcontent-%COMP%]   .head-kind[_ngcontent-%COMP%] {\n  font-size: 11px;\n  font-weight: 600;\n  text-transform: uppercase;\n  letter-spacing: 0.04em;\n  opacity: 0.75;\n  margin-left: 6px;\n}\n.detail-head[_ngcontent-%COMP%]   .head-when[_ngcontent-%COMP%] {\n  font-size: 12px;\n  opacity: 0.65;\n  margin-right: 8px;\n}\n\n.chips[_ngcontent-%COMP%] {\n  display: flex;\n  flex-wrap: wrap;\n  gap: 6px;\n  margin-bottom: 10px;\n}\n\n.chip[_ngcontent-%COMP%] {\n  font-size: 11px;\n  padding: 2px 8px;\n  border-radius: 10px;\n  background: rgba(127, 127, 127, 0.18);\n}\n\n.detail-hint[_ngcontent-%COMP%] {\n  font-size: 13px;\n  opacity: 0.75;\n  margin: 0 0 12px;\n}\n\n.open-to[_ngcontent-%COMP%] {\n  display: flex;\n  align-items: center;\n  gap: 6px;\n  font-size: 13px;\n  margin: -4px 0 12px;\n  padding: 4px 8px;\n  border-radius: 4px;\n  background: rgba(127, 127, 127, 0.12);\n}\n.open-to[_ngcontent-%COMP%]   mat-icon[_ngcontent-%COMP%] {\n  font-size: 18px;\n  width: 18px;\n  height: 18px;\n}\n\n.detail-text[_ngcontent-%COMP%] {\n  white-space: pre-wrap;\n  word-break: break-word;\n  font-size: 14px;\n  line-height: 1.5;\n  box-sizing: border-box;\n  padding: 14px 16px;\n  border-radius: 8px;\n  max-width: 900px;\n  background: var(--mde-bg-primary, #fff);\n  border: 1px solid var(--mde-border-color, rgba(0, 0, 0, 0.1));\n}\n\n.artifacts[_ngcontent-%COMP%] {\n  margin-top: 18px;\n  max-width: 900px;\n}\n\n.artifacts-title[_ngcontent-%COMP%] {\n  font-size: 12px;\n  font-weight: 700;\n  text-transform: uppercase;\n  letter-spacing: 0.05em;\n  opacity: 0.7;\n  margin-bottom: 6px;\n}\n\n.artifact[_ngcontent-%COMP%] {\n  display: flex;\n  align-items: center;\n  gap: 10px;\n  padding: 8px 12px;\n  margin-bottom: 6px;\n  border-radius: 8px;\n  background: var(--mde-bg-primary, #fff);\n  border: 1px solid var(--mde-border-color, rgba(0, 0, 0, 0.1));\n  border-left: 4px solid #188038;\n}\n.artifact.state-pending[_ngcontent-%COMP%] {\n  border-left-color: #f29900;\n}\n.artifact.state-toPull[_ngcontent-%COMP%] {\n  border-left-color: #1a73e8;\n}\n.artifact.state-missing[_ngcontent-%COMP%] {\n  border-left-color: #d93025;\n}\n.artifact[_ngcontent-%COMP%]   .artifact-main[_ngcontent-%COMP%] {\n  display: flex;\n  flex-direction: column;\n  min-width: 0;\n  flex: 1 1 auto;\n}\n.artifact[_ngcontent-%COMP%]   .artifact-path[_ngcontent-%COMP%] {\n  font-family: ui-monospace, Menlo, Consolas, monospace;\n  font-size: 12.5px;\n  word-break: break-all;\n}\n.artifact[_ngcontent-%COMP%]   .artifact-state[_ngcontent-%COMP%] {\n  font-size: 12px;\n  opacity: 0.75;\n}\n\n.reply[_ngcontent-%COMP%] {\n  margin-top: 22px;\n  max-width: 900px;\n}\n\n.reply-label[_ngcontent-%COMP%] {\n  display: block;\n  font-size: 12px;\n  font-weight: 600;\n  opacity: 0.8;\n  margin-bottom: 4px;\n}\n\n.reply-text[_ngcontent-%COMP%] {\n  width: 100%;\n  box-sizing: border-box;\n  padding: 10px 12px;\n  border-radius: 8px;\n  resize: vertical;\n  font: inherit;\n  font-size: 14px;\n  color: inherit;\n  background: var(--mde-bg-primary, #fff);\n  border: 1px solid var(--mde-border-color, rgba(0, 0, 0, 0.25));\n}\n\n.reply-actions[_ngcontent-%COMP%], .decide[_ngcontent-%COMP%] {\n  display: flex;\n  justify-content: flex-end;\n  gap: 8px;\n  margin-top: 8px;\n}\n\n.decide[_ngcontent-%COMP%] {\n  max-width: 900px;\n  margin-top: 14px;\n}\n\n.doc-bar[_ngcontent-%COMP%] {\n  display: flex;\n  align-items: center;\n  gap: 12px;\n  padding: 8px 14px;\n  flex: 0 0 auto;\n  border-bottom: 1px solid var(--mde-border-color, rgba(0, 0, 0, 0.12));\n}\n.doc-bar[_ngcontent-%COMP%]   .doc-path[_ngcontent-%COMP%] {\n  font-family: ui-monospace, Menlo, Consolas, monospace;\n  font-size: 12.5px;\n  flex: 1 1 auto;\n  overflow: hidden;\n  text-overflow: ellipsis;\n  white-space: nowrap;\n}\n.doc-bar[_ngcontent-%COMP%]   .doc-state[_ngcontent-%COMP%] {\n  font-size: 12px;\n  padding: 2px 10px;\n  border-radius: 10px;\n  background: rgba(24, 128, 56, 0.16);\n}\n.doc-bar[_ngcontent-%COMP%]   .doc-state.pending[_ngcontent-%COMP%] {\n  background: rgba(242, 153, 0, 0.22);\n}\n\n.doc-frame[_ngcontent-%COMP%] {\n  flex: 1 1 auto;\n  width: 100%;\n  border: 0;\n  background: #fff;\n}\n\n.spinning[_ngcontent-%COMP%] {\n  animation: _ngcontent-%COMP%_agent-mail-spin 1s linear infinite;\n}\n\n@keyframes _ngcontent-%COMP%_agent-mail-spin {\n  to {\n    transform: rotate(360deg);\n  }\n}\n.mail-row.child[_ngcontent-%COMP%] {\n  padding-left: 30px;\n  position: relative;\n  background: rgba(242, 153, 0, 0.06);\n}\n.mail-row.child.selected[_ngcontent-%COMP%] {\n  background: rgba(26, 115, 232, 0.14);\n}\n.mail-row.child[_ngcontent-%COMP%]   .row-branch[_ngcontent-%COMP%] {\n  position: absolute;\n  left: 17px;\n  top: 0;\n  width: 10px;\n  height: 20px;\n  border-left: 2px solid rgba(127, 127, 127, 0.5);\n  border-bottom: 2px solid rgba(127, 127, 127, 0.5);\n  border-bottom-left-radius: 6px;\n}\n.mail-row.child[_ngcontent-%COMP%]   .row-from[_ngcontent-%COMP%] {\n  font-weight: 600;\n}\n\n.mail-row[_ngcontent-%COMP%]   .row-pending[_ngcontent-%COMP%] {\n  flex: 0 0 auto;\n  font-size: 16px;\n  width: 16px;\n  height: 16px;\n  color: #f29900;\n}\n\n.reply-lock[_ngcontent-%COMP%] {\n  display: flex;\n  align-items: flex-start;\n  gap: 8px;\n  padding: 8px 12px;\n  margin-bottom: 10px;\n  border-radius: 6px;\n  background: rgba(242, 153, 0, 0.14);\n  font-size: 13px;\n}\n.reply-lock[_ngcontent-%COMP%]   mat-icon[_ngcontent-%COMP%] {\n  flex: 0 0 auto;\n  color: #f29900;\n}\n\n.reply-option[_ngcontent-%COMP%] {\n  margin: 8px 0 14px;\n}\n\n.reply-option-description[_ngcontent-%COMP%] {\n  margin: 6px 0 0;\n  font-size: 13px;\n  line-height: 1.45;\n  opacity: 0.85;\n  max-width: 70ch;\n}\n\n.reply-none[_ngcontent-%COMP%] {\n  font-size: 13px;\n  opacity: 0.75;\n}\n\n.reply-option[_ngcontent-%COMP%]    + .reply-label[_ngcontent-%COMP%], .reply-none[_ngcontent-%COMP%]    + .reply-label[_ngcontent-%COMP%] {\n  margin-top: 18px;\n}\n\n.reply-free-hint[_ngcontent-%COMP%] {\n  margin: 0 0 6px;\n  font-size: 12px;\n  opacity: 0.7;\n}\n\n.mail-row.awaited[_ngcontent-%COMP%] {\n  cursor: default;\n  align-items: center;\n  padding-top: 6px;\n  padding-bottom: 6px;\n}\n.mail-row.awaited[_ngcontent-%COMP%]:hover {\n  background: inherit;\n}\n.mail-row.awaited[_ngcontent-%COMP%]   .row-from[_ngcontent-%COMP%] {\n  font-weight: 500;\n}\n.mail-row.awaited[_ngcontent-%COMP%]   .row-state[_ngcontent-%COMP%] {\n  font-size: 12px;\n  font-weight: 600;\n}\n.mail-row.awaited[_ngcontent-%COMP%]   .row-icon[_ngcontent-%COMP%] {\n  margin-top: 0;\n  opacity: 1;\n}\n.mail-row.awaited.awaited-working[_ngcontent-%COMP%], .mail-row.awaited.awaited-reworking[_ngcontent-%COMP%] {\n  background: rgba(26, 115, 232, 0.1);\n}\n.mail-row.awaited.awaited-working[_ngcontent-%COMP%]   .row-icon[_ngcontent-%COMP%], .mail-row.awaited.awaited-working[_ngcontent-%COMP%]   .row-state[_ngcontent-%COMP%], .mail-row.awaited.awaited-reworking[_ngcontent-%COMP%]   .row-icon[_ngcontent-%COMP%], .mail-row.awaited.awaited-reworking[_ngcontent-%COMP%]   .row-state[_ngcontent-%COMP%] {\n  color: #1a73e8;\n}\n.mail-row.awaited.awaited-approval[_ngcontent-%COMP%] {\n  background: rgba(242, 153, 0, 0.16);\n}\n.mail-row.awaited.awaited-approval[_ngcontent-%COMP%]   .row-icon[_ngcontent-%COMP%], .mail-row.awaited.awaited-approval[_ngcontent-%COMP%]   .row-state[_ngcontent-%COMP%] {\n  color: #b06000;\n}\n.mail-row.awaited.awaited-approved[_ngcontent-%COMP%], .mail-row.awaited.awaited-done[_ngcontent-%COMP%] {\n  background: rgba(24, 128, 56, 0.12);\n}\n.mail-row.awaited.awaited-approved[_ngcontent-%COMP%]   .row-icon[_ngcontent-%COMP%], .mail-row.awaited.awaited-approved[_ngcontent-%COMP%]   .row-state[_ngcontent-%COMP%], .mail-row.awaited.awaited-done[_ngcontent-%COMP%]   .row-icon[_ngcontent-%COMP%], .mail-row.awaited.awaited-done[_ngcontent-%COMP%]   .row-state[_ngcontent-%COMP%] {\n  color: #188038;\n}\n.mail-row.awaited.awaited-rejected[_ngcontent-%COMP%], .mail-row.awaited.awaited-failed[_ngcontent-%COMP%], .mail-row.awaited.awaited-declined[_ngcontent-%COMP%] {\n  background: rgba(217, 48, 37, 0.14);\n}\n.mail-row.awaited.awaited-rejected[_ngcontent-%COMP%]   .row-icon[_ngcontent-%COMP%], .mail-row.awaited.awaited-rejected[_ngcontent-%COMP%]   .row-state[_ngcontent-%COMP%], .mail-row.awaited.awaited-failed[_ngcontent-%COMP%]   .row-icon[_ngcontent-%COMP%], .mail-row.awaited.awaited-failed[_ngcontent-%COMP%]   .row-state[_ngcontent-%COMP%], .mail-row.awaited.awaited-declined[_ngcontent-%COMP%]   .row-icon[_ngcontent-%COMP%], .mail-row.awaited.awaited-declined[_ngcontent-%COMP%]   .row-state[_ngcontent-%COMP%] {\n  color: #d93025;\n}\n.mail-row.awaited.awaited-waiting[_ngcontent-%COMP%] {\n  background: rgba(95, 99, 104, 0.08);\n}\n.mail-row.awaited.awaited-waiting[_ngcontent-%COMP%]   .row-icon[_ngcontent-%COMP%], .mail-row.awaited.awaited-waiting[_ngcontent-%COMP%]   .row-state[_ngcontent-%COMP%] {\n  color: #5f6368;\n}\n.mail-row.awaited.awaited-tostart[_ngcontent-%COMP%] {\n  background: rgba(242, 153, 0, 0.16);\n}\n.mail-row.awaited.awaited-tostart[_ngcontent-%COMP%]   .row-icon[_ngcontent-%COMP%], .mail-row.awaited.awaited-tostart[_ngcontent-%COMP%]   .row-state[_ngcontent-%COMP%] {\n  color: #b06000;\n}\n.mail-row.awaited.changed[_ngcontent-%COMP%] {\n  animation: _ngcontent-%COMP%_awaited-flash 1.1s ease-in-out 4;\n}\n\n@keyframes _ngcontent-%COMP%_awaited-flash {\n  0%, 100% {\n    box-shadow: inset 0 0 0 0 transparent;\n  }\n  50% {\n    box-shadow: inset 0 0 0 2px currentColor, inset 0 0 0 100px rgba(255, 213, 79, 0.45);\n  }\n}\n.mail-row[_ngcontent-%COMP%] {\n  box-sizing: border-box;\n}\n\n.mail-row.stopped[_ngcontent-%COMP%] {\n  background: rgba(217, 48, 37, 0.08);\n}\n.mail-row.stopped.kind-review[_ngcontent-%COMP%]   .row-icon[_ngcontent-%COMP%] {\n  color: #d93025;\n}\n\n.mail-row.kind-tostart[_ngcontent-%COMP%]   .row-icon[_ngcontent-%COMP%], .detail.tostart[_ngcontent-%COMP%]   .head-icon[_ngcontent-%COMP%] {\n  color: var(--mde-warning-fg, #F29900);\n}\n\n.decline-form[_ngcontent-%COMP%] {\n  margin-top: 12px;\n}\n\n.choose-owner[_ngcontent-%COMP%] {\n  margin: 8px 0 4px;\n  padding: 10px 12px;\n  max-width: 900px;\n  border: 1px solid rgba(127, 127, 127, 0.4);\n  border-radius: 6px;\n}\n.choose-owner[_ngcontent-%COMP%]   .choose-row[_ngcontent-%COMP%] {\n  display: flex;\n  flex-direction: column;\n  gap: 4px;\n  margin-top: 8px;\n}\n.choose-owner[_ngcontent-%COMP%]   label[_ngcontent-%COMP%] {\n  font-size: 13px;\n}\n\n.choose-owner[_ngcontent-%COMP%]   select[_ngcontent-%COMP%], .pass-select[_ngcontent-%COMP%] {\n  font: inherit;\n  padding: 4px 6px;\n  max-width: 420px;\n  color: inherit;\n  background: transparent;\n  border: 1px solid rgba(127, 127, 127, 0.5);\n  border-radius: 4px;\n}\n.choose-owner[_ngcontent-%COMP%]   select[_ngcontent-%COMP%]   option[_ngcontent-%COMP%], .pass-select[_ngcontent-%COMP%]   option[_ngcontent-%COMP%] {\n  color: initial;\n}\n\n.pass-select[_ngcontent-%COMP%] {\n  display: block;\n  margin-bottom: 10px;\n}\n\n.mail-section[_ngcontent-%COMP%] {\n  display: flex;\n  align-items: center;\n  gap: 8px;\n  padding: 10px 14px 6px;\n  font-size: 11px;\n  font-weight: 700;\n  letter-spacing: 0.06em;\n  text-transform: uppercase;\n  color: var(--mde-text-secondary, #5f6368);\n  border-bottom: 1px solid var(--mde-border-color, rgba(0, 0, 0, 0.08));\n  background: var(--mde-bg-secondary, #fafafa);\n  position: sticky;\n  top: 0;\n  z-index: 1;\n}\n.mail-section[_ngcontent-%COMP%]   .section-count[_ngcontent-%COMP%] {\n  min-width: 18px;\n  padding: 0 6px;\n  border-radius: 9px;\n  text-align: center;\n  background: rgba(95, 99, 104, 0.14);\n  font-size: 11px;\n  letter-spacing: 0;\n}\n.mail-section.section-todo[_ngcontent-%COMP%] {\n  color: #b06000;\n}\n.mail-section.section-todo[_ngcontent-%COMP%]   .section-count[_ngcontent-%COMP%] {\n  background: rgba(242, 153, 0, 0.22);\n}\n.mail-section.section-rounds[_ngcontent-%COMP%] {\n  color: #1a73e8;\n}\n.mail-section.section-rounds[_ngcontent-%COMP%]   .section-count[_ngcontent-%COMP%] {\n  background: rgba(26, 115, 232, 0.16);\n}\n\n.detail.round[_ngcontent-%COMP%]   .round-steps[_ngcontent-%COMP%] {\n  display: flex;\n  flex-direction: column;\n  gap: 6px;\n  max-width: 900px;\n  margin-bottom: 18px;\n}\n.detail.round[_ngcontent-%COMP%]   .round-step[_ngcontent-%COMP%] {\n  display: flex;\n  align-items: center;\n  gap: 10px;\n  padding: 8px 12px;\n  border-radius: 8px;\n  font-size: 13px;\n  background: rgba(95, 99, 104, 0.06);\n}\n.detail.round[_ngcontent-%COMP%]   .round-step[_ngcontent-%COMP%]   mat-icon[_ngcontent-%COMP%] {\n  font-size: 18px;\n  width: 18px;\n  height: 18px;\n}\n.detail.round[_ngcontent-%COMP%]   .round-step[_ngcontent-%COMP%]   .step-label[_ngcontent-%COMP%] {\n  font-weight: 600;\n}\n.detail.round[_ngcontent-%COMP%]   .round-step[_ngcontent-%COMP%]   .step-owner[_ngcontent-%COMP%] {\n  opacity: 0.7;\n}\n.detail.round[_ngcontent-%COMP%]   .round-step[_ngcontent-%COMP%]   .step-state[_ngcontent-%COMP%] {\n  font-weight: 600;\n}\n.detail.round[_ngcontent-%COMP%]   .round-step.awaited-working[_ngcontent-%COMP%], .detail.round[_ngcontent-%COMP%]   .round-step.awaited-reworking[_ngcontent-%COMP%] {\n  background: rgba(26, 115, 232, 0.1);\n}\n.detail.round[_ngcontent-%COMP%]   .round-step.awaited-working[_ngcontent-%COMP%]   .step-state[_ngcontent-%COMP%], .detail.round[_ngcontent-%COMP%]   .round-step.awaited-working[_ngcontent-%COMP%]   mat-icon[_ngcontent-%COMP%], .detail.round[_ngcontent-%COMP%]   .round-step.awaited-reworking[_ngcontent-%COMP%]   .step-state[_ngcontent-%COMP%], .detail.round[_ngcontent-%COMP%]   .round-step.awaited-reworking[_ngcontent-%COMP%]   mat-icon[_ngcontent-%COMP%] {\n  color: #1a73e8;\n}\n.detail.round[_ngcontent-%COMP%]   .round-step.awaited-approval[_ngcontent-%COMP%], .detail.round[_ngcontent-%COMP%]   .round-step.awaited-tostart[_ngcontent-%COMP%] {\n  background: rgba(242, 153, 0, 0.14);\n}\n.detail.round[_ngcontent-%COMP%]   .round-step.awaited-approval[_ngcontent-%COMP%]   .step-state[_ngcontent-%COMP%], .detail.round[_ngcontent-%COMP%]   .round-step.awaited-approval[_ngcontent-%COMP%]   mat-icon[_ngcontent-%COMP%], .detail.round[_ngcontent-%COMP%]   .round-step.awaited-tostart[_ngcontent-%COMP%]   .step-state[_ngcontent-%COMP%], .detail.round[_ngcontent-%COMP%]   .round-step.awaited-tostart[_ngcontent-%COMP%]   mat-icon[_ngcontent-%COMP%] {\n  color: #b06000;\n}\n.detail.round[_ngcontent-%COMP%]   .round-step.awaited-approved[_ngcontent-%COMP%], .detail.round[_ngcontent-%COMP%]   .round-step.awaited-done[_ngcontent-%COMP%] {\n  background: rgba(24, 128, 56, 0.1);\n}\n.detail.round[_ngcontent-%COMP%]   .round-step.awaited-approved[_ngcontent-%COMP%]   .step-state[_ngcontent-%COMP%], .detail.round[_ngcontent-%COMP%]   .round-step.awaited-approved[_ngcontent-%COMP%]   mat-icon[_ngcontent-%COMP%], .detail.round[_ngcontent-%COMP%]   .round-step.awaited-done[_ngcontent-%COMP%]   .step-state[_ngcontent-%COMP%], .detail.round[_ngcontent-%COMP%]   .round-step.awaited-done[_ngcontent-%COMP%]   mat-icon[_ngcontent-%COMP%] {\n  color: #188038;\n}\n.detail.round[_ngcontent-%COMP%]   .round-step.awaited-rejected[_ngcontent-%COMP%], .detail.round[_ngcontent-%COMP%]   .round-step.awaited-failed[_ngcontent-%COMP%], .detail.round[_ngcontent-%COMP%]   .round-step.awaited-declined[_ngcontent-%COMP%] {\n  background: rgba(217, 48, 37, 0.1);\n}\n.detail.round[_ngcontent-%COMP%]   .round-step.awaited-rejected[_ngcontent-%COMP%]   .step-state[_ngcontent-%COMP%], .detail.round[_ngcontent-%COMP%]   .round-step.awaited-rejected[_ngcontent-%COMP%]   mat-icon[_ngcontent-%COMP%], .detail.round[_ngcontent-%COMP%]   .round-step.awaited-failed[_ngcontent-%COMP%]   .step-state[_ngcontent-%COMP%], .detail.round[_ngcontent-%COMP%]   .round-step.awaited-failed[_ngcontent-%COMP%]   mat-icon[_ngcontent-%COMP%], .detail.round[_ngcontent-%COMP%]   .round-step.awaited-declined[_ngcontent-%COMP%]   .step-state[_ngcontent-%COMP%], .detail.round[_ngcontent-%COMP%]   .round-step.awaited-declined[_ngcontent-%COMP%]   mat-icon[_ngcontent-%COMP%] {\n  color: #d93025;\n}\n.detail.round[_ngcontent-%COMP%]   .round-message[_ngcontent-%COMP%] {\n  display: flex;\n  align-items: center;\n  gap: 10px;\n  width: 100%;\n  max-width: 900px;\n  margin-bottom: 6px;\n  padding: 8px 12px;\n  border: 1px solid var(--mde-border-color, rgba(0, 0, 0, 0.12));\n  border-radius: 8px;\n  background: var(--mde-bg-primary, #fff);\n  color: inherit;\n  font: inherit;\n  font-size: 13px;\n  text-align: left;\n  cursor: pointer;\n}\n.detail.round[_ngcontent-%COMP%]   .round-message[_ngcontent-%COMP%]   mat-icon[_ngcontent-%COMP%] {\n  font-size: 18px;\n  width: 18px;\n  height: 18px;\n  opacity: 0.7;\n}\n.detail.round[_ngcontent-%COMP%]   .round-message[_ngcontent-%COMP%]   .rm-from[_ngcontent-%COMP%] {\n  font-weight: 600;\n  white-space: nowrap;\n}\n.detail.round[_ngcontent-%COMP%]   .round-message[_ngcontent-%COMP%]   .rm-preview[_ngcontent-%COMP%] {\n  flex: 1;\n  min-width: 0;\n  overflow: hidden;\n  text-overflow: ellipsis;\n  white-space: nowrap;\n  opacity: 0.8;\n}\n.detail.round[_ngcontent-%COMP%]   .round-message[_ngcontent-%COMP%]   .rm-when[_ngcontent-%COMP%] {\n  font-size: 12px;\n  opacity: 0.6;\n  white-space: nowrap;\n}\n.detail.round[_ngcontent-%COMP%]   .round-message.unread[_ngcontent-%COMP%]   .rm-from[_ngcontent-%COMP%] {\n  color: #1a73e8;\n}\n.detail.round[_ngcontent-%COMP%]   .round-message[_ngcontent-%COMP%]:hover {\n  background: rgba(26, 115, 232, 0.06);\n}\n\n.back-to-round[_ngcontent-%COMP%] {\n  margin: 0 0 6px -8px;\n}\n\n.row-silent[_ngcontent-%COMP%] {\n  color: #b06000;\n  font-weight: 600;\n}\n\n.detail.round[_ngcontent-%COMP%]   .round-step[_ngcontent-%COMP%]   .step-silent[_ngcontent-%COMP%] {\n  font-size: 11px;\n  font-weight: 700;\n  padding: 1px 8px;\n  border-radius: 9px;\n  background: rgba(242, 153, 0, 0.22);\n  color: #b06000;\n}\n\n.consolidate-panel[_ngcontent-%COMP%] {\n  max-width: 900px;\n  margin: 12px 0;\n  padding: 10px 12px;\n  border-radius: 8px;\n  border: 1px solid var(--mde-border-color, rgba(0, 0, 0, 0.12));\n}\n.consolidate-panel[_ngcontent-%COMP%]   .consolidate-fact[_ngcontent-%COMP%] {\n  display: flex;\n  gap: 8px;\n  align-items: flex-start;\n  font-size: 13px;\n  margin: 6px 0;\n}\n\n.detail.round[_ngcontent-%COMP%]   .round-problem[_ngcontent-%COMP%] {\n  display: flex;\n  gap: 10px;\n  align-items: flex-start;\n  max-width: 900px;\n  margin: 10px 0;\n  padding: 10px 14px;\n  border-radius: 8px;\n  background: rgba(217, 48, 37, 0.1);\n  border-left: 4px solid #d93025;\n}\n.detail.round[_ngcontent-%COMP%]   .round-problem[_ngcontent-%COMP%]   mat-icon[_ngcontent-%COMP%] {\n  color: #d93025;\n  flex: none;\n}\n.detail.round[_ngcontent-%COMP%]   .round-problem__title[_ngcontent-%COMP%] {\n  font-weight: 600;\n  font-size: 14px;\n}\n.detail.round[_ngcontent-%COMP%]   .round-problem__text[_ngcontent-%COMP%] {\n  font-size: 13px;\n  line-height: 1.45;\n  margin-top: 2px;\n  white-space: pre-wrap;\n}\n\n.detail.round[_ngcontent-%COMP%]   .round-values[_ngcontent-%COMP%] {\n  display: grid;\n  grid-template-columns: max-content 1fr;\n  gap: 4px 14px;\n  max-width: 900px;\n  margin: 4px 0 12px;\n  font-size: 13px;\n}\n.detail.round[_ngcontent-%COMP%]   .round-values[_ngcontent-%COMP%]   dt[_ngcontent-%COMP%] {\n  font-weight: 600;\n}\n.detail.round[_ngcontent-%COMP%]   .round-values[_ngcontent-%COMP%]   dd[_ngcontent-%COMP%] {\n  margin: 0;\n  line-height: 1.4;\n  white-space: pre-wrap;\n  overflow-wrap: anywhere;\n}\n\n.detail.round[_ngcontent-%COMP%]   .detail-head[_ngcontent-%COMP%] {\n  flex-wrap: wrap;\n  row-gap: 6px;\n}\n\n.detail.round[_ngcontent-%COMP%]   .detail-head[_ngcontent-%COMP%]   button[_ngcontent-%COMP%] {\n  flex: none;\n}\n\n\n.detail.round[_ngcontent-%COMP%]   .round-branch[_ngcontent-%COMP%] {\n  display: flex;\n  align-items: center;\n  gap: 8px;\n  flex-wrap: wrap;\n  margin: 6px 0 10px;\n  padding: 6px 10px;\n  border: 1px solid rgba(127, 127, 127, 0.35);\n  border-radius: 6px;\n}\n\n.rework-note[_ngcontent-%COMP%] {\n  display: flex;\n  align-items: flex-start;\n  gap: 6px;\n  margin: 8px 0 0;\n  padding: 8px 10px;\n  border-radius: 6px;\n  background: rgba(66, 133, 244, 0.08);\n  font-size: 13px;\n}\n.rework-note[_ngcontent-%COMP%]   mat-icon[_ngcontent-%COMP%] {\n  font-size: 18px;\n  width: 18px;\n  height: 18px;\n}\n\n\n.step-round-copy[_ngcontent-%COMP%] {\n  display: flex;\n  align-items: center;\n  gap: 8px;\n  flex-wrap: wrap;\n  margin: 6px 0 10px;\n  padding: 6px 10px;\n  border-radius: 6px;\n  background: var(--mat-sys-surface-container, rgba(127, 127, 127, 0.08));\n}\n.step-round-copy[_ngcontent-%COMP%]   mat-icon[_ngcontent-%COMP%] {\n  flex: 0 0 auto;\n}\n\n.round-inside[_ngcontent-%COMP%] {\n  font-size: 12px;\n  opacity: 0.8;\n}\n\n.step-sheet[_ngcontent-%COMP%] {\n  max-width: 900px;\n  box-sizing: border-box;\n  padding: 6px 16px 14px;\n  border-radius: 8px;\n  font-size: 14px;\n  line-height: 1.5;\n  background: var(--mde-bg-primary, #fff);\n  border: 1px solid var(--mde-border-color, rgba(0, 0, 0, 0.1));\n}\n.step-sheet[_ngcontent-%COMP%]   .sheet-title[_ngcontent-%COMP%] {\n  margin: 14px 0 4px;\n  font-size: 12px;\n  font-weight: 700;\n  text-transform: uppercase;\n  letter-spacing: 0.05em;\n  opacity: 0.7;\n}\n.step-sheet[_ngcontent-%COMP%]   .sheet-line[_ngcontent-%COMP%] {\n  margin: 0 0 6px;\n}\n.step-sheet[_ngcontent-%COMP%]   .sheet-list[_ngcontent-%COMP%] {\n  margin: 0 0 6px;\n  padding-left: 20px;\n}\n.step-sheet[_ngcontent-%COMP%]   .sheet-who[_ngcontent-%COMP%] {\n  opacity: 0.7;\n  font-size: 12.5px;\n  margin-left: 4px;\n}\n.step-sheet[_ngcontent-%COMP%]   .sheet-table[_ngcontent-%COMP%] {\n  width: 100%;\n  border-collapse: collapse;\n  margin: 2px 0 8px;\n  font-size: 13.5px;\n}\n.step-sheet[_ngcontent-%COMP%]   .sheet-table[_ngcontent-%COMP%]   th[_ngcontent-%COMP%] {\n  text-align: left;\n  font-weight: 600;\n  font-size: 12px;\n  opacity: 0.75;\n  padding: 4px 8px;\n  border-bottom: 1px solid var(--mde-border-color, rgba(0, 0, 0, 0.14));\n}\n.step-sheet[_ngcontent-%COMP%]   .sheet-table[_ngcontent-%COMP%]   td[_ngcontent-%COMP%] {\n  vertical-align: top;\n  padding: 6px 8px;\n  border-bottom: 1px solid var(--mde-border-color, rgba(0, 0, 0, 0.07));\n  word-break: break-word;\n}\n.step-sheet[_ngcontent-%COMP%]   .sheet-table[_ngcontent-%COMP%]   tr[_ngcontent-%COMP%]:last-child   td[_ngcontent-%COMP%] {\n  border-bottom: none;\n}\n.step-sheet[_ngcontent-%COMP%]   .sheet-id[_ngcontent-%COMP%] {\n  font-family: ui-monospace, Menlo, Consolas, monospace;\n  font-size: 12.5px;\n  white-space: nowrap;\n}\n.step-sheet[_ngcontent-%COMP%]   .sheet-path[_ngcontent-%COMP%] {\n  font-family: ui-monospace, Menlo, Consolas, monospace;\n  font-size: 12.5px;\n  word-break: break-all;\n}\n.step-sheet[_ngcontent-%COMP%]   .sheet-note[_ngcontent-%COMP%], .step-sheet[_ngcontent-%COMP%]   .sheet-given[_ngcontent-%COMP%] {\n  font-size: 12.5px;\n  opacity: 0.75;\n}\n.step-sheet[_ngcontent-%COMP%]   .sheet-commit[_ngcontent-%COMP%] {\n  font-family: ui-monospace, Menlo, Consolas, monospace;\n  font-size: 12px;\n  opacity: 0.6;\n}\n.step-sheet[_ngcontent-%COMP%]   .sheet-reads[_ngcontent-%COMP%] {\n  margin-top: 4px;\n  font-size: 13px;\n}\n.step-sheet[_ngcontent-%COMP%]   .sheet-blocked[_ngcontent-%COMP%] {\n  display: flex;\n  gap: 8px;\n  align-items: flex-start;\n  margin: 10px 0 0;\n  padding: 8px 10px;\n  border-radius: 6px;\n  background: rgba(217, 48, 37, 0.08);\n  color: #b3261e;\n}\n.step-sheet[_ngcontent-%COMP%]   .sheet-blocked[_ngcontent-%COMP%]   mat-icon[_ngcontent-%COMP%] {\n  font-size: 18px;\n  width: 18px;\n  height: 18px;\n  flex: none;\n}\n\n.sheet-raw[_ngcontent-%COMP%] {\n  max-width: 900px;\n  margin-top: 10px;\n}\n.sheet-raw[_ngcontent-%COMP%]   summary[_ngcontent-%COMP%] {\n  cursor: pointer;\n  font-size: 13px;\n  opacity: 0.8;\n  padding: 4px 0;\n}\n.sheet-raw[_ngcontent-%COMP%]   .detail-text[_ngcontent-%COMP%] {\n  margin-top: 6px;\n}\n\n.step-sheet[_ngcontent-%COMP%]   .sheet-map[_ngcontent-%COMP%] {\n  float: right;\n  margin: 0 0 8px 12px;\n}\n\n.doc-bar[_ngcontent-%COMP%]   .doc-path.plain[_ngcontent-%COMP%] {\n  font-family: inherit;\n  font-size: 13.5px;\n}\n\n.sheet-ask[_ngcontent-%COMP%] {\n  margin: 12px 0 4px;\n}\n\n.ask-form[_ngcontent-%COMP%] {\n  display: flex;\n  flex-direction: column;\n  gap: 4px;\n  margin: 8px 0;\n}\n.ask-form[_ngcontent-%COMP%]   label[_ngcontent-%COMP%] {\n  font-size: 12px;\n  opacity: 0.8;\n  margin-top: 4px;\n}\n.ask-form[_ngcontent-%COMP%]   select.reply-text[_ngcontent-%COMP%] {\n  height: auto;\n  padding: 6px 8px;\n}\n\n.change-table[_ngcontent-%COMP%] {\n  margin: 8px 0 12px;\n}\n.change-table[_ngcontent-%COMP%]   td.sheet-id[_ngcontent-%COMP%] {\n  padding-right: 16px;\n  white-space: nowrap;\n  vertical-align: top;\n}\n\n.detail.round[_ngcontent-%COMP%]   .round-step[_ngcontent-%COMP%]   .step-held[_ngcontent-%COMP%] {\n  font-size: 12px;\n  color: var(--mat-sys-error, #b3261e);\n  margin-right: 8px;\n}\n\n.detail.round[_ngcontent-%COMP%]   .step-message[_ngcontent-%COMP%] {\n  max-width: 900px;\n  margin: 0 0 6px 28px;\n  font-size: 13px;\n}\n.detail.round[_ngcontent-%COMP%]   .step-message[_ngcontent-%COMP%]   summary[_ngcontent-%COMP%] {\n  cursor: pointer;\n  opacity: 0.85;\n}\n.detail.round[_ngcontent-%COMP%]   .step-message[_ngcontent-%COMP%]   .detail-text[_ngcontent-%COMP%] {\n  margin: 6px 0;\n}\n\n.long-message[_ngcontent-%COMP%] {\n  font-size: 12px;\n  font-weight: 600;\n  color: #b06000;\n}\n/*# sourceMappingURL=data:application/json;charset=utf-8;base64,eyJ2ZXJzaW9uIjozLCJzb3VyY2VzIjpbIndlYnBhY2s6Ly8uL3NyYy9hcHAvbWQtZXhwbG9yZXIvY29tcG9uZW50cy9hZ2VudC1tYWlsL2FnZW50LW1haWwuY29tcG9uZW50LnNjc3MiXSwibmFtZXMiOltdLCJtYXBwaW5ncyI6IkFBQ0E7RUFDRSxjQUFBO0VBQWdCLFlBQUE7RUFHaEIsMkJBQUE7QUFERjs7QUFHQTtFQUFjLGNBQUE7QUFDZDs7QUFDQTtFQUNFLGFBQUE7RUFBZSxzQkFBQTtFQUF3QixZQUFBO0VBQ3ZDLDRDQUFBO0VBQThDLHVDQUFBO0FBS2hEOztBQUZBO0VBQ0UsYUFBQTtFQUFlLG1CQUFBO0VBQXFCLFFBQUE7RUFBVSxlQUFBO0VBQWlCLFlBQUE7RUFBYyxjQUFBO0VBQzdFLDhDQUFBO0VBQWdELHVDQUFBO0FBV2xEO0FBVkU7RUFBWSxpQkFBQTtBQWFkO0FBWkU7RUFBYSxlQUFBO0VBQWlCLGdCQUFBO0FBZ0JoQztBQWZFO0VBQWUsZUFBQTtFQUFpQixZQUFBO0VBQWMsZ0JBQUE7QUFvQmhEO0FBbkJFO0VBQWUsZUFBQTtFQUFpQixnQkFBQTtFQUFrQixpQkFBQTtFQUFtQixtQkFBQTtFQUFxQixxQ0FBQTtFQUF1QyxnQkFBQTtBQTJCbkk7QUExQkU7RUFBUyxjQUFBO0FBNkJYOztBQTFCQTtFQUNFLGFBQUE7RUFBZSxtQkFBQTtFQUFxQixRQUFBO0VBQVUsaUJBQUE7RUFDOUMsbUNBQUE7RUFBcUMsY0FBQTtFQUFnQixlQUFBO0FBa0N2RDs7QUEvQkE7RUFBYSxhQUFBO0VBQWUsY0FBQTtFQUFnQixhQUFBO0FBcUM1Qzs7QUFuQ0E7RUFDRSxlQUFBO0VBQWlCLGNBQUE7RUFBZ0IsZ0JBQUE7RUFDakMsb0VBQUE7RUFDQSx1Q0FBQTtBQXdDRjs7QUFyQ0E7RUFDRSxhQUFBO0VBQWUsdUJBQUE7RUFBeUIsUUFBQTtFQUFVLFdBQUE7RUFBYSwyQkFBQTtFQUMvRCxTQUFBO0VBQVcscUVBQUE7RUFDWCx1QkFBQTtFQUF5QixjQUFBO0VBQWdCLGdCQUFBO0VBQWtCLGVBQUE7RUFBaUIsYUFBQTtBQWlEOUU7QUFoREU7RUFBVSxvQ0FBQTtBQW1EWjtBQWxERTtFQUFhLG9DQUFBO0FBcURmO0FBcERFO0VBQVcsYUFBQTtFQUFlLFdBQUE7RUFBYSxlQUFBO0VBQWlCLGtCQUFBO0VBQW9CLHVCQUFBO0FBMkQ5RTtBQTFERTtFQUFvQixtQkFBQTtBQTZEdEI7QUE1REU7RUFBcUIsZ0JBQUE7QUErRHZCO0FBOURFO0VBQVksY0FBQTtFQUFnQixlQUFBO0VBQWlCLFdBQUE7RUFBYSxZQUFBO0VBQWMsZUFBQTtFQUFpQixhQUFBO0FBc0UzRjtBQXJFRTtFQUEwQixjQUFBO0VBQWdCLFVBQUE7QUF5RTVDO0FBeEVFO0VBQThCLGNBQUE7RUFBZ0IsVUFBQTtBQTRFaEQ7QUEzRUU7RUFBWSxhQUFBO0VBQWUsc0JBQUE7RUFBd0IsWUFBQTtFQUFjLGNBQUE7QUFpRm5FO0FBaEZFO0VBQVcsYUFBQTtFQUFlLHFCQUFBO0VBQXVCLFFBQUE7QUFxRm5EO0FBcEZFO0VBQVksY0FBQTtFQUFnQixlQUFBO0VBQWlCLGdCQUFBO0VBQWtCLHVCQUFBO0VBQXlCLG1CQUFBO0FBMkYxRjtBQTFGRTtFQUFZLGNBQUE7RUFBZ0IsZUFBQTtFQUFpQixhQUFBO0FBK0YvQztBQTlGRTtFQUFZLGVBQUE7RUFBaUIsZ0JBQUE7RUFBa0IseUJBQUE7RUFBMkIsc0JBQUE7RUFBd0IsWUFBQTtBQXFHcEc7QUFwR0U7RUFDRSxlQUFBO0VBQWlCLGFBQUE7RUFBZSxnQkFBQTtFQUNoQyxvQkFBQTtFQUFzQixxQkFBQTtFQUF1Qiw0QkFBQTtBQTBHakQ7O0FBdEdBO0VBQWUsY0FBQTtFQUFnQixZQUFBO0VBQWMsYUFBQTtFQUFlLHNCQUFBO0VBQXdCLGdCQUFBO0FBOEdwRjs7QUE1R0E7RUFDRSxhQUFBO0VBQWUsc0JBQUE7RUFBd0IsbUJBQUE7RUFBcUIsdUJBQUE7RUFBeUIsUUFBQTtFQUNyRixrQkFBQTtFQUFvQixZQUFBO0VBQWMsa0JBQUE7QUFxSHBDO0FBcEhFO0VBQVcsZUFBQTtFQUFpQixXQUFBO0VBQWEsWUFBQTtBQXlIM0M7O0FBdEhBO0VBQVUsa0JBQUE7RUFBb0IsZ0JBQUE7QUEySDlCOztBQTFIQTtFQUNFLGFBQUE7RUFBZSxtQkFBQTtFQUFxQixRQUFBO0VBQVUsbUJBQUE7QUFnSWhEO0FBL0hFO0VBQWEsWUFBQTtBQWtJZjtBQWpJRTtFQUFhLGVBQUE7RUFBaUIsZ0JBQUE7QUFxSWhDO0FBcElFO0VBQWEsZUFBQTtFQUFpQixnQkFBQTtFQUFrQix5QkFBQTtFQUEyQixzQkFBQTtFQUF3QixhQUFBO0VBQWUsZ0JBQUE7QUE0SXBIO0FBM0lFO0VBQWEsZUFBQTtFQUFpQixhQUFBO0VBQWUsaUJBQUE7QUFnSi9DOztBQTlJQTtFQUFTLGFBQUE7RUFBZSxlQUFBO0VBQWlCLFFBQUE7RUFBVSxtQkFBQTtBQXFKbkQ7O0FBcEpBO0VBQVEsZUFBQTtFQUFpQixnQkFBQTtFQUFrQixtQkFBQTtFQUFxQixxQ0FBQTtBQTJKaEU7O0FBMUpBO0VBQWUsZUFBQTtFQUFpQixhQUFBO0VBQWUsZ0JBQUE7QUFnSy9DOztBQS9KQTtFQUFXLGFBQUE7RUFBZSxtQkFBQTtFQUFxQixRQUFBO0VBQVUsZUFBQTtFQUFpQixtQkFBQTtFQUFxQixnQkFBQTtFQUFrQixrQkFBQTtFQUMvRyxxQ0FBQTtBQXlLRjtBQXpLeUM7RUFBVyxlQUFBO0VBQWlCLFdBQUE7RUFBYSxZQUFBO0FBOEtsRjs7QUE3S0E7RUFDRSxxQkFBQTtFQUF1QixzQkFBQTtFQUF3QixlQUFBO0VBQWlCLGdCQUFBO0VBQWtCLHNCQUFBO0VBQ2xGLGtCQUFBO0VBQW9CLGtCQUFBO0VBQW9CLGdCQUFBO0VBQ3hDLHVDQUFBO0VBQXlDLDZEQUFBO0FBdUwzQzs7QUFwTEE7RUFBYSxnQkFBQTtFQUFrQixnQkFBQTtBQXlML0I7O0FBeExBO0VBQW1CLGVBQUE7RUFBaUIsZ0JBQUE7RUFBa0IseUJBQUE7RUFBMkIsc0JBQUE7RUFBd0IsWUFBQTtFQUFjLGtCQUFBO0FBaU12SDs7QUFoTUE7RUFDRSxhQUFBO0VBQWUsbUJBQUE7RUFBcUIsU0FBQTtFQUFXLGlCQUFBO0VBQW1CLGtCQUFBO0VBQW9CLGtCQUFBO0VBQ3RGLHVDQUFBO0VBQXlDLDZEQUFBO0VBQ3pDLDhCQUFBO0FBeU1GO0FBeE1FO0VBQWtCLDBCQUFBO0FBMk1wQjtBQTFNRTtFQUFpQiwwQkFBQTtBQTZNbkI7QUE1TUU7RUFBa0IsMEJBQUE7QUErTXBCO0FBOU1FO0VBQWlCLGFBQUE7RUFBZSxzQkFBQTtFQUF3QixZQUFBO0VBQWMsY0FBQTtBQW9OeEU7QUFuTkU7RUFBaUIscURBQUE7RUFBdUQsaUJBQUE7RUFBbUIscUJBQUE7QUF3TjdGO0FBdk5FO0VBQWtCLGVBQUE7RUFBaUIsYUFBQTtBQTJOckM7O0FBeE5BO0VBQVMsZ0JBQUE7RUFBa0IsZ0JBQUE7QUE2TjNCOztBQTVOQTtFQUFlLGNBQUE7RUFBZ0IsZUFBQTtFQUFpQixnQkFBQTtFQUFrQixZQUFBO0VBQWMsa0JBQUE7QUFvT2hGOztBQW5PQTtFQUNFLFdBQUE7RUFBYSxzQkFBQTtFQUF3QixrQkFBQTtFQUFvQixrQkFBQTtFQUFvQixnQkFBQTtFQUM3RSxhQUFBO0VBQWUsZUFBQTtFQUFpQixjQUFBO0VBQ2hDLHVDQUFBO0VBQXlDLDhEQUFBO0FBNk8zQzs7QUEzT0E7RUFBMEIsYUFBQTtFQUFlLHlCQUFBO0VBQTJCLFFBQUE7RUFBVSxlQUFBO0FBa1A5RTs7QUFqUEE7RUFBVSxnQkFBQTtFQUFrQixnQkFBQTtBQXNQNUI7O0FBcFBBO0VBQ0UsYUFBQTtFQUFlLG1CQUFBO0VBQXFCLFNBQUE7RUFBVyxpQkFBQTtFQUFtQixjQUFBO0VBQ2xFLHFFQUFBO0FBMlBGO0FBMVBFO0VBQVkscURBQUE7RUFBdUQsaUJBQUE7RUFBbUIsY0FBQTtFQUFnQixnQkFBQTtFQUFrQix1QkFBQTtFQUF5QixtQkFBQTtBQWtRbko7QUFqUUU7RUFBYSxlQUFBO0VBQWlCLGlCQUFBO0VBQW1CLG1CQUFBO0VBQXFCLG1DQUFBO0FBdVF4RTtBQXRRRTtFQUFxQixtQ0FBQTtBQXlRdkI7O0FBdlFBO0VBQWEsY0FBQTtFQUFnQixXQUFBO0VBQWEsU0FBQTtFQUFXLGdCQUFBO0FBOFFyRDs7QUE1UUE7RUFBWSw2Q0FBQTtBQWdSWjs7QUEvUUE7RUFBNkI7SUFBSyx5QkFBQTtFQW9SaEM7QUFDRjtBQWxSQTtFQUNFLGtCQUFBO0VBQW9CLGtCQUFBO0VBQ3BCLG1DQUFBO0FBcVJGO0FBcFJFO0VBQWEsb0NBQUE7QUF1UmY7QUF0UkU7RUFDRSxrQkFBQTtFQUFvQixVQUFBO0VBQVksTUFBQTtFQUFRLFdBQUE7RUFBYSxZQUFBO0VBQ3JELCtDQUFBO0VBQWlELGlEQUFBO0VBQ2pELDhCQUFBO0FBNlJKO0FBM1JFO0VBQVksZ0JBQUE7QUE4UmQ7O0FBNVJBO0VBQXlCLGNBQUE7RUFBZ0IsZUFBQTtFQUFpQixXQUFBO0VBQWEsWUFBQTtFQUFjLGNBQUE7QUFvU3JGOztBQWpTQTtFQUNFLGFBQUE7RUFBZSx1QkFBQTtFQUF5QixRQUFBO0VBQVUsaUJBQUE7RUFBbUIsbUJBQUE7RUFBcUIsa0JBQUE7RUFDMUYsbUNBQUE7RUFBcUMsZUFBQTtBQTBTdkM7QUF6U0U7RUFBVyxjQUFBO0VBQWdCLGNBQUE7QUE2UzdCOztBQTNTQTtFQUFnQixrQkFBQTtBQStTaEI7O0FBOVNBO0VBQTRCLGVBQUE7RUFBaUIsZUFBQTtFQUFpQixpQkFBQTtFQUFtQixhQUFBO0VBQWUsZUFBQTtBQXNUaEc7O0FBclRBO0VBQWMsZUFBQTtFQUFpQixhQUFBO0FBMFQvQjs7QUF4VEE7RUFBMkQsZ0JBQUE7QUE0VDNEOztBQTNUQTtFQUFtQixlQUFBO0VBQWlCLGVBQUE7RUFBaUIsWUFBQTtBQWlVckQ7O0FBOVRBO0VBQ0UsZUFBQTtFQUFpQixtQkFBQTtFQUFxQixnQkFBQTtFQUFrQixtQkFBQTtBQW9VMUQ7QUFuVUU7RUFBVSxtQkFBQTtBQXNVWjtBQXJVRTtFQUFZLGdCQUFBO0FBd1VkO0FBdlVFO0VBQWEsZUFBQTtFQUFpQixnQkFBQTtBQTJVaEM7QUExVUU7RUFBWSxhQUFBO0VBQWUsVUFBQTtBQThVN0I7QUE3VUU7RUFBeUMsbUNBQUE7QUFnVjNDO0FBaFZpRjtFQUF3QixjQUFBO0FBbVZ6RztBQWxWRTtFQUFxQixtQ0FBQTtBQXFWdkI7QUFyVjREO0VBQXdCLGNBQUE7QUF3VnBGO0FBdlZFO0VBQXFDLG1DQUFBO0FBMFZ2QztBQTFWNEU7RUFBd0IsY0FBQTtBQTZWcEc7QUE1VkU7RUFBMkQsbUNBQUE7QUErVjdEO0FBL1ZrRztFQUF3QixjQUFBO0FBa1cxSDtBQWhXRTtFQUFvQixtQ0FBQTtBQW1XdEI7QUFuVzJEO0VBQXdCLGNBQUE7QUFzV25GO0FBcldFO0VBQW9CLG1DQUFBO0FBd1d0QjtBQXhXMkQ7RUFBd0IsY0FBQTtBQTJXbkY7QUExV0U7RUFBWSwyQ0FBQTtBQTZXZDs7QUEzV0E7RUFDRTtJQUFXLHFDQUFBO0VBK1dYO0VBOVdBO0lBQU0sb0ZBQUE7RUFpWE47QUFDRjtBQTlXQTtFQUFZLHNCQUFBO0FBaVhaOztBQTlXQTtFQUFvQixtQ0FBQTtBQWtYcEI7QUFsWHlEO0VBQTBCLGNBQUE7QUFxWG5GOztBQWxYQTtFQUErRCxxQ0FBQTtBQXNYL0Q7O0FBclhBO0VBQWdCLGdCQUFBO0FBeVhoQjs7QUF2WEE7RUFDRSxpQkFBQTtFQUFtQixrQkFBQTtFQUFvQixnQkFBQTtFQUN2QywwQ0FBQTtFQUE0QyxrQkFBQTtBQTZYOUM7QUE1WEU7RUFBYyxhQUFBO0VBQWUsc0JBQUE7RUFBd0IsUUFBQTtFQUFVLGVBQUE7QUFrWWpFO0FBallFO0VBQVEsZUFBQTtBQW9ZVjs7QUFsWUE7RUFDRSxhQUFBO0VBQWUsZ0JBQUE7RUFBa0IsZ0JBQUE7RUFBa0IsY0FBQTtFQUFnQix1QkFBQTtFQUNuRSwwQ0FBQTtFQUE0QyxrQkFBQTtBQTBZOUM7QUF6WUU7RUFBUyxjQUFBO0FBNFlYOztBQTFZQTtFQUFlLGNBQUE7RUFBZ0IsbUJBQUE7QUErWS9COztBQTVZQTtFQUNFLGFBQUE7RUFBZSxtQkFBQTtFQUFxQixRQUFBO0VBQVUsc0JBQUE7RUFDOUMsZUFBQTtFQUFpQixnQkFBQTtFQUFrQixzQkFBQTtFQUF3Qix5QkFBQTtFQUMzRCx5Q0FBQTtFQUNBLHFFQUFBO0VBQ0EsNENBQUE7RUFDQSxnQkFBQTtFQUFrQixNQUFBO0VBQVEsVUFBQTtBQXVaNUI7QUF0WkU7RUFDRSxlQUFBO0VBQWlCLGNBQUE7RUFBZ0Isa0JBQUE7RUFBb0Isa0JBQUE7RUFDckQsbUNBQUE7RUFBcUMsZUFBQTtFQUFpQixpQkFBQTtBQTZaMUQ7QUEzWkU7RUFBaUIsY0FBQTtBQThabkI7QUE5Wm1DO0VBQWlCLG1DQUFBO0FBaWFwRDtBQWhhRTtFQUFtQixjQUFBO0FBbWFyQjtBQW5hcUM7RUFBaUIsb0NBQUE7QUFzYXREOztBQWphRTtFQUFlLGFBQUE7RUFBZSxzQkFBQTtFQUF3QixRQUFBO0VBQVUsZ0JBQUE7RUFBa0IsbUJBQUE7QUF5YXBGO0FBeGFFO0VBQ0UsYUFBQTtFQUFlLG1CQUFBO0VBQXFCLFNBQUE7RUFBVyxpQkFBQTtFQUFtQixrQkFBQTtFQUFvQixlQUFBO0VBQ3RGLG1DQUFBO0FBK2FKO0FBOWFJO0VBQVcsZUFBQTtFQUFpQixXQUFBO0VBQWEsWUFBQTtBQW1iN0M7QUFsYkk7RUFBYyxnQkFBQTtBQXFibEI7QUFwYkk7RUFBYyxZQUFBO0FBdWJsQjtBQXRiSTtFQUFjLGdCQUFBO0FBeWJsQjtBQXhiSTtFQUF5QyxtQ0FBQTtBQTJiN0M7QUEzYm1GO0VBQXdCLGNBQUE7QUE4YjNHO0FBN2JJO0VBQXdDLG1DQUFBO0FBZ2M1QztBQWhjaUY7RUFBd0IsY0FBQTtBQW1jekc7QUFsY0k7RUFBcUMsa0NBQUE7QUFxY3pDO0FBcmM4RTtFQUF3QixjQUFBO0FBd2N0RztBQXZjSTtFQUEyRCxrQ0FBQTtBQTBjL0Q7QUExY29HO0VBQXdCLGNBQUE7QUE2YzVIO0FBM2NFO0VBQ0UsYUFBQTtFQUFlLG1CQUFBO0VBQXFCLFNBQUE7RUFBVyxXQUFBO0VBQWEsZ0JBQUE7RUFBa0Isa0JBQUE7RUFBb0IsaUJBQUE7RUFDbEcsOERBQUE7RUFBZ0Usa0JBQUE7RUFBb0IsdUNBQUE7RUFDcEYsY0FBQTtFQUFnQixhQUFBO0VBQWUsZUFBQTtFQUFpQixnQkFBQTtFQUFrQixlQUFBO0FBeWR0RTtBQXhkSTtFQUFXLGVBQUE7RUFBaUIsV0FBQTtFQUFhLFlBQUE7RUFBYyxZQUFBO0FBOGQzRDtBQTdkSTtFQUFXLGdCQUFBO0VBQWtCLG1CQUFBO0FBaWVqQztBQWhlSTtFQUFjLE9BQUE7RUFBUyxZQUFBO0VBQWMsZ0JBQUE7RUFBa0IsdUJBQUE7RUFBeUIsbUJBQUE7RUFBcUIsWUFBQTtBQXdlekc7QUF2ZUk7RUFBVyxlQUFBO0VBQWlCLFlBQUE7RUFBYyxtQkFBQTtBQTRlOUM7QUEzZUk7RUFBb0IsY0FBQTtBQThleEI7QUE3ZUk7RUFBVSxvQ0FBQTtBQWdmZDs7QUE3ZUE7RUFBaUIsb0JBQUE7QUFpZmpCOztBQTllQTtFQUFjLGNBQUE7RUFBZ0IsZ0JBQUE7QUFtZjlCOztBQWxmQTtFQUNFLGVBQUE7RUFBaUIsZ0JBQUE7RUFBa0IsZ0JBQUE7RUFBa0Isa0JBQUE7RUFDckQsbUNBQUE7RUFBcUMsY0FBQTtBQXlmdkM7O0FBdGZBO0VBQ0UsZ0JBQUE7RUFBa0IsY0FBQTtFQUFnQixrQkFBQTtFQUFvQixrQkFBQTtFQUN0RCw4REFBQTtBQTRmRjtBQTNmRTtFQUFvQixhQUFBO0VBQWUsUUFBQTtFQUFVLHVCQUFBO0VBQXlCLGVBQUE7RUFBaUIsYUFBQTtBQWtnQnpGOztBQTlmQTtFQUNFLGFBQUE7RUFBZSxTQUFBO0VBQVcsdUJBQUE7RUFBeUIsZ0JBQUE7RUFBa0IsY0FBQTtFQUFnQixrQkFBQTtFQUFvQixrQkFBQTtFQUN6RyxrQ0FBQTtFQUFxQyw4QkFBQTtBQXdnQnZDO0FBdmdCRTtFQUFXLGNBQUE7RUFBZ0IsVUFBQTtBQTJnQjdCO0FBMWdCRTtFQUFXLGdCQUFBO0VBQWtCLGVBQUE7QUE4Z0IvQjtBQTdnQkU7RUFBVSxlQUFBO0VBQWlCLGlCQUFBO0VBQW1CLGVBQUE7RUFBaUIscUJBQUE7QUFtaEJqRTs7QUFoaEJBO0VBQ0UsYUFBQTtFQUFlLHNDQUFBO0VBQXdDLGFBQUE7RUFBZSxnQkFBQTtFQUFrQixrQkFBQTtFQUFvQixlQUFBO0FBd2hCOUc7QUF2aEJFO0VBQUssZ0JBQUE7QUEwaEJQO0FBemhCRTtFQUFLLFNBQUE7RUFBVyxnQkFBQTtFQUFrQixxQkFBQTtFQUF1Qix1QkFBQTtBQStoQjNEOztBQTVoQkE7RUFBNkIsZUFBQTtFQUFpQixZQUFBO0FBaWlCOUM7O0FBaGlCQTtFQUFvQyxVQUFBO0FBb2lCcEM7O0FBbGlCQSxpREFBQTtBQUNBO0VBQ0UsYUFBQTtFQUFlLG1CQUFBO0VBQXFCLFFBQUE7RUFBVSxlQUFBO0VBQzlDLGtCQUFBO0VBQW9CLGlCQUFBO0VBQW1CLDJDQUFBO0VBQTZDLGtCQUFBO0FBMmlCdEY7O0FBdmlCQTtFQUNFLGFBQUE7RUFBZSx1QkFBQTtFQUF5QixRQUFBO0VBQVUsZUFBQTtFQUFpQixpQkFBQTtFQUFtQixrQkFBQTtFQUN0RixvQ0FBQTtFQUFzQyxlQUFBO0FBZ2pCeEM7QUEvaUJFO0VBQVcsZUFBQTtFQUFpQixXQUFBO0VBQWEsWUFBQTtBQW9qQjNDOztBQWpqQkEsNEZBQUE7QUFDQTtFQUNFLGFBQUE7RUFBZSxtQkFBQTtFQUFxQixRQUFBO0VBQVUsZUFBQTtFQUM5QyxrQkFBQTtFQUFvQixpQkFBQTtFQUFtQixrQkFBQTtFQUN2Qyx1RUFBQTtBQXlqQkY7QUF4akJFO0VBQVcsY0FBQTtBQTJqQmI7O0FBempCQTtFQUFnQixlQUFBO0VBQWlCLFlBQUE7QUE4akJqQzs7QUEzakJBO0VBQ0UsZ0JBQUE7RUFBa0Isc0JBQUE7RUFBd0Isc0JBQUE7RUFBd0Isa0JBQUE7RUFBb0IsZUFBQTtFQUFpQixnQkFBQTtFQUN2Ryx1Q0FBQTtFQUF5Qyw2REFBQTtBQW9rQjNDO0FBbmtCRTtFQUFlLGtCQUFBO0VBQW9CLGVBQUE7RUFBaUIsZ0JBQUE7RUFBa0IseUJBQUE7RUFBMkIsc0JBQUE7RUFBd0IsWUFBQTtBQTJrQjNIO0FBMWtCRTtFQUFjLGVBQUE7QUE2a0JoQjtBQTVrQkU7RUFBYyxlQUFBO0VBQWlCLGtCQUFBO0FBZ2xCakM7QUEva0JFO0VBQWEsWUFBQTtFQUFjLGlCQUFBO0VBQW1CLGdCQUFBO0FBb2xCaEQ7QUFubEJFO0VBQ0UsV0FBQTtFQUFhLHlCQUFBO0VBQTJCLGlCQUFBO0VBQW1CLGlCQUFBO0FBd2xCL0Q7QUF2bEJJO0VBQUssZ0JBQUE7RUFBa0IsZ0JBQUE7RUFBa0IsZUFBQTtFQUFpQixhQUFBO0VBQWUsZ0JBQUE7RUFBa0IscUVBQUE7QUErbEIvRjtBQTlsQkk7RUFBSyxtQkFBQTtFQUFxQixnQkFBQTtFQUFrQixxRUFBQTtFQUF1RSxzQkFBQTtBQW9tQnZIO0FBbm1CSTtFQUFtQixtQkFBQTtBQXNtQnZCO0FBcG1CRTtFQUFZLHFEQUFBO0VBQXVELGlCQUFBO0VBQW1CLG1CQUFBO0FBeW1CeEY7QUF4bUJFO0VBQWMscURBQUE7RUFBdUQsaUJBQUE7RUFBbUIscUJBQUE7QUE2bUIxRjtBQTVtQkU7RUFBNEIsaUJBQUE7RUFBbUIsYUFBQTtBQWduQmpEO0FBL21CRTtFQUFnQixxREFBQTtFQUF1RCxlQUFBO0VBQWlCLFlBQUE7QUFvbkIxRjtBQW5uQkU7RUFBZSxlQUFBO0VBQWlCLGVBQUE7QUF1bkJsQztBQXRuQkU7RUFDRSxhQUFBO0VBQWUsUUFBQTtFQUFVLHVCQUFBO0VBQXlCLGdCQUFBO0VBQWtCLGlCQUFBO0VBQW1CLGtCQUFBO0VBQ3ZGLG1DQUFBO0VBQXFDLGNBQUE7QUE4bkJ6QztBQTduQkk7RUFBVyxlQUFBO0VBQWlCLFdBQUE7RUFBYSxZQUFBO0VBQWMsVUFBQTtBQW1vQjNEOztBQWhvQkE7RUFDRSxnQkFBQTtFQUFrQixnQkFBQTtBQW9vQnBCO0FBbm9CRTtFQUFVLGVBQUE7RUFBaUIsZUFBQTtFQUFpQixZQUFBO0VBQWMsY0FBQTtBQXlvQjVEO0FBeG9CRTtFQUFlLGVBQUE7QUEyb0JqQjs7QUF2b0JBO0VBQXlCLFlBQUE7RUFBYyxvQkFBQTtBQTRvQnZDOztBQTNvQkE7RUFBMkIsb0JBQUE7RUFBc0IsaUJBQUE7QUFncEJqRDs7QUE3b0JBO0VBQWEsa0JBQUE7QUFpcEJiOztBQWhwQkE7RUFDRSxhQUFBO0VBQWUsc0JBQUE7RUFBd0IsUUFBQTtFQUFVLGFBQUE7QUFzcEJuRDtBQXJwQkU7RUFBUSxlQUFBO0VBQWlCLFlBQUE7RUFBYSxlQUFBO0FBMHBCeEM7QUF6cEJFO0VBQW9CLFlBQUE7RUFBYyxnQkFBQTtBQTZwQnBDOztBQTNwQkE7RUFBZ0Isa0JBQUE7QUErcEJoQjtBQS9wQm9DO0VBQWMsbUJBQUE7RUFBcUIsbUJBQUE7RUFBcUIsbUJBQUE7QUFvcUI1Rjs7QUFscUJBO0VBQ0UsZUFBQTtFQUNBLG9DQUFBO0VBQ0EsaUJBQUE7QUFxcUJGOztBQWxxQkE7RUFDRSxnQkFBQTtFQUFrQixvQkFBQTtFQUFzQixlQUFBO0FBdXFCMUM7QUF0cUJFO0VBQVUsZUFBQTtFQUFpQixhQUFBO0FBMHFCN0I7QUF6cUJFO0VBQWUsYUFBQTtBQTRxQmpCOztBQXpxQkE7RUFBZ0IsZUFBQTtFQUFpQixnQkFBQTtFQUFrQixjQUFBO0FBK3FCbkQiLCJzb3VyY2VzQ29udGVudCI6WyIvLyBMYSBwb3N0YSBkZWdsaSBhZ2VudGkgYSB0dXR0byBzY2hlcm1vOiBiYXJyYSBpbiBhbHRvLCBlbGVuY28gYSBzaW5pc3RyYSwgZGV0dGFnbGlvIGEgZGVzdHJhLlxuOmhvc3Qge1xuICBkaXNwbGF5OiBibG9jazsgaGVpZ2h0OiAxMDAlO1xuICAvLyBMYSBiYXJyYSBkZWxsYSBwb3N0YSBzdGEgc29wcmEgbGEgYmFycmEgZGVsIHRpdG9sbyBkZWxsYSBmaW5lc3RyYSwgY2hlIMODwqggem9uYSBkaSB0cmFzY2luYW1lbnRvOiBzZW56YSBxdWVzdG8sIGkgc3VvaVxuICAvLyBwdWxzYW50aSByaWNldmV2YW5vIGlsIGNsaWMgc29sbyBuZWxsYSBmYXNjaWEgY2hlIHNwb3JnZSBzb3R0byAodmlzdG8gc3UgV2luZG93cyBpbCAwNy8xMCkuXG4gIC13ZWJraXQtYXBwLXJlZ2lvbjogbm8tZHJhZztcbn1cbi5mbGV4RXhwYW5kIHsgZmxleDogMSAxIGF1dG87IH1cblxuLm1haWwtcGFnZSB7XG4gIGRpc3BsYXk6IGZsZXg7IGZsZXgtZGlyZWN0aW9uOiBjb2x1bW47IGhlaWdodDogMTAwJTtcbiAgYmFja2dyb3VuZDogdmFyKC0tbWRlLWJnLXNlY29uZGFyeSwgI2ZhZmFmYSk7IGNvbG9yOiB2YXIoLS1tZGUtdGV4dC1wcmltYXJ5LCAjMWYxZjFmKTtcbn1cblxuLm1haWwtYmFyIHtcbiAgZGlzcGxheTogZmxleDsgYWxpZ24taXRlbXM6IGNlbnRlcjsgZ2FwOiA4cHg7IHBhZGRpbmc6IDAgMTJweDsgaGVpZ2h0OiA0OHB4OyBmbGV4OiAwIDAgYXV0bztcbiAgYmFja2dyb3VuZDogdmFyKC0tbWRlLWFjY2VudC1wcmltYXJ5LCAjMTk3NmQyKTsgY29sb3I6IHZhcigtLW1kZS10ZXh0LW9uLXByaW1hcnksICNmZmYpO1xuICAuYmFyLWljb24geyBtYXJnaW4tcmlnaHQ6IDJweDsgfVxuICAuYmFyLXRpdGxlIHsgZm9udC1zaXplOiAxNnB4OyBmb250LXdlaWdodDogNjAwOyB9XG4gIC5iYXItcHJvamVjdCB7IGZvbnQtc2l6ZTogMTNweDsgb3BhY2l0eTogMC44OyBtYXJnaW4tbGVmdDogOHB4OyB9XG4gIC5iYXItYXJjaGl2ZSB7IGZvbnQtc2l6ZTogMTJweDsgZm9udC13ZWlnaHQ6IDYwMDsgcGFkZGluZzogMnB4IDEwcHg7IGJvcmRlci1yYWRpdXM6IDEwcHg7IGJhY2tncm91bmQ6IHJnYmEoMjU1LCAyNTUsIDI1NSwgMC4yMik7IG1hcmdpbi1sZWZ0OiA4cHg7IH1cbiAgYnV0dG9uIHsgY29sb3I6IGluaGVyaXQ7IH1cbn1cblxuLm1haWwtZXJyb3Ige1xuICBkaXNwbGF5OiBmbGV4OyBhbGlnbi1pdGVtczogY2VudGVyOyBnYXA6IDZweDsgcGFkZGluZzogOHB4IDE0cHg7XG4gIGJhY2tncm91bmQ6IHJnYmEoMjE3LCA0OCwgMzcsIDAuMTIpOyBjb2xvcjogI2IzMjYxZTsgZm9udC1zaXplOiAxM3B4O1xufVxuXG4ubWFpbC1ib2R5IHsgZGlzcGxheTogZmxleDsgZmxleDogMSAxIGF1dG87IG1pbi1oZWlnaHQ6IDA7IH1cblxuLm1haWwtbGlzdCB7XG4gIGZsZXg6IDAgMCAzNjBweDsgbWF4LXdpZHRoOiA0MCU7IG92ZXJmbG93LXk6IGF1dG87XG4gIGJvcmRlci1yaWdodDogMXB4IHNvbGlkIHZhcigtLW1kZS1ib3JkZXItY29sb3IsIHJnYmEoMCwgMCwgMCwgMC4xMikpO1xuICBiYWNrZ3JvdW5kOiB2YXIoLS1tZGUtYmctcHJpbWFyeSwgI2ZmZik7XG59XG5cbi5tYWlsLXJvdyB7XG4gIGRpc3BsYXk6IGZsZXg7IGFsaWduLWl0ZW1zOiBmbGV4LXN0YXJ0OyBnYXA6IDhweDsgd2lkdGg6IDEwMCU7IHBhZGRpbmc6IDEwcHggMTJweCAxMHB4IDZweDtcbiAgYm9yZGVyOiAwOyBib3JkZXItYm90dG9tOiAxcHggc29saWQgdmFyKC0tbWRlLWJvcmRlci1jb2xvciwgcmdiYSgwLCAwLCAwLCAwLjA4KSk7XG4gIGJhY2tncm91bmQ6IHRyYW5zcGFyZW50OyBjb2xvcjogaW5oZXJpdDsgdGV4dC1hbGlnbjogbGVmdDsgY3Vyc29yOiBwb2ludGVyOyBmb250OiBpbmhlcml0O1xuICAmOmhvdmVyIHsgYmFja2dyb3VuZDogcmdiYSgxMjcsIDEyNywgMTI3LCAwLjEwKTsgfVxuICAmLnNlbGVjdGVkIHsgYmFja2dyb3VuZDogcmdiYSgyNiwgMTE1LCAyMzIsIDAuMTQpOyB9XG4gIC5yb3ctZG90IHsgZmxleDogMCAwIDhweDsgaGVpZ2h0OiA4cHg7IG1hcmdpbi10b3A6IDhweDsgYm9yZGVyLXJhZGl1czogNTAlOyBiYWNrZ3JvdW5kOiB0cmFuc3BhcmVudDsgfVxuICAmLnVucmVhZCAucm93LWRvdCB7IGJhY2tncm91bmQ6ICMxYTczZTg7IH1cbiAgJi51bnJlYWQgLnJvdy1mcm9tIHsgZm9udC13ZWlnaHQ6IDcwMDsgfVxuICAucm93LWljb24geyBmbGV4OiAwIDAgYXV0bzsgZm9udC1zaXplOiAyMHB4OyB3aWR0aDogMjBweDsgaGVpZ2h0OiAyMHB4OyBtYXJnaW4tdG9wOiAycHg7IG9wYWNpdHk6IDAuNzU7IH1cbiAgJi5raW5kLXJldmlldyAucm93LWljb24geyBjb2xvcjogI2YyOTkwMDsgb3BhY2l0eTogMTsgfVxuICAmLmtpbmQtZmVkZXJhdGlvbiAucm93LWljb24geyBjb2xvcjogIzkzMzRlNjsgb3BhY2l0eTogMTsgfVxuICAucm93LW1haW4geyBkaXNwbGF5OiBmbGV4OyBmbGV4LWRpcmVjdGlvbjogY29sdW1uOyBtaW4td2lkdGg6IDA7IGZsZXg6IDEgMSBhdXRvOyB9XG4gIC5yb3ctdG9wIHsgZGlzcGxheTogZmxleDsgYWxpZ24taXRlbXM6IGJhc2VsaW5lOyBnYXA6IDhweDsgfVxuICAucm93LWZyb20geyBmbGV4OiAxIDEgYXV0bzsgZm9udC1zaXplOiAxM3B4OyBvdmVyZmxvdzogaGlkZGVuOyB0ZXh0LW92ZXJmbG93OiBlbGxpcHNpczsgd2hpdGUtc3BhY2U6IG5vd3JhcDsgfVxuICAucm93LXdoZW4geyBmbGV4OiAwIDAgYXV0bzsgZm9udC1zaXplOiAxMXB4OyBvcGFjaXR5OiAwLjY1OyB9XG4gIC5yb3cta2luZCB7IGZvbnQtc2l6ZTogMTFweDsgZm9udC13ZWlnaHQ6IDYwMDsgdGV4dC10cmFuc2Zvcm06IHVwcGVyY2FzZTsgbGV0dGVyLXNwYWNpbmc6IDAuMDRlbTsgb3BhY2l0eTogMC44OyB9XG4gIC5yb3ctcHJldmlldyB7XG4gICAgZm9udC1zaXplOiAxMnB4OyBvcGFjaXR5OiAwLjc1OyBvdmVyZmxvdzogaGlkZGVuO1xuICAgIGRpc3BsYXk6IC13ZWJraXQtYm94OyAtd2Via2l0LWxpbmUtY2xhbXA6IDI7IC13ZWJraXQtYm94LW9yaWVudDogdmVydGljYWw7XG4gIH1cbn1cblxuLm1haWwtZGV0YWlsIHsgZmxleDogMSAxIGF1dG87IG1pbi13aWR0aDogMDsgZGlzcGxheTogZmxleDsgZmxleC1kaXJlY3Rpb246IGNvbHVtbjsgb3ZlcmZsb3c6IGhpZGRlbjsgfVxuXG4ubWFpbC1lbXB0eSB7XG4gIGRpc3BsYXk6IGZsZXg7IGZsZXgtZGlyZWN0aW9uOiBjb2x1bW47IGFsaWduLWl0ZW1zOiBjZW50ZXI7IGp1c3RpZnktY29udGVudDogY2VudGVyOyBnYXA6IDZweDtcbiAgcGFkZGluZzogNDhweCAxNnB4OyBvcGFjaXR5OiAwLjY7IHRleHQtYWxpZ246IGNlbnRlcjtcbiAgbWF0LWljb24geyBmb250LXNpemU6IDQwcHg7IHdpZHRoOiA0MHB4OyBoZWlnaHQ6IDQwcHg7IH1cbn1cblxuLmRldGFpbCB7IHBhZGRpbmc6IDE4cHggMjRweDsgb3ZlcmZsb3cteTogYXV0bzsgfVxuLmRldGFpbC1oZWFkIHtcbiAgZGlzcGxheTogZmxleDsgYWxpZ24taXRlbXM6IGNlbnRlcjsgZ2FwOiA4cHg7IG1hcmdpbi1ib3R0b206IDEwcHg7XG4gIC5oZWFkLWljb24geyBvcGFjaXR5OiAwLjg7IH1cbiAgLmhlYWQtZnJvbSB7IGZvbnQtc2l6ZTogMTdweDsgZm9udC13ZWlnaHQ6IDYwMDsgfVxuICAuaGVhZC1raW5kIHsgZm9udC1zaXplOiAxMXB4OyBmb250LXdlaWdodDogNjAwOyB0ZXh0LXRyYW5zZm9ybTogdXBwZXJjYXNlOyBsZXR0ZXItc3BhY2luZzogMC4wNGVtOyBvcGFjaXR5OiAwLjc1OyBtYXJnaW4tbGVmdDogNnB4OyB9XG4gIC5oZWFkLXdoZW4geyBmb250LXNpemU6IDEycHg7IG9wYWNpdHk6IDAuNjU7IG1hcmdpbi1yaWdodDogOHB4OyB9XG59XG4uY2hpcHMgeyBkaXNwbGF5OiBmbGV4OyBmbGV4LXdyYXA6IHdyYXA7IGdhcDogNnB4OyBtYXJnaW4tYm90dG9tOiAxMHB4OyB9XG4uY2hpcCB7IGZvbnQtc2l6ZTogMTFweDsgcGFkZGluZzogMnB4IDhweDsgYm9yZGVyLXJhZGl1czogMTBweDsgYmFja2dyb3VuZDogcmdiYSgxMjcsIDEyNywgMTI3LCAwLjE4KTsgfVxuLmRldGFpbC1oaW50IHsgZm9udC1zaXplOiAxM3B4OyBvcGFjaXR5OiAwLjc1OyBtYXJnaW46IDAgMCAxMnB4OyB9XG4ub3Blbi10byB7IGRpc3BsYXk6IGZsZXg7IGFsaWduLWl0ZW1zOiBjZW50ZXI7IGdhcDogNnB4OyBmb250LXNpemU6IDEzcHg7IG1hcmdpbjogLTRweCAwIDEycHg7IHBhZGRpbmc6IDRweCA4cHg7IGJvcmRlci1yYWRpdXM6IDRweDtcbiAgYmFja2dyb3VuZDogcmdiYSgxMjcsIDEyNywgMTI3LCAwLjEyKTsgbWF0LWljb24geyBmb250LXNpemU6IDE4cHg7IHdpZHRoOiAxOHB4OyBoZWlnaHQ6IDE4cHg7IH0gfVxuLmRldGFpbC10ZXh0IHtcbiAgd2hpdGUtc3BhY2U6IHByZS13cmFwOyB3b3JkLWJyZWFrOiBicmVhay13b3JkOyBmb250LXNpemU6IDE0cHg7IGxpbmUtaGVpZ2h0OiAxLjU7IGJveC1zaXppbmc6IGJvcmRlci1ib3g7XG4gIHBhZGRpbmc6IDE0cHggMTZweDsgYm9yZGVyLXJhZGl1czogOHB4OyBtYXgtd2lkdGg6IDkwMHB4O1xuICBiYWNrZ3JvdW5kOiB2YXIoLS1tZGUtYmctcHJpbWFyeSwgI2ZmZik7IGJvcmRlcjogMXB4IHNvbGlkIHZhcigtLW1kZS1ib3JkZXItY29sb3IsIHJnYmEoMCwgMCwgMCwgMC4xMCkpO1xufVxuXG4uYXJ0aWZhY3RzIHsgbWFyZ2luLXRvcDogMThweDsgbWF4LXdpZHRoOiA5MDBweDsgfVxuLmFydGlmYWN0cy10aXRsZSB7IGZvbnQtc2l6ZTogMTJweDsgZm9udC13ZWlnaHQ6IDcwMDsgdGV4dC10cmFuc2Zvcm06IHVwcGVyY2FzZTsgbGV0dGVyLXNwYWNpbmc6IDAuMDVlbTsgb3BhY2l0eTogMC43OyBtYXJnaW4tYm90dG9tOiA2cHg7IH1cbi5hcnRpZmFjdCB7XG4gIGRpc3BsYXk6IGZsZXg7IGFsaWduLWl0ZW1zOiBjZW50ZXI7IGdhcDogMTBweDsgcGFkZGluZzogOHB4IDEycHg7IG1hcmdpbi1ib3R0b206IDZweDsgYm9yZGVyLXJhZGl1czogOHB4O1xuICBiYWNrZ3JvdW5kOiB2YXIoLS1tZGUtYmctcHJpbWFyeSwgI2ZmZik7IGJvcmRlcjogMXB4IHNvbGlkIHZhcigtLW1kZS1ib3JkZXItY29sb3IsIHJnYmEoMCwgMCwgMCwgMC4xMCkpO1xuICBib3JkZXItbGVmdDogNHB4IHNvbGlkICMxODgwMzg7XG4gICYuc3RhdGUtcGVuZGluZyB7IGJvcmRlci1sZWZ0LWNvbG9yOiAjZjI5OTAwOyB9XG4gICYuc3RhdGUtdG9QdWxsIHsgYm9yZGVyLWxlZnQtY29sb3I6ICMxYTczZTg7IH1cbiAgJi5zdGF0ZS1taXNzaW5nIHsgYm9yZGVyLWxlZnQtY29sb3I6ICNkOTMwMjU7IH1cbiAgLmFydGlmYWN0LW1haW4geyBkaXNwbGF5OiBmbGV4OyBmbGV4LWRpcmVjdGlvbjogY29sdW1uOyBtaW4td2lkdGg6IDA7IGZsZXg6IDEgMSBhdXRvOyB9XG4gIC5hcnRpZmFjdC1wYXRoIHsgZm9udC1mYW1pbHk6IHVpLW1vbm9zcGFjZSwgTWVubG8sIENvbnNvbGFzLCBtb25vc3BhY2U7IGZvbnQtc2l6ZTogMTIuNXB4OyB3b3JkLWJyZWFrOiBicmVhay1hbGw7IH1cbiAgLmFydGlmYWN0LXN0YXRlIHsgZm9udC1zaXplOiAxMnB4OyBvcGFjaXR5OiAwLjc1OyB9XG59XG5cbi5yZXBseSB7IG1hcmdpbi10b3A6IDIycHg7IG1heC13aWR0aDogOTAwcHg7IH1cbi5yZXBseS1sYWJlbCB7IGRpc3BsYXk6IGJsb2NrOyBmb250LXNpemU6IDEycHg7IGZvbnQtd2VpZ2h0OiA2MDA7IG9wYWNpdHk6IDAuODsgbWFyZ2luLWJvdHRvbTogNHB4OyB9XG4ucmVwbHktdGV4dCB7XG4gIHdpZHRoOiAxMDAlOyBib3gtc2l6aW5nOiBib3JkZXItYm94OyBwYWRkaW5nOiAxMHB4IDEycHg7IGJvcmRlci1yYWRpdXM6IDhweDsgcmVzaXplOiB2ZXJ0aWNhbDtcbiAgZm9udDogaW5oZXJpdDsgZm9udC1zaXplOiAxNHB4OyBjb2xvcjogaW5oZXJpdDtcbiAgYmFja2dyb3VuZDogdmFyKC0tbWRlLWJnLXByaW1hcnksICNmZmYpOyBib3JkZXI6IDFweCBzb2xpZCB2YXIoLS1tZGUtYm9yZGVyLWNvbG9yLCByZ2JhKDAsIDAsIDAsIDAuMjUpKTtcbn1cbi5yZXBseS1hY3Rpb25zLCAuZGVjaWRlIHsgZGlzcGxheTogZmxleDsganVzdGlmeS1jb250ZW50OiBmbGV4LWVuZDsgZ2FwOiA4cHg7IG1hcmdpbi10b3A6IDhweDsgfVxuLmRlY2lkZSB7IG1heC13aWR0aDogOTAwcHg7IG1hcmdpbi10b3A6IDE0cHg7IH1cblxuLmRvYy1iYXIge1xuICBkaXNwbGF5OiBmbGV4OyBhbGlnbi1pdGVtczogY2VudGVyOyBnYXA6IDEycHg7IHBhZGRpbmc6IDhweCAxNHB4OyBmbGV4OiAwIDAgYXV0bztcbiAgYm9yZGVyLWJvdHRvbTogMXB4IHNvbGlkIHZhcigtLW1kZS1ib3JkZXItY29sb3IsIHJnYmEoMCwgMCwgMCwgMC4xMikpO1xuICAuZG9jLXBhdGggeyBmb250LWZhbWlseTogdWktbW9ub3NwYWNlLCBNZW5sbywgQ29uc29sYXMsIG1vbm9zcGFjZTsgZm9udC1zaXplOiAxMi41cHg7IGZsZXg6IDEgMSBhdXRvOyBvdmVyZmxvdzogaGlkZGVuOyB0ZXh0LW92ZXJmbG93OiBlbGxpcHNpczsgd2hpdGUtc3BhY2U6IG5vd3JhcDsgfVxuICAuZG9jLXN0YXRlIHsgZm9udC1zaXplOiAxMnB4OyBwYWRkaW5nOiAycHggMTBweDsgYm9yZGVyLXJhZGl1czogMTBweDsgYmFja2dyb3VuZDogcmdiYSgyNCwgMTI4LCA1NiwgMC4xNik7IH1cbiAgLmRvYy1zdGF0ZS5wZW5kaW5nIHsgYmFja2dyb3VuZDogcmdiYSgyNDIsIDE1MywgMCwgMC4yMik7IH1cbn1cbi5kb2MtZnJhbWUgeyBmbGV4OiAxIDEgYXV0bzsgd2lkdGg6IDEwMCU7IGJvcmRlcjogMDsgYmFja2dyb3VuZDogI2ZmZjsgfVxuXG4uc3Bpbm5pbmcgeyBhbmltYXRpb246IGFnZW50LW1haWwtc3BpbiAxcyBsaW5lYXIgaW5maW5pdGU7IH1cbkBrZXlmcmFtZXMgYWdlbnQtbWFpbC1zcGluIHsgdG8geyB0cmFuc2Zvcm06IHJvdGF0ZSgzNjBkZWcpOyB9IH1cblxuLy8gTGEgcmljaGllc3RhIGRpIGFwcHJvdmF6aW9uZSBzb3R0byBpbCBtZXNzYWdnaW8gZGVsbG8gc3Rlc3NvIHR1cm5vOiByaWVudHJhdGEsIGNvbiBpbCBnYW5jaW8gY2hlIGxhIGxlZ2EuXG4ubWFpbC1yb3cuY2hpbGQge1xuICBwYWRkaW5nLWxlZnQ6IDMwcHg7IHBvc2l0aW9uOiByZWxhdGl2ZTtcbiAgYmFja2dyb3VuZDogcmdiYSgyNDIsIDE1MywgMCwgMC4wNik7XG4gICYuc2VsZWN0ZWQgeyBiYWNrZ3JvdW5kOiByZ2JhKDI2LCAxMTUsIDIzMiwgMC4xNCk7IH1cbiAgLnJvdy1icmFuY2gge1xuICAgIHBvc2l0aW9uOiBhYnNvbHV0ZTsgbGVmdDogMTdweDsgdG9wOiAwOyB3aWR0aDogMTBweDsgaGVpZ2h0OiAyMHB4O1xuICAgIGJvcmRlci1sZWZ0OiAycHggc29saWQgcmdiYSgxMjcsIDEyNywgMTI3LCAwLjUpOyBib3JkZXItYm90dG9tOiAycHggc29saWQgcmdiYSgxMjcsIDEyNywgMTI3LCAwLjUpO1xuICAgIGJvcmRlci1ib3R0b20tbGVmdC1yYWRpdXM6IDZweDtcbiAgfVxuICAucm93LWZyb20geyBmb250LXdlaWdodDogNjAwOyB9XG59XG4ubWFpbC1yb3cgLnJvdy1wZW5kaW5nIHsgZmxleDogMCAwIGF1dG87IGZvbnQtc2l6ZTogMTZweDsgd2lkdGg6IDE2cHg7IGhlaWdodDogMTZweDsgY29sb3I6ICNmMjk5MDA7IH1cblxuLy8gTGUgcmlzcG9zdGUgcG9zc2liaWxpOiB1biBwdWxzYW50ZSBwZXIgcmlzcG9zdGEsIGNvbiBzb3R0byBjaGUgY29zYSBzdWNjZWRlIHByZW1lbmRvbG8uXG4ucmVwbHktbG9jayB7XG4gIGRpc3BsYXk6IGZsZXg7IGFsaWduLWl0ZW1zOiBmbGV4LXN0YXJ0OyBnYXA6IDhweDsgcGFkZGluZzogOHB4IDEycHg7IG1hcmdpbi1ib3R0b206IDEwcHg7IGJvcmRlci1yYWRpdXM6IDZweDtcbiAgYmFja2dyb3VuZDogcmdiYSgyNDIsIDE1MywgMCwgMC4xNCk7IGZvbnQtc2l6ZTogMTNweDtcbiAgbWF0LWljb24geyBmbGV4OiAwIDAgYXV0bzsgY29sb3I6ICNmMjk5MDA7IH1cbn1cbi5yZXBseS1vcHRpb24geyBtYXJnaW46IDhweCAwIDE0cHg7IH1cbi5yZXBseS1vcHRpb24tZGVzY3JpcHRpb24geyBtYXJnaW46IDZweCAwIDA7IGZvbnQtc2l6ZTogMTNweDsgbGluZS1oZWlnaHQ6IDEuNDU7IG9wYWNpdHk6IDAuODU7IG1heC13aWR0aDogNzBjaDsgfVxuLnJlcGx5LW5vbmUgeyBmb250LXNpemU6IDEzcHg7IG9wYWNpdHk6IDAuNzU7IH1cbi8vIElsIGNhbXBvIGxpYmVybyBkb3BvIGkgcHVsc2FudGk6IHVuIHBvJyBkaSBhcmlhLCBlIHVuYSByaWdhIGNoZSBkaWNlIGNoZSBjb3NhIHJpY2V2ZSBsJ2FnZW50ZS5cbi5yZXBseS1vcHRpb24gKyAucmVwbHktbGFiZWwsIC5yZXBseS1ub25lICsgLnJlcGx5LWxhYmVsIHsgbWFyZ2luLXRvcDogMThweDsgfVxuLnJlcGx5LWZyZWUtaGludCB7IG1hcmdpbjogMCAwIDZweDsgZm9udC1zaXplOiAxMnB4OyBvcGFjaXR5OiAwLjc7IH1cblxuLy8gTGUgcmlnaGUgZGkgc3RhdG8gZGVpIGxhdm9yaSBhdHRlc2k6IGxvIHNmb25kbyBkaWNlIGEgY2hlIHB1bnRvIMODwqggaWwgbGF2b3JvLCBlIHNpIGFjY2VuZGUgcXVhbmRvIGNhbWJpYS5cbi5tYWlsLXJvdy5hd2FpdGVkIHtcbiAgY3Vyc29yOiBkZWZhdWx0OyBhbGlnbi1pdGVtczogY2VudGVyOyBwYWRkaW5nLXRvcDogNnB4OyBwYWRkaW5nLWJvdHRvbTogNnB4O1xuICAmOmhvdmVyIHsgYmFja2dyb3VuZDogaW5oZXJpdDsgfVxuICAucm93LWZyb20geyBmb250LXdlaWdodDogNTAwOyB9XG4gIC5yb3ctc3RhdGUgeyBmb250LXNpemU6IDEycHg7IGZvbnQtd2VpZ2h0OiA2MDA7IH1cbiAgLnJvdy1pY29uIHsgbWFyZ2luLXRvcDogMDsgb3BhY2l0eTogMTsgfVxuICAmLmF3YWl0ZWQtd29ya2luZywgJi5hd2FpdGVkLXJld29ya2luZyB7IGJhY2tncm91bmQ6IHJnYmEoMjYsIDExNSwgMjMyLCAwLjEwKTsgLnJvdy1pY29uLCAucm93LXN0YXRlIHsgY29sb3I6ICMxYTczZTg7IH0gfVxuICAmLmF3YWl0ZWQtYXBwcm92YWwgeyBiYWNrZ3JvdW5kOiByZ2JhKDI0MiwgMTUzLCAwLCAwLjE2KTsgLnJvdy1pY29uLCAucm93LXN0YXRlIHsgY29sb3I6ICNiMDYwMDA7IH0gfVxuICAmLmF3YWl0ZWQtYXBwcm92ZWQsICYuYXdhaXRlZC1kb25lIHsgYmFja2dyb3VuZDogcmdiYSgyNCwgMTI4LCA1NiwgMC4xMik7IC5yb3ctaWNvbiwgLnJvdy1zdGF0ZSB7IGNvbG9yOiAjMTg4MDM4OyB9IH1cbiAgJi5hd2FpdGVkLXJlamVjdGVkLCAmLmF3YWl0ZWQtZmFpbGVkLCAmLmF3YWl0ZWQtZGVjbGluZWQgeyBiYWNrZ3JvdW5kOiByZ2JhKDIxNywgNDgsIDM3LCAwLjE0KTsgLnJvdy1pY29uLCAucm93LXN0YXRlIHsgY29sb3I6ICNkOTMwMjU7IH0gfVxuICAvLyBBc3BldHRhIGlsIHJlc3BvbnNhYmlsZSBkZWxsJ2FnZW50ZTogw4PCqCBmZXJtbyBmaW5jaMODwqkgdW5hIHBlcnNvbmEgbm9uIGxvIGF2dmlhLlxuICAmLmF3YWl0ZWQtd2FpdGluZyB7IGJhY2tncm91bmQ6IHJnYmEoOTUsIDk5LCAxMDQsIDAuMDgpOyAucm93LWljb24sIC5yb3ctc3RhdGUgeyBjb2xvcjogIzVmNjM2ODsgfSB9XG4gICYuYXdhaXRlZC10b3N0YXJ0IHsgYmFja2dyb3VuZDogcmdiYSgyNDIsIDE1MywgMCwgMC4xNik7IC5yb3ctaWNvbiwgLnJvdy1zdGF0ZSB7IGNvbG9yOiAjYjA2MDAwOyB9IH1cbiAgJi5jaGFuZ2VkIHsgYW5pbWF0aW9uOiBhd2FpdGVkLWZsYXNoIDEuMXMgZWFzZS1pbi1vdXQgNDsgfVxufVxuQGtleWZyYW1lcyBhd2FpdGVkLWZsYXNoIHtcbiAgMCUsIDEwMCUgeyBib3gtc2hhZG93OiBpbnNldCAwIDAgMCAwIHRyYW5zcGFyZW50OyB9XG4gIDUwJSB7IGJveC1zaGFkb3c6IGluc2V0IDAgMCAwIDJweCBjdXJyZW50Q29sb3IsIGluc2V0IDAgMCAwIDEwMHB4IHJnYmEoMjU1LCAyMTMsIDc5LCAwLjQ1KTsgfVxufVxuXG4vLyBMZSByaWdoZSBub24gZGV2b25vIGFsbGFyZ2FyZSBsJ2VsZW5jbzogaWwgcmllbnRybyBzdGEgZGVudHJvIGxhIGxhcmdoZXp6YS5cbi5tYWlsLXJvdyB7IGJveC1zaXppbmc6IGJvcmRlci1ib3g7IH1cblxuLy8gVW4gbGF2b3JvIHJpZml1dGF0byBlIGZlcm1vOiByb3Nzbywgbm9uIMOCwqtkYSBhcHByb3ZhcmXDgsK7LlxuLm1haWwtcm93LnN0b3BwZWQgeyBiYWNrZ3JvdW5kOiByZ2JhKDIxNywgNDgsIDM3LCAwLjA4KTsgJi5raW5kLXJldmlldyAucm93LWljb24geyBjb2xvcjogI2Q5MzAyNTsgfSB9XG5cbi8vIFVuIGluY2FyaWNvIGRhIGF2dmlhcmU6IGxhIHJpZ2EgZSBpbCBkZXR0YWdsaW8gaGFubm8gaWwgY29sb3JlIGRlbGwnYXR0ZW56aW9uZSwgcGVyY2jDg8KpIGlsIGxhdm9ybyBkaSBxdWFsY3VubyDDg8KoIGZlcm1vLlxuLm1haWwtcm93LmtpbmQtdG9zdGFydCAucm93LWljb24sIC5kZXRhaWwudG9zdGFydCAuaGVhZC1pY29uIHsgY29sb3I6IHZhcigtLW1kZS13YXJuaW5nLWZnLCAjRjI5OTAwKTsgfVxuLmRlY2xpbmUtZm9ybSB7IG1hcmdpbi10b3A6IDEycHg7IH1cblxuLmNob29zZS1vd25lciB7XG4gIG1hcmdpbjogOHB4IDAgNHB4OyBwYWRkaW5nOiAxMHB4IDEycHg7IG1heC13aWR0aDogOTAwcHg7XG4gIGJvcmRlcjogMXB4IHNvbGlkIHJnYmEoMTI3LCAxMjcsIDEyNywgMC40KTsgYm9yZGVyLXJhZGl1czogNnB4O1xuICAuY2hvb3NlLXJvdyB7IGRpc3BsYXk6IGZsZXg7IGZsZXgtZGlyZWN0aW9uOiBjb2x1bW47IGdhcDogNHB4OyBtYXJnaW4tdG9wOiA4cHg7IH1cbiAgbGFiZWwgeyBmb250LXNpemU6IDEzcHg7IH1cbn1cbi5jaG9vc2Utb3duZXIgc2VsZWN0LCAucGFzcy1zZWxlY3Qge1xuICBmb250OiBpbmhlcml0OyBwYWRkaW5nOiA0cHggNnB4OyBtYXgtd2lkdGg6IDQyMHB4OyBjb2xvcjogaW5oZXJpdDsgYmFja2dyb3VuZDogdHJhbnNwYXJlbnQ7XG4gIGJvcmRlcjogMXB4IHNvbGlkIHJnYmEoMTI3LCAxMjcsIDEyNywgMC41KTsgYm9yZGVyLXJhZGl1czogNHB4O1xuICBvcHRpb24geyBjb2xvcjogaW5pdGlhbDsgfVxufVxuLnBhc3Mtc2VsZWN0IHsgZGlzcGxheTogYmxvY2s7IG1hcmdpbi1ib3R0b206IDEwcHg7IH1cblxuLy8gTGUgc2V6aW9uaSBkZWxsJ2VsZW5jbzogRGEgZmFyZSAoYW1icmEpLCBHaXJpIGluIGNvcnNvIChhenp1cnJvKSwgTWVzc2FnZ2kgKG5ldXRybykuXG4ubWFpbC1zZWN0aW9uIHtcbiAgZGlzcGxheTogZmxleDsgYWxpZ24taXRlbXM6IGNlbnRlcjsgZ2FwOiA4cHg7IHBhZGRpbmc6IDEwcHggMTRweCA2cHg7XG4gIGZvbnQtc2l6ZTogMTFweDsgZm9udC13ZWlnaHQ6IDcwMDsgbGV0dGVyLXNwYWNpbmc6IDAuMDZlbTsgdGV4dC10cmFuc2Zvcm06IHVwcGVyY2FzZTtcbiAgY29sb3I6IHZhcigtLW1kZS10ZXh0LXNlY29uZGFyeSwgIzVmNjM2OCk7XG4gIGJvcmRlci1ib3R0b206IDFweCBzb2xpZCB2YXIoLS1tZGUtYm9yZGVyLWNvbG9yLCByZ2JhKDAsIDAsIDAsIDAuMDgpKTtcbiAgYmFja2dyb3VuZDogdmFyKC0tbWRlLWJnLXNlY29uZGFyeSwgI2ZhZmFmYSk7XG4gIHBvc2l0aW9uOiBzdGlja3k7IHRvcDogMDsgei1pbmRleDogMTtcbiAgLnNlY3Rpb24tY291bnQge1xuICAgIG1pbi13aWR0aDogMThweDsgcGFkZGluZzogMCA2cHg7IGJvcmRlci1yYWRpdXM6IDlweDsgdGV4dC1hbGlnbjogY2VudGVyO1xuICAgIGJhY2tncm91bmQ6IHJnYmEoOTUsIDk5LCAxMDQsIDAuMTQpOyBmb250LXNpemU6IDExcHg7IGxldHRlci1zcGFjaW5nOiAwO1xuICB9XG4gICYuc2VjdGlvbi10b2RvIHsgY29sb3I6ICNiMDYwMDA7IC5zZWN0aW9uLWNvdW50IHsgYmFja2dyb3VuZDogcmdiYSgyNDIsIDE1MywgMCwgMC4yMik7IH0gfVxuICAmLnNlY3Rpb24tcm91bmRzIHsgY29sb3I6ICMxYTczZTg7IC5zZWN0aW9uLWNvdW50IHsgYmFja2dyb3VuZDogcmdiYSgyNiwgMTE1LCAyMzIsIDAuMTYpOyB9IH1cbn1cblxuLy8gSWwgZGV0dGFnbGlvIGRpIHVuIGdpcm86IGkgcGFzc2ksIHBvaSBpIG1lc3NhZ2dpLlxuLmRldGFpbC5yb3VuZCB7XG4gIC5yb3VuZC1zdGVwcyB7IGRpc3BsYXk6IGZsZXg7IGZsZXgtZGlyZWN0aW9uOiBjb2x1bW47IGdhcDogNnB4OyBtYXgtd2lkdGg6IDkwMHB4OyBtYXJnaW4tYm90dG9tOiAxOHB4OyB9XG4gIC5yb3VuZC1zdGVwIHtcbiAgICBkaXNwbGF5OiBmbGV4OyBhbGlnbi1pdGVtczogY2VudGVyOyBnYXA6IDEwcHg7IHBhZGRpbmc6IDhweCAxMnB4OyBib3JkZXItcmFkaXVzOiA4cHg7IGZvbnQtc2l6ZTogMTNweDtcbiAgICBiYWNrZ3JvdW5kOiByZ2JhKDk1LCA5OSwgMTA0LCAwLjA2KTtcbiAgICBtYXQtaWNvbiB7IGZvbnQtc2l6ZTogMThweDsgd2lkdGg6IDE4cHg7IGhlaWdodDogMThweDsgfVxuICAgIC5zdGVwLWxhYmVsIHsgZm9udC13ZWlnaHQ6IDYwMDsgfVxuICAgIC5zdGVwLW93bmVyIHsgb3BhY2l0eTogMC43OyB9XG4gICAgLnN0ZXAtc3RhdGUgeyBmb250LXdlaWdodDogNjAwOyB9XG4gICAgJi5hd2FpdGVkLXdvcmtpbmcsICYuYXdhaXRlZC1yZXdvcmtpbmcgeyBiYWNrZ3JvdW5kOiByZ2JhKDI2LCAxMTUsIDIzMiwgMC4xMCk7IC5zdGVwLXN0YXRlLCBtYXQtaWNvbiB7IGNvbG9yOiAjMWE3M2U4OyB9IH1cbiAgICAmLmF3YWl0ZWQtYXBwcm92YWwsICYuYXdhaXRlZC10b3N0YXJ0IHsgYmFja2dyb3VuZDogcmdiYSgyNDIsIDE1MywgMCwgMC4xNCk7IC5zdGVwLXN0YXRlLCBtYXQtaWNvbiB7IGNvbG9yOiAjYjA2MDAwOyB9IH1cbiAgICAmLmF3YWl0ZWQtYXBwcm92ZWQsICYuYXdhaXRlZC1kb25lIHsgYmFja2dyb3VuZDogcmdiYSgyNCwgMTI4LCA1NiwgMC4xMCk7IC5zdGVwLXN0YXRlLCBtYXQtaWNvbiB7IGNvbG9yOiAjMTg4MDM4OyB9IH1cbiAgICAmLmF3YWl0ZWQtcmVqZWN0ZWQsICYuYXdhaXRlZC1mYWlsZWQsICYuYXdhaXRlZC1kZWNsaW5lZCB7IGJhY2tncm91bmQ6IHJnYmEoMjE3LCA0OCwgMzcsIDAuMTApOyAuc3RlcC1zdGF0ZSwgbWF0LWljb24geyBjb2xvcjogI2Q5MzAyNTsgfSB9XG4gIH1cbiAgLnJvdW5kLW1lc3NhZ2Uge1xuICAgIGRpc3BsYXk6IGZsZXg7IGFsaWduLWl0ZW1zOiBjZW50ZXI7IGdhcDogMTBweDsgd2lkdGg6IDEwMCU7IG1heC13aWR0aDogOTAwcHg7IG1hcmdpbi1ib3R0b206IDZweDsgcGFkZGluZzogOHB4IDEycHg7XG4gICAgYm9yZGVyOiAxcHggc29saWQgdmFyKC0tbWRlLWJvcmRlci1jb2xvciwgcmdiYSgwLCAwLCAwLCAwLjEyKSk7IGJvcmRlci1yYWRpdXM6IDhweDsgYmFja2dyb3VuZDogdmFyKC0tbWRlLWJnLXByaW1hcnksICNmZmYpO1xuICAgIGNvbG9yOiBpbmhlcml0OyBmb250OiBpbmhlcml0OyBmb250LXNpemU6IDEzcHg7IHRleHQtYWxpZ246IGxlZnQ7IGN1cnNvcjogcG9pbnRlcjtcbiAgICBtYXQtaWNvbiB7IGZvbnQtc2l6ZTogMThweDsgd2lkdGg6IDE4cHg7IGhlaWdodDogMThweDsgb3BhY2l0eTogMC43OyB9XG4gICAgLnJtLWZyb20geyBmb250LXdlaWdodDogNjAwOyB3aGl0ZS1zcGFjZTogbm93cmFwOyB9XG4gICAgLnJtLXByZXZpZXcgeyBmbGV4OiAxOyBtaW4td2lkdGg6IDA7IG92ZXJmbG93OiBoaWRkZW47IHRleHQtb3ZlcmZsb3c6IGVsbGlwc2lzOyB3aGl0ZS1zcGFjZTogbm93cmFwOyBvcGFjaXR5OiAwLjg7IH1cbiAgICAucm0td2hlbiB7IGZvbnQtc2l6ZTogMTJweDsgb3BhY2l0eTogMC42OyB3aGl0ZS1zcGFjZTogbm93cmFwOyB9XG4gICAgJi51bnJlYWQgLnJtLWZyb20geyBjb2xvcjogIzFhNzNlODsgfVxuICAgICY6aG92ZXIgeyBiYWNrZ3JvdW5kOiByZ2JhKDI2LCAxMTUsIDIzMiwgMC4wNik7IH1cbiAgfVxufVxuLmJhY2stdG8tcm91bmQgeyBtYXJnaW46IDAgMCA2cHggLThweDsgfVxuXG4vLyBVbiBwYXNzbyBjb25zZWduYXRvIGRhIHVuIHR1cm5vIGNoZSBub24gdGkgaGEgc2NyaXR0by5cbi5yb3ctc2lsZW50IHsgY29sb3I6ICNiMDYwMDA7IGZvbnQtd2VpZ2h0OiA2MDA7IH1cbi5kZXRhaWwucm91bmQgLnJvdW5kLXN0ZXAgLnN0ZXAtc2lsZW50IHtcbiAgZm9udC1zaXplOiAxMXB4OyBmb250LXdlaWdodDogNzAwOyBwYWRkaW5nOiAxcHggOHB4OyBib3JkZXItcmFkaXVzOiA5cHg7XG4gIGJhY2tncm91bmQ6IHJnYmEoMjQyLCAxNTMsIDAsIDAuMjIpOyBjb2xvcjogI2IwNjAwMDtcbn1cblxuLmNvbnNvbGlkYXRlLXBhbmVsIHtcbiAgbWF4LXdpZHRoOiA5MDBweDsgbWFyZ2luOiAxMnB4IDA7IHBhZGRpbmc6IDEwcHggMTJweDsgYm9yZGVyLXJhZGl1czogOHB4O1xuICBib3JkZXI6IDFweCBzb2xpZCB2YXIoLS1tZGUtYm9yZGVyLWNvbG9yLCByZ2JhKDAsIDAsIDAsIDAuMTIpKTtcbiAgLmNvbnNvbGlkYXRlLWZhY3QgeyBkaXNwbGF5OiBmbGV4OyBnYXA6IDhweDsgYWxpZ24taXRlbXM6IGZsZXgtc3RhcnQ7IGZvbnQtc2l6ZTogMTNweDsgbWFyZ2luOiA2cHggMDsgfVxufVxuXG4vLyBJbCBtb3Rpdm8gZGkgdW4gcGFzc28gbm9uIHJpdXNjaXRvLCBpbiBldmlkZW56YSBpbiBjaW1hIGFsIGdpcm8uXG4uZGV0YWlsLnJvdW5kIC5yb3VuZC1wcm9ibGVtIHtcbiAgZGlzcGxheTogZmxleDsgZ2FwOiAxMHB4OyBhbGlnbi1pdGVtczogZmxleC1zdGFydDsgbWF4LXdpZHRoOiA5MDBweDsgbWFyZ2luOiAxMHB4IDA7IHBhZGRpbmc6IDEwcHggMTRweDsgYm9yZGVyLXJhZGl1czogOHB4O1xuICBiYWNrZ3JvdW5kOiByZ2JhKDIxNywgNDgsIDM3LCAwLjEwKTsgYm9yZGVyLWxlZnQ6IDRweCBzb2xpZCAjZDkzMDI1O1xuICBtYXQtaWNvbiB7IGNvbG9yOiAjZDkzMDI1OyBmbGV4OiBub25lOyB9XG4gICZfX3RpdGxlIHsgZm9udC13ZWlnaHQ6IDYwMDsgZm9udC1zaXplOiAxNHB4OyB9XG4gICZfX3RleHQgeyBmb250LXNpemU6IDEzcHg7IGxpbmUtaGVpZ2h0OiAxLjQ1OyBtYXJnaW4tdG9wOiAycHg7IHdoaXRlLXNwYWNlOiBwcmUtd3JhcDsgfVxufVxuLy8gSSB2YWxvcmkgZGVsIGdpcm86IHVuIG5vbWUgZSBpbCBzdW8gdmFsb3JlIHBlciByaWdhLlxuLmRldGFpbC5yb3VuZCAucm91bmQtdmFsdWVzIHtcbiAgZGlzcGxheTogZ3JpZDsgZ3JpZC10ZW1wbGF0ZS1jb2x1bW5zOiBtYXgtY29udGVudCAxZnI7IGdhcDogNHB4IDE0cHg7IG1heC13aWR0aDogOTAwcHg7IG1hcmdpbjogNHB4IDAgMTJweDsgZm9udC1zaXplOiAxM3B4O1xuICBkdCB7IGZvbnQtd2VpZ2h0OiA2MDA7IH1cbiAgZGQgeyBtYXJnaW46IDA7IGxpbmUtaGVpZ2h0OiAxLjQ7IHdoaXRlLXNwYWNlOiBwcmUtd3JhcDsgb3ZlcmZsb3ctd3JhcDogYW55d2hlcmU7IH1cbn1cbi8vIExhIHRlc3RhdGEgZGVsIGdpcm86IGNvbiB1biB0aXRvbG8gbHVuZ28gaSBwdWxzYW50aSBub24gc2kgc2NoaWFjY2lhbm8sIHZhbm5vIGEgY2Fwby5cbi5kZXRhaWwucm91bmQgLmRldGFpbC1oZWFkIHsgZmxleC13cmFwOiB3cmFwOyByb3ctZ2FwOiA2cHg7IH1cbi5kZXRhaWwucm91bmQgLmRldGFpbC1oZWFkIGJ1dHRvbiB7IGZsZXg6IG5vbmU7IH1cblxuLyogSWwgcmFtbyBkZWwgZ2lybyAoRjUgZGVsIHJhbW8gZGVsIHdvcmtmbG93KS4gKi9cbi5kZXRhaWwucm91bmQgLnJvdW5kLWJyYW5jaCB7XG4gIGRpc3BsYXk6IGZsZXg7IGFsaWduLWl0ZW1zOiBjZW50ZXI7IGdhcDogOHB4OyBmbGV4LXdyYXA6IHdyYXA7XG4gIG1hcmdpbjogNnB4IDAgMTBweDsgcGFkZGluZzogNnB4IDEwcHg7IGJvcmRlcjogMXB4IHNvbGlkIHJnYmEoMTI3LCAxMjcsIDEyNywgMC4zNSk7IGJvcmRlci1yYWRpdXM6IDZweDtcbn1cblxuLy8gUGVyY2jDg8KpIGlsIHBhc3NvIMOCwqtkYSBhdnZpYXJlw4LCuyBzaSByaWbDg8KgICh1biByaWZpdXRvLCBvIGxhIG5vdGEgZGkgdW4gcml0b3JubyBhIHVuIHBhc3NvIHByZWNlZGVudGUpLlxuLnJld29yay1ub3RlIHtcbiAgZGlzcGxheTogZmxleDsgYWxpZ24taXRlbXM6IGZsZXgtc3RhcnQ7IGdhcDogNnB4OyBtYXJnaW46IDhweCAwIDA7IHBhZGRpbmc6IDhweCAxMHB4OyBib3JkZXItcmFkaXVzOiA2cHg7XG4gIGJhY2tncm91bmQ6IHJnYmEoNjYsIDEzMywgMjQ0LCAwLjA4KTsgZm9udC1zaXplOiAxM3B4O1xuICBtYXQtaWNvbiB7IGZvbnQtc2l6ZTogMThweDsgd2lkdGg6IDE4cHg7IGhlaWdodDogMThweDsgfVxufVxuXG4vKiBEMjA6IGRvdmUgc2kgY2hpdWRlIGlsIHBhc3NvIGRpIHVuYSBwZXJzb25hLCBlIGxhIHZpYSBwZXIgZW50cmFyZSBuZWxsYSBjb3BpYSBkZWwgZ2lyby4gKi9cbi5zdGVwLXJvdW5kLWNvcHkge1xuICBkaXNwbGF5OiBmbGV4OyBhbGlnbi1pdGVtczogY2VudGVyOyBnYXA6IDhweDsgZmxleC13cmFwOiB3cmFwO1xuICBtYXJnaW46IDZweCAwIDEwcHg7IHBhZGRpbmc6IDZweCAxMHB4OyBib3JkZXItcmFkaXVzOiA2cHg7XG4gIGJhY2tncm91bmQ6IHZhcigtLW1hdC1zeXMtc3VyZmFjZS1jb250YWluZXIsIHJnYmEoMTI3LCAxMjcsIDEyNywgMC4wOCkpO1xuICBtYXQtaWNvbiB7IGZsZXg6IDAgMCBhdXRvOyB9XG59XG4ucm91bmQtaW5zaWRlIHsgZm9udC1zaXplOiAxMnB4OyBvcGFjaXR5OiAwLjg7IH1cblxuLy8gTGEgc2NoZWRhIGRlbCBwYXNzbyBwZXIgY2hpIG5lIHJpc3BvbmRlICjDgsKrSWwgcGFzc28gaW4gdmlzdGHDgsK7LCAxMS8xMi8yMDI2KTogc2V6aW9uaSBhbCBwb3N0byBkZWwgdGVzdG8gcGVyIGwnYWdlbnRlLlxuLnN0ZXAtc2hlZXQge1xuICBtYXgtd2lkdGg6IDkwMHB4OyBib3gtc2l6aW5nOiBib3JkZXItYm94OyBwYWRkaW5nOiA2cHggMTZweCAxNHB4OyBib3JkZXItcmFkaXVzOiA4cHg7IGZvbnQtc2l6ZTogMTRweDsgbGluZS1oZWlnaHQ6IDEuNTtcbiAgYmFja2dyb3VuZDogdmFyKC0tbWRlLWJnLXByaW1hcnksICNmZmYpOyBib3JkZXI6IDFweCBzb2xpZCB2YXIoLS1tZGUtYm9yZGVyLWNvbG9yLCByZ2JhKDAsIDAsIDAsIDAuMTApKTtcbiAgLnNoZWV0LXRpdGxlIHsgbWFyZ2luOiAxNHB4IDAgNHB4OyBmb250LXNpemU6IDEycHg7IGZvbnQtd2VpZ2h0OiA3MDA7IHRleHQtdHJhbnNmb3JtOiB1cHBlcmNhc2U7IGxldHRlci1zcGFjaW5nOiAwLjA1ZW07IG9wYWNpdHk6IDAuNzsgfVxuICAuc2hlZXQtbGluZSB7IG1hcmdpbjogMCAwIDZweDsgfVxuICAuc2hlZXQtbGlzdCB7IG1hcmdpbjogMCAwIDZweDsgcGFkZGluZy1sZWZ0OiAyMHB4OyB9XG4gIC5zaGVldC13aG8geyBvcGFjaXR5OiAwLjc7IGZvbnQtc2l6ZTogMTIuNXB4OyBtYXJnaW4tbGVmdDogNHB4OyB9XG4gIC5zaGVldC10YWJsZSB7XG4gICAgd2lkdGg6IDEwMCU7IGJvcmRlci1jb2xsYXBzZTogY29sbGFwc2U7IG1hcmdpbjogMnB4IDAgOHB4OyBmb250LXNpemU6IDEzLjVweDtcbiAgICB0aCB7IHRleHQtYWxpZ246IGxlZnQ7IGZvbnQtd2VpZ2h0OiA2MDA7IGZvbnQtc2l6ZTogMTJweDsgb3BhY2l0eTogMC43NTsgcGFkZGluZzogNHB4IDhweDsgYm9yZGVyLWJvdHRvbTogMXB4IHNvbGlkIHZhcigtLW1kZS1ib3JkZXItY29sb3IsIHJnYmEoMCwgMCwgMCwgMC4xNCkpOyB9XG4gICAgdGQgeyB2ZXJ0aWNhbC1hbGlnbjogdG9wOyBwYWRkaW5nOiA2cHggOHB4OyBib3JkZXItYm90dG9tOiAxcHggc29saWQgdmFyKC0tbWRlLWJvcmRlci1jb2xvciwgcmdiYSgwLCAwLCAwLCAwLjA3KSk7IHdvcmQtYnJlYWs6IGJyZWFrLXdvcmQ7IH1cbiAgICB0cjpsYXN0LWNoaWxkIHRkIHsgYm9yZGVyLWJvdHRvbTogbm9uZTsgfVxuICB9XG4gIC5zaGVldC1pZCB7IGZvbnQtZmFtaWx5OiB1aS1tb25vc3BhY2UsIE1lbmxvLCBDb25zb2xhcywgbW9ub3NwYWNlOyBmb250LXNpemU6IDEyLjVweDsgd2hpdGUtc3BhY2U6IG5vd3JhcDsgfVxuICAuc2hlZXQtcGF0aCB7IGZvbnQtZmFtaWx5OiB1aS1tb25vc3BhY2UsIE1lbmxvLCBDb25zb2xhcywgbW9ub3NwYWNlOyBmb250LXNpemU6IDEyLjVweDsgd29yZC1icmVhazogYnJlYWstYWxsOyB9XG4gIC5zaGVldC1ub3RlLCAuc2hlZXQtZ2l2ZW4geyBmb250LXNpemU6IDEyLjVweDsgb3BhY2l0eTogMC43NTsgfVxuICAuc2hlZXQtY29tbWl0IHsgZm9udC1mYW1pbHk6IHVpLW1vbm9zcGFjZSwgTWVubG8sIENvbnNvbGFzLCBtb25vc3BhY2U7IGZvbnQtc2l6ZTogMTJweDsgb3BhY2l0eTogMC42OyB9XG4gIC5zaGVldC1yZWFkcyB7IG1hcmdpbi10b3A6IDRweDsgZm9udC1zaXplOiAxM3B4OyB9XG4gIC5zaGVldC1ibG9ja2VkIHtcbiAgICBkaXNwbGF5OiBmbGV4OyBnYXA6IDhweDsgYWxpZ24taXRlbXM6IGZsZXgtc3RhcnQ7IG1hcmdpbjogMTBweCAwIDA7IHBhZGRpbmc6IDhweCAxMHB4OyBib3JkZXItcmFkaXVzOiA2cHg7XG4gICAgYmFja2dyb3VuZDogcmdiYSgyMTcsIDQ4LCAzNywgMC4wOCk7IGNvbG9yOiAjYjMyNjFlO1xuICAgIG1hdC1pY29uIHsgZm9udC1zaXplOiAxOHB4OyB3aWR0aDogMThweDsgaGVpZ2h0OiAxOHB4OyBmbGV4OiBub25lOyB9XG4gIH1cbn1cbi5zaGVldC1yYXcge1xuICBtYXgtd2lkdGg6IDkwMHB4OyBtYXJnaW4tdG9wOiAxMHB4O1xuICBzdW1tYXJ5IHsgY3Vyc29yOiBwb2ludGVyOyBmb250LXNpemU6IDEzcHg7IG9wYWNpdHk6IDAuODsgcGFkZGluZzogNHB4IDA7IH1cbiAgLmRldGFpbC10ZXh0IHsgbWFyZ2luLXRvcDogNnB4OyB9XG59XG5cbi8vIExhIG1hcHBhIGRlbCB3b3JrZmxvdyBkYWxsYSBzY2hlZGEgZGVsIHBhc3NvLlxuLnN0ZXAtc2hlZXQgLnNoZWV0LW1hcCB7IGZsb2F0OiByaWdodDsgbWFyZ2luOiAwIDAgOHB4IDEycHg7IH1cbi5kb2MtYmFyIC5kb2MtcGF0aC5wbGFpbiB7IGZvbnQtZmFtaWx5OiBpbmhlcml0OyBmb250LXNpemU6IDEzLjVweDsgfVxuXG4vLyDDgsKrQ2hpZWRpIHVuYSBtb2RpZmljYcOCwrsgKElsIHBhc3NvIGluIHZpc3RhLCBGNCk6IGlsIG1vZHVsbyBuZWxsYSBzY2hlZGEgZGVsIHBhc3NvIGUgaWwgZGV0dGFnbGlvIGRlbGxhIHJpY2hpZXN0YS5cbi5zaGVldC1hc2sgeyBtYXJnaW46IDEycHggMCA0cHg7IH1cbi5hc2stZm9ybSB7XG4gIGRpc3BsYXk6IGZsZXg7IGZsZXgtZGlyZWN0aW9uOiBjb2x1bW47IGdhcDogNHB4OyBtYXJnaW46IDhweCAwO1xuICBsYWJlbCB7IGZvbnQtc2l6ZTogMTJweDsgb3BhY2l0eTogLjg7IG1hcmdpbi10b3A6IDRweDsgfVxuICBzZWxlY3QucmVwbHktdGV4dCB7IGhlaWdodDogYXV0bzsgcGFkZGluZzogNnB4IDhweDsgfVxufVxuLmNoYW5nZS10YWJsZSB7IG1hcmdpbjogOHB4IDAgMTJweDsgdGQuc2hlZXQtaWQgeyBwYWRkaW5nLXJpZ2h0OiAxNnB4OyB3aGl0ZS1zcGFjZTogbm93cmFwOyB2ZXJ0aWNhbC1hbGlnbjogdG9wOyB9IH1cblxuLmRldGFpbC5yb3VuZCAucm91bmQtc3RlcCAuc3RlcC1oZWxkIHtcbiAgZm9udC1zaXplOiAxMnB4O1xuICBjb2xvcjogdmFyKC0tbWF0LXN5cy1lcnJvciwgI2IzMjYxZSk7XG4gIG1hcmdpbi1yaWdodDogOHB4O1xufVxuXG4uZGV0YWlsLnJvdW5kIC5zdGVwLW1lc3NhZ2Uge1xuICBtYXgtd2lkdGg6IDkwMHB4OyBtYXJnaW46IDAgMCA2cHggMjhweDsgZm9udC1zaXplOiAxM3B4O1xuICBzdW1tYXJ5IHsgY3Vyc29yOiBwb2ludGVyOyBvcGFjaXR5OiAwLjg1OyB9XG4gIC5kZXRhaWwtdGV4dCB7IG1hcmdpbjogNnB4IDA7IH1cbn1cblxuLmxvbmctbWVzc2FnZSB7IGZvbnQtc2l6ZTogMTJweDsgZm9udC13ZWlnaHQ6IDYwMDsgY29sb3I6ICNiMDYwMDA7IH1cbiJdLCJzb3VyY2VSb290IjoiIn0= */"]
     });
   }
 }
@@ -68176,6 +68393,20 @@ class MailboxService {
       params
     });
   }
+  /** I messaggi degli agenti salvati nel registro del giro. */
+  roundMessages(projectPath, roundId) {
+    const params = new _angular_common_http__WEBPACK_IMPORTED_MODULE_0__.HttpParams().set('projectPath', projectPath);
+    return this.http.get(`/api/A2A/workflow/rounds/${encodeURIComponent(roundId)}/messages`, {
+      params
+    });
+  }
+  /** «Archivia i giri chiusi»: tutti quelli conclusi, fermi o annullati, per tutto il progetto. */
+  archiveClosedRounds(projectPath) {
+    const params = new _angular_common_http__WEBPACK_IMPORTED_MODULE_0__.HttpParams().set('projectPath', projectPath);
+    return this.http.post('/api/A2A/mailbox/rounds/archive-closed', null, {
+      params
+    });
+  }
   archiveRound(projectPath, roundId, archive) {
     const params = new _angular_common_http__WEBPACK_IMPORTED_MODULE_0__.HttpParams().set('projectPath', projectPath);
     return this.http.post(`/api/A2A/mailbox/rounds/${encodeURIComponent(roundId)}/${archive ? 'archive' : 'unarchive'}`, null, {
@@ -74025,4 +74256,4 @@ DragDropModule.ɵinj = /* @__PURE__ */_angular_core__WEBPACK_IMPORTED_MODULE_10_
 /***/ })
 
 }]);
-//# sourceMappingURL=src_app_md-explorer_md-explorer_module_ts.faf26e78a29e0d81.js.map
+//# sourceMappingURL=src_app_md-explorer_md-explorer_module_ts.c79e673d0d4ce6e1.js.map

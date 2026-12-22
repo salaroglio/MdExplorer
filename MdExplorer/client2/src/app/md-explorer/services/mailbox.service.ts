@@ -20,6 +20,8 @@ export interface MailboxMessage {
   projectPath: string;
   body: string;
   bodyPreview: string;
+  /** I KB, solo se il messaggio è molto lungo: è comunque intero. */
+  longKb?: number | null;
   topics: string[];
   createdAt: string;
   readAt: string | null;
@@ -267,13 +269,36 @@ export interface MailRound {
   endedHow?: string | null;
   /** Il ramo in cui è stato fuso, o il nome del ramo di progetto. */
   endedBranch?: string | null;
-  /** Archiviato nella tua posta (il registro del giro non cambia). */
+  /** Archiviato: per tutto il progetto, o (segni di prima del 22/12/2026) solo su questo computer. */
   archived?: boolean;
+  /** Chi l'ha archiviato per tutti, e quando. */
+  archivedBy?: string | null;
+  archivedAt?: string | null;
+  /** Giro chiuso che chi guarda non può archiviare: chi può. */
+  whyNotArchive?: string | null;
+  /** Chiuso e non ancora archiviato per tutti: lo prende «Archivia i giri chiusi». */
+  toArchive?: boolean;
   stepsDone: number;
   stepsTotal: number;
   /** I turni di lavoro del giro, senza trattini: un messaggio con uno di questi `runId` è del giro. */
   runs: string[];
   steps: AwaitedWork[];
+}
+
+/** Un messaggio di un agente letto dal registro del giro, da qualunque computer. */
+export interface RoundMessage {
+  id: string;
+  at: string;
+  step: string;
+  attempt: number;
+  agent: string;
+  body: string;
+  /** I testi dei pulsanti proposti (qui non si premono). */
+  replies: string[];
+  /** I KB, solo se il messaggio è molto lungo: è comunque intero. */
+  longKb?: number | null;
+  /** È anche nella posta di questo computer. */
+  here: boolean;
 }
 
 /** Un file della struttura del workflow cambiato nel ramo del giro (D19). */
@@ -608,6 +633,18 @@ export class MailboxService {
     const params = new HttpParams().set('projectPath', projectPath);
     return this.http.post<{ how: string; branch: string; commit: string; folder?: string | null }>(
       `/api/A2A/workflow/rounds/${encodeURIComponent(roundId)}/merge`, null, { params });
+  }
+
+  /** I messaggi degli agenti salvati nel registro del giro. */
+  roundMessages(projectPath: string, roundId: string): Observable<{ messages: RoundMessage[] }> {
+    const params = new HttpParams().set('projectPath', projectPath);
+    return this.http.get<{ messages: RoundMessage[] }>(`/api/A2A/workflow/rounds/${encodeURIComponent(roundId)}/messages`, { params });
+  }
+
+  /** «Archivia i giri chiusi»: tutti quelli conclusi, fermi o annullati, per tutto il progetto. */
+  archiveClosedRounds(projectPath: string): Observable<{ rounds: number }> {
+    const params = new HttpParams().set('projectPath', projectPath);
+    return this.http.post<{ rounds: number }>('/api/A2A/mailbox/rounds/archive-closed', null, { params });
   }
 
   archiveRound(projectPath: string, roundId: string, archive: boolean): Observable<{ archived: boolean; messages: number }> {

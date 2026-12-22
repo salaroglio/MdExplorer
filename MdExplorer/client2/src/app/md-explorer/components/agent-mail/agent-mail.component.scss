@@ -339,3 +339,11 @@
   color: var(--mat-sys-error, #b3261e);
   margin-right: 8px;
 }
+
+.detail.round .step-message {
+  max-width: 900px; margin: 0 0 6px 28px; font-size: 13px;
+  summary { cursor: pointer; opacity: 0.85; }
+  .detail-text { margin: 6px 0; }
+}
+
+.long-message { font-size: 12px; font-weight: 600; color: #b06000; }

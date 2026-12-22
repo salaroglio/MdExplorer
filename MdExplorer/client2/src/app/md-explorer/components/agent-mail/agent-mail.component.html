@@ -18,6 +18,10 @@
             [matTooltip]="'AGENT_MAIL.ARCHIVE_READ_TIP' | translate">
       <mat-icon>inventory_2</mat-icon> {{ 'AGENT_MAIL.ARCHIVE_READ' | translate: { count: readToArchive.length } }}
     </button>
+    <button mat-button class="btn-archive-closed" *ngIf="!showArchive && closedRounds > 0" (click)="archiveClosedRounds()" [disabled]="loading"
+            [matTooltip]="'AGENT_MAIL.ROUNDS_ARCHIVE_TIP' | translate">
+      <mat-icon>inventory_2</mat-icon> {{ 'AGENT_MAIL.ROUNDS_ARCHIVE' | translate: { count: closedRounds } }}
+    </button>
     <button mat-button class="btn-toggle-archive" (click)="toggleArchive()">
       <mat-icon>{{ showArchive ? 'inbox' : 'inventory_2' }}</mat-icon>
       {{ (showArchive ? 'AGENT_MAIL.SHOW_MAIL' : 'AGENT_MAIL.SHOW_ARCHIVE') | translate }}
@@ -129,11 +133,16 @@
                 <mat-icon>cancel</mat-icon> {{ 'AGENT_MAIL.ROUND_CANCEL' | translate }}
               </button>
             </span>
-            <button mat-stroked-button class="btn-archive-round" *ngIf="!showArchive && (selected.round.finished || selected.round.stopped || selected.round.cancelled)" (click)="archiveRound(selected, true)"
+            <span *ngIf="!showArchive && selected.round.whyNotArchive" [matTooltip]="selected.round.whyNotArchive">
+              <button mat-stroked-button class="btn-archive-round" disabled>
+                <mat-icon>inventory_2</mat-icon> {{ 'AGENT_MAIL.ROUND_ARCHIVE' | translate }}
+              </button>
+            </span>
+            <button mat-stroked-button class="btn-archive-round" *ngIf="!showArchive && !selected.round.whyNotArchive && (selected.round.finished || selected.round.stopped || selected.round.cancelled)" (click)="archiveRound(selected, true)"
                     [matTooltip]="'AGENT_MAIL.ROUND_ARCHIVE_TIP' | translate">
               <mat-icon>inventory_2</mat-icon> {{ 'AGENT_MAIL.ROUND_ARCHIVE' | translate }}
             </button>
-            <button mat-stroked-button class="btn-unarchive-round" *ngIf="showArchive" (click)="archiveRound(selected, false)">
+            <button mat-stroked-button class="btn-unarchive-round" *ngIf="showArchive" [disabled]="!!selected.round.whyNotArchive" (click)="archiveRound(selected, false)">
               <mat-icon>unarchive</mat-icon> {{ 'AGENT_MAIL.UNARCHIVE' | translate }}
             </button>
           </div>
@@ -161,6 +170,7 @@
             </ng-container>
           </div>
           <p class="detail-hint">{{ 'AGENT_MAIL.ROUND_HINT' | translate: { who: selected.round.startedBy || '?', id: selected.round.id } }}</p>
+          <p class="detail-hint" *ngIf="selected.round.archivedBy">{{ 'AGENT_MAIL.ROUND_ARCHIVED_BY' | translate: { who: selected.round.archivedBy, when: (selected.round.archivedAt | date:'medium') } }}</p>
           <p class="detail-hint" *ngIf="selected.round.cancelled && selected.round.cancelNote">{{ 'AGENT_MAIL.ROUND_CANCEL_NOTE' | translate: { note: selected.round.cancelNote } }}</p>
           <div class="decline-form merge-form" *ngIf="mergingRound && selected.round.ownBranch">
             <p class="reply-label">{{ 'AGENT_MAIL.ROUND_MERGE_CONFIRM_TEXT' | translate: { branch: selected.round.branch, base: selected.round.baseBranch } }}</p>
@@ -207,7 +217,8 @@
           </ng-container>
           <div class="reply-label">{{ 'AGENT_MAIL.ROUND_STEPS' | translate }}</div>
           <div class="round-steps">
-            <div class="round-step" *ngFor="let w of selected.round.steps" [ngClass]="'awaited-' + w.state" [title]="w.note || ''">
+            <ng-container *ngFor="let w of selected.round.steps">
+            <div class="round-step" [ngClass]="'awaited-' + w.state" [title]="w.note || ''">
               <mat-icon>{{ awaitedIcon(w.state) }}</mat-icon>
               <span class="step-label">{{ w.label }}</span>
               <span class="step-owner">{{ w.owner || w.agent || w.person }}</span>
@@ -220,9 +231,19 @@
               </button>
               <span class="step-state">{{ ('AGENT_MAIL.AWAITED_' + w.state) | translate }}</span>
             </div>
+            <!-- Ciò che l'agente ha scritto da un altro computer: dal registro del giro. -->
+            <details class="step-message" *ngFor="let m of elsewhere[w.step || '']">
+              <summary>
+                {{ 'AGENT_MAIL.STEP_MESSAGE' | translate: { agent: m.agent, when: (m.at | date:'short') } }}
+                <span class="long-message" *ngIf="m.longKb">{{ 'AGENT_MAIL.LONG_MESSAGE' | translate: { kb: m.longKb } }}</span>
+              </summary>
+              <div class="detail-text">{{ m.body }}</div>
+              <div class="chips" *ngIf="m.replies.length"><span class="chip" *ngFor="let r of m.replies">{{ r }}</span></div>
+            </details>
+            </ng-container>
           </div>
-          <div class="reply-label">{{ 'AGENT_MAIL.ROUND_MESSAGES' | translate: { count: selected.roundMessages?.length || 0 } }}</div>
-          <p class="reply-none" *ngIf="!selected.roundMessages?.length">{{ 'AGENT_MAIL.ROUND_NO_MESSAGES' | translate }}</p>
+          <div class="reply-label" *ngIf="selected.roundMessages?.length || !elsewhereCount">{{ 'AGENT_MAIL.ROUND_MESSAGES' | translate: { count: selected.roundMessages?.length || 0 } }}</div>
+          <p class="reply-none" *ngIf="!selected.roundMessages?.length && !elsewhereCount">{{ 'AGENT_MAIL.ROUND_NO_MESSAGES' | translate }}</p>
           <button type="button" class="round-message" *ngFor="let m of selected.roundMessages" [class.unread]="m.unread" (click)="select(m)">
             <mat-icon>smart_toy</mat-icon>
             <span class="rm-from">{{ m.from }}</span>
@@ -248,7 +269,7 @@
                     [matTooltip]="'CONSOLIDATE.HINT' | translate">
               <mat-icon>auto_awesome</mat-icon> {{ 'CONSOLIDATE.ACTION' | translate }}
             </button>
-            <button mat-stroked-button class="btn-unarchive" *ngIf="showArchive" (click)="unarchive(selected)">
+            <button mat-stroked-button class="btn-unarchive" *ngIf="showArchive && !selected.parentRound" (click)="unarchive(selected)">
               <mat-icon>unarchive</mat-icon> {{ 'AGENT_MAIL.UNARCHIVE' | translate }}
             </button>
           </div>
@@ -256,6 +277,7 @@
             <span class="chip" *ngFor="let t of selected.message.topics">{{ t }}</span>
           </div>
 
+          <p class="detail-hint long-message" *ngIf="selected.message.longKb">{{ 'AGENT_MAIL.LONG_MESSAGE' | translate: { kb: selected.message.longKb } }}</p>
           <div class="detail-text">{{ selected.message.body }}</div>
 
           <!-- «Consolida nella memoria»: i fatti dell'agente, quelli scelti vanno nella sua scheda, il resto decade. -->

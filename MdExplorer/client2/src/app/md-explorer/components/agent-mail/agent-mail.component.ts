@@ -14,7 +14,7 @@ import { EMPTY, forkJoin, Observable, of, Subscription } from 'rxjs';
 import { catchError, finalize, map, switchMap } from 'rxjs/operators';
 
 import { RoundStructureDialogComponent } from '../round-structure-dialog/round-structure-dialog.component';
-import { MailboxMessage, MailboxService, MailReply, AwaitedWork, ToStartAssignment, ReplyTarget, MailRound, MemFact, StartableWorkflow, RoundStructure, StepSheet, StepSheetInput, StepSheetPerson, StepSheetNeighbour, WorkflowChangeRequest, takenMessage } from '../../services/mailbox.service';
+import { MailboxMessage, MailboxService, MailReply, AwaitedWork, ToStartAssignment, ReplyTarget, MailRound, RoundMessage, MemFact, StartableWorkflow, RoundStructure, StepSheet, StepSheetInput, StepSheetPerson, StepSheetNeighbour, WorkflowChangeRequest, takenMessage } from '../../services/mailbox.service';
 import { AiChatService } from '../../../services/ai-chat.service';
 import { WorkflowSettingsDialogComponent } from '../workflow-settings-dialog/workflow-settings-dialog.component';
 import { WorkflowStartDialogComponent } from '../workflow-start-dialog/workflow-start-dialog.component';
@@ -168,6 +168,7 @@ export class AgentMailComponent implements OnInit, OnDestroy {
     }).subscribe({
       next: ({ inbox, reviews, federation, rounds, changes }) => {
         // In posta i giri non archiviati; nell'archivio quelli archiviati (P3).
+        this.closedRounds = (rounds.rounds || []).filter(r => r.toArchive).length;
         this.rounds = (rounds.rounds || []).filter(r => !!r.archived === this.showArchive);
         this.unread = inbox.unread || 0;
         this.messageCount = (inbox.messages || []).length;
@@ -571,6 +572,8 @@ export class AgentMailComponent implements OnInit, OnDestroy {
     this.document = null;
     this.replyDraft = '';
     this.artifacts = [];
+    this.elsewhere = {};
+    this.elsewhereCount = 0;
     this.loadArtifacts();
 
     // Aprire un messaggio è leggerlo.
@@ -582,9 +585,42 @@ export class AgentMailComponent implements OnInit, OnDestroy {
     }
   }
 
+  /** I messaggi del giro nati su un altro computer, per step: si leggono dentro lo step, non sono «da leggere». */
+  elsewhere: { [step: string]: RoundMessage[] } = {};
+  elsewhereCount = 0;
+  /** I giri chiusi che «Archivia i giri chiusi» toglie dalla posta di tutti. */
+  closedRounds = 0;
+
+  private loadElsewhere(item: MailItem): void {
+    this.mailbox.roundMessages(this.data?.projectPath || '', item.round.id).subscribe({
+      next: r => {
+        if (this.selected?.kind !== 'round' || this.selected.id !== item.id) return;
+        const found = (r.messages || []).filter(m => !m.here);
+        // Stessi messaggi di prima: non si ridisegna, così quello aperto resta aperto.
+        if (this.elsewhereCount === found.length) return;
+        const byStep: { [step: string]: RoundMessage[] } = {};
+        for (const m of found) (byStep[m.step] = byStep[m.step] || []).push(m);
+        this.elsewhere = byStep;
+        this.elsewhereCount = found.length;
+      },
+      error: err => this.showError(err),
+    });
+  }
+
+  archiveClosedRounds(): void {
+    this.mailbox.archiveClosedRounds(this.data?.projectPath || '').subscribe({
+      next: r => {
+        this.snackBar.open(this.translate.instant('AGENT_MAIL.ROUNDS_ARCHIVED', { count: r.rounds }), 'OK', { duration: 4000 });
+        this.reload();
+      },
+      error: err => this.showError(err),
+    });
+  }
+
   /** I percorsi di documenti che il messaggio cita, e dove stanno adesso. */
   private loadArtifacts(): void {
     const item = this.selected;
+    if (item?.kind === 'round') { this.loadElsewhere(item); return; }
     if (!item || item.kind !== 'message') return;
     const paths = Array.from(new Set(((item.message.body || '').match(/[A-Za-z0-9_.\-\/]+\.md\b/g) || []).filter(p => p.includes('/'))));
     if (!paths.length) { this.artifacts = []; return; }

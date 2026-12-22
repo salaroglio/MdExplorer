@@ -51,6 +51,7 @@ namespace MdExplorer.Controllers.A2A
         private readonly IHubContext<MdExplorer.Hubs.MonitorMDHub> _hubContext;
         private readonly ILogger<A2AMessagingController> _logger;
         private readonly MdExplorer.Services.AgentRun.IAgentWakeGuard _wakeGuard;
+        private readonly MdExplorer.Services.AgentRun.IAgentWorkflowExecutor _workflow;
 
         public A2AMessagingController(
             IRunTokenStore tokens,
@@ -66,8 +67,10 @@ namespace MdExplorer.Controllers.A2A
             MdExplorer.Services.Federation.IEffectiveOwnerIdentity effectiveIdentity,
             IHubContext<MdExplorer.Hubs.MonitorMDHub> hubContext,
             ILogger<A2AMessagingController> logger,
-            MdExplorer.Services.AgentRun.IAgentWakeGuard wakeGuard)
+            MdExplorer.Services.AgentRun.IAgentWakeGuard wakeGuard,
+            MdExplorer.Services.AgentRun.IAgentWorkflowExecutor workflow)
         {
+            _workflow = workflow;
             _wakeGuard = wakeGuard;
             _hubContext = hubContext;
             _tokens = tokens;
@@ -169,6 +172,9 @@ namespace MdExplorer.Controllers.A2A
                 });
                 if (!toUser.Accepted)
                     return StatusCode(409, new { error = toUser.RejectionReason });
+
+                // Se il turno è uno step di un giro, il messaggio va anche nel registro condiviso (22/12/2026).
+                _workflow.RecordMessage(claims, toUser.MessageId, request.Message, repliesJson);
 
                 _logger.LogInformation("[A2A/send] {From} -> user accodato (task {Task}, risposte proposte: {Replies})",
                     claims.AgentName, toUser.TaskId, request.Replies?.Count.ToString() ?? "non indicate");

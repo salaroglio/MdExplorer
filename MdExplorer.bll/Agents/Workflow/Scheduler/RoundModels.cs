@@ -215,8 +215,71 @@ namespace MdExplorer.Features.Agents.Workflow.Scheduler
         public string File { get; set; }
     }
 
+    /// <summary>
+    /// Il giro archiviato, o riportato in posta (22/12/2026): vale per tutto il progetto, con chi e quando. Un file nuovo ogni
+    /// volta (<c>archivio-&lt;id&gt;.giro</c>), così due persone non scrivono mai lo stesso; vale l'ultimo.
+    /// </summary>
+    public class RoundArchiving
+    {
+        [JsonPropertyName("mde_round_archive")] public int Format { get; set; } = 1;
+        /// <summary>Ordinabile nel tempo (è anche nel nome del file).</summary>
+        [JsonPropertyName("id")] public string Id { get; set; }
+        [JsonPropertyName("at")] public DateTime At { get; set; }
+        [JsonPropertyName("by")] public string By { get; set; }
+        /// <summary>Vero = archiviato; falso = riportato in posta.</summary>
+        [JsonPropertyName("archived")] public bool Archived { get; set; }
+        /// <summary>
+        /// Quanti eventi aveva il giro in quel momento: se poi ne ha di più è ripartito, e torna in posta. Si conta invece di
+        /// confrontare le ore, perché gli orologi di due computer non sono d'accordo.
+        /// </summary>
+        [JsonPropertyName("events")] public int Events { get; set; }
+    }
+
+    /// <summary>
+    /// Ciò che un agente ha scritto alla persona durante uno step (22/12/2026), intero: il registro non taglia mai un
+    /// messaggio, al più segnala che è lungo (<see cref="IsLong"/>). Un file per messaggio, <c>messaggio-&lt;id&gt;.giro</c>.
+    /// </summary>
+    public class RoundMessage
+    {
+        /// <summary>Da qui in su (byte) il messaggio si segnala come molto lungo. Si salva lo stesso, intero. La posta ne rifiuta uno oltre i 32.768 caratteri.</summary>
+        public const int LongFrom = 16 * 1024;
+
+        [JsonPropertyName("mde_round_message")] public int Format { get; set; } = 1;
+        /// <summary>L'id del messaggio nella posta del computer su cui è nato: lì non si mostra due volte.</summary>
+        [JsonPropertyName("id")] public Guid Id { get; set; }
+        [JsonPropertyName("at")] public DateTime At { get; set; }
+        [JsonPropertyName("step")] public string Step { get; set; }
+        [JsonPropertyName("round")] public int Round { get; set; } = 1;
+        [JsonPropertyName("attempt")] public int Attempt { get; set; } = 1;
+        [JsonPropertyName("run")] public string Run { get; set; }
+        [JsonPropertyName("agent")] public string Agent { get; set; }
+        [JsonPropertyName("body")] public string Body { get; set; }
+        /// <summary>I testi dei pulsanti proposti. Quello premuto è nell'evento <see cref="RoundEventType.Replied"/>.</summary>
+        [JsonPropertyName("replies")] public List<string> Replies { get; set; }
+
+        [JsonIgnore] public int Bytes => System.Text.Encoding.UTF8.GetByteCount(Body ?? "");
+        [JsonIgnore] public bool IsLong => Bytes >= LongFrom;
+
+        /// <summary>I KB di un testo molto lungo; null se non lo è.</summary>
+        public static int? LongKb(string body)
+            => System.Text.Encoding.UTF8.GetByteCount(body ?? "") is var bytes && bytes >= LongFrom ? bytes / 1024 : null;
+    }
+
     public class RoundState
     {
+        /// <summary>Le archiviazioni del giro, dalla prima all'ultima.</summary>
+        public List<RoundArchiving> Archivings { get; } = new();
+
+        /// <summary>Tutti gli eventi scritti finora: serve a capire se un giro archiviato è ripartito.</summary>
+        public int EventCount => Steps.Values.Sum(s => s.Events.Count) + Returns.Count;
+
+        /// <summary>
+        /// L'archiviazione in vigore; null se il giro è in posta: mai archiviato, riportato in posta o ripartito dopo. Un giro
+        /// annullato non riparte: un evento arrivato tardi non lo riporta in posta.
+        /// </summary>
+        public RoundArchiving ArchivedBy
+            => Archivings.LastOrDefault() is { Archived: true } last && (Cancelled != null || EventCount <= last.Events) ? last : null;
+
         /// <summary>Come è finito il ramo del giro; null finché non è finito.</summary>
         public RoundEnding Ended { get; set; }
 
