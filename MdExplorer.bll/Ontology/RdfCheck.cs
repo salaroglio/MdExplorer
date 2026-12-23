@@ -34,6 +34,7 @@ namespace MdExplorer.Features.Ontology
             if (string.IsNullOrWhiteSpace(projectRoot) || !Directory.Exists(projectRoot))
                 throw new ArgumentException(UiText.Say($"La cartella del progetto '{projectRoot}' non esiste.", $"The project folder '{projectRoot}' does not exist."));
             var root = Path.GetFullPath(projectRoot);
+            RdfUris.DoNotKeep();
 
             var shapeFiles = Expand(root, shapes, "*.ttl", "shapes");
             var dataFiles = Expand(root, data, "*.ttl", "data").Where(f => !shapeFiles.Contains(f)).ToList();

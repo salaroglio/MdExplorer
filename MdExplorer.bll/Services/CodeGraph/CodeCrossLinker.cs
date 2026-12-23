@@ -458,9 +458,19 @@ namespace MdExplorer.Features.Services.CodeGraph
             return others.Where(o => Fingerprint(o.Script) != before[o.Path]).Select(o => o.Path).ToList();
         }
 
+        /// <summary>
+        /// L'impronta di archi ed esterni, per sapere quali script sono cambiati. Un hash e non il testo: si tiene per tutti gli
+        /// script del linguaggio insieme, e il testo sarebbe una seconda copia del grafo in memoria.
+        /// </summary>
         private static string Fingerprint(CodeScript s)
-            => string.Join("\n", s.Edges.Select(e => $"{e.SourceId}|{e.TargetId}|{e.Relation}|{e.Confidence}|{e.Line}|{e.Written}"))
-               + "\n#" + string.Join(",", s.Symbols.Where(x => x.Kind == "external").Select(x => x.Id));
+        {
+            using var hash = System.Security.Cryptography.IncrementalHash.CreateHash(System.Security.Cryptography.HashAlgorithmName.SHA256);
+            void Add(string text) => hash.AppendData(System.Runtime.InteropServices.MemoryMarshal.AsBytes(text.AsSpan()));
+            foreach (var e in s.Edges) Add($"{e.SourceId}|{e.TargetId}|{e.Relation}|{e.Confidence}|{e.Line}|{e.Written}\n");
+            Add("#");
+            foreach (var x in s.Symbols) if (x.Kind == "external") Add(x.Id + ",");
+            return Convert.ToBase64String(hash.GetHashAndReset());
+        }
 
         private static int Rank(string confidence) => confidence switch { "extracted" => 2, "inferred" => 1, _ => 0 };
         private static string Cap(string confidence, string max) => max != null && Rank(max) < Rank(confidence) ? max : confidence;

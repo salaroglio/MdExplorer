@@ -130,7 +130,8 @@ namespace MdExplorer.Features.Services.CodeGraph
                     : UiText.Say($"schema {headerLine.Schema} ritirato (atteso {CodeScriptParser.CurrentSchema}): il file del grafo viene cancellato e rigenerato alla prossima analisi.",
                         $"schema {headerLine.Schema} is retired (expected {CodeScriptParser.CurrentSchema}): the graph file is deleted and regenerated at the next analysis."));
 
-            var graph = new Graph();
+            MdExplorer.Features.Ontology.RdfUris.DoNotKeep();
+            using var graph = new Graph();
             try { new TurtleParser().Load(graph, new StringReader(content)); }
             catch (RdfParseException ex) { throw new CodeScriptFormatException(scriptPath, ex.StartLine, UiText.Say("Turtle non valido: ", "Invalid Turtle: ") + ex.Message); }
 

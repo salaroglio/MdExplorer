@@ -1660,6 +1660,7 @@ namespace MdExplorer.Services.CodeGraph
             var gone = new List<(string Path, CodeScript Script)>();
             var mine = new HashSet<string>(own.Select(o => o.Path), StringComparer.Ordinal);
             var others = new List<(string Path, CodeScript Script, string ScriptPath)>();
+            var strings = new CodeScriptStrings();   // gli script restano in memoria tutti insieme: i testi uguali una volta sola
             var root = CodeGraphPaths.GetScriptsRoot(projectPath);
             if (Directory.Exists(root))
                 foreach (var scriptPath in Directory.EnumerateFiles(root, "*" + CodeGraphPaths.AstScriptSuffix, SearchOption.AllDirectories))
@@ -1673,7 +1674,12 @@ namespace MdExplorer.Services.CodeGraph
                         try { gone.Add((header.Source, CodeScriptTurtle.Read(File.ReadAllText(scriptPath), scriptPath))); } catch (CodeScriptFormatException) { }
                         continue;
                     }
-                    try { others.Add((header.Source, CodeScriptTurtle.Read(File.ReadAllText(scriptPath), scriptPath), scriptPath)); }
+                    try
+                    {
+                        var script = CodeScriptTurtle.Read(File.ReadAllText(scriptPath), scriptPath);
+                        strings.Share(script);
+                        others.Add((header.Source, script, scriptPath));
+                    }
                     catch (Exception ex) { outcome.Warnings.Add(CodeWarnings.FileUnreadable, UiText.Say($"{header.Source}: file del grafo non leggibile per il ricollegamento ({ex.Message})", $"{header.Source}: graph file not readable for relinking ({ex.Message})")); }
                 }
             var otherScripts = others.Select(o => (o.Path, o.Script)).ToList();
