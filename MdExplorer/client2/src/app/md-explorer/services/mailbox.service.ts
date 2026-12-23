@@ -42,6 +42,8 @@ export interface MailboxMessage {
   answered?: boolean;
   /** «Tocca a te»: il passo di una persona nel workflow. I pulsanti sono i suoi esiti e chiudono il passo. */
   personStep?: boolean;
+  /** Un agente lanciato a mano che ha finito senza consegnare file: da fare finché non si apre. */
+  nothingDelivered?: boolean;
   /** «Rifai o tieni?» (D17): un passo già fatto dipende da un passo rifatto dopo un ritorno. */
   recheck?: boolean;
   /** D20: il giro del passo. */

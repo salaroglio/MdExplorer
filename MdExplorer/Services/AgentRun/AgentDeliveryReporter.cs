@@ -17,6 +17,9 @@ namespace MdExplorer.Services.AgentRun
         /// (null = nuovo thread).
         /// </summary>
         void ReportNotPublished(string projectPath, string agentName, DeliveryAttempt attempt, string contextId = null);
+
+        /// <summary>Un agente ha finito senza consegnare file e senza scrivere niente alla persona: lo dice MDE, con la sua ultima risposta.</summary>
+        void ReportNothingDelivered(string projectPath, string agentName, string runId, string lastWords);
     }
 
     public class AgentDeliveryReporter : IAgentDeliveryReporter
@@ -31,6 +34,24 @@ namespace MdExplorer.Services.AgentRun
             _language = language;
             _mailbox = mailbox;
             _logger = logger;
+        }
+
+        public void ReportNothingDelivered(string projectPath, string agentName, string runId, string lastWords)
+        {
+            var words = string.IsNullOrWhiteSpace(lastWords) ? null : lastWords.Trim();
+            // Oltre il limite della posta l'avviso verrebbe rifiutato: si riporta la fine, e lo si dice.
+            const int max = 20000;
+            var partial = words?.Length > max;
+            if (partial) words = words.Substring(words.Length - max);
+            var body = MdExplorer.Features.Agents.AgentTexts.Pick(_language.Current,
+                "[INFO] Lavoro finito senza consegnare file." + (words == null ? "" : "\n\nUltima risposta dell'agente" + (partial ? $" (solo gli ultimi {max} caratteri)" : "") + ":\n" + words),
+                "[INFO] Work finished without delivering files." + (words == null ? "" : "\n\nLast answer of the agent" + (partial ? $" (only the last {max} characters)" : "") + ":\n" + words));
+            var result = _mailbox.Enqueue(new EnqueueRequest
+            {
+                ProjectPath = projectPath, FromAgent = agentName, ToAgent = ConversationHopGuard.UserRecipient, Body = body,
+                RunId = runId, TriggerSource = MdExplorer.Features.Agents.AgentTexts.NothingDeliveredSource,
+            });
+            if (!result.Accepted) _logger.LogError("[Delivery] '{Agent}': finito senza consegnare file, avviso rifiutato: {Why}", agentName, result.RejectionReason);
         }
 
         public void ReportNotPublished(string projectPath, string agentName, DeliveryAttempt attempt, string contextId = null)

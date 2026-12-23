@@ -850,6 +850,10 @@ namespace MdExplorer.Controllers.A2A
             var withReplies = _session.GetDal<AgentMessage>().GetList()
                 .Where(m => m.ToAgent == ConversationHopGuard.UserRecipient && m.ArchivedAt == null && m.Replies != null)
                 .ToList();
+            var emptyHanded = _session.GetDal<AgentMessage>().GetList()
+                .Where(m => m.ToAgent == ConversationHopGuard.UserRecipient && m.ArchivedAt == null && m.ReadAt == null
+                            && m.TriggerSource == MdExplorer.Features.Agents.AgentTexts.NothingDeliveredSource && m.Replies == null)
+                .ToList();
             _session.Commit();
 
             bool InProject(string path) => string.IsNullOrWhiteSpace(projectPath) || AgentPathComparer.Equals(path, projectPath);
@@ -867,7 +871,8 @@ namespace MdExplorer.Controllers.A2A
                 try { changes = _workflow.ChangeRequests(projectPath).Count(c => c.Mine && c.Request.Status == MdExplorer.Features.Agents.Workflow.WorkflowChangeRequest.Pending); }
                 catch (Exception ex) { _logger.LogWarning(ex, "[Posta] richieste di modifica di {Project} non lette", projectPath); }
             }
-            return AwaitingOwner(projectPath).Count + stopped.Count + federation.Count(r => InProject(r.ProjectPath)) + choices + changes;
+            return AwaitingOwner(projectPath).Count + stopped.Count + federation.Count(r => InProject(r.ProjectPath)) + choices + changes
+                   + emptyHanded.Count(m => InProject(m.ProjectPath) && !held(m));
         }
 
         /// <summary>Un rifiuto il cui passo del giro è già ripartito non è più da fare.</summary>
@@ -1371,6 +1376,8 @@ namespace MdExplorer.Controllers.A2A
                               || context != null && context.DeclaresReplies.Contains(m.ProjectPath + "\n" + m.FromAgent),
             // Il «tocca a te» di un passo di una persona: i pulsanti sono i suoi esiti e chiudono il passo.
             personStep = MdExplorer.Features.Agents.AgentTexts.IsWorkflowQuestion(m.TriggerSource),
+            // Un agente lanciato a mano che ha finito senza consegnare file: da fare finché non si apre.
+            nothingDelivered = m.TriggerSource == MdExplorer.Features.Agents.AgentTexts.NothingDeliveredSource,
             // «Rifai o tieni?» dopo un ritorno a un passo precedente (D17): i pulsanti decidono, non chiudono un passo.
             recheck = m.TriggerSource == MdExplorer.Features.Agents.AgentTexts.RecheckSource,
             // L'artefatto del turno che ha scritto questo messaggio: pending = ancora da decidere, rejected =

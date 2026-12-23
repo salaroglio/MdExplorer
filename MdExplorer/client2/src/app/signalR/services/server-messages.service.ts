@@ -103,7 +103,11 @@ export class MdServerMessagesService {
     triggerSource: string,
     phase: 'started' | 'completed' | 'failed' | 'cancelled',
     error?: string,
-    outputTail?: string
+    outputTail?: string,
+    projectPath?: string,
+    /** Il nome dell'agente nella città: quello che firma i suoi messaggi. */
+    fromAgent?: string,
+    nothingDelivered?: boolean
   }>();
 
   // Who is working right now in a project (AgentActivityBroadcaster): the whole list at every start and end

@@ -210,7 +210,8 @@ export class AgentMailComponent implements OnInit, OnDestroy {
    * non ha scritto) resta in prima fila: quello che è da decidere non deve mai sparire.
    */
   private arrange(toStart: MailItem[], messages: MailItem[], reviews: MailItem[], federation: MailItem[]): MailItem[] {
-    const newestFirst = (a: MailItem, b: MailItem) => (b.when || '').localeCompare(a.when || '');
+    const time = (i: MailItem) => Date.parse(i.when || '') || 0;
+    const newestFirst = (a: MailItem, b: MailItem) => time(b) - time(a);
 
     // Più messaggi nello stesso turno: la richiesta va sotto l'ultimo, che è quello che chiude il lavoro.
     const parentOf = new Map<string, MailItem>();
@@ -251,6 +252,7 @@ export class AgentMailComponent implements OnInit, OnDestroy {
       if (top.kind !== 'message') return true;                          // da avviare, da approvare da sola, richiesta di un collega
       const m = top.message;
       return !!top.hasPending                                           // il suo artefatto è da approvare
+        || (!!m?.nothingDelivered && !m.read)                           // finito senza consegnare file, non ancora aperto
         || ((m?.replies?.length || 0) > 0 && !m?.answered);             // pulsanti a cui non hai ancora risposto
     };
     // Un messaggio è di un giro se l'ha scritto uno dei turni del giro (P3): sta dentro il giro, non sparso.
@@ -296,6 +298,10 @@ export class AgentMailComponent implements OnInit, OnDestroy {
       roundGroups.push(rows);
     }
     sections.rounds = [...roundGroups, ...sections.rounds];
+
+    // In cima l'ultima cosa arrivata, di qualunque tipo: conta la riga più recente del gruppo (la consegna sotto il suo messaggio).
+    const latest = (rows: MailItem[]) => Math.max(...rows.map(time));
+    sections.todo.sort((a, b) => latest(b) - latest(a));
 
     // «Archivia i letti» (P4): i messaggi letti della sezione Messaggi, quelli che non servono più.
     this.readToArchive = sections.messages.map(rows => rows[0]).filter(i => i.kind === 'message' && !i.unread).map(i => i.id);

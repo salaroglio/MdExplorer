@@ -162,7 +162,8 @@ class AppComponent {
     this.serverMessages.agentJobProgress$.subscribe(evt => {
       if (evt.phase === 'completed') {
         // Finito consegnando un lavoro da rivedere: lo dice l'avviso della consegna («Rivedi»), che questo coprirebbe.
-        if (evt.deliveredRequestId) return;
+        // Finito senza consegnare file: lo dice la posta, con il pulsante per aprire il messaggio.
+        if (evt.deliveredRequestId || evt.nothingDelivered) return;
         this.snackBar.open(this.translate.instant('APP.AGENT_COMPLETED', {
           agent: evt.agentName
         }), 'OK', {
@@ -24929,8 +24930,8 @@ __webpack_require__.r(__webpack_exports__);
 // Questo file è generato automaticamente dallo script update-version.js
 // Non modificarlo manualmente.
 const versionInfo = {
-  version: '2026.12.23.5',
-  buildTime: '2026.12.23 11:38:49'
+  version: '2026.12.23.7',
+  buildTime: '2026.12.23 12:06:23'
 };
 
 /***/ }),
@@ -24964,4 +24965,4 @@ _angular_platform_browser__WEBPACK_IMPORTED_MODULE_3__.platformBrowser().bootstr
 /******/ var __webpack_exports__ = __webpack_require__.O();
 /******/ }
 ]);
-//# sourceMappingURL=main.e12d368e02fc68e9.js.map
+//# sourceMappingURL=main.eba5b88e896f857a.js.map

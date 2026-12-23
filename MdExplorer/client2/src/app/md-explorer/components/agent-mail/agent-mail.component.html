@@ -82,6 +82,7 @@
             <span class="row-kind" *ngIf="item.kind !== 'message' && !item.child">
               {{ (item.kind === 'review' ? 'AGENT_MAIL.KIND_REVIEW' : item.kind === 'tostart' ? 'AGENT_MAIL.KIND_TOSTART' : item.kind === 'round' ? 'AGENT_MAIL.KIND_ROUND' : item.kind === 'change' ? 'AGENT_MAIL.KIND_CHANGE' : 'AGENT_MAIL.KIND_FEDERATION') | translate }}
             </span>
+            <span class="row-kind" *ngIf="item.message?.nothingDelivered">{{ 'AGENT_MAIL.NOTHING_DELIVERED' | translate }}</span>
             <span class="row-preview">{{ item.preview }}</span>
           </span>
         </button>
@@ -277,6 +278,7 @@
             <span class="chip" *ngFor="let t of selected.message.topics">{{ t }}</span>
           </div>
 
+          <p class="detail-hint nothing-delivered" *ngIf="selected.message.nothingDelivered">{{ 'AGENT_MAIL.NOTHING_DELIVERED_HINT' | translate }}</p>
           <p class="detail-hint long-message" *ngIf="selected.message.longKb">{{ 'AGENT_MAIL.LONG_MESSAGE' | translate: { kb: selected.message.longKb } }}</p>
           <div class="detail-text">{{ selected.message.body }}</div>
 

@@ -132,7 +132,44 @@ namespace MdExplorer.Services.AgentRun
         /// <para>Fail-soft: un intoppo qui non trasforma un turno riuscito in un fallimento — ma
         /// si vede nel log, non si finge che sia andata.</para>
         /// </summary>
-        private async Task<MdExplorer.Abstractions.Entities.UserDB.AgentMergeRequest> PublishIsolatedWorkAsync(AgentRunRequestModel request, string agentName, CancellationToken ct)
+        /// <summary>
+        /// L'agente ha finito senza file: chi l'ha lanciato aspetta una consegna che non arriva. Il suo ultimo messaggio va tra le
+        /// cose da fare finché non viene aperto; se non ha scritto niente, lo dice MDE (23/12/2026).
+        /// </summary>
+        private void TellNothingDelivered(AgentRunRequestModel request, string agentName, string lastWords)
+        {
+            try
+            {
+                var run = request.RunId.ToString("N");
+                using (var scope = _scopeFactory.CreateScope())
+                {
+                    var db = scope.ServiceProvider.GetRequiredService<IUserSettingsDB>();
+                    db.Clear();
+                    db.BeginTransaction();
+                    try
+                    {
+                        var dal = db.GetDal<MdExplorer.Abstractions.Entities.UserDB.AgentMessage>();
+                        var last = dal.GetList().Where(m => m.RunId == run && m.ToAgent == ConversationHopGuard.UserRecipient)
+                            .OrderByDescending(m => m.CreatedAt).ToList().FirstOrDefault();
+                        if (last != null)
+                        {
+                            last.TriggerSource = MdExplorer.Features.Agents.AgentTexts.NothingDeliveredSource;
+                            dal.Save(last);
+                        }
+                        db.Commit();
+                        if (last != null) return;
+                    }
+                    catch { db.Rollback(); throw; }
+                }
+                _deliveryReporter.ReportNothingDelivered(request.ProjectPath, agentName, run, lastWords);
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "[AgentRun] '{Agent}': finito senza consegnare file, ma la posta non lo dice", agentName);
+            }
+        }
+
+        private async Task<(MdExplorer.Abstractions.Entities.UserDB.AgentMergeRequest Request, bool Nothing)> PublishIsolatedWorkAsync(AgentRunRequestModel request, string agentName, CancellationToken ct)
         {
             try
             {
@@ -142,14 +179,14 @@ namespace MdExplorer.Services.AgentRun
                 {
                     // Il lavoro c'è e non è stato pubblicato: lo deve sapere l'umano, non solo il log.
                     _deliveryReporter.ReportNotPublished(request.ProjectPath, agentName, attempt);
-                    return null;
+                    return (null, false);
                 }
                 var pushed = attempt?.Pushed;
                 if (pushed == null)
                 {
                     // Nessun commit = l'agente non ha toccato niente: è un esito, non un errore.
                     _logger.LogInformation("[AgentRun] '{Agent}': niente da consegnare dal posto di lavoro.", agentName);
-                    return null;
+                    return (null, true);
                 }
 
                 var changed = await _worktree.ChangedFilesAsync(request.ProjectPath, agentName, ct);
@@ -169,14 +206,14 @@ namespace MdExplorer.Services.AgentRun
 
                 _logger.LogInformation("[AgentRun] '{Agent}': lavoro consegnato su '{Branch}', {N} file.",
                     agentName, pushed.Branch, changed.Count);
-                return opened;
+                return (opened, false);
             }
             catch (Exception ex)
             {
                 _logger.LogError(ex,
                     "[AgentRun] consegna del lavoro isolato di '{Agent}' fallita: il lavoro è sul suo ramo, ma nessuno te l'ha chiesto di approvare.",
                     agentName);
-                return null;
+                return (null, false);
             }
         }
 
@@ -400,8 +437,12 @@ namespace MdExplorer.Services.AgentRun
                 // si pubblica e si chiede il permesso — lo stesso trattamento di un agente svegliato
                 // da un messaggio, perché è la stessa cosa: lavoro di una macchina che aspetta un sì.
                 MdExplorer.Abstractions.Entities.UserDB.AgentMergeRequest delivered = null;
+                var nothingDelivered = false;
                 if (isolate && turn.IsSuccess)
-                    delivered = await PublishIsolatedWorkAsync(request, a2aName, cts.Token);
+                {
+                    (delivered, nothingDelivered) = await PublishIsolatedWorkAsync(request, a2aName, cts.Token);
+                    if (nothingDelivered) TellNothingDelivered(request, a2aName, turn.Text);
+                }
                 try
                 {
                     _workflow.OnRunEnded(request.ProjectPath, a2aName, request.RunId.ToString("N"), null, delivered, turn.IsSuccess,
@@ -464,7 +505,10 @@ namespace MdExplorer.Services.AgentRun
                     phase = "completed",
                     outputTail = Tail(output),
                     // Ha anche consegnato un lavoro da rivedere: l'avviso della consegna dice già tutto, quello di fine turno lo coprirebbe.
-                    deliveredRequestId = delivered?.Id
+                    deliveredRequestId = delivered?.Id,
+                    projectPath = request.ProjectPath,
+                    fromAgent = a2aName,
+                    nothingDelivered
                 });
             }
             catch (OperationCanceledException)

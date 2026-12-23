@@ -59,8 +59,12 @@ export class AgentMailboxNotificationService {
     // Un incarico aspetta che tu lo avvii (workflow, start: ask-owner): finché non lo fai, il lavoro di qualcuno è fermo.
     this.serverMessages.agentStartRequested$.subscribe(evt => this.onStartRequested(evt));
     this.serverMessages.agentMergeRequested$.subscribe(evt => this.onMergeRequested(evt));
+    this.serverMessages.agentJobProgress$.subscribe(evt => { if (evt.phase === 'completed' && evt.nothingDelivered) this.onNothingDelivered(evt); });
     this.serverMessages.agentMergeClosed$.subscribe(() => this.refresh());
   }
+
+  /** Quando ogni agente ha finito l'ultimo turno, con una consegna o senza: vedi onMessage. */
+  private ended = new Map<string, number>();
 
   /**
    * Un agente ha consegnato il suo lavoro da un posto isolato: c'è qualcosa da rivedere e da unire. Il numero sul
@@ -68,6 +72,7 @@ export class AgentMailboxNotificationService {
    */
   private onMergeRequested(evt: { projectPath: string; agentName: string; files: number; requestId?: string; launchedBy?: string }): void {
     this.refresh();
+    this.ended.set(evt.agentName, Date.now());
     const text = this.translate.instant(evt.launchedBy ? 'MAILBOX.DELIVERY_TOAST_COLLEAGUE' : 'MAILBOX.DELIVERY_TOAST',
       { agent: evt.agentName || '?', files: evt.files ?? 0, who: evt.launchedBy });
     this.notifySystem(text, evt.projectPath, evt.requestId);
@@ -76,6 +81,19 @@ export class AgentMailboxNotificationService {
       this.translate.instant('MAILBOX.DELIVERY_TOAST_REVIEW'),
       { duration: 15000, horizontalPosition: 'right', verticalPosition: 'bottom', panelClass: ['kg-stale-snack'] });
     toast.onAction().subscribe(() => this.open(0, evt.requestId));
+  }
+
+  /** Un agente lanciato a mano ha finito senza file: chi aspetta la consegna deve saperlo, e trovare subito che cosa ha scritto. */
+  private onNothingDelivered(evt: { agentName: string; fromAgent?: string; projectPath?: string }): void {
+    this.refresh();
+    const agent = evt.fromAgent || evt.agentName || '?';
+    this.ended.set(agent, Date.now());
+    const text = this.translate.instant('MAILBOX.NOTHING_DELIVERED_TOAST', { agent });
+    this.lastSystemNotification = 0;   // l'avviso «ti ha scritto» è di pochi secondi fa: questo dice di più
+    this.notifySystem(text, evt.projectPath);
+    this.snackBar.open(text, this.translate.instant('MAILBOX.TOAST_OPEN'),
+      { duration: 20000, horizontalPosition: 'right', verticalPosition: 'bottom', panelClass: ['kg-stale-snack'] })
+      .onAction().subscribe(() => this.open());
   }
 
   private onStartRequested(evt: { fromAgent: string; toAgent: string; step?: string; projectPath: string }): void {
@@ -185,6 +203,8 @@ export class AgentMailboxNotificationService {
   private onMessage(evt: { fromAgent: string; projectPath: string }): void {
     // Aggiorna il badge dalla fonte autoritativa (conta anche eventuali arretrati).
     this.refresh();
+    // Il messaggio può arrivare un attimo dopo la fine del turno: l'avviso generico coprirebbe quello che dice che cosa fare.
+    if (Date.now() - (this.ended.get(evt.fromAgent) || 0) < 15000) return;
 
     const text = this.translate.instant('MAILBOX.TOAST', { agent: evt.fromAgent });
     this.notifySystem(text, evt.projectPath);

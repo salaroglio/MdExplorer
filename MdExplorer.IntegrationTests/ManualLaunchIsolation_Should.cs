@@ -115,14 +115,53 @@ namespace MdExplorer.IntegrationTests
             Assert.IsTrue(File.Exists(Path.Combine(desk, "bozza.md")), "l'agente parte dal ramo con dentro il lavoro");
         }
 
+        [TestMethod]
+        public async Task Put_the_message_among_the_things_to_do_when_no_file_is_delivered()
+        {
+            if (!GitAvail()) { Assert.Inconclusive("git non disponibile."); return; }
+
+            using var ctx = new AgentCityContext();
+            var path = SetupGitProject(ctx, "lancio-vuoto");
+            var agentFile = WriteAgent(path, "curatore");
+            async Task<(int Todo, System.Text.Json.JsonElement[] Messages)> Mail()
+            {
+                var q = "projectPath=" + Uri.EscapeDataString(path);
+                var r = (await ctx.GetJson("/api/A2A/mailbox/inbox?includeRead=true&" + q)).Json.RootElement;
+                return (r.GetProperty("todo").GetInt32(), System.Linq.Enumerable.ToArray(r.GetProperty("messages").EnumerateArray()));
+            }
+
+            // Non scrive file e non dice niente: lo dice MDE.
+            await Launch(ctx, path, agentFile, useWorktree: true);
+            var mail = await Mail();
+            Assert.AreEqual(1, mail.Messages.Length);
+            Assert.IsTrue(mail.Messages[0].GetProperty("nothingDelivered").GetBoolean());
+            Assert.AreEqual(1, mail.Todo, "conta tra le cose da fare");
+            await ctx.PostJson($"/api/A2A/mailbox/inbox/{mail.Messages[0].GetProperty("id").GetString()}/read", "{}");
+            Assert.AreEqual(0, (await Mail()).Todo, "aperto, non aspetta più");
+
+            // Ha scritto alla persona: è il suo messaggio a dover essere visto, non uno in più.
+            await Task.Delay(2100);   // la posta scarta due messaggi uguali per mittente entro 2 secondi
+            var run = Guid.NewGuid();
+            ctx.Factory.Services.GetRequiredService<IAgentMailbox>().Enqueue(new EnqueueRequest
+            {
+                ProjectPath = path, FromAgent = "curatore", ToAgent = "user", Body = "[ESITO] manca il documento", RunId = run.ToString("N"),
+            });
+            await Launch(ctx, path, agentFile, useWorktree: true, runId: run);
+            mail = await Mail();
+            Assert.AreEqual(2, mail.Messages.Length);
+            Assert.AreEqual(1, mail.Todo);
+            Assert.IsTrue(System.Linq.Enumerable.Single(mail.Messages, m => m.GetProperty("body").GetString().StartsWith("[ESITO]")).GetProperty("nothingDelivered").GetBoolean());
+        }
+
         // ---- infrastruttura ----
 
         private static IAgentWorktreePreference Pref(AgentCityContext ctx)
             => ctx.Factory.Services.GetRequiredService<IAgentWorktreePreference>();
 
-        private static Task Launch(AgentCityContext ctx, string path, string agentFile, bool? useWorktree, string baseBranch = null)
+        private static Task Launch(AgentCityContext ctx, string path, string agentFile, bool? useWorktree, string baseBranch = null, Guid? runId = null)
             => ctx.Factory.Services.GetRequiredService<IAgentRunJobService>().RunAsync(new AgentRunRequestModel
             {
+                RunId = runId ?? Guid.NewGuid(),
                 ProjectPath = path,
                 AgentFilePath = agentFile,
                 PreparedPrompt = "fai qualcosa",

@@ -150,7 +150,8 @@ export class AppComponent {
     this.serverMessages.agentJobProgress$.subscribe(evt => {
       if (evt.phase === 'completed') {
         // Finito consegnando un lavoro da rivedere: lo dice l'avviso della consegna («Rivedi»), che questo coprirebbe.
-        if ((evt as any).deliveredRequestId) return;
+        // Finito senza consegnare file: lo dice la posta, con il pulsante per aprire il messaggio.
+        if ((evt as any).deliveredRequestId || evt.nothingDelivered) return;
         this.snackBar.open(this.translate.instant('APP.AGENT_COMPLETED', { agent: evt.agentName }), 'OK', { duration: 5000 });
       } else if (evt.phase === 'failed') {
         this.snackBar.open(

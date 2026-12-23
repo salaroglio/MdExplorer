@@ -28,6 +28,11 @@ namespace MdExplorer.Features.Agents
         /// ritorno. Come il «tocca a te», i suoi pulsanti rispondono al workflow, non a un agente.
         /// </summary>
         public const string RecheckSource = "workflow-recheck";
+        /// <summary>
+        /// Il messaggio di un agente lanciato a mano che ha finito senza consegnare file (23/12/2026): nessuna richiesta da
+        /// approvare lo accompagna, quindi resta tra le cose da fare finché la persona non lo apre.
+        /// </summary>
+        public const string NothingDeliveredSource = "nothing-delivered";
         public const string RecheckRedo = "rifai";
         public const string RecheckKeep = "tieni";
 
