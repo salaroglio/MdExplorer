@@ -3113,6 +3113,7 @@
     "ROUND_NO_MESSAGES": "Nessun messaggio, finora.",
     "SECTION_rounds": "Giri",
     "SECTION_colleagues": "Consegne dei colleghi",
+    "RUN_FAILED": "Lavoro non riuscito",
     "NOTHING_DELIVERED": "Finito senza consegnare file",
     "NOTHING_DELIVERED_HINT": "Nessun file consegnato, quindi niente da approvare. Il motivo, se l'agente l'ha scritto, è nel messaggio.",
     "SECTION_todo": "Da fare",

@@ -33,6 +33,11 @@ namespace MdExplorer.Features.Agents
         /// approvare lo accompagna, quindi resta tra le cose da fare finché la persona non lo apre.
         /// </summary>
         public const string NothingDeliveredSource = "nothing-delivered";
+        /// <summary>Il lavoro di un agente non è riuscito: turno finito in errore, o lavoro fatto e non pubblicato (23/12/2026).</summary>
+        public const string RunFailedSource = "run-failed";
+
+        /// <summary>Un messaggio che racconta un lavoro andato male: in posta è rosso, e resta da fare finché non viene aperto.</summary>
+        public static bool IsFailure(string triggerSource) => triggerSource == NothingDeliveredSource || triggerSource == RunFailedSource;
         public const string RecheckRedo = "rifai";
         public const string RecheckKeep = "tieni";
 

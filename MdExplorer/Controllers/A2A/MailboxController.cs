@@ -852,7 +852,8 @@ namespace MdExplorer.Controllers.A2A
                 .ToList();
             var emptyHanded = _session.GetDal<AgentMessage>().GetList()
                 .Where(m => m.ToAgent == ConversationHopGuard.UserRecipient && m.ArchivedAt == null && m.ReadAt == null
-                            && m.TriggerSource == MdExplorer.Features.Agents.AgentTexts.NothingDeliveredSource && m.Replies == null)
+                            && (m.TriggerSource == MdExplorer.Features.Agents.AgentTexts.NothingDeliveredSource
+                                || m.TriggerSource == MdExplorer.Features.Agents.AgentTexts.RunFailedSource) && m.Replies == null)
                 .ToList();
             _session.Commit();
 
@@ -1378,6 +1379,8 @@ namespace MdExplorer.Controllers.A2A
             personStep = MdExplorer.Features.Agents.AgentTexts.IsWorkflowQuestion(m.TriggerSource),
             // Un agente lanciato a mano che ha finito senza consegnare file: da fare finché non si apre.
             nothingDelivered = m.TriggerSource == MdExplorer.Features.Agents.AgentTexts.NothingDeliveredSource,
+            // Un lavoro andato male, di qualunque tipo: la riga è rossa.
+            failed = MdExplorer.Features.Agents.AgentTexts.IsFailure(m.TriggerSource),
             // «Rifai o tieni?» dopo un ritorno a un passo precedente (D17): i pulsanti decidono, non chiudono un passo.
             recheck = m.TriggerSource == MdExplorer.Features.Agents.AgentTexts.RecheckSource,
             // L'artefatto del turno che ha scritto questo messaggio: pending = ancora da decidere, rejected =

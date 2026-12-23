@@ -101,7 +101,7 @@ export class MdServerMessagesService {
     agentName: string,
     agentFilePath: string,
     triggerSource: string,
-    phase: 'started' | 'completed' | 'failed' | 'cancelled',
+    phase: 'started' | 'completed' | 'failed' | 'error' | 'cancelled',
     error?: string,
     outputTail?: string,
     projectPath?: string,

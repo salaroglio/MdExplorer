@@ -169,15 +169,8 @@ class AppComponent {
         }), 'OK', {
           duration: 5000
         });
-      } else if (evt.phase === 'failed') {
-        this.snackBar.open(this.translate.instant('APP.AGENT_FAILED', {
-          agent: evt.agentName,
-          error: evt.error || this.translate.instant('APP.UNKNOWN_ERROR')
-        }), 'OK', {
-          duration: 10000,
-          panelClass: ['kg-stale-snack']
-        });
       }
+      // Non riuscito: lo dice la posta, con il pulsante per aprire il messaggio.
     });
   }
   /** L'avviso sui gruppi spenti: resta aperto finché l'utente non lo chiude (D4); un testo vuoto chiude quello aperto. */
@@ -24930,8 +24923,8 @@ __webpack_require__.r(__webpack_exports__);
 // Questo file è generato automaticamente dallo script update-version.js
 // Non modificarlo manualmente.
 const versionInfo = {
-  version: '2026.12.23.7',
-  buildTime: '2026.12.23 12:06:23'
+  version: '2026.12.23.8',
+  buildTime: '2026.12.23 16:36:31'
 };
 
 /***/ }),
@@ -24965,4 +24958,4 @@ _angular_platform_browser__WEBPACK_IMPORTED_MODULE_3__.platformBrowser().bootstr
 /******/ var __webpack_exports__ = __webpack_require__.O();
 /******/ }
 ]);
-//# sourceMappingURL=main.eba5b88e896f857a.js.map
+//# sourceMappingURL=main.51a874e39a216ca0.js.map

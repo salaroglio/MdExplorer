@@ -3113,6 +3113,7 @@
     "ROUND_NO_MESSAGES": "No messages so far.",
     "SECTION_rounds": "Rounds",
     "SECTION_colleagues": "Colleagues' deliveries",
+    "RUN_FAILED": "Work failed",
     "NOTHING_DELIVERED": "Finished without delivering files",
     "NOTHING_DELIVERED_HINT": "No file delivered, so nothing to approve. The reason, if the agent wrote it, is in the message.",
     "SECTION_todo": "To do",

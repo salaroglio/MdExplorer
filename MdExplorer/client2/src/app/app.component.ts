@@ -153,13 +153,8 @@ export class AppComponent {
         // Finito senza consegnare file: lo dice la posta, con il pulsante per aprire il messaggio.
         if ((evt as any).deliveredRequestId || evt.nothingDelivered) return;
         this.snackBar.open(this.translate.instant('APP.AGENT_COMPLETED', { agent: evt.agentName }), 'OK', { duration: 5000 });
-      } else if (evt.phase === 'failed') {
-        this.snackBar.open(
-          this.translate.instant('APP.AGENT_FAILED', { agent: evt.agentName, error: evt.error || this.translate.instant('APP.UNKNOWN_ERROR') }),
-          'OK',
-          { duration: 10000, panelClass: ['kg-stale-snack'] }
-        );
       }
+      // Non riuscito: lo dice la posta, con il pulsante per aprire il messaggio.
     });
   }
 

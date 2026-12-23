@@ -173,6 +173,13 @@
 .mail-row { box-sizing: border-box; }
 
 // Un lavoro rifiutato e fermo: rosso, non «da approvare».
+// Un lavoro andato male si riconosce dalla lista, anche dopo averlo aperto.
+.mail-row.failed {
+  background: rgba(217, 48, 37, 0.14); box-shadow: inset 4px 0 0 #d93025;
+  &:hover { background: rgba(217, 48, 37, 0.20); }
+  &.selected { background: rgba(217, 48, 37, 0.28); }
+  .row-icon, .row-kind { color: #d93025; opacity: 1; }
+}
 .mail-row.stopped { background: rgba(217, 48, 37, 0.08); &.kind-review .row-icon { color: #d93025; } }
 
 // Un incarico da avviare: la riga e il dettaglio hanno il colore dell'attenzione, perché il lavoro di qualcuno è fermo.

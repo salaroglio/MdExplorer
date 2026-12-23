@@ -390,6 +390,14 @@ namespace MdExplorer.Services.AgentRun
                             $"Posto di lavoro non preparabile per '{a2aName}': {prep.Error}");
                     }
                     workDir = prep.WorktreePath;
+                    // Nella copia un percorso assoluto del progetto porta fuori: il motore lo blocca, ed è un altro ramo. Vale anche
+                    // per i valori assoluti salvati da prima in bozze e pianificazioni.
+                    var relative = AgentPromptPaths.RelativeToProject(request.PreparedPrompt, request.ProjectPath);
+                    if (relative != request.PreparedPrompt)
+                    {
+                        _logger.LogInformation("[AgentRun] '{Agent}': percorsi assoluti del progetto resi relativi alla copia dell'agente.", agentName);
+                        composedPrompt = AgentPromptComposer.ComposeRunPrompt(agentContent, relative, roster);
+                    }
                 }
 
                 var env = new Dictionary<string, string>
@@ -475,8 +483,11 @@ namespace MdExplorer.Services.AgentRun
                         "[AgentRun] FAILED agent='{Agent}' runId={RunId} outcome={Outcome}: {Why}",
                         agentName, request.RunId, turn.Outcome, why);
                     CompleteLogRow(logId, request, "error", Tail(turn.Text), why, turn.Engine);
+                    _deliveryReporter.ReportRunFailed(request.ProjectPath, a2aName, request.RunId.ToString("N"), why);
                     await SendAsync(request, new
                     {
+                        projectPath = request.ProjectPath,
+                        fromAgent = a2aName,
                         runId = request.RunId,
                         scheduleId = request.ScheduleId,
                         agentName,
@@ -529,8 +540,12 @@ namespace MdExplorer.Services.AgentRun
             {
                 _logger.LogError(ex, "[AgentRun] FAILED agent='{Agent}' runId={RunId}", agentName, request.RunId);
                 CompleteLogRow(logId, request, ex is TimeoutException ? "timeout" : "error", null, ex.Message);
+                var name = ResolveGitSignatureName(request.ProjectPath, request.AgentFilePath);
+                _deliveryReporter.ReportRunFailed(request.ProjectPath, name, request.RunId.ToString("N"), ex.Message);
                 await SendAsync(request, new
                 {
+                    projectPath = request.ProjectPath,
+                    fromAgent = name,
                     runId = request.RunId,
                     scheduleId = request.ScheduleId,
                     agentName,

@@ -19,6 +19,7 @@ import { AgentScheduleService } from '../../services/agent-schedule.service';
 import { AgentQueue, AgentQueueService } from '../../services/agent-queue.service';
 import { AgentScheduleDialogComponent } from '../agent-schedule-dialog/agent-schedule-dialog.component';
 import { ShowFileSystemComponent } from '../../../commons/components/show-file-system/show-file-system.component';
+import { relativeToProject } from '../../services/project-path';
 import { ShowFileMetadata } from '../../../commons/components/show-file-system/show-file-metadata';
 
 export interface AgentLaunchDialogData {
@@ -285,6 +286,8 @@ export class AgentLaunchDialogComponent implements OnInit {
         this.applyNormalized(text);
         try {
           this.paramValues = JSON.parse(r.draft?.parameterValuesJson || '{}') || {};
+          // Le bozze di prima hanno percorsi assoluti.
+          for (const k of Object.keys(this.paramValues)) this.paramValues[k] = relativeToProject(this.paramValues[k], this.data.projectPath);
         } catch {
           this.paramValues = {};
         }
@@ -472,7 +475,7 @@ export class AgentLaunchDialogComponent implements OnInit {
     });
     const result = await firstValueFrom(ref.afterClosed());
     if (result?.data) {
-      this.paramValues[param.name] = result.data;
+      this.paramValues[param.name] = relativeToProject(result.data, this.data.projectPath);
     }
   }
 

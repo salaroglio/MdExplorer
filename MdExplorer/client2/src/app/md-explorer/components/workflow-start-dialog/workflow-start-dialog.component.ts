@@ -7,6 +7,7 @@ import { TranslateService } from '@ngx-translate/core';
 import { firstValueFrom } from 'rxjs';
 import { MailboxService, StartableWorkflow } from '../../services/mailbox.service';
 import { ShowFileSystemComponent } from '../../../commons/components/show-file-system/show-file-system.component';
+import { relativeToProject } from '../../services/project-path';
 import { ShowFileMetadata } from '../../../commons/components/show-file-system/show-file-metadata';
 import { BranchPickerDialogComponent } from '../branch-picker-dialog/branch-picker-dialog.component';
 
@@ -195,9 +196,7 @@ export class WorkflowStartDialogComponent implements OnInit {
 
   /** Un percorso scelto col selettore, scritto dalla radice del progetto con «/». */
   private relative(path: string): string {
-    const root = this.data.projectPath.replace(/\\/g, '/').replace(/\/+$/, '');
-    const full = (path || '').replace(/\\/g, '/');
-    return full.toLowerCase().startsWith(root.toLowerCase() + '/') ? full.substring(root.length + 1) : full;
+    return relativeToProject(path, this.data.projectPath);
   }
 
   private async choose(folder: boolean): Promise<string | null> {

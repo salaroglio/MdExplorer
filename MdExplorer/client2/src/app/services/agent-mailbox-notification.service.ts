@@ -59,7 +59,10 @@ export class AgentMailboxNotificationService {
     // Un incarico aspetta che tu lo avvii (workflow, start: ask-owner): finché non lo fai, il lavoro di qualcuno è fermo.
     this.serverMessages.agentStartRequested$.subscribe(evt => this.onStartRequested(evt));
     this.serverMessages.agentMergeRequested$.subscribe(evt => this.onMergeRequested(evt));
-    this.serverMessages.agentJobProgress$.subscribe(evt => { if (evt.phase === 'completed' && evt.nothingDelivered) this.onNothingDelivered(evt); });
+    this.serverMessages.agentJobProgress$.subscribe(evt => { 
+      if (evt.phase === 'completed' && evt.nothingDelivered) this.onEndedBadly(evt, 'MAILBOX.NOTHING_DELIVERED_TOAST');
+      if (evt.phase === 'failed' || evt.phase === 'error') this.onEndedBadly(evt, 'APP.AGENT_FAILED');
+    });
     this.serverMessages.agentMergeClosed$.subscribe(() => this.refresh());
   }
 
@@ -83,12 +86,12 @@ export class AgentMailboxNotificationService {
     toast.onAction().subscribe(() => this.open(0, evt.requestId));
   }
 
-  /** Un agente lanciato a mano ha finito senza file: chi aspetta la consegna deve saperlo, e trovare subito che cosa ha scritto. */
-  private onNothingDelivered(evt: { agentName: string; fromAgent?: string; projectPath?: string }): void {
+  /** Un agente ha finito senza file o in errore: chi aspetta la consegna deve saperlo, e trovare subito il perché. */
+  private onEndedBadly(evt: { agentName: string; fromAgent?: string; projectPath?: string; error?: string }, key: string): void {
     this.refresh();
     const agent = evt.fromAgent || evt.agentName || '?';
     this.ended.set(agent, Date.now());
-    const text = this.translate.instant('MAILBOX.NOTHING_DELIVERED_TOAST', { agent });
+    const text = this.translate.instant(key, { agent, error: evt.error || this.translate.instant('APP.UNKNOWN_ERROR') });
     this.lastSystemNotification = 0;   // l'avviso «ti ha scritto» è di pochi secondi fa: questo dice di più
     this.notifySystem(text, evt.projectPath);
     this.snackBar.open(text, this.translate.instant('MAILBOX.TOAST_OPEN'),

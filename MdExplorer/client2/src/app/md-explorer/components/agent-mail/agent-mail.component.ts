@@ -252,7 +252,7 @@ export class AgentMailComponent implements OnInit, OnDestroy {
       if (top.kind !== 'message') return true;                          // da avviare, da approvare da sola, richiesta di un collega
       const m = top.message;
       return !!top.hasPending                                           // il suo artefatto è da approvare
-        || (!!m?.nothingDelivered && !m.read)                           // finito senza consegnare file, non ancora aperto
+        || (!!m?.failed && !m.read)                                     // lavoro non riuscito o senza file, non ancora aperto
         || ((m?.replies?.length || 0) > 0 && !m?.answered);             // pulsanti a cui non hai ancora risposto
     };
     // Un messaggio è di un giro se l'ha scritto uno dei turni del giro (P3): sta dentro il giro, non sparso.

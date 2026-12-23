@@ -153,18 +153,52 @@ namespace MdExplorer.IntegrationTests
             Assert.IsTrue(System.Linq.Enumerable.Single(mail.Messages, m => m.GetProperty("body").GetString().StartsWith("[ESITO]")).GetProperty("nothingDelivered").GetBoolean());
         }
 
+        [TestMethod]
+        public async Task Tell_a_failed_turn_in_the_mail_with_its_reason()
+        {
+            if (!GitAvail()) { Assert.Inconclusive("git non disponibile."); return; }
+
+            using var ctx = new AgentCityContext();
+            var path = SetupGitProject(ctx, "lancio-fallito");
+            var agentFile = WriteAgent(path, "curatore");
+            ctx.Factory.Runner.FailWith = MdExplorer.Features.Agents.AgentTurnOutcome.ProviderError;
+            await Launch(ctx, path, agentFile, useWorktree: true);
+
+            var mail = (await ctx.GetJson("/api/A2A/mailbox/inbox?includeRead=true&projectPath=" + Uri.EscapeDataString(path))).Json.RootElement;
+            var only = System.Linq.Enumerable.Single(mail.GetProperty("messages").EnumerateArray());
+            Assert.IsTrue(only.GetProperty("failed").GetBoolean());
+            Assert.IsFalse(only.GetProperty("nothingDelivered").GetBoolean());
+            Assert.AreEqual(1, mail.GetProperty("todo").GetInt32());
+        }
+
+        [TestMethod]
+        public async Task Give_the_isolated_agent_paths_inside_its_own_copy()
+        {
+            if (!GitAvail()) { Assert.Inconclusive("git non disponibile."); return; }
+
+            using var ctx = new AgentCityContext();
+            var path = SetupGitProject(ctx, "lancio-percorsi");
+            var agentFile = WriteAgent(path, "curatore");
+            var prompt = "Leggi " + Path.Combine(path, "README.md") + " e rispondi";
+            await Launch(ctx, path, agentFile, useWorktree: true, prompt: prompt);
+            StringAssert.Contains(ctx.Factory.Runner.LastRequest.ComposedPrompt, "Leggi README.md e rispondi");
+
+            await Launch(ctx, path, agentFile, useWorktree: false, prompt: prompt);
+            StringAssert.Contains(ctx.Factory.Runner.LastRequest.ComposedPrompt, prompt, "nel progetto il percorso assoluto è giusto");
+        }
+
         // ---- infrastruttura ----
 
         private static IAgentWorktreePreference Pref(AgentCityContext ctx)
             => ctx.Factory.Services.GetRequiredService<IAgentWorktreePreference>();
 
-        private static Task Launch(AgentCityContext ctx, string path, string agentFile, bool? useWorktree, string baseBranch = null, Guid? runId = null)
+        private static Task Launch(AgentCityContext ctx, string path, string agentFile, bool? useWorktree, string baseBranch = null, Guid? runId = null, string prompt = "fai qualcosa")
             => ctx.Factory.Services.GetRequiredService<IAgentRunJobService>().RunAsync(new AgentRunRequestModel
             {
                 RunId = runId ?? Guid.NewGuid(),
                 ProjectPath = path,
                 AgentFilePath = agentFile,
-                PreparedPrompt = "fai qualcosa",
+                PreparedPrompt = prompt,
                 TriggerSource = "manual",
                 UseWorktree = useWorktree,
                 BaseBranch = baseBranch,

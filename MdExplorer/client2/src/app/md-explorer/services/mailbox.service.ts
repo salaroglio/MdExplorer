@@ -44,6 +44,8 @@ export interface MailboxMessage {
   personStep?: boolean;
   /** Un agente lanciato a mano che ha finito senza consegnare file: da fare finché non si apre. */
   nothingDelivered?: boolean;
+  /** Un lavoro andato male (in errore, non pubblicato, senza file): la riga è rossa. */
+  failed?: boolean;
   /** «Rifai o tieni?» (D17): un passo già fatto dipende da un passo rifatto dopo un ritorno. */
   recheck?: boolean;
   /** D20: il giro del passo. */

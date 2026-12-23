@@ -67,7 +67,7 @@
 
         <button type="button" class="mail-row" *ngIf="item.kind !== 'awaited' && item.kind !== 'section'"
                 [class.selected]="selected === item" [class.unread]="item.unread" [class.child]="item.child"
-                [class.stopped]="item.request?.status === 'rejected'"
+                [class.stopped]="item.request?.status === 'rejected'" [class.failed]="item.message?.failed"
                 [ngClass]="'kind-' + item.kind"
                 (click)="select(item)">
           <span class="row-branch" *ngIf="item.child" aria-hidden="true"></span>
@@ -82,7 +82,7 @@
             <span class="row-kind" *ngIf="item.kind !== 'message' && !item.child">
               {{ (item.kind === 'review' ? 'AGENT_MAIL.KIND_REVIEW' : item.kind === 'tostart' ? 'AGENT_MAIL.KIND_TOSTART' : item.kind === 'round' ? 'AGENT_MAIL.KIND_ROUND' : item.kind === 'change' ? 'AGENT_MAIL.KIND_CHANGE' : 'AGENT_MAIL.KIND_FEDERATION') | translate }}
             </span>
-            <span class="row-kind" *ngIf="item.message?.nothingDelivered">{{ 'AGENT_MAIL.NOTHING_DELIVERED' | translate }}</span>
+            <span class="row-kind" *ngIf="item.message?.failed">{{ (item.message?.nothingDelivered ? 'AGENT_MAIL.NOTHING_DELIVERED' : 'AGENT_MAIL.RUN_FAILED') | translate }}</span>
             <span class="row-preview">{{ item.preview }}</span>
           </span>
         </button>

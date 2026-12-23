@@ -20,6 +20,9 @@ namespace MdExplorer.Services.AgentRun
 
         /// <summary>Un agente ha finito senza consegnare file e senza scrivere niente alla persona: lo dice MDE, con la sua ultima risposta.</summary>
         void ReportNothingDelivered(string projectPath, string agentName, string runId, string lastWords);
+
+        /// <summary>Il turno di un agente lanciato a mano (o da una pianificazione) è finito in errore: la posta dice il motivo.</summary>
+        void ReportRunFailed(string projectPath, string agentName, string runId, string why);
     }
 
     public class AgentDeliveryReporter : IAgentDeliveryReporter
@@ -54,6 +57,24 @@ namespace MdExplorer.Services.AgentRun
             if (!result.Accepted) _logger.LogError("[Delivery] '{Agent}': finito senza consegnare file, avviso rifiutato: {Why}", agentName, result.RejectionReason);
         }
 
+        public void ReportRunFailed(string projectPath, string agentName, string runId, string why)
+        {
+            try
+            {
+                var result = _mailbox.Enqueue(new EnqueueRequest
+                {
+                    ProjectPath = projectPath, FromAgent = agentName, ToAgent = ConversationHopGuard.UserRecipient,
+                    Body = MdExplorer.Features.Agents.AgentTexts.Pick(_language.Current, "[INFO] Lavoro non riuscito.\n\n", "[INFO] Work failed.\n\n") + why,
+                    RunId = runId, TriggerSource = MdExplorer.Features.Agents.AgentTexts.RunFailedSource,
+                });
+                if (!result.Accepted) _logger.LogError("[Delivery] '{Agent}': turno non riuscito, avviso rifiutato: {Why}", agentName, result.RejectionReason);
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "[Delivery] '{Agent}': turno non riuscito, ma la posta non lo dice", agentName);
+            }
+        }
+
         public void ReportNotPublished(string projectPath, string agentName, DeliveryAttempt attempt, string contextId = null)
         {
             if (attempt?.Error == null) return;
@@ -77,6 +98,7 @@ namespace MdExplorer.Services.AgentRun
                     ToAgent = ConversationHopGuard.UserRecipient,
                     Body = body,
                     ContextId = contextId,
+                    TriggerSource = MdExplorer.Features.Agents.AgentTexts.RunFailedSource,
                 });
                 if (!result.Accepted)
                     _logger.LogError("[Delivery] '{Agent}': lavoro non pubblicato ({Err}) e l'avviso all'utente è stato rifiutato: {Why}",

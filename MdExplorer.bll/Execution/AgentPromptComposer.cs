@@ -8,6 +8,26 @@ using MdExplorer.Features.Agents;
 namespace MdExplorer.Features.Execution
 {
     /// <summary>
+    /// I percorsi di un incarico, relativi al progetto. Un agente isolato lavora in una copia: un percorso assoluto del progetto
+    /// lo manda fuori dalla sua cartella, dove il motore non lo lascia leggere, e su un altro ramo (23/12/2026).
+    /// </summary>
+    public static class AgentPromptPaths
+    {
+        public static string RelativeToProject(string prompt, string projectPath)
+        {
+            var root = (projectPath ?? string.Empty).Replace('\\', '/').TrimEnd('/');
+            if (string.IsNullOrEmpty(prompt) || root.Length == 0) return prompt;
+            var any = string.Join(@"[\\/]+", System.Linq.Enumerable.Select(root.Split('/'), System.Text.RegularExpressions.Regex.Escape));
+            var options = System.Text.RegularExpressions.RegexOptions.CultureInvariant
+                | (OperatingSystem.IsWindows() || root.Contains(':') ? System.Text.RegularExpressions.RegexOptions.IgnoreCase : System.Text.RegularExpressions.RegexOptions.None);
+            // Prima ciò che sta dentro il progetto, poi la cartella del progetto da sola (solo dove il percorso finisce di sicuro).
+            const string start = @"(?<![\w\\/.:-])";
+            prompt = System.Text.RegularExpressions.Regex.Replace(prompt, start + any + @"[\\/]+(?=[^\s\\/""'`<>|)\]])", string.Empty, options);
+            return System.Text.RegularExpressions.Regex.Replace(prompt, start + any + @"[\\/]*(?=[""'`)\]\r\n]|$)", ".", options);
+        }
+    }
+
+    /// <summary>
     /// Composes the final prompt sent to the headless Copilot CLI when an agent
     /// (<c>*.agent.md</c>) is launched — manually from the Agent Launch dialog or
     /// automatically by a schedule/hook.
