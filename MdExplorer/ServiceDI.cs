@@ -79,6 +79,7 @@ namespace MdExplorer.Service
             services.AddSingleton<MdExplorer.Services.CodeGraph.ICodeGraphGitAligner, MdExplorer.Services.CodeGraph.CodeGraphGitAligner>();
             services.AddSingleton<MdExplorer.Services.CodeGraph.ISourceControlProbe, MdExplorer.Services.CodeGraph.SourceControlProbe>();
             services.AddSingleton<MdExplorer.Services.CodeGraph.CodeQueryService>();
+            services.AddSingleton<MdExplorer.Services.LongJobs.LongJobRegistry>();
             services.AddSingleton<MdExplorer.Services.CodeGraph.ICodeAnalysisService, MdExplorer.Services.CodeGraph.CodeAnalysisService>();
             services.AddSingleton<MdExplorer.Services.CodeGraph.ICodeDocJobService, MdExplorer.Services.CodeGraph.CodeDocJobService>();
             return services;

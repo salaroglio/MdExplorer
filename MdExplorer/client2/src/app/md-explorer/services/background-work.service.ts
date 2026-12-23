@@ -4,7 +4,7 @@ import { distinctUntilChanged, map } from 'rxjs/operators';
 import { MdServerMessagesService } from '../../signalR/services/server-messages.service';
 import { ProjectsService } from './projects.service';
 import { IndexingProgressService, IndexingProgressState } from './indexing-progress.service';
-import { CodeGraphService, DescriptionRun, OutdatedScripts, ScanProgress } from './code-graph.service';
+import { CodeGraphService, DescriptionRun, OutdatedScripts, ScanFinished, ScanProgress } from './code-graph.service';
 import { ProjectOpeningGate } from '../../shared/project-opening-gate';
 
 /** Una riga del pannello dei lavori in sfondo. */
@@ -69,6 +69,8 @@ export class BackgroundWorkService {
   private openingDoneTimer: any;
   private projectPath: string | null = null;
   private doneTimers = new Map<string, any>();
+  /** Gli esiti già mostrati (cartella e ora di fine): una riga chiusa dall'utente non torna a ogni riconnessione. */
+  private shownOutcomes = new Set<string>();
 
   /** Le righe da mostrare: prima l'indicizzazione, poi scansioni e descrizioni. */
   public readonly rows$: Observable<BackgroundRow[]>;
@@ -141,17 +143,26 @@ export class BackgroundWorkService {
         // un avanzamento arrivato dopo la fine (i messaggi non hanno ordine garantito) non riapre la riga
         const row = this.codeRows$.value.find(r => r.id === id);
         if (row?.state === 'running' && e.progress) { this.upsert(this.scanRow(e.progress)); }
-      } else if (e.phase === 'failed') {
-        this.upsert({ id, kind: 'scan', folder: e.folder, state: 'failed', percent: null, error: e.error });
-      } else if (e.outdated > 0) {
-        // finita, ma il grafo di alcuni file è quello dell'estrattore di prima: la riga resta e lo dice
-        this.upsert({ id, kind: 'scan', folder: e.folder, state: 'done', percent: 100, total: e.files, index: e.reparsed, outdated: { files: e.outdated, changes: [] } });
-        this.loadOutdated(e.folder);
       } else {
-        this.upsert({ id, kind: 'scan', folder: e.folder, state: 'done', percent: 100, total: e.files, index: e.reparsed });
-        this.removeLater(id, 4000);
+        this.showFinished(e);
       }
     });
+  }
+
+  /** L'esito di una scansione, arrivato con l'evento o riletto dopo una riconnessione. */
+  private showFinished(e: ScanFinished): void {
+    const id = 'scan:' + e.folder;
+    this.shownOutcomes.add(e.folder + '|' + e.finishedAt);
+    if (e.phase === 'failed') {
+      this.upsert({ id, kind: 'scan', folder: e.folder, state: 'failed', percent: null, error: e.error });
+    } else if (e.outdated > 0) {
+      // finita, ma il grafo di alcuni file è quello dell'estrattore di prima: la riga resta e lo dice
+      this.upsert({ id, kind: 'scan', folder: e.folder, state: 'done', percent: 100, total: e.files, index: e.reparsed, outdated: { files: e.outdated, changes: [] } });
+      this.loadOutdated(e.folder);
+    } else {
+      this.upsert({ id, kind: 'scan', folder: e.folder, state: 'done', percent: 100, total: e.files, index: e.reparsed });
+      this.removeLater(id, 4000);
+    }
   }
 
   /** «Aggiorna»: rifà i file estratti da una versione precedente; l'avanzamento torna in questa stessa riga. */
@@ -220,7 +231,14 @@ export class BackgroundWorkService {
           ...(b.scans ?? []).map(s => this.scanRow(s)),
           ...(b.descriptions ?? []).map(d => this.descriptionRow(d.run, d.state)),
         ];
-        this.codeRows$.next(rows);
+        const wasRunning = new Set(this.codeRows$.value.filter(r => r.kind === 'scan' && r.state === 'running').map(r => r.id));
+        const stillFailed = this.codeRows$.value.filter(r => r.kind === 'scan' && r.state === 'failed' && !rows.some(x => x.id === r.id));
+        this.codeRows$.next([...rows, ...stillFailed]);
+        // le scansioni finite mentre la finestra era scollegata: quelle che stava seguendo, e quelle fallite
+        for (const f of b.finished ?? []) {
+          if (rows.some(r => r.id === 'scan:' + f.folder) || this.shownOutcomes.has(f.folder + '|' + f.finishedAt)) { continue; }
+          if (f.phase === 'failed' || wasRunning.has('scan:' + f.folder)) { this.showFinished(f); }
+        }
         // e ciò che è rimasto di una versione precedente dell'estrattore (dopo un aggiornamento di MdExplorer)
         this.loadOutdated('');
       },

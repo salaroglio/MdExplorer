@@ -1,6 +1,7 @@
 import { Injectable } from '@angular/core';
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { Observable } from 'rxjs';
+import { LongJobService } from '../../services/long-job.service';
 
 /** Un linguaggio rilevato nella cartella: quanti file e se l'estrattore è pronto (sprint «Il grafo del codice», D16). */
 export interface DetectedLanguage {
@@ -209,6 +210,18 @@ export interface DescriptionRun {
 export interface BackgroundWork {
   descriptions: { state: 'running' | 'interrupted' | 'failed' | 'stopped'; run: DescriptionRun }[];
   scans: ScanProgress[];
+  /** Com'è finita, di recente, la scansione di ogni cartella: per chi era scollegato quando è arrivato l'evento. */
+  finished?: ScanFinished[];
+}
+
+export interface ScanFinished {
+  folder: string;
+  phase: 'done' | 'failed';
+  files?: number;
+  reparsed?: number;
+  outdated?: number;
+  error?: string;
+  finishedAt: string;
 }
 
 /**
@@ -482,7 +495,7 @@ export class CodeGraphService {
     return this.http.post<{ removed: boolean }>('../api/codegraph/rules/remove', { projectPath, ruleId });
   }
 
-  constructor(private http: HttpClient) { }
+  constructor(private http: HttpClient, private jobs: LongJobService) { }
 
   getLanguages(projectPath: string, folderPath: string): Observable<CodeFolderLanguages> {
     const params = new HttpParams().set('projectPath', projectPath).set('folderPath', folderPath);
@@ -494,12 +507,12 @@ export class CodeGraphService {
   }
 
   analyze(projectPath: string, folderPath?: string): Observable<{ folder?: CodeFolderAnalysisOutcome; folders?: CodeFolderAnalysisOutcome[] }> {
-    return this.http.post<any>('../api/codegraph/analyze', { projectPath, folderPath });
+    return this.jobs.run<any>('../api/codegraph/analyze', { projectPath, folderPath });
   }
 
   /** «Ricarica il grafo dai file»: carica in Fuseki gli script già scritti, senza leggere i sorgenti. */
   generate(projectPath: string): Observable<ScriptsLoadOutcome> {
-    return this.http.post<ScriptsLoadOutcome>('../api/codegraph/generate', { projectPath });
+    return this.jobs.run<ScriptsLoadOutcome>('../api/codegraph/generate', { projectPath });
   }
 
   /** «Annulla» sulla ricarica del database del grafo dai file. */
@@ -513,17 +526,17 @@ export class CodeGraphService {
 
   /** «Ricarica questa cartella da capo»: una cartella program tolta dal grafo e ricaricata dai suoi script, poi compattato. */
   reloadFolder(projectPath: string, folderPath: string): Observable<FolderReloadOutcome> {
-    return this.http.post<FolderReloadOutcome>('../api/codegraph/reload-folder', { projectPath, folderPath });
+    return this.jobs.run<FolderReloadOutcome>('../api/codegraph/reload-folder', { projectPath, folderPath });
   }
 
   /** «Compatta adesso»: compatta il database Fuseki del grafo (di tutti i progetti); risponde con i MB prima e dopo. */
   compactDatabase(projectPath: string): Observable<{ databaseMbBefore: number; databaseMbAfter: number }> {
-    return this.http.post<{ databaseMbBefore: number; databaseMbAfter: number }>('../api/codegraph/compact', { projectPath });
+    return this.jobs.run<{ databaseMbBefore: number; databaseMbAfter: number }>('../api/codegraph/compact', { projectPath });
   }
 
   /** «Elimina» su un progetto non più noto: toglie dal database i grafi di quell'hash e compatta; risponde con i MB prima e dopo. */
   removeUnknownProject(projectPath: string, hash: string): Observable<{ databaseMbBefore: number; databaseMbAfter: number }> {
-    return this.http.post<{ databaseMbBefore: number; databaseMbAfter: number }>('../api/codegraph/remove-unknown-project', { projectPath, hash });
+    return this.jobs.run<{ databaseMbBefore: number; databaseMbAfter: number }>('../api/codegraph/remove-unknown-project', { projectPath, hash });
   }
 
   /** «Salute del database Fuseki»: legge tutto il database, si chiede con «Controlla». */
@@ -566,7 +579,7 @@ export class CodeGraphService {
 
   /** «Aggiorna la struttura»: riestrae solo i file dell'estrattore precedente. */
   upgradeOutdated(projectPath: string, folder: string): Observable<{ reparsed: number }> {
-    return this.http.post<{ reparsed: number }>('../api/codegraph/outdated/upgrade', { projectPath, folder });
+    return this.jobs.run<{ reparsed: number }>('../api/codegraph/outdated/upgrade', { projectPath, folder });
   }
 
   /** L'anteprima di «Descrivi con Mark» (F12b): da descrivere, da rivedere e perché. Non scrive niente. */
@@ -615,15 +628,15 @@ export class CodeGraphService {
 
   /** F3: salva il seme con le sue potature e analizza i soli file della chiusura (confirm = accetta la differenza). */
   applySeed(projectPath: string, seed: string, pruned: string[], confirm: boolean, included: string[] = []): Observable<SeedAnalysis> {
-    return this.http.post<SeedAnalysis>('../api/codegraph/seeds/apply', { projectPath, seed, pruned, confirm, included });
+    return this.jobs.run<SeedAnalysis>('../api/codegraph/seeds/apply', { projectPath, seed, pruned, confirm, included });
   }
 
   analyzeSeed(projectPath: string, seed: string, confirm: boolean): Observable<SeedAnalysis> {
-    return this.http.post<SeedAnalysis>('../api/codegraph/seeds/analyze', { projectPath, seed, confirm });
+    return this.jobs.run<SeedAnalysis>('../api/codegraph/seeds/analyze', { projectPath, seed, confirm });
   }
 
   removeSeed(projectPath: string, seed: string): Observable<SeedAnalysis> {
-    return this.http.post<SeedAnalysis>('../api/codegraph/seeds/remove', { projectPath, seed });
+    return this.jobs.run<SeedAnalysis>('../api/codegraph/seeds/remove', { projectPath, seed });
   }
 
   seedProposals(projectPath: string): Observable<SeedProposal[]> {

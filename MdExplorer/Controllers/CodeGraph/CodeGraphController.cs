@@ -203,7 +203,8 @@ namespace MdExplorer.Controllers.CodeGraph
                     : r.Status == MdExplorer.Features.Services.CodeGraph.CodeDescriptionRun.Cancelled ? "stopped" : "interrupted",
                 run = r,
             });
-            return Ok(new { descriptions, scans = _analysis.Scanning(projectPath) });
+            // finished: gli esiti recenti, per la finestra che era scollegata quando la scansione è finita
+            return Ok(new { descriptions, scans = _analysis.Scanning(projectPath), finished = _analysis.Finished(projectPath) });
         });
 
         /// <summary>POST /api/codegraph/describe/resume {projectPath, folder, connectionId} — «Continua»: dal file a cui era arrivata.</summary>
@@ -678,7 +679,7 @@ namespace MdExplorer.Controllers.CodeGraph
         /// quella confermata e confirm è falso, niente si scrive oltre al seme: needsConfirmation con added/removed.
         /// </summary>
         [HttpPost("seeds/apply")]
-        public Task<IActionResult> ApplySeed([FromBody] SeedApplyRequest request, CancellationToken ct) => Guarded(async () =>
+        public Task<IActionResult> ApplySeed([FromBody] SeedApplyRequest request, CancellationToken requestAborted, [FromQuery] bool background = false) => LongRunning("seeds/apply", request, background, requestAborted, async ct =>
         {
             var bad = ValidateProject(request?.ProjectPath);
             if (bad != null) return bad;
@@ -695,7 +696,7 @@ namespace MdExplorer.Controllers.CodeGraph
 
         /// <summary>POST /api/codegraph/seeds/analyze {projectPath, seed, confirm?} — rilancia un seme già salvato (F3b).</summary>
         [HttpPost("seeds/analyze")]
-        public Task<IActionResult> AnalyzeSeed([FromBody] SeedApplyRequest request, CancellationToken ct) => Guarded(async () =>
+        public Task<IActionResult> AnalyzeSeed([FromBody] SeedApplyRequest request, CancellationToken requestAborted, [FromQuery] bool background = false) => LongRunning("seeds/analyze", request, background, requestAborted, async ct =>
         {
             var bad = ValidateProject(request?.ProjectPath);
             if (bad != null) return bad;
@@ -708,7 +709,7 @@ namespace MdExplorer.Controllers.CodeGraph
 
         /// <summary>POST /api/codegraph/seeds/remove {projectPath, seed} — toglie un seme e i file che nessun altro vuole (F3b).</summary>
         [HttpPost("seeds/remove")]
-        public Task<IActionResult> RemoveSeed([FromBody] SeedApplyRequest request, CancellationToken ct) => Guarded(async () =>
+        public Task<IActionResult> RemoveSeed([FromBody] SeedApplyRequest request, CancellationToken requestAborted, [FromQuery] bool background = false) => LongRunning("seeds/remove", request, background, requestAborted, async ct =>
         {
             var bad = ValidateProject(request?.ProjectPath);
             if (bad != null) return bad;
@@ -883,7 +884,7 @@ namespace MdExplorer.Controllers.CodeGraph
         /// caricatore. Senza folderPath: tutte le cartelle program con dei linguaggi scelti.
         /// </summary>
         [HttpPost("analyze")]
-        public Task<IActionResult> Analyze([FromBody] FolderRequest request, CancellationToken ct) => Guarded(async () =>
+        public Task<IActionResult> Analyze([FromBody] FolderRequest request, CancellationToken requestAborted, [FromQuery] bool background = false) => LongRunning("analyze", request, background, requestAborted, async ct =>
         {
             // Dentro Guarded: Fuseki che non parte (503), Fuseki che rifiuta (502), git o cartella (400) arrivano alla
             // finestra come messaggio, non come «500 Internal Server Error» (Windows, 11/10/2026).
@@ -965,7 +966,7 @@ namespace MdExplorer.Controllers.CodeGraph
 
         /// <summary>POST /api/codegraph/outdated/upgrade {projectPath, folder} — «Aggiorna la struttura» dall'avviso della pagina del grafo.</summary>
         [HttpPost("outdated/upgrade")]
-        public Task<IActionResult> UpgradeOutdated([FromBody] UpgradeRequest request, CancellationToken ct) => Guarded(async () =>
+        public Task<IActionResult> UpgradeOutdated([FromBody] UpgradeRequest request, CancellationToken requestAborted, [FromQuery] bool background = false) => LongRunning("outdated/upgrade", request, background, requestAborted, async ct =>
         {
             var bad = ValidateProject(request?.ProjectPath); if (bad != null) return bad;
             var outdated = await _analysis.ListOutdatedScriptsAsync(request.ProjectPath, (request.Folder ?? string.Empty).Replace('\\', '/').Trim('/'), ct);
@@ -1624,8 +1625,9 @@ namespace MdExplorer.Controllers.CodeGraph
         /// del progetto aperto e quello di ogni progetto dell'elenco: quelli si ricaricano, non si eliminano da qui.
         /// </summary>
         [HttpPost("remove-unknown-project")]
-        public Task<IActionResult> RemoveUnknownProject([FromBody] RemoveProjectRequest request, CancellationToken ct) => Guarded(async () =>
+        public Task<IActionResult> RemoveUnknownProject([FromBody] RemoveProjectRequest request, CancellationToken requestAborted, [FromQuery] bool background = false) => Guarded(async () =>
         {
+            // i controlli leggono i servizi della richiesta: prima di partire, non dentro il lavoro
             var bad = ValidateProject(request?.ProjectPath);
             if (bad != null) return bad;
             if (string.Equals(request.Hash, CodeGraphIris.ProjectHash(request.ProjectPath), StringComparison.Ordinal))
@@ -1633,8 +1635,11 @@ namespace MdExplorer.Controllers.CodeGraph
             if (request.Hash != null && KnownProjectsByHash().TryGetValue(request.Hash, out var project))
                 return BadRequest(new { error = UiText.Say($"Il progetto «{project.Name}» ({project.Path}) è nell'elenco dei progetti: da qui si eliminano solo i progetti non più noti a MdExplorer.",
                     $"The project «{project.Name}» ({project.Path}) is in the project list: only projects no longer known to MdExplorer can be deleted from here.") });
-            try { return Ok(await _analysis.RemoveProjectFromDatabaseAsync(request.ProjectPath, request.Hash, ct)); }
-            catch (ArgumentException ex) { return BadRequest(new { error = ex.Message }); }
+            return await LongRunning("remove-unknown-project", request, background, requestAborted, async ct =>
+            {
+                try { return Ok(await _analysis.RemoveProjectFromDatabaseAsync(request.ProjectPath, request.Hash, ct)); }
+                catch (ArgumentException ex) { return BadRequest(new { error = ex.Message }); }
+            });
         });
 
         /// <summary>TDB2 cresce a blocchi da 8 MB: il primo blocco di ogni file della generazione in uso c'è anche senza dati.</summary>
@@ -1668,7 +1673,7 @@ namespace MdExplorer.Controllers.CodeGraph
         /// prima, dopo la ricarica e dopo la compattazione.
         /// </summary>
         [HttpPost("reload-folder")]
-        public Task<IActionResult> ReloadFolder([FromBody] FolderRequest request, CancellationToken ct) => Guarded(async () =>
+        public Task<IActionResult> ReloadFolder([FromBody] FolderRequest request, CancellationToken requestAborted, [FromQuery] bool background = false) => LongRunning("reload-folder", request, background, requestAborted, async ct =>
         {
             var bad = ValidateProject(request?.ProjectPath);
             if (bad != null) return bad;
@@ -1683,7 +1688,7 @@ namespace MdExplorer.Controllers.CodeGraph
         /// e risponde con i MB prima e dopo. Su un database grande dura decine di minuti; alla fine Fuseki si riavvia.
         /// </summary>
         [HttpPost("compact")]
-        public Task<IActionResult> Compact([FromBody] FolderRequest request, CancellationToken ct) => Guarded(async () =>
+        public Task<IActionResult> Compact([FromBody] FolderRequest request, CancellationToken requestAborted, [FromQuery] bool background = false) => LongRunning("compact", request, background, requestAborted, async ct =>
         {
             var bad = ValidateProject(request?.ProjectPath);
             if (bad != null) return bad;
@@ -1700,7 +1705,7 @@ namespace MdExplorer.Controllers.CodeGraph
         }
 
         [HttpPost("generate")]
-        public Task<IActionResult> Generate([FromBody] GenerateRequest request, CancellationToken ct) => Guarded(async () =>
+        public Task<IActionResult> Generate([FromBody] GenerateRequest request, CancellationToken requestAborted, [FromQuery] bool background = false) => LongRunning("generate", request, background, requestAborted, async ct =>
         {
             var bad = ValidateProject(request?.ProjectPath);
             if (bad != null) return bad;
@@ -1737,8 +1742,34 @@ namespace MdExplorer.Controllers.CodeGraph
         });
 
         /// <summary>Fuseki che non parte (Java 21 o jar assenti) non è un 500 anonimo: è un 503 con il messaggio che dice che cosa installare.</summary>
-        private async Task<IActionResult> Guarded(Func<Task<IActionResult>> action)
+        /// <summary>
+        /// Un lavoro che può durare minuti. Con <c>background=true</c> (la finestra) risponde subito 202 con <c>jobId</c>, e il
+        /// lavoro prosegue anche se la connessione cade: a che punto è si chiede a <c>GET jobs/{id}</c>. Senza, la risposta
+        /// arriva alla fine, come prima, per chi chiama da uno script.
+        /// </summary>
+        private async Task<IActionResult> LongRunning(string name, object request, bool background, CancellationToken requestAborted, Func<CancellationToken, Task<IActionResult>> action)
         {
+            if (!background) return await Guarded(() => action(requestAborted));
+            var path = HttpContext.Request.Path.Value;
+            var key = name + "|" + System.Text.Json.JsonSerializer.Serialize(request);
+            var job = HttpContext.RequestServices.GetRequiredService<MdExplorer.Services.LongJobs.LongJobRegistry>()
+                .Start(key, "codegraph/" + name, ct => Guarded(() => action(ct), path));
+            return Accepted(new { jobId = job.Id });
+        }
+
+        /// <summary>GET /api/codegraph/jobs/{id} — a che punto è un lavoro chiesto con <c>background=true</c>: in corso, o finito con stato e risposta.</summary>
+        [HttpGet("jobs/{id}")]
+        public IActionResult Job(string id)
+        {
+            var job = HttpContext.RequestServices.GetRequiredService<MdExplorer.Services.LongJobs.LongJobRegistry>().Find(id);
+            if (job == null) return NotFound(new { error = UiText.Say("MdExplorer si è riavviato durante il lavoro, che va ripetuto.", "MdExplorer restarted during the job, which has to be repeated.") });
+            return Ok(job.FinishedAt == null ? new { done = false, status = 0, result = (object)null } : new { done = true, status = job.Status, result = job.Result });
+        }
+
+        private async Task<IActionResult> Guarded(Func<Task<IActionResult>> action, string path = null)
+        {
+            // un lavoro in sfondo lo passa: quando finisce, la sua richiesta non c'è più
+            path ??= HttpContext.Request.Path.Value;
             try { return await action(); }
             catch (MdExplorer.Features.Services.Fuseki.FusekiUnavailableException ex)
             {
@@ -1754,10 +1785,10 @@ namespace MdExplorer.Controllers.CodeGraph
             // ora il messaggio, che dice come restringerla
             catch (TimeoutException ex)
             {
-                _logger.LogWarning("[CodeGraph] {Path}: {Why}", HttpContext.Request.Path, ex.Message);
+                _logger.LogWarning("[CodeGraph] {Path}: {Why}", path, ex.Message);
                 // un lavoro della finestra (analisi, ricarica, compattazione, i suoi numeri): il consiglio su come restringere
                 // una query è per chi la scrive, non per chi ha premuto un pulsante
-                var forWindow = ex is MdExplorer.Features.Services.CodeGraph.CodeGraphTimeoutException t && IsWindowJob(HttpContext.Request.Path) ? t.OperatorMessage : ex.Message;
+                var forWindow = ex is MdExplorer.Features.Services.CodeGraph.CodeGraphTimeoutException t && IsWindowJob(path) ? t.OperatorMessage : ex.Message;
                 return StatusCode(503, new { error = forWindow });
             }
         }

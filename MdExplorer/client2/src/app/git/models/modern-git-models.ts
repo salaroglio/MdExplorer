@@ -3,6 +3,8 @@
 export interface ModernGitRequest {
   ProjectPath: string;  // Match C# property name (PascalCase)
   CommitMessage?: string;  // Match C# property name (PascalCase)
+  /** Per chiedere com'è finito il commit se la risposta va persa. */
+  RequestId?: string;
 }
 
 export interface ModernGitResponse {
@@ -102,6 +104,8 @@ export interface ModernResponsePull {
   thereAreConflicts: boolean;
   errorMessage?: string;
   whatFilesWillBeChanged: any[];
+  /** Commit riuscito, ma la conferma era andata persa con la connessione. */
+  recovered?: boolean;
 }
 
 // Changed Files Models for Commit Panel

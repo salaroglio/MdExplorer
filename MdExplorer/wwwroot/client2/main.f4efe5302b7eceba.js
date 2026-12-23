@@ -11670,20 +11670,35 @@ class GitUserService {
 
 __webpack_require__.r(__webpack_exports__);
 /* harmony export */ __webpack_require__.d(__webpack_exports__, {
+/* harmony export */   "CommitInterruptedError": () => (/* binding */ CommitInterruptedError),
 /* harmony export */   "GITService": () => (/* binding */ GITService)
 /* harmony export */ });
-/* harmony import */ var rxjs__WEBPACK_IMPORTED_MODULE_1__ = __webpack_require__(/*! rxjs */ 6317);
-/* harmony import */ var rxjs__WEBPACK_IMPORTED_MODULE_4__ = __webpack_require__(/*! rxjs */ 745);
-/* harmony import */ var rxjs_operators__WEBPACK_IMPORTED_MODULE_2__ = __webpack_require__(/*! rxjs/operators */ 635);
-/* harmony import */ var rxjs_operators__WEBPACK_IMPORTED_MODULE_3__ = __webpack_require__(/*! rxjs/operators */ 3158);
-/* harmony import */ var _models_gitlab_setting__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(/*! ../models/gitlab-setting */ 6089);
-/* harmony import */ var _angular_core__WEBPACK_IMPORTED_MODULE_5__ = __webpack_require__(/*! @angular/core */ 2560);
-/* harmony import */ var _angular_common_http__WEBPACK_IMPORTED_MODULE_6__ = __webpack_require__(/*! @angular/common/http */ 8987);
+/* harmony import */ var _home_carlo_Documents_sviluppo_MdExplorer_MdExplorer_client2_node_modules_babel_runtime_helpers_esm_asyncToGenerator_js__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(/*! ./node_modules/@babel/runtime/helpers/esm/asyncToGenerator.js */ 1670);
+/* harmony import */ var _angular_common_http__WEBPACK_IMPORTED_MODULE_8__ = __webpack_require__(/*! @angular/common/http */ 8987);
+/* harmony import */ var rxjs__WEBPACK_IMPORTED_MODULE_3__ = __webpack_require__(/*! rxjs */ 6317);
+/* harmony import */ var rxjs__WEBPACK_IMPORTED_MODULE_6__ = __webpack_require__(/*! rxjs */ 9346);
+/* harmony import */ var rxjs__WEBPACK_IMPORTED_MODULE_7__ = __webpack_require__(/*! rxjs */ 5474);
+/* harmony import */ var rxjs__WEBPACK_IMPORTED_MODULE_9__ = __webpack_require__(/*! rxjs */ 745);
+/* harmony import */ var _services_long_job_service__WEBPACK_IMPORTED_MODULE_1__ = __webpack_require__(/*! ../../services/long-job.service */ 1884);
+/* harmony import */ var rxjs_operators__WEBPACK_IMPORTED_MODULE_4__ = __webpack_require__(/*! rxjs/operators */ 635);
+/* harmony import */ var rxjs_operators__WEBPACK_IMPORTED_MODULE_5__ = __webpack_require__(/*! rxjs/operators */ 3158);
+/* harmony import */ var _models_gitlab_setting__WEBPACK_IMPORTED_MODULE_2__ = __webpack_require__(/*! ../models/gitlab-setting */ 6089);
+/* harmony import */ var _angular_core__WEBPACK_IMPORTED_MODULE_10__ = __webpack_require__(/*! @angular/core */ 2560);
 
 
 
 
 
+
+
+
+/** La connessione è caduta durante il commit: `notDone` = non è mai arrivato al servizio, `unknown` = non si può sapere. */
+class CommitInterruptedError extends Error {
+  constructor(outcome) {
+    super(outcome);
+    this.outcome = outcome;
+  }
+}
 class GITService {
   /** Chiamato da un'azione dell'utente: il polling può tornare a chiedere al remoto. */
   resumeRemotePolling() {
@@ -11702,7 +11717,7 @@ class GITService {
      * (checkConnection della toolbar: apertura progetto, «riprova», dopo push/pull/collega).
      */
     this.remotePollingPaused = false;
-    this.currentBranch$ = new rxjs__WEBPACK_IMPORTED_MODULE_1__.BehaviorSubject({
+    this.currentBranch$ = new rxjs__WEBPACK_IMPORTED_MODULE_3__.BehaviorSubject({
       id: "",
       name: "",
       somethingIsChangedInTheBranch: true,
@@ -11710,7 +11725,7 @@ class GITService {
       fullPath: "",
       howManyCommitAreToPush: 0
     });
-    this.commmitsToPull$ = new rxjs__WEBPACK_IMPORTED_MODULE_1__.BehaviorSubject({
+    this.commmitsToPull$ = new rxjs__WEBPACK_IMPORTED_MODULE_3__.BehaviorSubject({
       howManyFilesAreToPull: 0,
       howManyCommitAreToPush: 0,
       somethingIsToPull: false,
@@ -11915,7 +11930,7 @@ class GITService {
   }
   storeGitlabSettings(user, password, gitlabLink) {
     const url = '../api/gitservice/gitlabsettings';
-    let setting = new _models_gitlab_setting__WEBPACK_IMPORTED_MODULE_0__.GitlabSetting();
+    let setting = new _models_gitlab_setting__WEBPACK_IMPORTED_MODULE_2__.GitlabSetting();
     return this.http.post(url, setting);
   }
   getGitlabSettings() {
@@ -11931,7 +11946,7 @@ class GITService {
       ProjectPath: projectPath
     };
     const url = '../api/ModernGitToolbar/pull';
-    return this.http.post(url, request).pipe((0,rxjs_operators__WEBPACK_IMPORTED_MODULE_2__.map)(response => this.adaptModernResponseToLegacy(response)));
+    return this.http.post(url, request).pipe((0,rxjs_operators__WEBPACK_IMPORTED_MODULE_4__.map)(response => this.adaptModernResponseToLegacy(response)));
   }
   /**
    * All'apertura di un progetto: MDE confronta nome ed email di git del repository (e dei submodule) con l'account
@@ -11947,10 +11962,56 @@ class GITService {
   modernCommit(projectPath, commitMessage) {
     const request = {
       ProjectPath: projectPath,
-      CommitMessage: commitMessage
+      CommitMessage: commitMessage,
+      RequestId: `${Date.now()}-${Math.random().toString(36).slice(2)}`
     };
     const url = '../api/ModernGitToolbar/commit';
-    return this.http.post(url, request).pipe((0,rxjs_operators__WEBPACK_IMPORTED_MODULE_2__.map)(response => this.adaptModernResponseToLegacy(response)));
+    const askedAt = Date.now();
+    return this.http.post(url, request).pipe(
+    // connessione caduta: non si rimanda, si chiede al servizio com'è andata (23/12/2026)
+    (0,rxjs_operators__WEBPACK_IMPORTED_MODULE_5__.catchError)(err => (0,_services_long_job_service__WEBPACK_IMPORTED_MODULE_1__.connectionLost)(err) ? (0,rxjs__WEBPACK_IMPORTED_MODULE_6__.from)(this.commitOutcome(request.RequestId, askedAt)) : (0,rxjs__WEBPACK_IMPORTED_MODULE_7__.throwError)(() => err)), (0,rxjs_operators__WEBPACK_IMPORTED_MODULE_4__.map)(response => ({
+      ...this.adaptModernResponseToLegacy(response),
+      recovered: !!response.recovered
+    })));
+  }
+  /** L'esito di un commit la cui risposta è andata persa; se non c'è, un {@link CommitInterruptedError} che dice perché. */
+  commitOutcome(requestId, askedAt) {
+    var _this = this;
+    return (0,_home_carlo_Documents_sviluppo_MdExplorer_MdExplorer_client2_node_modules_babel_runtime_helpers_esm_asyncToGenerator_js__WEBPACK_IMPORTED_MODULE_0__["default"])(function* () {
+      for (;;) {
+        let outcome;
+        try {
+          outcome = yield (0,_services_long_job_service__WEBPACK_IMPORTED_MODULE_1__.askUntilAnswered)(() => _this.http.get('../api/ModernGitToolbar/commit/outcome', {
+            params: {
+              requestId
+            }
+          }));
+        } catch (err) {
+          if ((0,_services_long_job_service__WEBPACK_IMPORTED_MODULE_1__.connectionLost)(err)) {
+            throw new CommitInterruptedError('unknown');
+          }
+          throw err;
+        }
+        if (outcome.state === 'running') {
+          yield (0,_services_long_job_service__WEBPACK_IMPORTED_MODULE_1__.wait)(1500);
+          continue;
+        }
+        if (outcome.state === 'done') {
+          if (outcome.status < 400) {
+            return {
+              ...outcome.result,
+              recovered: !!outcome.result?.commitHash
+            };
+          }
+          throw new _angular_common_http__WEBPACK_IMPORTED_MODULE_8__.HttpErrorResponse({
+            status: outcome.status,
+            error: outcome.result
+          });
+        }
+        // mai arrivato, a meno che il servizio non si sia riavviato dopo il clic: allora non lo sa nemmeno lui
+        throw new CommitInterruptedError(new Date(outcome.serviceStartedAt).getTime() > askedAt ? 'unknown' : 'notDone');
+      }
+    })();
   }
   /**
    * Commit and push using modern Git service with native authentication
@@ -11962,7 +12023,7 @@ class GITService {
     };
     const url = '../api/ModernGitToolbar/commit-and-push';
     console.log('[DEBUG] Sending commit request:', JSON.stringify(request, null, 2));
-    return this.http.post(url, request).pipe((0,rxjs_operators__WEBPACK_IMPORTED_MODULE_2__.map)(response => this.adaptModernResponseToLegacy(response)));
+    return this.http.post(url, request).pipe((0,rxjs_operators__WEBPACK_IMPORTED_MODULE_4__.map)(response => this.adaptModernResponseToLegacy(response)));
   }
   /**
    * Push using modern Git service with native authentication
@@ -11972,7 +12033,7 @@ class GITService {
       ProjectPath: projectPath
     };
     const url = '../api/ModernGitToolbar/push-v2';
-    return this.http.post(url, request).pipe((0,rxjs_operators__WEBPACK_IMPORTED_MODULE_2__.map)(response => this.adaptModernResponseToLegacy(response)));
+    return this.http.post(url, request).pipe((0,rxjs_operators__WEBPACK_IMPORTED_MODULE_4__.map)(response => this.adaptModernResponseToLegacy(response)));
   }
   /**
    * Clone repository using modern Git service with native authentication
@@ -11989,7 +12050,7 @@ class GITService {
       Password: request.password || null
     };
     console.log('[GITService.modernClone] Sending to backend:', requestBody);
-    return this.http.post(url, requestBody).pipe((0,rxjs_operators__WEBPACK_IMPORTED_MODULE_3__.catchError)(error => {
+    return this.http.post(url, requestBody).pipe((0,rxjs_operators__WEBPACK_IMPORTED_MODULE_5__.catchError)(error => {
       console.error('[modernClone] Full error:', error);
       // Try to extract validation errors if present
       let errorMessage = 'Clone failed';
@@ -12009,7 +12070,7 @@ class GITService {
           errorMessage = error.error.error;
         }
       }
-      return (0,rxjs__WEBPACK_IMPORTED_MODULE_4__.of)({
+      return (0,rxjs__WEBPACK_IMPORTED_MODULE_9__.of)({
         success: false,
         error: errorMessage
       });
@@ -12020,7 +12081,7 @@ class GITService {
    */
   modernGetBranchStatus(projectPath) {
     const url = `../api/ModernGitToolbar/branch-status?projectPath=${encodeURIComponent(projectPath)}`;
-    return this.http.get(url).pipe((0,rxjs_operators__WEBPACK_IMPORTED_MODULE_2__.map)(response => ({
+    return this.http.get(url).pipe((0,rxjs_operators__WEBPACK_IMPORTED_MODULE_4__.map)(response => ({
       id: '',
       name: response.name,
       somethingIsChangedInTheBranch: response.somethingIsChangedInTheBranch,
@@ -12034,10 +12095,10 @@ class GITService {
    */
   modernGetDataToPull(projectPath) {
     const url = `../api/ModernGitToolbar/get-data-to-pull?projectPath=${encodeURIComponent(projectPath)}`;
-    return this.http.get(url).pipe((0,rxjs_operators__WEBPACK_IMPORTED_MODULE_3__.catchError)(error => {
+    return this.http.get(url).pipe((0,rxjs_operators__WEBPACK_IMPORTED_MODULE_5__.catchError)(error => {
       console.error('Error in modernGetDataToPull:', error);
       // Return empty data on error
-      return (0,rxjs__WEBPACK_IMPORTED_MODULE_4__.of)({
+      return (0,rxjs__WEBPACK_IMPORTED_MODULE_9__.of)({
         somethingIsToPull: false,
         somethingIsToPush: false,
         howManyFilesAreToPull: 0,
@@ -12056,7 +12117,7 @@ class GITService {
       maxCommits: maxCommits || 50
     };
     const url = '../api/ModernGit/history';
-    return this.http.post(url, request).pipe((0,rxjs_operators__WEBPACK_IMPORTED_MODULE_2__.map)(response => {
+    return this.http.post(url, request).pipe((0,rxjs_operators__WEBPACK_IMPORTED_MODULE_4__.map)(response => {
       if (response.success && response.commits) {
         // Convert date strings to Date objects if needed
         return response.commits.map(commit => ({
@@ -12067,9 +12128,9 @@ class GITService {
         }));
       }
       return [];
-    }), (0,rxjs_operators__WEBPACK_IMPORTED_MODULE_3__.catchError)(error => {
+    }), (0,rxjs_operators__WEBPACK_IMPORTED_MODULE_5__.catchError)(error => {
       console.error('Error getting commit history:', error);
-      return (0,rxjs__WEBPACK_IMPORTED_MODULE_4__.of)([]);
+      return (0,rxjs__WEBPACK_IMPORTED_MODULE_9__.of)([]);
     }));
   }
   /**
@@ -12077,9 +12138,9 @@ class GITService {
    */
   checkRemoteStatus(projectPath) {
     const url = `../api/ModernGit/remote-status?repositoryPath=${encodeURIComponent(projectPath)}`;
-    return this.http.get(url).pipe((0,rxjs_operators__WEBPACK_IMPORTED_MODULE_3__.catchError)(error => {
+    return this.http.get(url).pipe((0,rxjs_operators__WEBPACK_IMPORTED_MODULE_5__.catchError)(error => {
       console.error('Error checking remote status:', error);
-      return (0,rxjs__WEBPACK_IMPORTED_MODULE_4__.of)({
+      return (0,rxjs__WEBPACK_IMPORTED_MODULE_9__.of)({
         hasRemote: false,
         isGitRepository: false,
         errorMessage: error.message || 'Failed to check remote status',
@@ -12093,9 +12154,9 @@ class GITService {
    */
   getRemoteUrl(projectPath) {
     const url = `../api/ModernGit/remote-url?repositoryPath=${encodeURIComponent(projectPath)}`;
-    return this.http.get(url).pipe((0,rxjs_operators__WEBPACK_IMPORTED_MODULE_3__.catchError)(error => {
+    return this.http.get(url).pipe((0,rxjs_operators__WEBPACK_IMPORTED_MODULE_5__.catchError)(error => {
       console.error('Error getting remote URL:', error);
-      return (0,rxjs__WEBPACK_IMPORTED_MODULE_4__.of)({
+      return (0,rxjs__WEBPACK_IMPORTED_MODULE_9__.of)({
         hasRemote: false,
         error: error.message || 'Failed to get remote URL'
       });
@@ -12107,9 +12168,9 @@ class GITService {
    */
   validateRemoteUrl(gitUrl) {
     const url = `../api/ModernGit/validate-remote-url?url=${encodeURIComponent(gitUrl)}`;
-    return this.http.get(url).pipe((0,rxjs_operators__WEBPACK_IMPORTED_MODULE_3__.catchError)(error => {
+    return this.http.get(url).pipe((0,rxjs_operators__WEBPACK_IMPORTED_MODULE_5__.catchError)(error => {
       console.error('Error validating remote URL:', error);
-      return (0,rxjs__WEBPACK_IMPORTED_MODULE_4__.of)({
+      return (0,rxjs__WEBPACK_IMPORTED_MODULE_9__.of)({
         isReachable: false,
         error: error.message || 'Failed to validate remote URL'
       });
@@ -12120,7 +12181,7 @@ class GITService {
    */
   initRepository(request) {
     const url = '../api/ModernGit/init';
-    return this.http.post(url, request).pipe((0,rxjs_operators__WEBPACK_IMPORTED_MODULE_3__.catchError)(error => {
+    return this.http.post(url, request).pipe((0,rxjs_operators__WEBPACK_IMPORTED_MODULE_5__.catchError)(error => {
       console.error('Error initializing Git repository:', error);
       throw error;
     }));
@@ -12130,9 +12191,9 @@ class GITService {
    */
   removeRemote(projectPath, remoteName = 'origin') {
     const url = `../api/ModernGit/remove-remote?repositoryPath=${encodeURIComponent(projectPath)}&remoteName=${encodeURIComponent(remoteName)}`;
-    return this.http.delete(url).pipe((0,rxjs_operators__WEBPACK_IMPORTED_MODULE_3__.catchError)(error => {
+    return this.http.delete(url).pipe((0,rxjs_operators__WEBPACK_IMPORTED_MODULE_5__.catchError)(error => {
       console.error('Error removing remote:', error);
-      return (0,rxjs__WEBPACK_IMPORTED_MODULE_4__.of)({
+      return (0,rxjs__WEBPACK_IMPORTED_MODULE_9__.of)({
         success: false,
         error: error.error?.error || error.message || 'Failed to remove remote'
       });
@@ -12146,9 +12207,9 @@ class GITService {
     const apiUrl = '../api/ModernGit/parse-remote-url';
     return this.http.post(apiUrl, {
       url: url
-    }).pipe((0,rxjs_operators__WEBPACK_IMPORTED_MODULE_3__.catchError)(error => {
+    }).pipe((0,rxjs_operators__WEBPACK_IMPORTED_MODULE_5__.catchError)(error => {
       console.error('Error parsing remote URL:', error);
-      return (0,rxjs__WEBPACK_IMPORTED_MODULE_4__.of)({
+      return (0,rxjs__WEBPACK_IMPORTED_MODULE_9__.of)({
         isValid: false,
         error: error.error?.error || error.message || 'Failed to parse URL'
       });
@@ -12160,9 +12221,9 @@ class GITService {
    */
   knownAccounts(remoteUrl) {
     const url = `../api/ModernGit/known-accounts?url=${encodeURIComponent(remoteUrl)}`;
-    return this.http.get(url).pipe((0,rxjs_operators__WEBPACK_IMPORTED_MODULE_3__.catchError)(error => {
+    return this.http.get(url).pipe((0,rxjs_operators__WEBPACK_IMPORTED_MODULE_5__.catchError)(error => {
       console.error('Error listing known git accounts:', error);
-      return (0,rxjs__WEBPACK_IMPORTED_MODULE_4__.of)({
+      return (0,rxjs__WEBPACK_IMPORTED_MODULE_9__.of)({
         supported: false,
         accounts: [],
         reason: error.message || 'Failed to list accounts'
@@ -12176,10 +12237,10 @@ class GITService {
    */
   setupRemoteGeneric(request) {
     const url = '../api/ModernGit/setup-remote-generic';
-    return this.http.post(url, request).pipe((0,rxjs_operators__WEBPACK_IMPORTED_MODULE_3__.catchError)(error => {
+    return this.http.post(url, request).pipe((0,rxjs_operators__WEBPACK_IMPORTED_MODULE_5__.catchError)(error => {
       console.error('Error setting up remote:', error);
       const body = error.error || {};
-      return (0,rxjs__WEBPACK_IMPORTED_MODULE_4__.of)({
+      return (0,rxjs__WEBPACK_IMPORTED_MODULE_9__.of)({
         success: false,
         message: body.message,
         error: body.error || error.message || 'Failed to setup remote',
@@ -12192,7 +12253,7 @@ class GITService {
   }
   /** L'esito del trasloco delle credenziali dal DB di MdExplorer al credential manager di git. */
   getCredentialMoveReport() {
-    return this.http.get('../api/ModernGit/credential-move').pipe((0,rxjs_operators__WEBPACK_IMPORTED_MODULE_3__.catchError)(() => (0,rxjs__WEBPACK_IMPORTED_MODULE_4__.of)({
+    return this.http.get('../api/ModernGit/credential-move').pipe((0,rxjs_operators__WEBPACK_IMPORTED_MODULE_5__.catchError)(() => (0,rxjs__WEBPACK_IMPORTED_MODULE_9__.of)({
       moved: 0,
       failed: 0,
       nothingLeft: true,
@@ -12205,9 +12266,9 @@ class GITService {
    */
   getBranches(projectPath, includeRemote = true) {
     const url = `../api/ModernGit/branches?repositoryPath=${encodeURIComponent(projectPath)}&includeRemote=${includeRemote}`;
-    return this.http.get(url).pipe((0,rxjs_operators__WEBPACK_IMPORTED_MODULE_3__.catchError)(error => {
+    return this.http.get(url).pipe((0,rxjs_operators__WEBPACK_IMPORTED_MODULE_5__.catchError)(error => {
       console.error('Error getting branches:', error);
-      return (0,rxjs__WEBPACK_IMPORTED_MODULE_4__.of)([]);
+      return (0,rxjs__WEBPACK_IMPORTED_MODULE_9__.of)([]);
     }));
   }
   /**
@@ -12248,9 +12309,9 @@ class GITService {
     if (connectionId) {
       console.log('🔄 Checkout branch request with connectionId:', connectionId);
     }
-    return this.http.post(url, request).pipe((0,rxjs_operators__WEBPACK_IMPORTED_MODULE_3__.catchError)(error => {
+    return this.http.post(url, request).pipe((0,rxjs_operators__WEBPACK_IMPORTED_MODULE_5__.catchError)(error => {
       console.error('Error checking out branch:', error);
-      return (0,rxjs__WEBPACK_IMPORTED_MODULE_4__.of)({
+      return (0,rxjs__WEBPACK_IMPORTED_MODULE_9__.of)({
         success: false,
         error: error.error?.error || error.message || 'Failed to checkout branch'
       });
@@ -12271,11 +12332,11 @@ class GITService {
       branchName: branchName || null,
       connectionId: connectionId || null
     };
-    return this.http.post(endpoint, request).pipe((0,rxjs_operators__WEBPACK_IMPORTED_MODULE_3__.catchError)(error => {
+    return this.http.post(endpoint, request).pipe((0,rxjs_operators__WEBPACK_IMPORTED_MODULE_5__.catchError)(error => {
       console.error('Error adding submodule:', error);
       // ASP.NET ValidationProblemDetails has { title, errors: { field: [messages] } }
       const validationErrors = error.error?.errors ? Object.values(error.error.errors).reduce((acc, msgs) => acc.concat(msgs), []).join(' ') : null;
-      return (0,rxjs__WEBPACK_IMPORTED_MODULE_4__.of)({
+      return (0,rxjs__WEBPACK_IMPORTED_MODULE_9__.of)({
         success: false,
         error: error.error?.error || error.error?.message || validationErrors || error.error?.title || error.message || 'Failed to add submodule'
       });
@@ -12286,9 +12347,9 @@ class GITService {
    */
   getRepositoryStatus(projectPath) {
     const url = `../api/ModernGit/status?repositoryPath=${encodeURIComponent(projectPath)}`;
-    return this.http.get(url).pipe((0,rxjs_operators__WEBPACK_IMPORTED_MODULE_3__.catchError)(error => {
+    return this.http.get(url).pipe((0,rxjs_operators__WEBPACK_IMPORTED_MODULE_5__.catchError)(error => {
       console.error('Error getting repository status:', error);
-      return (0,rxjs__WEBPACK_IMPORTED_MODULE_4__.of)({
+      return (0,rxjs__WEBPACK_IMPORTED_MODULE_9__.of)({
         hasChanges: false,
         files: []
       });
@@ -12299,9 +12360,9 @@ class GITService {
    */
   getChangedFiles(projectPath) {
     const url = `../api/ModernGitToolbar/changed-files?projectPath=${encodeURIComponent(projectPath)}`;
-    return this.http.get(url).pipe((0,rxjs_operators__WEBPACK_IMPORTED_MODULE_3__.catchError)(error => {
+    return this.http.get(url).pipe((0,rxjs_operators__WEBPACK_IMPORTED_MODULE_5__.catchError)(error => {
       console.error('Error getting changed files:', error);
-      return (0,rxjs__WEBPACK_IMPORTED_MODULE_4__.of)({
+      return (0,rxjs__WEBPACK_IMPORTED_MODULE_9__.of)({
         files: [],
         totalCount: 0
       });
@@ -12317,9 +12378,9 @@ class GITService {
       filePath: filePath,
       isNew: isNew
     };
-    return this.http.post(url, request).pipe((0,rxjs_operators__WEBPACK_IMPORTED_MODULE_3__.catchError)(error => {
+    return this.http.post(url, request).pipe((0,rxjs_operators__WEBPACK_IMPORTED_MODULE_5__.catchError)(error => {
       console.error('Error discarding file:', error);
-      return (0,rxjs__WEBPACK_IMPORTED_MODULE_4__.of)({
+      return (0,rxjs__WEBPACK_IMPORTED_MODULE_9__.of)({
         success: false,
         errorMessage: error.error?.errorMessage || error.message || 'Failed to discard file',
         filePath: filePath
@@ -12336,9 +12397,9 @@ class GITService {
       filePath: filePath,
       isNew: true
     };
-    return this.http.post(url, request).pipe((0,rxjs_operators__WEBPACK_IMPORTED_MODULE_3__.catchError)(error => {
+    return this.http.post(url, request).pipe((0,rxjs_operators__WEBPACK_IMPORTED_MODULE_5__.catchError)(error => {
       console.error('Error deleting file:', error);
-      return (0,rxjs__WEBPACK_IMPORTED_MODULE_4__.of)({
+      return (0,rxjs__WEBPACK_IMPORTED_MODULE_9__.of)({
         success: false,
         errorMessage: error.error?.errorMessage || error.message || 'Failed to delete file',
         filePath: filePath
@@ -12369,11 +12430,11 @@ class GITService {
   }
   static {
     this.ɵfac = function GITService_Factory(t) {
-      return new (t || GITService)(_angular_core__WEBPACK_IMPORTED_MODULE_5__["ɵɵinject"](_angular_common_http__WEBPACK_IMPORTED_MODULE_6__.HttpClient));
+      return new (t || GITService)(_angular_core__WEBPACK_IMPORTED_MODULE_10__["ɵɵinject"](_angular_common_http__WEBPACK_IMPORTED_MODULE_8__.HttpClient));
     };
   }
   static {
-    this.ɵprov = /*@__PURE__*/_angular_core__WEBPACK_IMPORTED_MODULE_5__["ɵɵdefineInjectable"]({
+    this.ɵprov = /*@__PURE__*/_angular_core__WEBPACK_IMPORTED_MODULE_10__["ɵɵdefineInjectable"]({
       token: GITService,
       factory: GITService.ɵfac,
       providedIn: 'root'
@@ -22289,6 +22350,121 @@ class LanguageService {
 
 /***/ }),
 
+/***/ 1884:
+/*!**********************************************!*\
+  !*** ./src/app/services/long-job.service.ts ***!
+  \**********************************************/
+/***/ ((__unused_webpack_module, __webpack_exports__, __webpack_require__) => {
+
+__webpack_require__.r(__webpack_exports__);
+/* harmony export */ __webpack_require__.d(__webpack_exports__, {
+/* harmony export */   "LongJobService": () => (/* binding */ LongJobService),
+/* harmony export */   "askUntilAnswered": () => (/* binding */ askUntilAnswered),
+/* harmony export */   "connectionLost": () => (/* binding */ connectionLost),
+/* harmony export */   "wait": () => (/* binding */ wait)
+/* harmony export */ });
+/* harmony import */ var _home_carlo_Documents_sviluppo_MdExplorer_MdExplorer_client2_node_modules_babel_runtime_helpers_esm_asyncToGenerator_js__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(/*! ./node_modules/@babel/runtime/helpers/esm/asyncToGenerator.js */ 1670);
+/* harmony import */ var _angular_common_http__WEBPACK_IMPORTED_MODULE_1__ = __webpack_require__(/*! @angular/common/http */ 8987);
+/* harmony import */ var rxjs__WEBPACK_IMPORTED_MODULE_2__ = __webpack_require__(/*! rxjs */ 4363);
+/* harmony import */ var rxjs__WEBPACK_IMPORTED_MODULE_3__ = __webpack_require__(/*! rxjs */ 833);
+/* harmony import */ var _angular_core__WEBPACK_IMPORTED_MODULE_4__ = __webpack_require__(/*! @angular/core */ 2560);
+
+
+
+
+
+/** Per quanto si insiste se il servizio non risponde, prima di dirlo. */
+const UNREACHABLE_AFTER_MS = 120000;
+/** La connessione è caduta: nessuna risposta, nemmeno di errore. */
+function connectionLost(err) {
+  return err instanceof _angular_common_http__WEBPACK_IMPORTED_MODULE_1__.HttpErrorResponse && err.status === 0;
+}
+/** Ripete una domanda finché la connessione non torna, al più per {@link UNREACHABLE_AFTER_MS}. Gli altri errori passano. */
+function askUntilAnswered(_x) {
+  return _askUntilAnswered.apply(this, arguments);
+}
+function _askUntilAnswered() {
+  _askUntilAnswered = (0,_home_carlo_Documents_sviluppo_MdExplorer_MdExplorer_client2_node_modules_babel_runtime_helpers_esm_asyncToGenerator_js__WEBPACK_IMPORTED_MODULE_0__["default"])(function* (ask, stopped = () => false) {
+    const giveUpAt = Date.now() + UNREACHABLE_AFTER_MS;
+    for (;;) {
+      try {
+        return yield (0,rxjs__WEBPACK_IMPORTED_MODULE_2__.firstValueFrom)(ask());
+      } catch (err) {
+        if (!connectionLost(err) || stopped() || Date.now() > giveUpAt) {
+          throw err;
+        }
+        yield wait(2000);
+      }
+    }
+  });
+  return _askUntilAnswered.apply(this, arguments);
+}
+function wait(ms) {
+  return new Promise(r => setTimeout(r, ms));
+}
+/**
+ * Un lavoro lungo del servizio (23/12/2026). La richiesta che lo avvia risponde subito con `jobId`; poi si chiede a che
+ * punto è con richieste brevi. Prima la richiesta restava aperta fino alla fine: la finestra ha 6 connessioni in tutto, i
+ * ricalcoli del grafo le occupavano, e un cambio di rete li interrompeva. Ora una domanda persa si ripete e basta.
+ * Per chi chiama non cambia niente: un valore alla fine, o l'errore che avrebbe dato la richiesta.
+ */
+class LongJobService {
+  constructor(http) {
+    this.http = http;
+  }
+  run(url, body) {
+    return new rxjs__WEBPACK_IMPORTED_MODULE_3__.Observable(observer => {
+      this.follow(url, body, () => observer.closed).then(value => {
+        observer.next(value);
+        observer.complete();
+      }, err => observer.error(err));
+    });
+  }
+  follow(url, body, stopped) {
+    var _this = this;
+    return (0,_home_carlo_Documents_sviluppo_MdExplorer_MdExplorer_client2_node_modules_babel_runtime_helpers_esm_asyncToGenerator_js__WEBPACK_IMPORTED_MODULE_0__["default"])(function* () {
+      // se la risposta va persa si può richiedere: lo stesso lavoro già in corso non parte due volte
+      const {
+        jobId
+      } = yield askUntilAnswered(() => _this.http.post(url, body, {
+        params: {
+          background: 'true'
+        }
+      }), stopped);
+      for (let delay = 300; !stopped(); delay = Math.min(delay * 1.5, 2000)) {
+        yield wait(delay);
+        const job = yield askUntilAnswered(() => _this.http.get('../api/codegraph/jobs/' + jobId), stopped);
+        if (!job.done) {
+          continue;
+        }
+        if (job.status < 400) {
+          return job.result;
+        }
+        throw new _angular_common_http__WEBPACK_IMPORTED_MODULE_1__.HttpErrorResponse({
+          status: job.status,
+          url,
+          error: job.result
+        });
+      }
+      return undefined; // chi aspettava se n'è andato: il lavoro prosegue nel servizio
+    })();
+  }
+  static {
+    this.ɵfac = function LongJobService_Factory(t) {
+      return new (t || LongJobService)(_angular_core__WEBPACK_IMPORTED_MODULE_4__["ɵɵinject"](_angular_common_http__WEBPACK_IMPORTED_MODULE_1__.HttpClient));
+    };
+  }
+  static {
+    this.ɵprov = /*@__PURE__*/_angular_core__WEBPACK_IMPORTED_MODULE_4__["ɵɵdefineInjectable"]({
+      token: LongJobService,
+      factory: LongJobService.ɵfac,
+      providedIn: 'root'
+    });
+  }
+}
+
+/***/ }),
+
 /***/ 4112:
 /*!********************************************!*\
   !*** ./src/app/services/search.service.ts ***!
@@ -24750,8 +24926,8 @@ __webpack_require__.r(__webpack_exports__);
 // Questo file è generato automaticamente dallo script update-version.js
 // Non modificarlo manualmente.
 const versionInfo = {
-  version: '2026.12.22.5',
-  buildTime: '2026.12.22 18:13:15'
+  version: '2026.12.23.2',
+  buildTime: '2026.12.23 10:04:29'
 };
 
 /***/ }),
@@ -24785,4 +24961,4 @@ _angular_platform_browser__WEBPACK_IMPORTED_MODULE_3__.platformBrowser().bootstr
 /******/ var __webpack_exports__ = __webpack_require__.O();
 /******/ }
 ]);
-//# sourceMappingURL=main.7009fc84ae02915a.js.map
+//# sourceMappingURL=main.f4efe5302b7eceba.js.map

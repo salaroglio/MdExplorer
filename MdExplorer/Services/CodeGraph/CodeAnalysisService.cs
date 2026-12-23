@@ -173,6 +173,11 @@ namespace MdExplorer.Services.CodeGraph
         /// <summary>Le scansioni in corso nel progetto (pannello dei lavori in sfondo, punto 2d del 14/10).</summary>
         IReadOnlyList<CodeScanInProgress> Scanning(string projectPath);
         /// <summary>
+        /// L'ultimo esito delle cartelle analizzate da poco (<see cref="CodeAnalysisService.FinishedKept"/>): l'evento di fine
+        /// lo riceve solo chi è collegato in quel momento, chi si ricollega dopo lo legge da qui.
+        /// </summary>
+        IReadOnlyList<CodeScanFinished> Finished(string projectPath);
+        /// <summary>
         /// I file di un linguaggio in ogni cartella <c>program</c> del progetto (e radice collegata), secondo il catalogo dato:
         /// la prova a secco di un linguaggio non ancora scritto (D42 passo 2). Niente scritto, niente analizzato.
         /// </summary>
@@ -201,6 +206,20 @@ namespace MdExplorer.Services.CodeGraph
         public long DatabaseMbAfterCompact { get; set; }
         /// <summary>La compattazione è partita: il database era cresciuto oltre la soglia. Se no, i MB «dopo» sono quelli della ricarica.</summary>
         public bool Compacted { get; set; }
+    }
+
+    /// <summary>Com'è finita la scansione di una cartella: gli stessi dati dell'evento <c>codeScanStatus</c>.</summary>
+    public sealed class CodeScanFinished
+    {
+        public string ProjectPath { get; set; }
+        public string Folder { get; set; }
+        /// <summary><c>done</c> o <c>failed</c>.</summary>
+        public string Phase { get; set; }
+        public int? Files { get; set; }
+        public int? Reparsed { get; set; }
+        public int? Outdated { get; set; }
+        public string Error { get; set; }
+        public string FinishedAt { get; set; }
     }
 
     public sealed class CodeScanInProgress
@@ -317,14 +336,35 @@ namespace MdExplorer.Services.CodeGraph
         public IReadOnlyList<CodeScanInProgress> Scanning(string projectPath)
             => _scanning.Values.Where(s => string.Equals(s.ProjectPath, projectPath, StringComparison.OrdinalIgnoreCase)).ToList();
 
+        internal static readonly TimeSpan FinishedKept = TimeSpan.FromHours(1);
+        private readonly System.Collections.Concurrent.ConcurrentDictionary<string, CodeScanFinished> _finished = new();
+
+        public IReadOnlyList<CodeScanFinished> Finished(string projectPath)
+        {
+            var limit = (DateTime.UtcNow - FinishedKept).ToString("o");
+            return _finished.Values.Where(f => string.Equals(f.ProjectPath, projectPath, StringComparison.OrdinalIgnoreCase) && string.CompareOrdinal(f.FinishedAt, limit) > 0).ToList();
+        }
+
+        private static long WorkingSetMb() => Environment.WorkingSet / (1024 * 1024);
+
         /// <summary>A tutte le finestre (<c>codeScanStatus</c>): il pannello dei lavori in sfondo filtra per progetto.</summary>
         private async Task AnnounceScanAsync(string projectPath, string folder, string phase, CodeFolderAnalysisOutcome outcome = null, CodeScanInProgress progress = null)
         {
+            string finishedAt = null;
+            if (phase is "done" or "failed")
+            {
+                finishedAt = DateTime.UtcNow.ToString("o");
+                _finished[projectPath + "|" + folder] = new CodeScanFinished
+                {
+                    ProjectPath = projectPath, Folder = folder, Phase = phase, FinishedAt = finishedAt,
+                    Files = outcome?.FilesInPerimeter, Reparsed = outcome?.Reparsed, Outdated = outcome?.OutdatedScripts, Error = outcome?.Error,
+                };
+            }
             try
             {
                 await _hub.Clients.All.SendAsync("codeScanStatus", new
                 {
-                    projectPath, folder, phase,
+                    projectPath, folder, phase, finishedAt,
                     files = outcome?.FilesInPerimeter, reparsed = outcome?.Reparsed, error = outcome?.Error,
                     // gli script di una versione precedente dell'estrattore lasciati come sono (16/11/2026, utente: la finestra
                     // di avanzamento finiva «fatto» e il grafo restava quello vecchio): il pannello lo dice e offre «Aggiorna»
@@ -359,6 +399,8 @@ namespace MdExplorer.Services.CodeGraph
             else if (label == null && phase == CodeGraphStore.StepCompactCleanup)
                 label = UiText.Say("Database del grafo: riavvio di Fuseki per togliere la copia vecchia", "Graph database: restarting Fuseki to remove the old copy");
             var changed = p.Phase != phase || p.Language != language || p.Label != label;
+            // ogni fase con la memoria del servizio: se si ferma o cresce troppo, il log dice dove (23/12/2026)
+            if (changed) _logger.LogInformation("[CodeGraph] '{Folder}': {Phase} {Language}, memoria {Mb} MB", p.Folder, phase, language, WorkingSetMb());
             if (changed) { p.Phase = phase; p.Language = language; p.Label = label; p.PhaseStartedAt = DateTime.UtcNow.ToString("o"); }
             p.Done = done; p.Total = total;
             var now = DateTime.UtcNow.Ticks;
@@ -978,9 +1020,11 @@ namespace MdExplorer.Services.CodeGraph
                 _scanning[scanKey] = progress;
                 await AnnounceScanAsync(projectPath, folderRelative, "started", progress: progress);
             }
+            _logger.LogInformation("[CodeGraph] '{Folder}': analisi chiesta{Wait}, memoria {Mb} MB", folderRelative, _gate.CurrentCount == 0 ? ", aspetta che finisca un'altra" : string.Empty, WorkingSetMb());
             try { await _gate.WaitAsync(ct); }
             catch (OperationCanceledException)
             {
+                _logger.LogWarning("[CodeGraph] '{Folder}': annullata mentre aspettava un'altra analisi", folderRelative);
                 if (shown)
                 {
                     _scanning.TryRemove(scanKey, out _);
@@ -1454,6 +1498,7 @@ namespace MdExplorer.Services.CodeGraph
                 result.NeedsConfirmation = true;   // S14: la chiusura non si allarga né si stringe in silenzio
                 return result;
             }
+            _logger.LogInformation("[CodeGraph] seme '{Seed}': analisi chiesta, {Files} file, memoria {Mb} MB", seed, files.Count, WorkingSetMb());
 
             await _gate.WaitAsync(ct);
             try

@@ -617,6 +617,8 @@ namespace MdExplorer
             }
 
             // Add custom middleware to log only API requests (skip static files)
+            app.UseMiddleware<MdExplorer.Middleware.SlowRequestLogMiddleware>();
+
             app.Use(async (context, next) =>
             {
                 var path = context.Request.Path.ToString().ToLower();

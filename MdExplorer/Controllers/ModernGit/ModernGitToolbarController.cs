@@ -1,4 +1,5 @@
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using MdExplorer.Services.Git.Interfaces;
 using System;
@@ -224,7 +225,30 @@ namespace MdExplorer.Controllers.ModernGit
         /// <param name="request">Commit request</param>
         /// <returns>Result of commit operation</returns>
         [HttpPost("commit")]
-        public async Task<IActionResult> Commit([FromBody] ToolbarGitRequest request)
+        public Task<IActionResult> Commit([FromBody] ToolbarGitRequest request)
+            => string.IsNullOrEmpty(request.RequestId) ? CommitCore(request)
+                : HttpContext.RequestServices.GetRequiredService<MdExplorer.Services.LongJobs.LongJobRegistry>().TrackAsync(request.RequestId, "commit", () => CommitCore(request));
+
+        /// <summary>
+        /// GET commit/outcome?requestId — la risposta del commit è andata persa (connessione caduta): <c>done</c> con l'esito,
+        /// <c>running</c>, o <c>unknown</c> = la richiesta non è mai arrivata. Con <c>unknown</c>, <c>serviceStartedAt</c> dice se
+        /// il servizio si è riavviato dopo il clic: in quel caso l'esito non si può sapere.
+        /// </summary>
+        [HttpGet("commit/outcome")]
+        public IActionResult CommitOutcome([FromQuery] string requestId)
+        {
+            var jobs = HttpContext.RequestServices.GetRequiredService<MdExplorer.Services.LongJobs.LongJobRegistry>();
+            var job = jobs.Find(requestId);
+            return Ok(new
+            {
+                state = job == null ? "unknown" : job.FinishedAt == null ? "running" : "done",
+                status = job?.Status ?? 0,
+                result = job?.Result,
+                serviceStartedAt = jobs.ServiceStartedAt,
+            });
+        }
+
+        private async Task<IActionResult> CommitCore(ToolbarGitRequest request)
         {
             try
             {
@@ -910,6 +934,9 @@ namespace MdExplorer.Controllers.ModernGit
         /// Commit message (optional, will auto-generate if empty)
         /// </summary>
         public string? CommitMessage { get; set; }
+
+        /// <summary>Un numero scelto dalla finestra, per chiedere com'è finito il commit se la risposta va persa.</summary>
+        public string? RequestId { get; set; }
     }
 
     /// <summary>

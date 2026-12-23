@@ -14,6 +14,7 @@ import { MdNavigationService } from '../../services/md-navigation.service';
 import { MdServerMessagesService } from '../../../signalR/services/server-messages.service';
 import { NewDirectoryComponent } from '../dialogs/new-directory/new-directory.component';
 import { DevEnvironmentDialogComponent, DevEnvironmentDialogData, DevEnvironmentDialogResult } from '../dialogs/dev-environment/dev-environment-dialog.component';
+import { CodeGraphService } from '../../services/code-graph.service';
 import { SeedDialogComponent, SeedDialogData } from '../dialogs/seed-analysis/seed-dialog.component';
 import { CodeRootsDialogComponent, CodeRootsDialogData, CodeRootsDialogResult } from '../dialogs/code-roots/code-roots-dialog.component';
 import { CodeRootsReminderDialogComponent, CodeRootsReminderData } from '../dialogs/code-roots/code-roots-reminder-dialog.component';
@@ -225,7 +226,7 @@ export class MdTreeComponent implements OnInit, AfterViewInit, OnDestroy {
   // RAG availability state
   isRagEnabled = false;
 
-  constructor(private router: Router,
+  constructor(private codeGraph: CodeGraphService, private router: Router,
     private mdFileService: MdFileService,
     private navService: MdNavigationService,
     public dialog: MatDialog,
@@ -3261,7 +3262,7 @@ export class MdTreeComponent implements OnInit, AfterViewInit, OnDestroy {
   removeProgram(item: MdFile): void {
     const root = this.getProjectRoot();
     if (!root) { return; }
-    this.http.post<{ removed: string[] }>('../api/codegraph/seeds/remove', { projectPath: root, seed: (item.path || '').replace(/\\/g, '/') }).subscribe({
+    this.codeGraph.removeSeed(root, (item.path || '').replace(/\\/g, '/')).subscribe({
       next: r => {
         this.loadSeeds(root);
         this.snackBar.open(this.translate.instant('MD_TREE.PROGRAM_REMOVED', { count: r.removed?.length ?? 0 }), 'OK', { duration: 6000 });

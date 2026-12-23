@@ -1,7 +1,8 @@
-import { HttpClient } from '@angular/common/http';
+import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { GenericSetupRemoteRequest, GenericSetupRemoteResponse, KnownAccountsResponse } from '../models/remote-setup.models';
 import { Injectable, OnDestroy } from '@angular/core';
-import { BehaviorSubject, Observable, of } from 'rxjs';
+import { BehaviorSubject, Observable, from, of, throwError } from 'rxjs';
+import { askUntilAnswered, connectionLost, wait } from '../../services/long-job.service';
 import { map, catchError } from 'rxjs/operators';
 import { IBranch, BranchInfo, CheckoutResult } from '../models/branch';
 import { DataToPull } from '../models/DataToPull'
@@ -25,6 +26,11 @@ import {
   DiscardFileResponse
 } from '../models/modern-git-models';
 
+
+/** La connessione è caduta durante il commit: `notDone` = non è mai arrivato al servizio, `unknown` = non si può sapere. */
+export class CommitInterruptedError extends Error {
+  constructor(public readonly outcome: 'notDone' | 'unknown') { super(outcome); }
+}
 
 /** Com'è il repository prima di creare un ramo (sprint 2026-11-25-Nuovo-Ramo-E-Lavoro-All-Agente, A2). */
 export interface NewBranchPreview {
@@ -370,13 +376,37 @@ export class GITService implements OnDestroy {
   modernCommit(projectPath: string, commitMessage?: string): Observable<ModernResponsePull> {
     const request: ModernGitRequest = { 
       ProjectPath: projectPath, 
-      CommitMessage: commitMessage 
+      CommitMessage: commitMessage,
+      RequestId: `${Date.now()}-${Math.random().toString(36).slice(2)}`
     };
     const url = '../api/ModernGitToolbar/commit';
+    const askedAt = Date.now();
     
     return this.http.post<ModernCommitResponse>(url, request).pipe(
-      map(response => this.adaptModernResponseToLegacy(response))
+      // connessione caduta: non si rimanda, si chiede al servizio com'è andata (23/12/2026)
+      catchError(err => connectionLost(err) ? from(this.commitOutcome(request.RequestId, askedAt)) : throwError(() => err)),
+      map(response => ({ ...this.adaptModernResponseToLegacy(response), recovered: !!(response as any).recovered }))
     );
+  }
+
+  /** L'esito di un commit la cui risposta è andata persa; se non c'è, un {@link CommitInterruptedError} che dice perché. */
+  private async commitOutcome(requestId: string, askedAt: number): Promise<ModernCommitResponse> {
+    for (;;) {
+      let outcome: { state: 'unknown' | 'running' | 'done'; status: number; result: any; serviceStartedAt: string };
+      try {
+        outcome = await askUntilAnswered(() => this.http.get<any>('../api/ModernGitToolbar/commit/outcome', { params: { requestId } }));
+      } catch (err) {
+        if (connectionLost(err)) { throw new CommitInterruptedError('unknown'); }
+        throw err;
+      }
+      if (outcome.state === 'running') { await wait(1500); continue; }
+      if (outcome.state === 'done') {
+        if (outcome.status < 400) { return { ...outcome.result, recovered: !!outcome.result?.commitHash }; }
+        throw new HttpErrorResponse({ status: outcome.status, error: outcome.result });
+      }
+      // mai arrivato, a meno che il servizio non si sia riavviato dopo il clic: allora non lo sa nemmeno lui
+      throw new CommitInterruptedError(new Date(outcome.serviceStartedAt).getTime() > askedAt ? 'unknown' : 'notDone');
+    }
   }
 
   /**

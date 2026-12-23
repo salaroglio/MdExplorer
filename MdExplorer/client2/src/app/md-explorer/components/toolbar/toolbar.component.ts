@@ -9,7 +9,7 @@ import { MdFileService, AgentWorktree, WorktreeRound } from '../../services/md-f
 import { FederationService, CityUser, ImpersonationStatus } from '../../services/federation.service';
 import { RulesComponent } from '../../../signalR/dialogs/rules/rules.component';
 import { MdFile } from '../../models/md-file';
-import { GITService } from '../../../git/services/gitservice.service';
+import { CommitInterruptedError, GITService } from '../../../git/services/gitservice.service';
 import { AppCurrentMetadataService } from '../../../services/app-current-metadata.service';
 import { MatLegacyMenuTrigger as MatMenuTrigger } from '@angular/material/legacy-menu';
 import { IBranch } from '../../../git/models/branch';
@@ -1871,26 +1871,41 @@ export class ToolbarComponent implements OnInit, OnDestroy {
 
     dialogRef.afterClosed().subscribe(commitMessage => {
       if (commitMessage === null || commitMessage === undefined) return;
-
-      const info = new WaitingDialogInfo();
-      info.message = 'Please wait... committing changes';
-      this.waitingDialogService.showMessageBox(info);
-
-      this.gitservice.modernCommit(target, commitMessage).subscribe(
-        response => {
-          // La ricarica della vista la fa gia' handleGitResponse (refreshLocalGitCounters).
-          this.handleGitResponse(response, 'commit');
-          this.waitingDialogService.closeMessageBox();
-        },
-        error => {
-          this.waitingDialogService.closeMessageBox();
-          const errorMessage = error.error?.errorMessage || error.message || '';
-          this._snackBar.open(this.translate.instant('TOOLBAR.COMMIT_FAILED', { error: errorMessage }), 'OK', {
-            duration: 5000, verticalPosition: 'top', panelClass: ['error-snackbar'],
-          });
-        }
-      );
+      this.runCommit(target, commitMessage);
     });
+  }
+
+  private runCommit(target: string, commitMessage: string): void {
+    const info = new WaitingDialogInfo();
+    info.message = 'Please wait... committing changes';
+    this.waitingDialogService.showMessageBox(info);
+
+    this.gitservice.modernCommit(target, commitMessage).subscribe(
+      response => {
+        // La ricarica della vista la fa gia' handleGitResponse (refreshLocalGitCounters).
+        this.handleGitResponse(response, 'commit');
+        this.waitingDialogService.closeMessageBox();
+        if (response.recovered) {
+          this._snackBar.open(this.translate.instant('TOOLBAR.COMMIT_DONE_AFTER_DROP'), 'OK', { duration: 8000, verticalPosition: 'top' });
+        }
+      },
+      error => {
+        this.waitingDialogService.closeMessageBox();
+        // resta finche' non si sceglie: dice se il lavoro e' stato salvato
+        if (error instanceof CommitInterruptedError) {
+          const notDone = error.outcome === 'notDone';
+          this.refreshLocalGitCounters();
+          this._snackBar.open(this.translate.instant(notDone ? 'TOOLBAR.COMMIT_NOT_DONE' : 'TOOLBAR.COMMIT_UNKNOWN'),
+            notDone ? this.translate.instant('TOOLBAR.COMMIT_RETRY') : 'OK', { verticalPosition: 'top', panelClass: ['error-snackbar'] })
+            .onAction().subscribe(() => { if (notDone) { this.runCommit(target, commitMessage); } });
+          return;
+        }
+        const errorMessage = error.error?.errorMessage || error.message || '';
+        this._snackBar.open(this.translate.instant('TOOLBAR.COMMIT_FAILED', { error: errorMessage }), 'OK', {
+          duration: 5000, verticalPosition: 'top', panelClass: ['error-snackbar'],
+        });
+      }
+    );
   }
 
   /** Porta al tab delle differenze, dove si guarda file per file e si scarta. */
