@@ -142,6 +142,7 @@ namespace MdExplorer.Services.AgentRun
             // Stesso identificativo della lavagna: chi vede l'agente «al lavoro» ha già la chiave per leggerlo.
             var turnId = working.Activity.Id;
             _diary?.Open(working.Activity);
+            var cited = CitedFiles(request);   // prima del turno: dopo, i file creati dall'agente sembrerebbero esserci sempre stati
             var listener = request.OnEvent;
             turn.OnEvent = e =>
             {
@@ -176,10 +177,32 @@ namespace MdExplorer.Services.AgentRun
             {
                 // Annullato o caduto: il diario si chiude lo stesso, e dice perché.
                 _diary?.Close(turnId, ex is OperationCanceledException ? AgentTurnOutcome.Cancelled.ToString() : AgentTurnOutcome.ProviderError.ToString(), ex.Message, null);
+                LogTechnicalSummary(turnId, request, cited);
                 throw;
             }
             _diary?.Close(turnId, result.Outcome.ToString(), result.Diagnostic, result.Text);
+            LogTechnicalSummary(turnId, request, cited);
             return result.WithEngine(choice.Label);
+        }
+
+        private AgentTurnTechnicalSummary.CitedFiles CitedFiles(AgentTurnRequest request)
+        {
+            if (string.IsNullOrEmpty(request.ProjectPath)) return null;
+            try { return AgentTurnTechnicalSummary.FilesIn(request.ComposedPrompt, request.ProjectPath, request.WorkingDirectory ?? request.ProjectPath); }
+            catch (Exception ex) { _logger.LogWarning("[AgentRun/tecnico] file dell'incarico non controllati: {Error}", ex.GetType().Name); return null; }
+        }
+
+        /// <summary>La riga che spiega un turno andato storto a chi riceve la diagnostica: solo fatti tecnici, senza nomi né testi.</summary>
+        private void LogTechnicalSummary(Guid turnId, AgentTurnRequest request, AgentTurnTechnicalSummary.CitedFiles cited)
+        {
+            try
+            {
+                var turn = _diary?.Read(turnId, 0);
+                if (turn == null) return;
+                var ownCopy = !string.Equals(request.WorkingDirectory ?? request.ProjectPath, request.ProjectPath, StringComparison.OrdinalIgnoreCase);
+                _logger.LogInformation("[AgentRun/tecnico] turno {Run}: {Summary}", request.RunId ?? turnId.ToString("N"), AgentTurnTechnicalSummary.Describe(turn, cited, ownCopy));
+            }
+            catch (Exception ex) { _logger.LogWarning("[AgentRun/tecnico] riassunto del turno non scritto: {Error}", ex.GetType().Name); }
         }
     }
 }

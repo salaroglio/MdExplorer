@@ -176,8 +176,10 @@ namespace MdExplorer.Controllers.A2A
                 // Se il turno è uno step di un giro, il messaggio va anche nel registro condiviso (22/12/2026).
                 _workflow.RecordMessage(claims, toUser.MessageId, request.Message, repliesJson);
 
-                _logger.LogInformation("[A2A/send] {From} -> user accodato (task {Task}, risposte proposte: {Replies})",
-                    claims.AgentName, toUser.TaskId, request.Replies?.Count.ToString() ?? "non indicate");
+                _logger.LogInformation("[A2A/send] {From} -> user accodato (task {Task}, risposte proposte: {Replies}, turno {Run}, indizi: {Hints})",
+                    claims.AgentName, toUser.TaskId, request.Replies?.Count.ToString() ?? "non indicate", claims.RunId.ToString("N"),
+                    // Solo le categorie tecniche: il testo parla dei documenti di chi lavora e nel log non va.
+                    MdExplorer.Features.Agents.AgentTurnTechnicalSummary.Classify(request.Message) is { Count: > 0 } hints ? string.Join(", ", hints) : "nessuno");
                 return Ok(new
                 {
                     accepted = true,
