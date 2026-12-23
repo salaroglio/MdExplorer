@@ -274,6 +274,15 @@ namespace MdExplorer.Services.AgentRun
         /// <summary>Ramo in checkout in un posto di lavoro; <c>null</c> se detached o indeterminato.</summary>
         Task<string> CurrentBranchAsync(string worktreePath, CancellationToken ct = default);
 
+        /// <summary>Il percorso è escluso da <c>.gitignore</c>: esiste nella cartella, ma nella copia di un agente non arriva.</summary>
+        Task<bool> IsIgnoredAsync(string folder, string relativePath, CancellationToken ct = default);
+
+        /// <summary>
+        /// <c>origin</c> risponde? E <paramref name="branch"/> (null = non interessa) è pubblicato? È ciò che serve alla copia di un
+        /// agente per nascere, chiesto prima invece di scoprirlo a lancio fatto.
+        /// </summary>
+        Task<(bool Reachable, bool Published, string Detail)> OriginStateAsync(string folder, string branch, CancellationToken ct = default);
+
         /// <summary>
         /// Il testo di un file com'è in un commit (<c>git show &lt;sha&gt;:&lt;path&gt;</c>): ciò che un agente ha
         /// consegnato, letto dalla consegna stessa e non dal posto di lavoro — che nel frattempo può essere
@@ -834,6 +843,32 @@ namespace MdExplorer.Services.AgentRun
                 return FolderUpdate.NotUpdated(why);
             }
             finally { gate.Release(); }
+        }
+
+        public async Task<bool> IsIgnoredAsync(string folder, string relativePath, CancellationToken ct = default)
+        {
+            var (code, _, err) = await GitAsync(folder, new[] { "check-ignore", "-q", "--", relativePath.Replace('\\', '/') }, ct);
+            // 0 = escluso, 1 = no. Un percorso dentro un submodule esce con 128: è di un altro repository, git qui non lo esclude.
+            if (code > 1 && !(err ?? "").Contains("submodule", StringComparison.OrdinalIgnoreCase))
+                throw new InvalidOperationException($"git check-ignore: {Describe(code, err)}");
+            return code == 0;
+        }
+
+        public async Task<(bool Reachable, bool Published, string Detail)> OriginStateAsync(string folder, string branch, CancellationToken ct = default)
+        {
+            using var limit = CancellationTokenSource.CreateLinkedTokenSource(ct);
+            limit.CancelAfter(TimeSpan.FromSeconds(20));
+            try
+            {
+                var (code, outp, err) = await GitAsync(folder, new[] { "ls-remote", "--heads", "origin" }, limit.Token);
+                if (code != 0) return (false, false, FirstLine(Describe(code, err)));
+                var published = branch == null || (outp ?? "").Split('\n').Any(l => l.TrimEnd().EndsWith("\trefs/heads/" + branch, StringComparison.Ordinal));
+                return (true, published, null);
+            }
+            catch (OperationCanceledException) when (!ct.IsCancellationRequested)
+            {
+                return (false, false, MdExplorer.Features.Services.UiText.Say("nessuna risposta in 20 secondi", "no answer in 20 seconds"));
+            }
         }
 
         public async Task<string> CurrentBranchAsync(string worktreePath, CancellationToken ct = default)

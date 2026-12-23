@@ -1,10 +1,20 @@
-<h2 mat-dialog-title>
+<div class="brigitte-head" *ngIf="starting">
+  <img class="brigitte-face" src="/assets/brigitte.png" alt="Brigitte" draggable="false">
+  <div class="brigitte-says">
+    <div class="brigitte-name">BRIGITTE</div>
+    <p class="brigitte-text">{{ speech | translate: { agent: agentName } }}</p>
+  </div>
+</div>
+<h2 mat-dialog-title *ngIf="!starting">
   <mat-icon>{{ data.mode === 'step' ? 'person' : 'smart_toy' }}</mat-icon>
   {{ (k + '.TITLE') | translate: { agent: data.agent } }}
 </h2>
 
 <mat-dialog-content class="leave-copy">
-  <p class="leave-copy-intro">{{ (k + '.INTRO') | translate }}</p>
+  <ul class="launch-problems" *ngIf="problems.length">
+    <li *ngFor="let p of problems" [class.stops]="p.stops"><mat-icon>{{ p.stops ? 'block' : 'warning' }}</mat-icon><span>{{ p.text }}</span></li>
+  </ul>
+  <p class="leave-copy-intro" *ngIf="!starting || hasPending">{{ (k + '.INTRO') | translate }}</p>
 
   <section *ngIf="hasFiles">
     <h3>{{ (k + '.TO_COMMIT') | translate }}</h3>
@@ -45,15 +55,18 @@
     </ul>
   </section>
 
-  <p class="leave-copy-note">{{ (k + '.NOTE') | translate }}</p>
+  <p class="leave-copy-note" *ngIf="!starting || hasPending">{{ (k + '.NOTE') | translate }}</p>
 </mat-dialog-content>
 
 <mat-dialog-actions align="end">
   <button mat-button class="btn-stay-in-copy" (click)="stay()">{{ (k + '.STAY') | translate }}</button>
-  <button mat-stroked-button class="btn-proceed-without-saving" *ngIf="starting" (click)="proceedWithoutSaving()">
-    {{ 'BEFORE_START.PROCEED' | translate }}
+  <button mat-stroked-button class="btn-check-again" *ngIf="starting && problems.length" (click)="checkAgain()">
+    <mat-icon>refresh</mat-icon> {{ 'BRIGITTE.CHECK_AGAIN' | translate }}
   </button>
-  <button mat-flat-button color="primary" class="btn-commit-and-publish" [disabled]="!canAuthorize" (click)="authorize()">
+  <button mat-stroked-button class="btn-proceed-without-saving" *ngIf="starting" (click)="proceedWithoutSaving()">
+    {{ (hasPending ? 'BEFORE_START.PROCEED' : 'BRIGITTE.PROCEED') | translate }}
+  </button>
+  <button mat-flat-button color="primary" class="btn-commit-and-publish" *ngIf="!starting || hasPending" [disabled]="!canAuthorize" (click)="authorize()">
     <mat-icon>cloud_upload</mat-icon>
     {{ (inNewBranch && showNewBranch && !submoduleWork.length) ? ('BEFORE_START.CREATE_BRANCH_AND_START' | translate)
        : ((k + (hasFiles ? '.COMMIT_AND_PUBLISH' : '.PUBLISH')) | translate) }}

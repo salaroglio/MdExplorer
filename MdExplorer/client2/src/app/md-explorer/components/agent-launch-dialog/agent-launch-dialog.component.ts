@@ -493,9 +493,11 @@ export class AgentLaunchDialogComponent implements OnInit {
     // In un posto di lavoro isolato l'agente parte da ciò che è pubblicato: se nella cartella c'è lavoro non
     // salvato lo si dice prima, con la possibilità di committare e pubblicare. Nel progetto (non isolato) vede tutto.
     // Con la casella «nel ramo nuovo» il lavoro aperto va in un ramo pubblicato, e l'agente parte da lì.
-    const ready: Observable<StartDecision | null> = this.useWorktree === false
-      ? of({})
-      : this.startGuard.beforeManualLaunch(this.data.projectPath, this.data.agentName);
+    // Brigitte guarda anche il resto: documenti scelti, motore, ramo, repository remoto.
+    const ready: Observable<StartDecision | null> = this.startGuard.beforeManualLaunch(this.data.projectPath, this.data.agentName, {
+      agentFilePath: this.data.agentFilePath, prompt: this.composeFull(), parameterValues: this.paramValues,
+      engine: this.engineChoice || undefined, isolated: this.useWorktree !== false,
+    });
 
     ready.pipe(
       switchMap(decision => decision

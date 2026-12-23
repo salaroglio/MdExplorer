@@ -3579,6 +3579,13 @@
     "COMMIT_AND_PUBLISH": "Commit, publish and close the step",
     "PUBLISH": "Publish and close the step"
   },
+  "BRIGITTE": {
+    "STOPS": "Hold it: «{{agent}}» will not start like this. Here is what blocks it.",
+    "WARNS": "One moment: «{{agent}}» starts, but may not be able to work.",
+    "UNSAVED": "Before starting «{{agent}}»: there is unsaved work the agent would not see.",
+    "CHECK_AGAIN": "Check again",
+    "PROCEED": "Start anyway"
+  },
   "BEFORE_START": {
     "TITLE": "Before starting {{agent}}: there is unsaved work",
     "INTRO": "The agent works in a copy that starts from what is published. What you see below is in your folder but not published: the agent would not see it.",

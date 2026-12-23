@@ -3579,6 +3579,13 @@
     "COMMIT_AND_PUBLISH": "Fai il commit, pubblica e chiudi lo step",
     "PUBLISH": "Pubblica e chiudi lo step"
   },
+  "BRIGITTE": {
+    "STOPS": "Fermi tutti: così «{{agent}}» non parte. Ecco che cosa lo blocca.",
+    "WARNS": "Un momento: «{{agent}}» parte, ma potrebbe non riuscire a lavorare.",
+    "UNSAVED": "Prima di avviare «{{agent}}»: c'è lavoro non salvato, e l'agente non lo vedrebbe.",
+    "CHECK_AGAIN": "Ricontrolla",
+    "PROCEED": "Avvia lo stesso"
+  },
   "BEFORE_START": {
     "TITLE": "Prima di avviare {{agent}}: c'è lavoro non salvato",
     "INTRO": "L'agente lavora in una copia che parte da ciò che è pubblicato. Quello che vedi qui sotto è nella tua cartella ma non è pubblicato: l'agente non lo vedrebbe.",

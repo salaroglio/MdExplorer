@@ -11449,7 +11449,14 @@ class AgentLaunchDialogComponent {
     // In un posto di lavoro isolato l'agente parte da ciò che è pubblicato: se nella cartella c'è lavoro non
     // salvato lo si dice prima, con la possibilità di committare e pubblicare. Nel progetto (non isolato) vede tutto.
     // Con la casella «nel ramo nuovo» il lavoro aperto va in un ramo pubblicato, e l'agente parte da lì.
-    const ready = this.useWorktree === false ? (0,rxjs__WEBPACK_IMPORTED_MODULE_14__.of)({}) : this.startGuard.beforeManualLaunch(this.data.projectPath, this.data.agentName);
+    // Brigitte guarda anche il resto: documenti scelti, motore, ramo, repository remoto.
+    const ready = this.startGuard.beforeManualLaunch(this.data.projectPath, this.data.agentName, {
+      agentFilePath: this.data.agentFilePath,
+      prompt: this.composeFull(),
+      parameterValues: this.paramValues,
+      engine: this.engineChoice || undefined,
+      isolated: this.useWorktree !== false
+    });
     ready.pipe((0,rxjs_operators__WEBPACK_IMPORTED_MODULE_13__.switchMap)(decision => decision ? this.agentLaunchService.launch(this.data.projectPath, this.data.agentFilePath, this.composeFull(), this.paramValues, this.useWorktree, this.engineChoice || undefined, this.modelText.trim() || undefined, decision.baseBranch) : rxjs__WEBPACK_IMPORTED_MODULE_17__.EMPTY),
     // Annullato: nessuna risposta arriva, e il pulsante deve tornare premibile.
     (0,rxjs_operators__WEBPACK_IMPORTED_MODULE_15__.finalize)(() => {
@@ -65690,18 +65697,22 @@ __webpack_require__.r(__webpack_exports__);
 /* harmony export */ __webpack_require__.d(__webpack_exports__, {
 /* harmony export */   "AgentStartGuardService": () => (/* binding */ AgentStartGuardService)
 /* harmony export */ });
-/* harmony import */ var rxjs__WEBPACK_IMPORTED_MODULE_5__ = __webpack_require__(/*! rxjs */ 745);
-/* harmony import */ var rxjs_operators__WEBPACK_IMPORTED_MODULE_3__ = __webpack_require__(/*! rxjs/operators */ 635);
-/* harmony import */ var rxjs_operators__WEBPACK_IMPORTED_MODULE_4__ = __webpack_require__(/*! rxjs/operators */ 3158);
-/* harmony import */ var rxjs_operators__WEBPACK_IMPORTED_MODULE_6__ = __webpack_require__(/*! rxjs/operators */ 2673);
+/* harmony import */ var rxjs__WEBPACK_IMPORTED_MODULE_5__ = __webpack_require__(/*! rxjs */ 1954);
+/* harmony import */ var rxjs__WEBPACK_IMPORTED_MODULE_6__ = __webpack_require__(/*! rxjs */ 1640);
+/* harmony import */ var rxjs__WEBPACK_IMPORTED_MODULE_7__ = __webpack_require__(/*! rxjs */ 745);
+/* harmony import */ var rxjs_operators__WEBPACK_IMPORTED_MODULE_4__ = __webpack_require__(/*! rxjs/operators */ 635);
+/* harmony import */ var rxjs_operators__WEBPACK_IMPORTED_MODULE_8__ = __webpack_require__(/*! rxjs/operators */ 3158);
+/* harmony import */ var rxjs_operators__WEBPACK_IMPORTED_MODULE_9__ = __webpack_require__(/*! rxjs/operators */ 2673);
 /* harmony import */ var _components_leave_agent_copy_dialog_leave_agent_copy_dialog_component__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(/*! ../components/leave-agent-copy-dialog/leave-agent-copy-dialog.component */ 5215);
-/* harmony import */ var _angular_core__WEBPACK_IMPORTED_MODULE_7__ = __webpack_require__(/*! @angular/core */ 2560);
-/* harmony import */ var _angular_common_http__WEBPACK_IMPORTED_MODULE_8__ = __webpack_require__(/*! @angular/common/http */ 8987);
-/* harmony import */ var _angular_material_legacy_dialog__WEBPACK_IMPORTED_MODULE_9__ = __webpack_require__(/*! @angular/material/legacy-dialog */ 8446);
-/* harmony import */ var _angular_material_legacy_snack_bar__WEBPACK_IMPORTED_MODULE_10__ = __webpack_require__(/*! @angular/material/legacy-snack-bar */ 7402);
-/* harmony import */ var _ngx_translate_core__WEBPACK_IMPORTED_MODULE_11__ = __webpack_require__(/*! @ngx-translate/core */ 8699);
+/* harmony import */ var _angular_core__WEBPACK_IMPORTED_MODULE_10__ = __webpack_require__(/*! @angular/core */ 2560);
+/* harmony import */ var _angular_common_http__WEBPACK_IMPORTED_MODULE_11__ = __webpack_require__(/*! @angular/common/http */ 8987);
+/* harmony import */ var _angular_material_legacy_dialog__WEBPACK_IMPORTED_MODULE_12__ = __webpack_require__(/*! @angular/material/legacy-dialog */ 8446);
+/* harmony import */ var _angular_material_legacy_snack_bar__WEBPACK_IMPORTED_MODULE_13__ = __webpack_require__(/*! @angular/material/legacy-snack-bar */ 7402);
+/* harmony import */ var _ngx_translate_core__WEBPACK_IMPORTED_MODULE_14__ = __webpack_require__(/*! @ngx-translate/core */ 8699);
 /* harmony import */ var _git_services_gitservice_service__WEBPACK_IMPORTED_MODULE_1__ = __webpack_require__(/*! ../../git/services/gitservice.service */ 7224);
 /* harmony import */ var _signalR_services_server_messages_service__WEBPACK_IMPORTED_MODULE_2__ = __webpack_require__(/*! ../../signalR/services/server-messages.service */ 8635);
+/* harmony import */ var _mark_assistant_mark_assistant_service__WEBPACK_IMPORTED_MODULE_3__ = __webpack_require__(/*! ../../mark-assistant/mark-assistant.service */ 5270);
+
 
 
 
@@ -65713,65 +65724,102 @@ __webpack_require__.r(__webpack_exports__);
 
 
 /**
+ * Brigitte (23/12/2026): prima che un agente parta controlla ciò che lo bloccherebbe, e se trova qualcosa si affaccia.
+ *
  * Prima che un agente parta. La copia in cui lavora nasce da ciò che è pubblicato su `origin`: i file che la
  * persona non ha committato e i commit che non ha pubblicato, l'agente non li vede. Qui lo si dice a chi sta
  * per farlo partire, e gli si offre di committare e pubblicare prima — oppure di partire lo stesso. Nel lancio a
  * mano c'è in più la casella «nel ramo nuovo» (sprint 2026-11-25-Nuovo-Ramo-E-Lavoro-All-Agente, B3).
  */
 class AgentStartGuardService {
-  constructor(http, dialog, snackBar, translate, git, serverMessages) {
+  constructor(http, dialog, snackBar, translate, git, serverMessages, mark) {
     this.http = http;
     this.dialog = dialog;
     this.snackBar = snackBar;
     this.translate = translate;
     this.git = git;
     this.serverMessages = serverMessages;
+    this.mark = mark;
   }
   /**
    * Emette `true` se l'agente può partire, `false` se la persona ha annullato o il salvataggio non è riuscito. Con `roundId`
    * (un passo di un giro con la sua copia, D20) si guarda la copia del giro, e il salvataggio va nel ramo del giro.
    */
   beforeStart(projectPath, agent, roundId) {
-    return this.guard(projectPath, agent, false, roundId || undefined).pipe((0,rxjs_operators__WEBPACK_IMPORTED_MODULE_3__.map)(decision => decision !== null));
+    return this.guard(projectPath, agent, undefined, roundId || undefined).pipe((0,rxjs_operators__WEBPACK_IMPORTED_MODULE_4__.map)(decision => decision !== null));
   }
   /**
    * Il lancio a mano con la copia isolata: come {@link beforeStart}, e con la casella spuntata il lavoro aperto va
    * in un ramo nuovo (commit della persona, pubblicato) da cui l'agente parte. Emette null se l'agente non parte.
    */
-  beforeManualLaunch(projectPath, agent) {
-    return this.guard(projectPath, agent, true);
+  beforeManualLaunch(projectPath, agent, launch) {
+    return this.guard(projectPath, agent, launch);
   }
-  guard(projectPath, agent, offerNewBranch, roundId) {
-    return this.http.post('../api/AgentWorkspace/project-pending', {
-      projectPath,
-      roundId
-    }).pipe((0,rxjs_operators__WEBPACK_IMPORTED_MODULE_3__.map)(pending => pending),
+  guard(projectPath, agent, launch, roundId) {
+    const isolated = launch?.isolated !== false;
+    return (0,rxjs__WEBPACK_IMPORTED_MODULE_5__.defer)(() => (0,rxjs__WEBPACK_IMPORTED_MODULE_6__.forkJoin)({
+      pending: isolated ? this.http.post('../api/AgentWorkspace/project-pending', {
+        projectPath,
+        roundId
+      }) : (0,rxjs__WEBPACK_IMPORTED_MODULE_7__.of)({
+        uncommitted: [],
+        unpublished: []
+      }),
+      check: this.http.post('../api/AgentWorkspace/launch-check', {
+        projectPath,
+        agentName: agent,
+        roundId,
+        manual: !!launch,
+        isolated,
+        agentFilePath: launch?.agentFilePath,
+        prompt: launch?.prompt,
+        parameterValues: launch?.parameterValues,
+        engine: launch?.engine
+      })
+    })).pipe(
     // Se non si sa com'è la cartella non si parte alla cieca: lo si dice, e l'agente non parte.
-    (0,rxjs_operators__WEBPACK_IMPORTED_MODULE_4__.catchError)(err => {
+    (0,rxjs_operators__WEBPACK_IMPORTED_MODULE_8__.catchError)(err => {
       this.fail(err?.error?.error || this.translate.instant('BEFORE_START.PENDING_FAILED'));
-      return (0,rxjs__WEBPACK_IMPORTED_MODULE_5__.of)(null);
-    }), (0,rxjs_operators__WEBPACK_IMPORTED_MODULE_6__.switchMap)(pending => {
-      if (pending === null) return (0,rxjs__WEBPACK_IMPORTED_MODULE_5__.of)(null);
-      if (!pending.uncommitted.length && !pending.unpublished.length) return (0,rxjs__WEBPACK_IMPORTED_MODULE_5__.of)({});
+      return (0,rxjs__WEBPACK_IMPORTED_MODULE_7__.of)(null);
+    }), (0,rxjs_operators__WEBPACK_IMPORTED_MODULE_9__.switchMap)(found => {
+      if (found === null) return (0,rxjs__WEBPACK_IMPORTED_MODULE_7__.of)(null);
+      const {
+        pending,
+        check
+      } = found;
+      if (!pending.uncommitted.length && !pending.unpublished.length && !check.problems.length) return (0,rxjs__WEBPACK_IMPORTED_MODULE_7__.of)({});
       return this.dialog.open(_components_leave_agent_copy_dialog_leave_agent_copy_dialog_component__WEBPACK_IMPORTED_MODULE_0__.LeaveAgentCopyDialogComponent, {
         data: {
           agent,
           pending,
+          problems: check.problems,
           mode: 'start',
-          offerNewBranch
+          offerNewBranch: !!launch
         },
-        autoFocus: false
-      }).afterClosed().pipe((0,rxjs_operators__WEBPACK_IMPORTED_MODULE_6__.switchMap)(answer => {
-        if (answer === null || answer === undefined) return (0,rxjs__WEBPACK_IMPORTED_MODULE_5__.of)(null);
-        if (answer === _components_leave_agent_copy_dialog_leave_agent_copy_dialog_component__WEBPACK_IMPORTED_MODULE_0__.PROCEED_WITHOUT_SAVING) return (0,rxjs__WEBPACK_IMPORTED_MODULE_5__.of)({});
+        autoFocus: false,
+        // Nell'angolo, come Mark; se lì c'è lui, dall'altra parte.
+        panelClass: 'brigitte-panel',
+        width: '640px',
+        maxWidth: '96vw',
+        position: this.mark.currentState === 'hidden' ? {
+          bottom: '32px',
+          right: '32px'
+        } : {
+          bottom: '32px',
+          left: '32px'
+        }
+      }).afterClosed().pipe((0,rxjs_operators__WEBPACK_IMPORTED_MODULE_9__.switchMap)(answer => {
+        if (answer === null || answer === undefined) return (0,rxjs__WEBPACK_IMPORTED_MODULE_7__.of)(null);
+        if (answer === _components_leave_agent_copy_dialog_leave_agent_copy_dialog_component__WEBPACK_IMPORTED_MODULE_0__.PROCEED_WITHOUT_SAVING) return (0,rxjs__WEBPACK_IMPORTED_MODULE_7__.of)({});
+        if (answer === _components_leave_agent_copy_dialog_leave_agent_copy_dialog_component__WEBPACK_IMPORTED_MODULE_0__.CHECK_AGAIN) return this.guard(projectPath, agent, launch, roundId);
         if (typeof answer !== 'string') return this.intoNewBranch(projectPath, answer);
         return this.http.post('../api/AgentWorkspace/project-save', {
           projectPath,
           roundId,
           commitMessage: answer
-        }).pipe((0,rxjs_operators__WEBPACK_IMPORTED_MODULE_3__.map)(() => ({})), (0,rxjs_operators__WEBPACK_IMPORTED_MODULE_4__.catchError)(err => {
+        }).pipe((0,rxjs_operators__WEBPACK_IMPORTED_MODULE_4__.map)(() => ({})), (0,rxjs_operators__WEBPACK_IMPORTED_MODULE_8__.catchError)(err => {
           this.fail(err?.error?.error || this.translate.instant('BEFORE_START.SAVE_FAILED'));
-          return (0,rxjs__WEBPACK_IMPORTED_MODULE_5__.of)(null);
+          return (0,rxjs__WEBPACK_IMPORTED_MODULE_7__.of)(null);
         }));
       }));
     }));
@@ -65781,7 +65829,7 @@ class AgentStartGuardService {
    * della persona e si pubblica. L'agente parte da `origin/<ramo>`, quindi senza commit o senza pubblicazione non parte.
    */
   intoNewBranch(projectPath, answer) {
-    return this.git.createNewBranch(projectPath, answer.branch, this.serverMessages.connectionId, answer.message).pipe((0,rxjs_operators__WEBPACK_IMPORTED_MODULE_3__.map)(result => {
+    return this.git.createNewBranch(projectPath, answer.branch, this.serverMessages.connectionId, answer.message).pipe((0,rxjs_operators__WEBPACK_IMPORTED_MODULE_4__.map)(result => {
       const problem = !result.created ? result.error : !result.committed ? result.commitProblem || this.translate.instant('BEFORE_START.NOTHING_COMMITTED') : !result.published ? result.publishProblem : null;
       if (problem) {
         this.fail(this.translate.instant('BEFORE_START.NEW_BRANCH_FAILED', {
@@ -65797,11 +65845,11 @@ class AgentStartGuardService {
       return {
         baseBranch: result.branch || answer.branch
       };
-    }), (0,rxjs_operators__WEBPACK_IMPORTED_MODULE_4__.catchError)(err => {
+    }), (0,rxjs_operators__WEBPACK_IMPORTED_MODULE_8__.catchError)(err => {
       this.fail(this.translate.instant('BEFORE_START.NEW_BRANCH_FAILED', {
         problem: err?.error?.error || err?.message || ''
       }));
-      return (0,rxjs__WEBPACK_IMPORTED_MODULE_5__.of)(null);
+      return (0,rxjs__WEBPACK_IMPORTED_MODULE_7__.of)(null);
     }));
   }
   fail(text) {
@@ -65811,11 +65859,11 @@ class AgentStartGuardService {
   }
   static {
     this.ɵfac = function AgentStartGuardService_Factory(t) {
-      return new (t || AgentStartGuardService)(_angular_core__WEBPACK_IMPORTED_MODULE_7__["ɵɵinject"](_angular_common_http__WEBPACK_IMPORTED_MODULE_8__.HttpClient), _angular_core__WEBPACK_IMPORTED_MODULE_7__["ɵɵinject"](_angular_material_legacy_dialog__WEBPACK_IMPORTED_MODULE_9__.MatLegacyDialog), _angular_core__WEBPACK_IMPORTED_MODULE_7__["ɵɵinject"](_angular_material_legacy_snack_bar__WEBPACK_IMPORTED_MODULE_10__.MatLegacySnackBar), _angular_core__WEBPACK_IMPORTED_MODULE_7__["ɵɵinject"](_ngx_translate_core__WEBPACK_IMPORTED_MODULE_11__.TranslateService), _angular_core__WEBPACK_IMPORTED_MODULE_7__["ɵɵinject"](_git_services_gitservice_service__WEBPACK_IMPORTED_MODULE_1__.GITService), _angular_core__WEBPACK_IMPORTED_MODULE_7__["ɵɵinject"](_signalR_services_server_messages_service__WEBPACK_IMPORTED_MODULE_2__.MdServerMessagesService));
+      return new (t || AgentStartGuardService)(_angular_core__WEBPACK_IMPORTED_MODULE_10__["ɵɵinject"](_angular_common_http__WEBPACK_IMPORTED_MODULE_11__.HttpClient), _angular_core__WEBPACK_IMPORTED_MODULE_10__["ɵɵinject"](_angular_material_legacy_dialog__WEBPACK_IMPORTED_MODULE_12__.MatLegacyDialog), _angular_core__WEBPACK_IMPORTED_MODULE_10__["ɵɵinject"](_angular_material_legacy_snack_bar__WEBPACK_IMPORTED_MODULE_13__.MatLegacySnackBar), _angular_core__WEBPACK_IMPORTED_MODULE_10__["ɵɵinject"](_ngx_translate_core__WEBPACK_IMPORTED_MODULE_14__.TranslateService), _angular_core__WEBPACK_IMPORTED_MODULE_10__["ɵɵinject"](_git_services_gitservice_service__WEBPACK_IMPORTED_MODULE_1__.GITService), _angular_core__WEBPACK_IMPORTED_MODULE_10__["ɵɵinject"](_signalR_services_server_messages_service__WEBPACK_IMPORTED_MODULE_2__.MdServerMessagesService), _angular_core__WEBPACK_IMPORTED_MODULE_10__["ɵɵinject"](_mark_assistant_mark_assistant_service__WEBPACK_IMPORTED_MODULE_3__.MarkAssistantService));
     };
   }
   static {
-    this.ɵprov = /*@__PURE__*/_angular_core__WEBPACK_IMPORTED_MODULE_7__["ɵɵdefineInjectable"]({
+    this.ɵprov = /*@__PURE__*/_angular_core__WEBPACK_IMPORTED_MODULE_10__["ɵɵdefineInjectable"]({
       token: AgentStartGuardService,
       factory: AgentStartGuardService.ɵfac,
       providedIn: 'root'
@@ -74458,4 +74506,4 @@ DragDropModule.ɵinj = /* @__PURE__ */_angular_core__WEBPACK_IMPORTED_MODULE_10_
 /***/ })
 
 }]);
-//# sourceMappingURL=src_app_md-explorer_md-explorer_module_ts.fd5a85f1df741978.js.map
+//# sourceMappingURL=src_app_md-explorer_md-explorer_module_ts.5ceea151270386ec.js.map
