@@ -179,6 +179,8 @@ export class MdServerMessagesService {
   }>();
 
   // Un agente ha consegnato e CHIEDE di fondere: il tab di revisione si accende.
+  /** Una consegna decisa da un collega, o unita fuori da MDE: non è più da decidere qui. */
+  public agentMergeClosed$ = new Subject<{ projectPath: string, requestId: string }>();
   public agentMergeRequested$ = new Subject<{
     projectPath: string,
     agentName: string,
@@ -435,6 +437,7 @@ export class MdServerMessagesService {
       this.hubConnection.on('workflowStartProposed', (data) => this.workflowStartProposed$.next(data));
 
       // Richiesta di merge aperta da un agente: la revisione ha qualcosa da mostrare.
+      this.hubConnection.on('agentMergeClosed', (data) => this.agentMergeClosed$.next(data));
       this.hubConnection.on('agentMergeRequested', (data) => {
         console.log('🔀 SignalR event received: agentMergeRequested', data);
         this.agentMergeRequested$.next(data);

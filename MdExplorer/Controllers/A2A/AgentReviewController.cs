@@ -31,6 +31,7 @@ namespace MdExplorer.Controllers.A2A
         private readonly IAgentWorktreeHoldService _sessions;
         private readonly IAgentApprovalNotifier _notifier;
         private readonly IAgentWorkflowExecutor _workflow;
+        private readonly IAgentDeliveryShare _share;
         private readonly ILogger<AgentReviewController> _logger;
 
         public AgentReviewController(
@@ -39,8 +40,10 @@ namespace MdExplorer.Controllers.A2A
             IAgentWorktreeHoldService sessions,
             IAgentApprovalNotifier notifier,
             IAgentWorkflowExecutor workflow,
-            ILogger<AgentReviewController> logger)
+            ILogger<AgentReviewController> logger,
+            IAgentDeliveryShare share)
         {
+            _share = share;
             _workflow = workflow;
             _requests = requests;
             _worktree = worktree;
@@ -58,7 +61,8 @@ namespace MdExplorer.Controllers.A2A
 
             // Ogni richiesta in attesa segue il suo ramo su origin: la pagina mostra la versione che si fonderebbe.
             var pending = new List<AgentMergeRequest>();
-            foreach (var r in _requests.Pending(projectPath)) pending.Add(await _requests.FollowPublishedAsync(r));
+            // Quella di un collega che questa persona non può (più) decidere non è cosa sua: non si mostra.
+            foreach (var r in _requests.Pending(projectPath).Where(r => r.LaunchedBy == null || _share.CannotDecide(r) == null)) pending.Add(await _requests.FollowPublishedAsync(r));
             // Da decidere, più i lavori rifiutati che qualcuno aspetta: sono fermi, e a farli ripartire è la persona.
             var list = pending.Concat(_requests.Stopped(projectPath)).Select(r => ToDto(r)).ToList();
             return Ok(new { requests = list });
@@ -155,6 +159,7 @@ namespace MdExplorer.Controllers.A2A
                 if (request == null)
                     return UnprocessableEntity(new { error = UiText.Say($"Richiesta di merge {id} inesistente.", $"Merge request {id} does not exist.") });
 
+                if (await DecidedByColleague(request) is { } decided) return Conflict(new { error = decided, code = "already-decided" });
                 var candidates = _notifier.CandidatesFor(request.ProjectPath, request.AgentName);
                 string recipient = null;
 
@@ -225,6 +230,23 @@ namespace MdExplorer.Controllers.A2A
             }
         }
 
+        /// <summary>
+        /// Prima di decidere si guarda il registro: un collega può averlo appena fatto (consegne condivise, 23/12/2026). Null se
+        /// è ancora da decidere. Con origin irraggiungibile si va avanti: due autorizzazioni non fanno danni.
+        /// </summary>
+        private async Task<string> DecidedByColleague(AgentMergeRequest request)
+        {
+            if (request == null || request.Status != AgentMergeRequest.StatusEnum.Pending || _workflow?.IsRoundDelivery(request) == true) return null;
+            try { await _share.SyncAsync(request.ProjectPath); }
+            catch (Exception ex) { _logger.LogWarning(ex, "[Review] registro delle consegne non aggiornato prima della decisione su {Id}", request.Id); }
+            var now = _requests.Get(request.Id);
+            if (now == null || now.Status == AgentMergeRequest.StatusEnum.Pending) return null;
+            if (now.DecidedBy == null) return UiText.Say("Consegna già unita al progetto.", "Delivery already merged into the project.");
+            return now.Status == AgentMergeRequest.StatusEnum.Merged
+                ? UiText.Say($"Consegna già autorizzata da {now.DecidedBy}.", $"Delivery already approved by {now.DecidedBy}.")
+                : UiText.Say($"Consegna già rifiutata da {now.DecidedBy}: {now.Note}", $"Delivery already rejected by {now.DecidedBy}: {now.Note}");
+        }
+
         /// <summary>Rifiuta. Il branch resta: il lavoro non si butta, si riprende.</summary>
         [HttpPost("requests/{id}/reject")]
         public async Task<IActionResult> Reject(Guid id, [FromBody] RejectRequest body)
@@ -234,6 +256,7 @@ namespace MdExplorer.Controllers.A2A
                 // D18: le correzioni scelte entrano prima nel ramo in cui la consegna sarebbe entrata; il motivo serve comunque.
                 if (string.IsNullOrWhiteSpace(body?.Note))
                     return UnprocessableEntity(new { error = UiText.Say("Per rifiutare serve il motivo: è ciò che l'agente legge se il lavoro riparte.", "To decline you need a reason: it is what the agent reads if the work restarts.") });
+                if (await DecidedByColleague(_requests.Get(id)) is { } decided) return Conflict(new { error = decided, code = "already-decided" });
                 if (body.Carry is { Count: > 0 })
                     await _workflow.CarryFromDeliveryAsync(_requests.Get(id), body.Carry);
                 return Ok(ToDto(_requests.Reject(id, body.Note)));
@@ -403,6 +426,9 @@ namespace MdExplorer.Controllers.A2A
             createdAt = r.CreatedAt,
             status = r.Status,
             note = r.Note,
+            // Consegne condivise: chi l'ha lanciata (null = da questo computer) e, se questa persona non può decidere, perché.
+            launchedBy = r.LaunchedBy,
+            cannotDecide = r.Status == AgentMergeRequest.StatusEnum.Pending ? _share.CannotDecide(r) : null,
             // Il turno di lavoro che l'ha prodotta: lo stesso scritto sul messaggio dell'agente.
             runId = r.RunId,
             // Qualcuno aspetta questo artefatto (l'aveva chiesto un altro agente): rifiutarlo lo fa rifare.

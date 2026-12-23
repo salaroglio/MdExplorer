@@ -188,3 +188,9 @@
   .reject-note { width: 100%; box-sizing: border-box; font: inherit; padding: 6px 8px; border-radius: 4px; border: 1px solid rgba(127, 127, 127, 0.5); background: transparent; color: inherit; }
   .reject-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 8px; }
 }
+
+// Consegne condivise: chi l'ha lanciata, e perché non si può decidere.
+.launched-by, .cannot-decide {
+  display: flex; align-items: center; gap: 6px; margin: 4px 0; font-size: 13px;
+  mat-icon { font-size: 18px; width: 18px; height: 18px; flex: none; }
+}

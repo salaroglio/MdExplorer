@@ -22,6 +22,8 @@ namespace MDExplorer.DataAccess.Mapping
             Map(x => x.RunId).Length(64).Nullable();
             Map(x => x.TriggerMessageId).Length(64).Nullable();
             Map(x => x.BaseBranch).Length(500).Nullable();
+            Map(x => x.LaunchedBy).Length(320).Nullable();
+            Map(x => x.DecidedBy).Length(320).Nullable();
         }
     }
 }

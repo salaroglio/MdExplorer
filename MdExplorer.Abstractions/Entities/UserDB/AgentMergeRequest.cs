@@ -64,6 +64,14 @@ namespace MdExplorer.Abstractions.Entities.UserDB
         /// </summary>
         public virtual string BaseBranch { get; set; }
 
+        /// <summary>
+        /// Chi ha lanciato l'agente, se la consegna arriva da un altro computer (consegne condivise, 23/12/2026). Null = nata qui.
+        /// </summary>
+        public virtual string LaunchedBy { get; set; }
+
+        /// <summary>L'email di chi ha deciso. Null = da decidere, decisa prima del 23/12/2026, o unita fuori da MDE.</summary>
+        public virtual string DecidedBy { get; set; }
+
         public static class StatusEnum
         {
             public const string Pending = "pending";

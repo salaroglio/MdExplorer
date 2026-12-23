@@ -64,7 +64,7 @@ export interface MailItem {
   /** Il giro a cui appartiene la voce (un messaggio del giro, una riga di un suo passo). */
   parentRound?: string;
   /** L'intestazione di una sezione dell'elenco (Da fare, Giri in corso, Messaggi), con quante voci ha. */
-  section?: { key: 'todo' | 'rounds' | 'messages'; count: number };
+  section?: { key: 'todo' | 'colleagues' | 'rounds' | 'messages'; count: number };
 }
 
 /** Si seleziona tutto tranne le intestazioni e le righe di stato. */
@@ -139,6 +139,7 @@ export class AgentMailComponent implements OnInit, OnDestroy {
     // Arriva posta, un agente consegna, un collega chiede: l'elenco si aggiorna da solo.
     this.subs.add(this.serverMessages.agentMessageReceived$.subscribe(() => this.reload()));
     this.subs.add(this.serverMessages.agentMergeRequested$.subscribe(() => this.reload()));
+    this.subs.add(this.serverMessages.agentMergeClosed$.subscribe(() => this.reload()));
     this.subs.add(this.serverMessages.federationRequestReceived$.subscribe(() => this.reload()));
     this.subs.add(this.serverMessages.agentStartRequested$.subscribe(() => this.reload()));
   }
@@ -258,10 +259,12 @@ export class AgentMailComponent implements OnInit, OnDestroy {
       return run ? this.rounds.filter(r => r.runs.some(x => x.toLowerCase() === run)) : [];
     };
 
-    const sections: { [k: string]: MailItem[][] } = { todo: [], rounds: [], messages: [] };
+    const sections: { [k: string]: MailItem[][] } = { todo: [], colleagues: [], rounds: [], messages: [] };
     for (const top of [...toStart].sort(newestFirst)) sections.todo.push(group(top));
     const inRound = new Map<string, MailItem[]>();
     for (const top of [...messages, ...alone, ...federation].sort(newestFirst)) {
+      // La consegna di un agente lanciato da un collega: aspetta anche te, ma sta a parte dal lavoro tuo.
+      if (top.request?.launchedBy && top.request.status === 'pending') { sections.colleagues.push(group(top)); continue; }
       if (needsYou(top)) { sections.todo.push(group(top)); continue; }
       const its = roundsOf(top.message);
       if (its.length) {
@@ -298,7 +301,7 @@ export class AgentMailComponent implements OnInit, OnDestroy {
     this.readToArchive = sections.messages.map(rows => rows[0]).filter(i => i.kind === 'message' && !i.unread).map(i => i.id);
 
     const ordered: MailItem[] = [];
-    for (const key of ['todo', 'rounds', 'messages'] as const) {
+    for (const key of ['todo', 'colleagues', 'rounds', 'messages'] as const) {
       if (!sections[key].length) continue;
       ordered.push({ kind: 'section', id: 'section-' + key, when: '', from: '', preview: '', unread: false,
                      section: { key, count: sections[key].length } });

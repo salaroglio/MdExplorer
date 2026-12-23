@@ -21,6 +21,12 @@ namespace MdExplorer.Services.AgentRun
         /// <summary>La radice da passare a <see cref="RoundLedger"/>: la copia di lavoro del ramo, creata se manca.</summary>
         string Root(string projectPath);
 
+        /// <summary>Il registro c'è già, qui o su origin. Guarda e basta: non lo crea.</summary>
+        bool Exists(string projectPath);
+
+        /// <summary>Ci sono commit del registro mai arrivati su origin.</summary>
+        bool HasUnpublished(string projectPath);
+
         /// <summary>Scarica le novità del registro da origin (se c'è) e ci si allinea.</summary>
         void Refresh(string projectPath, Action<Action> exclusive = null);
 
@@ -58,7 +64,27 @@ namespace MdExplorer.Services.AgentRun
         public bool IsAvailable(string projectPath)
             => _roots.ContainsKey(projectPath) || Git(projectPath, "rev-parse", "--git-dir").Code == 0;
 
+        public bool Exists(string projectPath)
+            => _roots.ContainsKey(projectPath)
+               || Git(projectPath, "rev-parse", "--verify", "--quiet", "refs/heads/" + Branch).Code == 0
+               || (HasRemote(projectPath) && FetchLedger(projectPath));
+
+        public bool HasUnpublished(string projectPath)
+        {
+            if (!HasRemote(projectPath)) return false;
+            var ahead = Git(Root(projectPath), "rev-list", "--count", "origin/" + Branch + ".." + Branch);
+            return ahead.Code != 0 || ahead.Out.Trim() != "0";   // senza il ramo su origin non è mai partito niente
+        }
+
+        private readonly ConcurrentDictionary<string, object> _creating = new(StringComparer.OrdinalIgnoreCase);
+
         public string Root(string projectPath)
+        {
+            // Una creazione alla volta: due richieste insieme aprirebbero due volte la stessa copia di lavoro.
+            lock (_creating.GetOrAdd(projectPath, _ => new object())) return RootOf(projectPath);
+        }
+
+        private string RootOf(string projectPath)
         {
             if (_roots.TryGetValue(projectPath, out var known) && File.Exists(Path.Combine(known, ".git")))
                 return known;

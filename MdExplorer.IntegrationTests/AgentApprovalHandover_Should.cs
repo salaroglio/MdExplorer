@@ -36,7 +36,7 @@ namespace MdExplorer.IntegrationTests
             public string MergeOutcome = AgentMergeRequest.StatusEnum.Merged;
             public int Approved;
 
-            public AgentMergeRequest Open(string a, string b, string c, string d, string e, IEnumerable<ChangedFile> f, string g = null, string h = null, string i = null) => throw new NotSupportedException();
+            public AgentMergeRequest Open(string a, string b, string c, string d, string e, IEnumerable<ChangedFile> f, string g = null, string h = null, string i = null, string j = null) => throw new NotSupportedException();
             public Task<string> IntoBranchAsync(AgentMergeRequest r, CancellationToken ct = default) => Task.FromResult("main");
             public Task<FolderUpdate> BringFolderForwardAsync(AgentMergeRequest r, string into, CancellationToken ct = default) => Task.FromResult(FolderUpdate.OtherBranch);
             public IReadOnlyList<AgentMergeRequest> Pending(string projectPath) => new[] { Request };
@@ -56,6 +56,14 @@ namespace MdExplorer.IntegrationTests
                 return Task.FromResult(Request);
             }
             public AgentMergeRequest Reject(Guid id, string note) => throw new NotSupportedException();
+        }
+
+        private sealed class FakeShare : IAgentDeliveryShare
+        {
+            public Task SyncAsync(string projectPath, bool refresh = true) => Task.CompletedTask;
+            public void Kick(string projectPath) { }
+            public void Decided(AgentMergeRequest request) { }
+            public string CannotDecide(AgentMergeRequest request) => null;
         }
 
         private sealed class FakeNotifier : IAgentApprovalNotifier
@@ -87,7 +95,7 @@ namespace MdExplorer.IntegrationTests
         {
             var req = new FakeRequests();
             var n = new FakeNotifier { Candidates = candidates.ToList() };
-            var c = new AgentReviewController(req, null, new FakeHold(), n, null, NullLogger<AgentReviewController>.Instance)
+            var c = new AgentReviewController(req, null, new FakeHold(), n, null, NullLogger<AgentReviewController>.Instance, new FakeShare())
             {
                 ControllerContext = new ControllerContext { HttpContext = new DefaultHttpContext() },
             };
