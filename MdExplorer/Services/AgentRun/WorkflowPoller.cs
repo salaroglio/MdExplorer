@@ -42,6 +42,8 @@ namespace MdExplorer.Services.AgentRun
         private readonly IAgentWorkflowExecutor _executor;
         private readonly IProjectMetadataService _metadata;
         private readonly ILogger<WorkflowPoller> _logger;
+        private readonly IAgentDeliveryShare _deliveries;
+        private readonly MdExplorer.Services.FileSystemWatcherManager.IFileSystemWatcherManager _windows;
         private readonly TimeSpan _interval;
 
         private readonly ConcurrentDictionary<string, string> _seen = new(StringComparer.OrdinalIgnoreCase);
@@ -51,8 +53,11 @@ namespace MdExplorer.Services.AgentRun
         private static readonly TimeSpan StallCheckInterval = TimeSpan.FromMinutes(10);
 
         public WorkflowPoller(IServiceScopeFactory scopeFactory, IRoundStore store, IAgentWorkflowExecutor executor,
-            IProjectMetadataService metadata, IConfiguration configuration, ILogger<WorkflowPoller> logger)
+            IProjectMetadataService metadata, IConfiguration configuration, ILogger<WorkflowPoller> logger, IAgentDeliveryShare deliveries,
+            MdExplorer.Services.FileSystemWatcherManager.IFileSystemWatcherManager windows)
         {
+            _windows = windows;
+            _deliveries = deliveries;
             _scopeFactory = scopeFactory;
             _store = store;
             _executor = executor;
@@ -73,6 +78,14 @@ namespace MdExplorer.Services.AgentRun
                     if (stoppingToken.IsCancellationRequested) break;
                     try { await PollAsync(path); }
                     catch (Exception ex) { _logger.LogError(ex, "[Giri] il giro di controllo di {Project} è fallito", path); }
+                    try
+                    {
+                        // Con un workflow il registro è appena stato scaricato. Senza, si va in rete solo per un progetto aperto in una
+                        // finestra: su uno chiuso git potrebbe far comparire il login di GitHub dal nulla (09/11/2026).
+                        var workflow = _executor.IsActive(path);
+                        if (workflow || _windows.IsProjectOpen(path)) await _deliveries.SyncAsync(path, refresh: !workflow);
+                    }
+                    catch (Exception ex) { _logger.LogError(ex, "[Consegne] il controllo di {Project} è fallito", path); }
                     try { CheckStalledIfDue(path, DateTime.UtcNow); }
                     catch (Exception ex) { _logger.LogError(ex, "[Giri] il controllo degli step fermi di {Project} è fallito", path); }
                 }
@@ -97,6 +110,7 @@ namespace MdExplorer.Services.AgentRun
             if (string.IsNullOrWhiteSpace(projectPath)) return;
             _ = Task.Run(async () =>
             {
+                _deliveries.Kick(projectPath);
                 try { await PollAsync(projectPath, force: true); }
                 catch (Exception ex) { _logger.LogError(ex, "[Giri] il campanello per {Project} non ha fatto il controllo", projectPath); }
             });
@@ -155,7 +169,7 @@ namespace MdExplorer.Services.AgentRun
             return sb.ToString();
         }
 
-        /// <summary>I progetti con la città accesa e un workflow: gli unici dove c'è qualcosa da scaricare.</summary>
+        /// <summary>I progetti con la città accesa: i giri li ha solo chi ha un workflow, le consegne degli agenti tutti.</summary>
         private IEnumerable<string> Projects()
         {
             List<string> paths;
@@ -167,7 +181,7 @@ namespace MdExplorer.Services.AgentRun
                 db.Commit();
             }
             return paths.Where(p => !string.IsNullOrWhiteSpace(p) && Directory.Exists(p))
-                        .Where(p => _metadata.GetAgentCity(p) is { Enabled: true } c && c.WorkflowDocs is { Count: > 0 });
+                        .Where(p => _metadata.GetAgentCity(p) is { Enabled: true });
         }
     }
 

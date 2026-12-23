@@ -44,6 +44,9 @@ namespace MdExplorer.Services.FileSystemWatcherManager
         /// <returns>Project path or null if not found</returns>
         string GetProjectPath(string connectionId);
 
+        /// <summary>True se almeno una finestra ha aperto questo progetto adesso: il lavoro in sottofondo che va in rete parte solo da qui.</summary>
+        bool IsProjectOpen(string projectPath);
+
         /// <summary>
         /// Enables or disables file system monitoring for a specific connection.
         /// Use this to temporarily disable monitoring during file write operations

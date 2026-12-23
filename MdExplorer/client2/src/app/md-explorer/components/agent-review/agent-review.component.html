@@ -29,6 +29,8 @@
 
     <p class="agent-summary" *ngIf="r.agentSummary" [title]="r.agentSummary">{{ r.agentSummary }}</p>
 
+    <p class="launched-by" *ngIf="r.launchedBy"><mat-icon>group</mat-icon> {{ 'AGENT_REVIEW.LAUNCHED_BY' | translate: { who: r.launchedBy } }}</p>
+
     <!-- Il nome del branch racconta il lavoro: padrone, agente, data, cosa ha toccato. -->
     <div class="branch" [matTooltip]="'AGENT_REVIEW.BRANCH_TOOLTIP' | translate">
       <mat-icon>alt_route</mat-icon> {{ r.branch }}
@@ -90,16 +92,19 @@
       <p class="handover-hint" *ngIf="!choice[r.id]">{{ 'AGENT_REVIEW.HANDOVER_CHOOSE' | translate }}</p>
     </div>
 
+    <p class="cannot-decide" *ngIf="r.cannotDecide"><mat-icon>lock</mat-icon> {{ r.cannotDecide }}</p>
+
     <!-- Sessione aperta: ci stai già lavorando, quindi le scelte sono altre. -->
     <div class="actions" *ngIf="!r.sessionOpen && r.status !== 'rejected'">
-      <button mat-stroked-button color="primary" [disabled]="busyId === r.id || !canApprove(r)" (click)="approve(r)">
+      <button mat-stroked-button color="primary" [disabled]="busyId === r.id || !!r.cannotDecide || !canApprove(r)" (click)="approve(r)">
         <mat-icon>merge</mat-icon> {{ 'AGENT_REVIEW.APPROVE' | translate }}
       </button>
-      <button mat-stroked-button [disabled]="busyId === r.id" (click)="take(r)"
+      <!-- La copia dell'agente è sul computer di chi l'ha lanciato. -->
+      <button mat-stroked-button *ngIf="!r.launchedBy" [disabled]="busyId === r.id" (click)="take(r)"
               [matTooltip]="'AGENT_REVIEW.TAKE_TOOLTIP' | translate">
         <mat-icon>build</mat-icon> {{ 'AGENT_REVIEW.TAKE' | translate }}
       </button>
-      <button mat-stroked-button color="warn" class="btn-ask-reject" [disabled]="busyId === r.id" (click)="askReject(r)">
+      <button mat-stroked-button color="warn" class="btn-ask-reject" [disabled]="busyId === r.id || !!r.cannotDecide" (click)="askReject(r)">
         <mat-icon>block</mat-icon> {{ 'AGENT_REVIEW.REJECT' | translate }}
       </button>
       <button mat-stroked-button class="btn-ask-return" *ngIf="r.canReturn" [disabled]="busyId === r.id" (click)="askReturn(r)"

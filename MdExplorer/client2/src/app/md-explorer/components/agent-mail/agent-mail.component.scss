@@ -205,6 +205,7 @@
     background: rgba(95, 99, 104, 0.14); font-size: 11px; letter-spacing: 0;
   }
   &.section-todo { color: #b06000; .section-count { background: rgba(242, 153, 0, 0.22); } }
+  &.section-colleagues { color: #00796b; .section-count { background: rgba(0, 121, 107, 0.16); } }
   &.section-rounds { color: #1a73e8; .section-count { background: rgba(26, 115, 232, 0.16); } }
 }
 

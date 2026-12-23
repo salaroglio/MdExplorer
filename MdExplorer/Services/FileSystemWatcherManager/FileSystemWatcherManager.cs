@@ -472,6 +472,9 @@ namespace MdExplorer.Services.FileSystemWatcherManager
             return _watchers.TryGetValue(connectionId, out var context) ? context.ProjectPath : null;
         }
 
+        public bool IsProjectOpen(string projectPath)
+            => _watchers.Values.Any(c => MdExplorer.Features.Agents.AgentPathComparer.Equals(c.ProjectPath, projectPath));
+
         public bool SetWatcherEnabled(string connectionId, bool enabled)
         {
             if (string.IsNullOrEmpty(connectionId))

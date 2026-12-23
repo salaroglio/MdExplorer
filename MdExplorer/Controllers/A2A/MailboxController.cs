@@ -880,7 +880,7 @@ namespace MdExplorer.Controllers.A2A
         private bool DecidedElsewhere(AgentMergeRequest r)
         {
             if (r.Status != AgentMergeRequest.StatusEnum.Pending) return false;
-            try { return _workflow.NotYours(r) != null; }
+            try { return (_workflow.NotYours(r) ?? (HttpContext?.RequestServices?.GetService(typeof(IAgentDeliveryShare)) as IAgentDeliveryShare)?.CannotDecide(r)) != null; }
             catch (Exception ex) { _logger.LogWarning(ex, "[Mailbox] chi decide la richiesta {Id} non si legge", r.Id); return false; }
         }
 

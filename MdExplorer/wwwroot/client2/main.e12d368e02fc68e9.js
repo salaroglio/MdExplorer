@@ -24243,6 +24243,8 @@ class MdServerMessagesService {
     // Il rilancio di un agente nella sua copia («Rilancia l'agente qui»): partito, finito, fallito.
     this.agentCopyRerun$ = new rxjs__WEBPACK_IMPORTED_MODULE_8__.Subject();
     // Un agente ha consegnato e CHIEDE di fondere: il tab di revisione si accende.
+    /** Una consegna decisa da un collega, o unita fuori da MDE: non è più da decidere qui. */
+    this.agentMergeClosed$ = new rxjs__WEBPACK_IMPORTED_MODULE_8__.Subject();
     this.agentMergeRequested$ = new rxjs__WEBPACK_IMPORTED_MODULE_8__.Subject();
     // Fase 7e — un agente ha toccato il submodule (codice) nel suo worktree: awareness (no diff).
     this.submoduleTouchedByAgent$ = new rxjs__WEBPACK_IMPORTED_MODULE_8__.Subject();
@@ -24425,6 +24427,7 @@ class MdServerMessagesService {
         this.hubConnection.on('agentCopyRerun', data => this.agentCopyRerun$.next(data));
         this.hubConnection.on('workflowStartProposed', data => this.workflowStartProposed$.next(data));
         // Richiesta di merge aperta da un agente: la revisione ha qualcosa da mostrare.
+        this.hubConnection.on('agentMergeClosed', data => this.agentMergeClosed$.next(data));
         this.hubConnection.on('agentMergeRequested', data => {
           console.log('🔀 SignalR event received: agentMergeRequested', data);
           this.agentMergeRequested$.next(data);
@@ -24926,8 +24929,8 @@ __webpack_require__.r(__webpack_exports__);
 // Questo file è generato automaticamente dallo script update-version.js
 // Non modificarlo manualmente.
 const versionInfo = {
-  version: '2026.12.23.2',
-  buildTime: '2026.12.23 10:04:29'
+  version: '2026.12.23.5',
+  buildTime: '2026.12.23 11:38:49'
 };
 
 /***/ }),
@@ -24961,4 +24964,4 @@ _angular_platform_browser__WEBPACK_IMPORTED_MODULE_3__.platformBrowser().bootstr
 /******/ var __webpack_exports__ = __webpack_require__.O();
 /******/ }
 ]);
-//# sourceMappingURL=main.f4efe5302b7eceba.js.map
+//# sourceMappingURL=main.e12d368e02fc68e9.js.map

@@ -59,15 +59,17 @@ export class AgentMailboxNotificationService {
     // Un incarico aspetta che tu lo avvii (workflow, start: ask-owner): finché non lo fai, il lavoro di qualcuno è fermo.
     this.serverMessages.agentStartRequested$.subscribe(evt => this.onStartRequested(evt));
     this.serverMessages.agentMergeRequested$.subscribe(evt => this.onMergeRequested(evt));
+    this.serverMessages.agentMergeClosed$.subscribe(() => this.refresh());
   }
 
   /**
    * Un agente ha consegnato il suo lavoro da un posto isolato: c'è qualcosa da rivedere e da unire. Il numero sul
    * pulsante si aggiorna e un avviso porta dritti alla consegna — anche a città spenta, dove nessun altro lo direbbe.
    */
-  private onMergeRequested(evt: { projectPath: string; agentName: string; files: number; requestId?: string }): void {
+  private onMergeRequested(evt: { projectPath: string; agentName: string; files: number; requestId?: string; launchedBy?: string }): void {
     this.refresh();
-    const text = this.translate.instant('MAILBOX.DELIVERY_TOAST', { agent: evt.agentName || '?', files: evt.files ?? 0 });
+    const text = this.translate.instant(evt.launchedBy ? 'MAILBOX.DELIVERY_TOAST_COLLEAGUE' : 'MAILBOX.DELIVERY_TOAST',
+      { agent: evt.agentName || '?', files: evt.files ?? 0, who: evt.launchedBy });
     this.notifySystem(text, evt.projectPath, evt.requestId);
     const toast = this.snackBar.open(
       text,

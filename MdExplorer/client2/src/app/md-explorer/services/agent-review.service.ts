@@ -43,6 +43,10 @@ export interface MergeRequest {
   createdAt: string;
   status: string;
   note: string | null;
+  /** Chi ha lanciato l'agente, se la consegna arriva dal computer di un collega. Assente = nata qui. */
+  launchedBy?: string | null;
+  /** Perché questa persona non può decidere; assente se può. */
+  cannotDecide?: string | null;
   /** Il turno di lavoro che ha prodotto l'artefatto: lo stesso scritto sul messaggio dell'agente. */
   runId?: string | null;
   /** Qualcuno aspetta questo artefatto (l'aveva chiesto un altro agente): rifiutarlo lo fa rifare. */

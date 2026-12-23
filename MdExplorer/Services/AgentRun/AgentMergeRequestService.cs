@@ -37,9 +37,10 @@ namespace MdExplorer.Services.AgentRun
         /// </summary>
         /// <param name="runId">Il turno di lavoro che ha prodotto l'artefatto. null = non è un turno a pubblicare
         /// (una persona che corregge): la richiesta resta legata al turno che l'ha aperta.</param>
+        /// <param name="launchedBy">Chi ha lanciato l'agente, se la consegna arriva da un altro computer; null = è nata qui.</param>
         AgentMergeRequest Open(string projectPath, string agentName, string publishedBranch,
                                string localBranch, string headSha, IEnumerable<ChangedFile> changed, string runId = null,
-                               string triggerMessageId = null, string baseBranch = null);
+                               string triggerMessageId = null, string baseBranch = null, string launchedBy = null);
 
         /// <summary>Richieste ancora da decidere, più recenti prima.</summary>
         IReadOnlyList<AgentMergeRequest> Pending(string projectPath);
@@ -126,13 +127,19 @@ namespace MdExplorer.Services.AgentRun
         private readonly ILogger<AgentMergeRequestService> _logger;
 
         private readonly IAgentWorkflowExecutor _workflow;
+        private readonly IAgentDeliveryShare _share;
+        private readonly MdExplorer.Services.Federation.IEffectiveOwnerIdentity _identity;
 
         public AgentMergeRequestService(
             IServiceScopeFactory scopeFactory,
             IAgentWorktreeManager worktree,
             ILogger<AgentMergeRequestService> logger,
-            IAgentWorkflowExecutor workflow)
+            IAgentWorkflowExecutor workflow,
+            IAgentDeliveryShare share,
+            MdExplorer.Services.Federation.IEffectiveOwnerIdentity identity)
         {
+            _share = share;
+            _identity = identity;
             _workflow = workflow;
             _scopeFactory = scopeFactory;
             _worktree = worktree;
@@ -141,7 +148,7 @@ namespace MdExplorer.Services.AgentRun
 
         public AgentMergeRequest Open(string projectPath, string agentName, string publishedBranch,
                                       string localBranch, string headSha, IEnumerable<ChangedFile> changed, string runId = null,
-                                      string triggerMessageId = null, string baseBranch = null)
+                                      string triggerMessageId = null, string baseBranch = null, string launchedBy = null)
         {
             if (string.IsNullOrWhiteSpace(projectPath) || string.IsNullOrWhiteSpace(publishedBranch))
                 throw new ArgumentException(MdExplorer.Features.Services.UiText.Say("projectPath e publishedBranch sono obbligatori", "projectPath and publishedBranch are required"));
@@ -160,6 +167,7 @@ namespace MdExplorer.Services.AgentRun
                     string.Equals(r.PublishedBranch, publishedBranch, StringComparison.OrdinalIgnoreCase)
                     && AgentPathComparer.Equals(r.ProjectPath, projectPath));
 
+                var isNew = existing == null || !string.Equals(existing.HeadSha, headSha, StringComparison.OrdinalIgnoreCase);
                 var request = existing ?? new AgentMergeRequest
                 {
                     ProjectPath = projectPath,
@@ -174,6 +182,8 @@ namespace MdExplorer.Services.AgentRun
                 request.ChangedFiles = Encode(changed);
                 if (!string.IsNullOrWhiteSpace(runId)) request.RunId = runId;
                 if (!string.IsNullOrWhiteSpace(runId)) request.TriggerMessageId = triggerMessageId;   // il turno nuovo dice chi l'ha chiesto
+                if (launchedBy != null || !string.IsNullOrWhiteSpace(runId)) request.LaunchedBy = launchedBy;   // una correzione non cambia chi ha lanciato
+                request.DecidedBy = null;
 
                 if (existing != null)
                 {
@@ -193,6 +203,8 @@ namespace MdExplorer.Services.AgentRun
 
                 _logger.LogInformation("[Merge] richiesta {Status} per '{Agent}': {Branch}",
                     existing == null ? "aperta" : "aggiornata", agentName, publishedBranch);
+                // Nata o cambiata qui: i colleghi che ne rispondono la trovano nella loro posta.
+                if (isNew && request.LaunchedBy == null) _share.Kick(projectPath);
                 return request;
             }
             catch
@@ -372,7 +384,7 @@ namespace MdExplorer.Services.AgentRun
         /// </summary>
         private void OnlyTheCurrentOwner(AgentMergeRequest request)
         {
-            var notYours = _workflow?.NotYours(request);
+            var notYours = _workflow?.NotYours(request) ?? _share.CannotDecide(request);
             if (notYours != null) throw new InvalidOperationException(notYours);
         }
 
@@ -384,6 +396,9 @@ namespace MdExplorer.Services.AgentRun
         {
             try { _workflow?.OnDecided(decided, mergeCommit); }
             catch (Exception ex) { _logger.LogError(ex, "[Merge] decisione su '{Agent}' non registrata nel giro", decided?.AgentName); }
+            if (decided?.Status is AgentMergeRequest.StatusEnum.Merged or AgentMergeRequest.StatusEnum.Rejected)
+                try { _share.Decided(decided); }
+                catch (Exception ex) { _logger.LogError(ex, "[Merge] decisione su '{Agent}' non condivisa: si riprova al prossimo controllo", decided.AgentName); }
             return decided;
         }
 
@@ -535,6 +550,7 @@ namespace MdExplorer.Services.AgentRun
 
         private AgentMergeRequest Decide(Guid id, string status, string note)
         {
+            var me = _identity.ResolveEmail(Get(id)?.ProjectPath);
             using var scope = _scopeFactory.CreateScope();
             var db = scope.ServiceProvider.GetRequiredService<IUserSettingsDB>();
             db.Clear();
@@ -548,6 +564,7 @@ namespace MdExplorer.Services.AgentRun
                 r.Status = status;
                 r.DecidedAt = DateTime.UtcNow;
                 r.Note = note;
+                r.DecidedBy = me;
                 dal.Save(r);
                 db.Commit();
 
