@@ -435,6 +435,34 @@ namespace MdExplorer.Controllers.A2A
             return await FolderPendingAsync(folder);
         }
 
+        public sealed class LaunchCheckRequest
+        {
+            public string? ProjectPath { get; set; }
+            public string? AgentFilePath { get; set; }
+            public string? AgentName { get; set; }
+            public string? RoundId { get; set; }
+            /// <summary>Lancio a mano dalla finestra; altrimenti è uno step o una risposta dalla posta.</summary>
+            public bool Manual { get; set; }
+            /// <summary>false = l'agente lavora nella cartella del progetto e vede tutto.</summary>
+            public bool Isolated { get; set; } = true;
+            public string? Prompt { get; set; }
+            public System.Collections.Generic.Dictionary<string, string>? ParameterValues { get; set; }
+            public string? Engine { get; set; }
+        }
+
+        /// <summary>I controlli di Brigitte prima del lancio: gli ostacoli, vuoto = si può partire.</summary>
+        [HttpPost("launch-check")]
+        public async Task<IActionResult> LaunchCheck([FromBody] LaunchCheckRequest body, [FromServices] IAgentLaunchCheck check, System.Threading.CancellationToken ct)
+        {
+            if (string.IsNullOrWhiteSpace(body?.ProjectPath) || !System.IO.Directory.Exists(body.ProjectPath))
+                return BadRequest(new { error = UiText.Say("projectPath è obbligatorio.", "projectPath is required.") });
+            var problems = await check.CheckAsync(new AgentLaunchPlan(body.ProjectPath, body.AgentFilePath, body.AgentName, body.Isolated, body.Manual,
+                body.RoundId, body.Prompt, body.ParameterValues, body.Engine), ct);
+            if (problems.Count > 0)
+                _logger.LogInformation("[LaunchCheck] ostacoli prima del lancio: {Codes}", string.Join(", ", problems.Select(p => p.Code)));
+            return Ok(new { problems = problems.Select(p => new { code = p.Code, stops = p.Stops, text = p.Text }) });
+        }
+
         /// <summary>
         /// Dove sta il lavoro che l'agente non vedrebbe. Per un passo di un giro con il suo ramo (D20) è la copia del giro: l'agente
         /// parte dal ramo del giro, e quello che c'è di non salvato nella cartella del progetto il giro non lo vede comunque.

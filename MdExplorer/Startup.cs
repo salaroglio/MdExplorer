@@ -102,6 +102,7 @@ namespace MdExplorer
             // Esecuzione headless degli agenti *.agent.md (lancio manuale, schedule, hook)
             // Dove lavora un agente: sul computer di chi risponde del suo output (AgentOwnerRule).
             services.AddSingleton<Services.AgentRun.IAgentWakeGuard, Services.AgentRun.AgentWakeGuard>();
+            services.AddSingleton<Services.AgentRun.IAgentLaunchCheck, Services.AgentRun.AgentLaunchCheck>();
             services.AddSingleton<Services.AgentRun.IAgentOwnershipDesk, Services.AgentRun.AgentOwnershipDesk>();
             services.AddSingleton<Services.AgentRun.IAgentMessageForwarder, Services.AgentRun.AgentMessageForwarder>();
             services.AddSingleton<Services.AgentRun.IAgentRunJobService, Services.AgentRun.AgentRunJobService>();

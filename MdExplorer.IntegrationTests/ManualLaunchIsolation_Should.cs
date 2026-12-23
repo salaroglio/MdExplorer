@@ -187,6 +187,46 @@ namespace MdExplorer.IntegrationTests
             StringAssert.Contains(ctx.Factory.Runner.LastRequest.ComposedPrompt, prompt, "nel progetto il percorso assoluto è giusto");
         }
 
+        [TestMethod]
+        public async Task Say_before_the_launch_what_would_stop_the_agent_or_hide_its_documents()
+        {
+            if (!GitAvail()) { Assert.Inconclusive("git non disponibile."); return; }
+
+            using var ctx = new AgentCityContext();
+            var path = SetupGitProject(ctx, "lancio-controlli");
+            var agentFile = WriteAgent(path, "curatore");
+            File.WriteAllText(Path.Combine(path, ".gitignore"), "scarti/\n");
+            Directory.CreateDirectory(Path.Combine(path, "scarti"));
+            File.WriteAllText(Path.Combine(path, "scarti", "a.md"), "x");
+            const string prompt = "## Parameters\n\n```params\n# @param DOC — il documento, type: file\n```\n\n## Task\n\nLeggi <doc>.\n";
+            async Task<string[]> Codes(string doc, bool isolated = true)
+            {
+                var r = System.Text.Json.JsonDocument.Parse((await ctx.PostJson("/api/AgentWorkspace/launch-check", System.Text.Json.JsonSerializer.Serialize(new
+                {
+                    projectPath = path, agentFilePath = agentFile, agentName = "curatore", manual = true, isolated, prompt,
+                    parameterValues = new System.Collections.Generic.Dictionary<string, string> { ["DOC"] = doc },
+                }))).Body).RootElement;
+                // Il motore dipende dal computer che esegue i test: non è l'oggetto di questa prova.
+                return System.Linq.Enumerable.ToArray(System.Linq.Enumerable.Where(System.Linq.Enumerable.Select(
+                    r.GetProperty("problems").EnumerateArray(), p => p.GetProperty("code").GetString()), c => c != "engine"));
+            }
+
+            CollectionAssert.AreEqual(new string[0], await Codes("README.md"));
+            CollectionAssert.AreEqual(new string[0], await Codes(Path.Combine(path, "README.md")), "assoluto nel progetto: diventa relativo al lancio");
+            CollectionAssert.AreEqual(new[] { "missing" }, await Codes("docs/altro-ramo.md"));
+            CollectionAssert.AreEqual(new[] { "outside" }, await Codes(Path.Combine(Path.GetTempPath(), "fuori.md")));
+            CollectionAssert.AreEqual(new[] { "ignored" }, await Codes("scarti/a.md"));
+            CollectionAssert.AreEqual(new string[0], await Codes("scarti/a.md", isolated: false), "nel progetto il file c'è");
+
+            Git(path, "checkout -q -b solo-qui");
+            CollectionAssert.AreEqual(new[] { "unpublished" }, await Codes("README.md"));
+            Git(path, "checkout -q --detach");
+            CollectionAssert.AreEqual(new[] { "detached" }, await Codes("README.md"));
+            Git(path, "checkout -q main");
+            Git(path, "remote set-url origin /non/esiste.git");
+            CollectionAssert.AreEqual(new[] { "origin" }, await Codes("README.md"));
+        }
+
         // ---- infrastruttura ----
 
         private static IAgentWorktreePreference Pref(AgentCityContext ctx)

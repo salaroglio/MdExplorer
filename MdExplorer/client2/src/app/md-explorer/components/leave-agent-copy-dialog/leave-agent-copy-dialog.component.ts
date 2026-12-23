@@ -9,12 +9,16 @@ export interface PendingInCopy {
   unpublished: { repo: string; label: string; commits: number }[];
 }
 
+/** Un ostacolo trovato prima del lancio: `stops` = l'agente non partirebbe. */
+export interface LaunchProblem { code: string; stops: boolean; text: string; }
+
 export interface LeaveAgentCopyData {
   agent: string;
   pending: PendingInCopy;
   /**
    * 'leave' (default) = si esce dalla copia di un agente. 'start' = sta per partire un agente, e nella cartella
-   * della persona c'è lavoro che lui non vedrebbe: stessa finestra, con in più «Avvia senza salvare».
+   * della persona c'è lavoro che lui non vedrebbe: stessa finestra, con in più «Avvia senza salvare». In questa modalità
+   * parla Brigitte (23/12/2026), che dice anche gli altri ostacoli.
    */
   mode?: 'leave' | 'start' | 'step';
   /**
@@ -22,6 +26,7 @@ export interface LeaveAgentCopyData {
    * partire l'agente da lì» (sprint 2026-11-25-Nuovo-Ramo-E-Lavoro-All-Agente, B3).
    */
   offerNewBranch?: boolean;
+  problems?: LaunchProblem[];
 }
 
 /** La risposta con la casella spuntata: il ramo da creare e il messaggio del commit del lavoro aperto. */
@@ -32,6 +37,9 @@ export interface NewBranchAnswer {
 
 /** Con questo valore la finestra dice: procedi senza salvare (solo in modalità 'start'). */
 export const PROCEED_WITHOUT_SAVING = '\u0000proceed-without-saving';
+
+/** «Ricontrolla»: la persona ha sistemato qualcosa e vuole un nuovo controllo (solo in modalità 'start'). */
+export const CHECK_AGAIN = '\u0000check-again';
 
 /**
  * L'uscita dalla copia di un agente quando c'è lavoro da salvare: si vede cosa verrà committato e pubblicato,
@@ -76,6 +84,23 @@ export class LeaveAgentCopyDialogComponent {
     ];
     return Array.from(new Set(labels));
   }
+
+  get problems(): LaunchProblem[] { return this.data.problems || []; }
+
+  /** C'è qualcosa da salvare: file senza commit o commit non pubblicati. */
+  get hasPending(): boolean {
+    return this.hasFiles || this.data.pending.unpublished.length > 0;
+  }
+
+  /** Quello che dice Brigitte: la cosa più grave per prima. */
+  get speech(): string {
+    return this.problems.some(p => p.stops) ? 'BRIGITTE.STOPS' : this.problems.length ? 'BRIGITTE.WARNS' : 'BRIGITTE.UNSAVED';
+  }
+
+  /** Dal lancio a mano arriva il nome del file. */
+  get agentName(): string { return (this.data.agent || '').replace(/(\.agent)?\.md$/i, ''); }
+
+  checkAgain(): void { this.dialogRef.close(CHECK_AGAIN); }
 
   get hasFiles(): boolean {
     return this.data.pending.uncommitted.length > 0;
