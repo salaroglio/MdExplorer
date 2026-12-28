@@ -25,41 +25,7 @@ function initializeInternalNavigation() {
         e.preventDefault();
         e.stopPropagation();
 
-        // Save current scroll position BEFORE jumping
-        const currentScrollY = window.scrollY;
-
-        // If navigating from middle of history, trim future entries
-        if (window.currentHistoryIndex < window.navigationHistory.length - 1) {
-            window.navigationHistory = window.navigationHistory.slice(0, window.currentHistoryIndex + 1);
-        }
-
-        // Se lo stack è vuoto, questo è il primo click
-        if (window.navigationHistory.length === 0) {
-            window.navigationHistory.push({currentScrollY: currentScrollY,typePosition:'link'});
-            window.currentHistoryIndex = 0;
-            window.hasNavigationStarted = 1; // Primo click effettuato
-        } else {
-            // Tolgo l'ultimo elemento se si tratta di un back.
-            lastPosition = window.navigationHistory.pop();
-            console.log(lastPosition);
-            if(lastPosition.typePosition === 'link'){
-                window.navigationHistory.push(lastPosition);
-            }
-            // Aggiungi la posizione corrente (da dove parti) allo stack
-            window.navigationHistory.push({currentScrollY: currentScrollY,typePosition:'link'});
-            window.currentHistoryIndex = window.navigationHistory.length - 1;
-            window.hasNavigationStarted++;// = navigationHistory.length - 1;//++; // Incrementa il contatore dei click
-        }
-
-        // Aggiorna subito i pulsanti di navigazione
-        updateNavigationButtons();
-
-        // Manually scroll to the target anchor element
-        const targetId = $(this).attr('href').substring(1); // Remove the '#'
-        const targetElement = document.getElementById(targetId);
-        if (targetElement) {
-            targetElement.scrollIntoView({ behavior: 'smooth', block: 'start' });
-        }
+        goToSection($(this).attr('href'));
     });
 
     // Inizializza subito la navigazione
@@ -72,6 +38,62 @@ function initializeInternalNavigation() {
     // Lo stack parte vuoto, si popola solo con i click sui link
 
     updateNavigationButtons();
+}
+
+/**
+ * Il paragrafo con questo nome: com'è scritto, decodificato (%C3%A0 → à) e senza accenti, perché il nome che il
+ * servizio dà a un titolo non li ha («Capacità aziendali» → «capacita-aziendali»).
+ */
+function findSection(name) {
+    let decoded = name;
+    try { decoded = decodeURIComponent(name); } catch (err) { /* non è codificato */ }
+    return document.getElementById(name)
+        || document.getElementById(decoded)
+        || document.getElementById(decoded.normalize('NFD').replace(/[\u0300-\u036f]/g, ''));
+}
+
+/**
+ * Porta a un paragrafo di questa pagina («#titolo») e lo registra: le frecce in basso tornano al punto di partenza.
+ * Per i link del testo e per quelli dentro un diagramma.
+ */
+function goToSection(hash) {
+    const targetElement = findSection(hash.substring(1));
+    if (!targetElement) {
+        // Niente da registrare: le frecce si accenderebbero senza un posto dove tornare.
+        console.warn('[MdExplorer] Paragrafo non trovato in questa pagina:', hash);
+        return;
+    }
+
+    // Save current scroll position BEFORE jumping
+    const currentScrollY = window.scrollY;
+
+    // If navigating from middle of history, trim future entries
+    if (window.currentHistoryIndex < window.navigationHistory.length - 1) {
+        window.navigationHistory = window.navigationHistory.slice(0, window.currentHistoryIndex + 1);
+    }
+
+    // Se lo stack è vuoto, questo è il primo click
+    if (window.navigationHistory.length === 0) {
+        window.navigationHistory.push({currentScrollY: currentScrollY,typePosition:'link'});
+        window.currentHistoryIndex = 0;
+        window.hasNavigationStarted = 1; // Primo click effettuato
+    } else {
+        // Tolgo l'ultimo elemento se si tratta di un back.
+        lastPosition = window.navigationHistory.pop();
+        console.log(lastPosition);
+        if(lastPosition.typePosition === 'link'){
+            window.navigationHistory.push(lastPosition);
+        }
+        // Aggiungi la posizione corrente (da dove parti) allo stack
+        window.navigationHistory.push({currentScrollY: currentScrollY,typePosition:'link'});
+        window.currentHistoryIndex = window.navigationHistory.length - 1;
+        window.hasNavigationStarted++;// = navigationHistory.length - 1;//++; // Incrementa il contatore dei click
+    }
+
+    // Aggiorna subito i pulsanti di navigazione
+    updateNavigationButtons();
+
+    targetElement.scrollIntoView({ behavior: 'smooth', block: 'start' });
 }
 
 /**
@@ -278,17 +300,25 @@ function initializeConnectionIdForLinks() {
  * In cattura su body: prima dei riquadri, ma dopo document, dove il trascinamento del diagramma annulla il suo clic.
  */
 function initializeDiagramLinks() {
-    // Una finestra staccata o una scheda del browser non ha Angular intorno: lì un link resta un link.
-    if (window.parent === window) return;
-
     document.body.addEventListener('click', function (e) {
         var link = e.target.closest && e.target.closest('svg a');
         if (!link || e.defaultPrevented || e.button !== 0 || e.ctrlKey || e.metaKey || e.shiftKey) return;
         var href = link.getAttribute('href') || link.getAttributeNS('http://www.w3.org/1999/xlink', 'href') || '';
-        // Un punto di questa pagina, un file condiviso, «mde:» e «mdeview:» hanno già chi li apre.
-        if (!href || href.charAt(0) === '#' || href.indexOf('.p2pshare/') !== -1) return;
+        // Un file condiviso, «mde:» e «mdeview:» hanno già chi li apre.
+        if (!href || href.indexOf('.p2pshare/') !== -1) return;
         var url;
         try { url = new URL(href, window.location.href); } catch (err) { return; }
+
+        // Un paragrafo di questa pagina, scritto «#titolo» o «questo-documento.md#titolo».
+        if (url.hash && url.origin === window.location.origin && url.pathname === window.location.pathname) {
+            e.preventDefault();
+            e.stopPropagation();
+            goToSection(url.hash);
+            return;
+        }
+
+        // Una finestra staccata o una scheda del browser non ha Angular intorno: lì un link resta un link.
+        if (window.parent === window) return;
 
         if (/^https?:$/.test(url.protocol) && url.origin !== window.location.origin) {
             // Un altro sito: nel browser di sistema, come un link del testo.
