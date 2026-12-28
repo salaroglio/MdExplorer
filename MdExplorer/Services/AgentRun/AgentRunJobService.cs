@@ -186,7 +186,7 @@ namespace MdExplorer.Services.AgentRun
                 if (attempt?.Error != null)
                 {
                     // Il lavoro c'è e non è stato pubblicato: lo deve sapere l'umano, non solo il log.
-                    _deliveryReporter.ReportNotPublished(request.ProjectPath, agentName, attempt);
+                    _deliveryReporter.ReportNotPublished(request.ProjectPath, agentName, attempt, runId: request.RunId.ToString("N"));
                     return (null, false);
                 }
                 var pushed = attempt?.Pushed;

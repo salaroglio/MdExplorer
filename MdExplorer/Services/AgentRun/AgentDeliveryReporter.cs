@@ -16,7 +16,8 @@ namespace MdExplorer.Services.AgentRun
         /// dove si trova. <paramref name="contextId"/> = conversazione in cui è nato il lavoro
         /// (null = nuovo thread).
         /// </summary>
-        void ReportNotPublished(string projectPath, string agentName, DeliveryAttempt attempt, string contextId = null);
+        /// <param name="runId">Il turno di un lancio a mano: dal messaggio si può entrare nella sua copia.</param>
+        void ReportNotPublished(string projectPath, string agentName, DeliveryAttempt attempt, string contextId = null, string runId = null);
 
         /// <summary>Un agente ha finito senza consegnare file e senza scrivere niente alla persona: lo dice MDE, con la sua ultima risposta.</summary>
         void ReportNothingDelivered(string projectPath, string agentName, string runId, string lastWords);
@@ -75,7 +76,7 @@ namespace MdExplorer.Services.AgentRun
             }
         }
 
-        public void ReportNotPublished(string projectPath, string agentName, DeliveryAttempt attempt, string contextId = null)
+        public void ReportNotPublished(string projectPath, string agentName, DeliveryAttempt attempt, string contextId = null, string runId = null)
         {
             if (attempt?.Error == null) return;
 
@@ -98,6 +99,7 @@ namespace MdExplorer.Services.AgentRun
                     ToAgent = ConversationHopGuard.UserRecipient,
                     Body = body,
                     ContextId = contextId,
+                    RunId = runId,
                     TriggerSource = MdExplorer.Features.Agents.AgentTexts.RunFailedSource,
                 });
                 if (!result.Accepted)

@@ -351,6 +351,68 @@ namespace MdExplorer.IntegrationTests
             Assert.AreEqual("manca.md", plan.Values.Single().Value);
         }
 
+        /// <summary>
+        /// Un lavoro finito in errore (28/12/2026): si entra nella sua copia, i file lasciati a metà sono salvati a nome
+        /// dell'agente, e rieseguendolo la consegna li contiene.
+        /// </summary>
+        [TestMethod]
+        public async Task Run_again_a_manual_launch_that_failed()
+        {
+            if (!GitAvail()) { Assert.Inconclusive("git non disponibile."); return; }
+
+            using var ctx = new AgentCityContext();
+            var (_, path) = SetupGitProject(ctx, "riesegui-errore");
+            ctx.WriteLlmCitizen(path, "worker", "Lavoratore", new[] { "*" });
+            var cardFile = Path.Combine(path, "worker.agent.md");
+            ctx.Factory.Services.GetRequiredService<IProjectMetadataService>().SetAgentCity(path, new AgentCityConfig { Enabled = true });
+            ctx.OwnAgents(path, "worker");
+            Git(path, "add -A"); Git(path, "commit -m scheda"); Git(path, "push origin main");
+            ctx.IndexAgentFiles(path);
+            var svc = ctx.Factory.Services.GetRequiredService<IAgentMergeRequestService>();
+            var dispatcher = ctx.Factory.Services.GetRequiredService<AgentMessageDispatcher>();
+            async Task<System.Collections.Generic.List<System.Text.Json.JsonElement>> Failed()
+                => System.Text.Json.JsonDocument.Parse(await ctx.Client.GetStringAsync("/api/A2A/mailbox/inbox?projectPath=" + Uri.EscapeDataString(path)))
+                    .RootElement.GetProperty("messages").EnumerateArray().Where(m => m.GetProperty("failed").GetBoolean()).ToList();
+
+            ctx.Runner.Behavior = (req, _) =>
+            {
+                File.WriteAllText(Path.Combine(req.WorkingDirectory, "meta.md"), "# a metà\n");
+                throw new InvalidOperationException("motore caduto");
+            };
+            await ctx.PostJson("/api/AgentPrompts/launch", System.Text.Json.JsonSerializer.Serialize(new
+            { projectPath = path, agentFilePath = cardFile, prompt = "Leggi <doc>.", useWorktree = true, parameterValues = new { doc = "a.md" } }));
+            for (var i = 0; i < 60 && (await Failed()).Count == 0; i++) await Task.Delay(300);
+            var run = (await Failed()).Single().GetProperty("launchRun").GetString();
+            Assert.IsNotNull(run, "dal messaggio si entra nella copia");
+
+            var (status, body) = await ctx.PostJson("/api/AgentWorkspace/take-launch", System.Text.Json.JsonSerializer.Serialize(new { projectPath = path, run }));
+            Assert.AreEqual(System.Net.HttpStatusCode.OK, status, body);
+            var worktrees = ctx.Factory.Services.GetRequiredService<IAgentWorktreeManager>();
+            var desk = (await worktrees.ListSlotsAsync(path)).Single(s => s.Agent == "worker");
+            Assert.AreEqual("# a metà\n", File.ReadAllText(Path.Combine(desk.Path, "meta.md")), "niente va perso");
+            Assert.AreEqual(0, (await worktrees.UncommittedAsync(desk.Path)).Count);
+            Assert.IsTrue(await worktrees.HasAgentCommitsAsync(path, "worker", desk.Path), "a nome dell'agente");
+
+            // Già dentro, con un ritocco non salvato: ripremere il pulsante non lo attribuisce all'agente.
+            File.WriteAllText(Path.Combine(desk.Path, "ritocco.md"), "mio\n");
+            await ctx.PostJson("/api/AgentWorkspace/take-launch", System.Text.Json.JsonSerializer.Serialize(new { projectPath = path, run }));
+            Assert.AreEqual(1, (await worktrees.UncommittedAsync(desk.Path)).Count, "resta della persona");
+            File.Delete(Path.Combine(desk.Path, "ritocco.md"));
+
+            ctx.Runner.Behavior = (req, _) =>
+            {
+                File.WriteAllText(Path.Combine(req.WorkingDirectory, "finito.md"), "# finito\n");
+                return Task.FromResult("fatto");
+            };
+            Assert.IsNull(await dispatcher.StartCopyRerunAsync(path, "worker", null, false));
+            for (var i = 0; i < 100 && (dispatcher.IsRerunningInCopy(path, "worker") || svc.Pending(path).Count == 0); i++) await Task.Delay(300);
+            StringAssert.Contains(ctx.Runner.LastRequest.ComposedPrompt, "Leggi a.md.");
+            var request = svc.Pending(path).Single();
+            Assert.AreEqual(run, request.RunId);
+            CollectionAssert.IsSubsetOf(new[] { "meta.md", "finito.md" }, svc.FilesOf(request).Select(f => f.Path).ToList());
+            Assert.AreEqual(0, (await Failed()).Count, "non è più rosso: c'è la consegna");
+        }
+
         /// <summary>Provato due volte, l'agente ha due consegne: si riesegue quella in cui si è entrati, con i SUOI valori.</summary>
         [TestMethod]
         public async Task Run_again_the_delivery_of_the_copy_not_the_latest_one()

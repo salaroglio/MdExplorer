@@ -187,7 +187,7 @@ namespace MdExplorer.Controllers.A2A
         }
 
         /// <summary>
-        /// «Ci metto mano» su un lancio a mano finito senza consegnare file (28/12/2026): rimette la sua copia su un posto di
+        /// «Ci metto mano» su un lancio a mano finito senza consegnare file, o in errore (28/12/2026): rimette la sua copia su un posto di
         /// lavoro. Nella copia si entra poi con <c>enter</c>, come per una consegna.
         /// </summary>
         [HttpPost("take-launch")]
@@ -242,7 +242,7 @@ namespace MdExplorer.Controllers.A2A
                     var given = string.Join("; ", plan.Values.Select(v => v.Key + " = " + v.Value.Replace("\n", ", ")));
                     text.Append(UiText.Say(" L'agente è stato lanciato a mano, fuori da un workflow", " The agent was launched by hand, outside a workflow"));
                     if (given.Length > 0) text.Append(UiText.Say($", con questi valori: {given}", $", with these values: {given}"));
-                    if (plan.NothingDelivered) text.Append(UiText.Say(", e ha finito senza consegnare file", ", and it finished without delivering files"));
+                    if (plan.NothingDelivered) text.Append(UiText.Say(", e non è arrivato a una consegna", ", and it did not get to a delivery"));
                     text.Append('.');
                 }
                 text.Append(UiText.Say(

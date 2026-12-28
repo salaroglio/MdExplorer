@@ -647,14 +647,15 @@ export class AgentMailComponent implements OnInit, OnDestroy {
 
   takingLaunch = false;
 
-  /** «Ci metto mano» su un lancio finito senza file: si entra nella sua copia, dove si ritocca la scheda e si riesegue. */
+  /** «Ci metto mano» su un lancio finito senza file, o in errore: si entra nella sua copia, dove si ritocca la scheda e si riesegue. */
   takeLaunch(item: MailItem): void {
+    const inside = item.message!.nothingDelivered ? 'MAILBOX.TAKE_LAUNCH_INSIDE' : 'MAILBOX.TAKE_LAUNCH_INSIDE_FAILED';
     this.takingLaunch = true;
     this.workspace.takeLaunch(item.message!.launchRun!).pipe(finalize(() => { this.takingLaunch = false; })).subscribe({
       next: taken => {
         if (!taken) return;   // un altro ingresso o un'uscita è già in corso
         this.dialog.closeAll();
-        this.mark.say(this.translate.instant('MAILBOX.TAKE_LAUNCH_INSIDE', { agent: taken.agent }) + (taken.notice ? '\n\n⚠️ ' + taken.notice : ''), [
+        this.mark.say(this.translate.instant(inside, { agent: taken.agent }) + (taken.notice ? '\n\n⚠️ ' + taken.notice : ''), [
           { labelKey: 'AGENT_REVIEW.TAKE_UNDERSTOOD', icon: '👍', handler: () => this.mark.hide() },
         ]);
       },

@@ -156,6 +156,9 @@ namespace MdExplorer.Services.AgentRun
         /// </summary>
         Task<string> BranchOfActivityAsync(string projectPath, string activityId, CancellationToken ct = default);
 
+        /// <summary>true se nella copia ci sono commit dell'agente non ancora nel ramo di destinazione (quelli della persona non contano).</summary>
+        Task<bool> HasAgentCommitsAsync(string projectPath, string agentName, string worktreePath, CancellationToken ct = default);
+
         /// <summary>
         /// Porta alla versione di adesso del ramo di destinazione una copia in cui non c'è ancora lavoro. Se c'è lavoro non
         /// tocca niente. Null = a posto, altrimenti perché la copia è rimasta com'era.
@@ -1117,6 +1120,16 @@ namespace MdExplorer.Services.AgentRun
                 return exists == 0 ? branch : null;
             }
             return null;
+        }
+
+        public async Task<bool> HasAgentCommitsAsync(string projectPath, string agentName, string worktreePath, CancellationToken ct = default)
+        {
+            var author = (await AgentGitIdentityAsync(projectPath, agentName, ct))["GIT_AUTHOR_EMAIL"];
+            var target = "origin/" + await TargetOfWorktreeAsync(worktreePath, ct);
+            var (code, text, err) = await GitAsync(worktreePath, new[] { "log", "--format=%ae", target + "..HEAD" }, ct);
+            if (code != 0)
+                throw new InvalidOperationException(MdExplorer.Features.Services.UiText.Say($"Non riesco a leggere i commit di '{worktreePath}': {Describe(code, err)}", $"Cannot read the commits of '{worktreePath}': {Describe(code, err)}"));
+            return (text ?? string.Empty).Split('\n').Any(l => string.Equals(l.Trim(), author, StringComparison.OrdinalIgnoreCase));
         }
 
         public async Task<string> CatchUpEmptyCopyAsync(string projectPath, string worktreePath, CancellationToken ct = default)
