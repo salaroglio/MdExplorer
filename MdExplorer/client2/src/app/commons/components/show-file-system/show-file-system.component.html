@@ -32,6 +32,13 @@
       <span>{{ 'FILE_SYSTEM.OPEN_IN_EXPLORER' | translate }}</span>
     </button>
 
+    <button mat-menu-item
+            *ngIf="item.type === 'folder' || item.name === 'root'"
+            (click)="toggleFavorite(item.fullPath || item.path)">
+      <mat-icon>{{ isFavorite(item.fullPath || item.path) ? 'star' : 'star_border' }}</mat-icon>
+      <span>{{ (isFavorite(item.fullPath || item.path) ? 'FILE_SYSTEM.REMOVE_FAVORITE' : 'FILE_SYSTEM.ADD_FAVORITE') | translate }}</span>
+    </button>
+
     <mat-divider></mat-divider>
 
     <!-- Azioni aggiuntive -->
@@ -91,6 +98,38 @@
   <div class="explorer-content">
     <!-- Colonna sinistra: Navigazione rapida -->
     <div class="left-panel">
+      <!-- Favourite folders: the same in every project -->
+      <div class="favorites-section">
+        <h3 class="section-title">{{ 'FILE_SYSTEM.FAVORITES' | translate }}</h3>
+        <p class="favorites-empty" *ngIf="favorites.length === 0">{{ 'FILE_SYSTEM.FAVORITES_EMPTY' | translate }}</p>
+        <div class="nav-items" role="navigation" [attr.aria-label]="'FILE_SYSTEM.FAVORITES' | translate">
+          <div class="nav-item favorite-item"
+               *ngFor="let favorite of favorites; trackBy: trackByPath"
+               (click)="openFavorite(favorite)"
+               (keydown.enter)="openFavorite(favorite)"
+               (keydown.space)="openFavorite(favorite)"
+               [class.active]="currentPath === favorite.path"
+               [class.unreachable]="!favorite.reachable"
+               [title]="favorite.reachable ? favorite.path : ('FILE_SYSTEM.FAVORITE_UNREACHABLE' | translate:{ path: favorite.path })"
+               tabindex="0"
+               role="button">
+            <mat-icon class="nav-icon" aria-hidden="true">star</mat-icon>
+            <span class="favorite-text">
+              <span class="nav-label">{{favorite.name}}</span>
+              <span class="favorite-parent" *ngIf="hasTwin(favorite)">{{favorite.parent}}</span>
+            </span>
+            <button type="button"
+                    class="favorite-remove"
+                    (click)="$event.stopPropagation(); removeFavorite(favorite.path)"
+                    (keydown)="$event.stopPropagation()"
+                    [title]="'FILE_SYSTEM.REMOVE_FAVORITE' | translate"
+                    [attr.aria-label]="'FILE_SYSTEM.REMOVE_FAVORITE' | translate">
+              <mat-icon>close</mat-icon>
+            </button>
+          </div>
+        </div>
+      </div>
+
       <!-- Quick access section -->
       <div class="quick-access-section">
         <h3 class="section-title">{{ 'FILE_SYSTEM.QUICK_ACCESS' | translate }}</h3>
@@ -174,6 +213,17 @@
             <mat-icon class="breadcrumb-separator" *ngIf="!last">chevron_right</mat-icon>
           </ng-container>
         </div>
+
+        <!-- La cartella aperta, tra i preferiti o no -->
+        <button mat-icon-button
+                *ngIf="currentPath"
+                (click)="toggleFavorite(currentPath)"
+                [matTooltip]="(isFavorite(currentPath) ? 'FILE_SYSTEM.REMOVE_FAVORITE' : 'FILE_SYSTEM.ADD_FAVORITE') | translate"
+                [attr.aria-pressed]="isFavorite(currentPath)"
+                class="breadcrumb-action favorite-toggle"
+                [class.is-favorite]="isFavorite(currentPath)">
+          <mat-icon>{{ isFavorite(currentPath) ? 'star' : 'star_border' }}</mat-icon>
+        </button>
 
         <!-- Pulsante per creare folder -->
         <button mat-icon-button

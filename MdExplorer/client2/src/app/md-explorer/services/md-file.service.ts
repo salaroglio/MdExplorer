@@ -6,7 +6,7 @@ import { MdFile } from '../models/md-file';
 import { CompactSegment } from '../models/IFileInfoNode';
 import { IDocumentSettings } from './Types/IDocumentSettings';
 import { MdServerMessagesService } from '../../signalR/services/server-messages.service';
-import { SpecialFolder, Drive } from '../../commons/components/show-file-system/file-explorer.models';
+import { FavoriteFolder, SpecialFolder, Drive } from '../../commons/components/show-file-system/file-explorer.models';
 import { AppStoreService } from './app-store.service';
 import { OpenPerf } from '../../shared/open-perf';
 import { MatLegacySnackBar as MatSnackBar } from '@angular/material/legacy-snack-bar';
@@ -1587,6 +1587,19 @@ export class MdFileService {
   getSpecialFolders(): Observable<SpecialFolder[]> {
     const url = '../api/mdfiles/GetSpecialFolders';
     return this.http.get<SpecialFolder[]>(url);
+  }
+
+  /** Le cartelle preferite. Ogni chiamata risponde con l'elenco intero aggiornato. */
+  getFavoriteFolders(): Observable<FavoriteFolder[]> {
+    return this.http.get<FavoriteFolder[]>('../api/favorite-folders');
+  }
+
+  addFavoriteFolder(path: string): Observable<FavoriteFolder[]> {
+    return this.http.post<FavoriteFolder[]>('../api/favorite-folders/add', { path });
+  }
+
+  removeFavoriteFolder(path: string): Observable<FavoriteFolder[]> {
+    return this.http.post<FavoriteFolder[]>('../api/favorite-folders/remove', { path });
   }
 
   getDrives(): Observable<Drive[]> {

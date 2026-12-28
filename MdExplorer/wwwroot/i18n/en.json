@@ -2284,7 +2284,13 @@
     "CREATE_AS_CHILD": "Create as child of \"{{name}}\"",
     "OPEN_IN_EXPLORER": "Open in File Explorer",
     "COPY_PATH": "Copy path",
-    "FILES_SELECTED": "{{count}} files selected"
+    "FILES_SELECTED": "{{count}} files selected",
+    "FAVORITES": "Favourites",
+    "FAVORITES_EMPTY": "Mark a folder with the star",
+    "ADD_FAVORITE": "Add to favourites",
+    "REMOVE_FAVORITE": "Remove from favourites",
+    "FAVORITE_UNREACHABLE": "Folder not reachable: {{path}}",
+    "FAVORITES_FAILED": "The favourites could not be updated"
   },
   "NEW_DIR": {
     "TITLE": "Create New Folder",
