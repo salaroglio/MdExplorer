@@ -97,7 +97,9 @@ namespace MdExplorer.Controllers.MarkActions
 
             try
             {
-                _ = _documentTidyJobService.RunAsync(request.ConnectionId, documentFullPath, projectPath, CancellationToken.None);
+                _ = _documentTidyJobService.RunAsync(request.ConnectionId, documentFullPath, projectPath,
+                    string.IsNullOrWhiteSpace(request.ImagePath) ? null
+                        : new MdExplorer.Features.Services.Ocr.PastedImage(request.ImagePath, request.OriginalImagePath, request.KeepImage), CancellationToken.None);
             }
             catch (InvalidOperationException ex)
             {
@@ -129,6 +131,15 @@ namespace MdExplorer.Controllers.MarkActions
         /// <summary>Il documento markdown: percorso dalla radice del progetto («/cartella/doc.md») o assoluto.</summary>
         public string DocumentPath { get; set; }
         public string ConnectionId { get; set; }
+
+        /// <summary>L'immagine appena incollata, com'è scritta nel documento: si guarda solo quella. Assente = tutte.</summary>
+        public string? ImagePath { get; set; }
+
+        /// <summary>La stessa immagine senza i numeri dell'utente: è quella che si guarda.</summary>
+        public string? OriginalImagePath { get; set; }
+
+        /// <summary>L'immagine ha dei numeri spiegati nell'elenco sotto: resta visibile.</summary>
+        public bool KeepImage { get; set; }
     }
 
     public class CancelRequest

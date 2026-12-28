@@ -61,6 +61,46 @@ namespace MdExplorer.Features.Tests.Ocr
         }
 
         [TestMethod]
+        public async Task PastedImage_LookAtTheOriginal_AndTouchOnlyIt()
+        {
+            Directory.CreateDirectory(Path.Combine(_project, "le mie note", "assets"));
+            foreach (var kind in new[] { "original", "annotated" })
+                File.WriteAllBytes(Path.Combine(_project, "le mie note", "assets", $"s_{kind}.png"), new byte[] { 1 });
+            const string path = "/le mie note/assets/s_annotated.png";
+            // Subito dopo c'è un <details> che non è suo; fine riga di Windows e firma del file restano.
+            File.WriteAllText(_document, $"# A\r\n\r\n![](/assets/doc_img/img1.png)\r\n\r\n![s]({path})\r\n\r\n<details>\r\naltro\r\n</details>\r\n", new System.Text.UTF8Encoding(true));
+            var tidier = Tidier(Good);
+            tidier.Pasted = new PastedImage(path, "/le mie note/assets/s_original.png", false);
+
+            Assert.AreEqual(DocumentImageTidier.Redrawn, (await tidier.TidyAsync(path)).Action);
+
+            StringAssert.Contains(_prompts[0], "s_original.png");
+            Assert.AreEqual(0xEF, File.ReadAllBytes(_document)[0]);
+            var text = File.ReadAllText(_document);
+            Assert.IsFalse(text.Replace("\r\n", "").Contains('\n'));
+            StringAssert.StartsWith(text, "# A\r\n\r\n![](/assets/doc_img/img1.png)\r\n\r\n```plantuml\r\n");
+            StringAssert.Contains(text, $"![s]({path})\r\n\r\n</details>");
+        }
+
+        [TestMethod]
+        [DataRow(Good, "```plantuml\n@startuml\nCliente -> Negozio : ordine\n@enduml\n```")]
+        [DataRow("KIND: screenshot\nTITLE: Una finestra\nDESCRIPTION:\nUn modulo.", "<details>\n<summary>")]
+        public async Task PastedImageWithNumbers_StaysWithItsList_AndTheRestGoesBelow(string answer, string added)
+        {
+            const string path = "/assets/doc_img/img1.png";
+            const string image = "![s](/assets/doc_img/img1.png)\n\n1. il bottone\n2. il campo\n";
+            File.WriteAllText(_document, "Prima.\n\n" + image + "\nDopo.\n");
+            var tidier = Tidier(answer);
+            tidier.Pasted = new PastedImage(path, path, true);
+
+            await tidier.TidyAsync(path);
+
+            var text = File.ReadAllText(_document);
+            StringAssert.StartsWith(text, "Prima.\n\n" + image + "\n" + added);
+            StringAssert.EndsWith(text, "\n\nDopo.\n");
+        }
+
+        [TestMethod]
         public async Task RedrawADiagramThatPassesTheCheck_AndTellTheModelWhereTheImageIs()
         {
             var (action, comment) = await Tidier(Good).TidyAsync("/assets/doc_img/img1.png");

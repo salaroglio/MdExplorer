@@ -23,7 +23,7 @@ import { INPUT_HANDLER_TYPES } from './handlers';
 import { AiChatService } from '../services/ai-chat.service';
 import { MdServerMessagesService } from '../signalR/services/server-messages.service';
 import { SetupGuideService } from '../components/setup-guide/setup-guide.service';
-import { MarkActionsService } from './mark-actions.service';
+import { PastedImage, MarkActionsService } from './mark-actions.service';
 
 const COMPLETED_KEY_PREFIX = 'mark.lesson.';
 const DEFAULT_STEP_DURATION_MS = 1700;
@@ -35,6 +35,9 @@ const NEXT_TIP_INDEX_KEY = 'mark.nextTipIndex';
  * still must auto-play exactly once on the very-first MDE launch.
  */
 const WELCOME_AUTO_SHOWN_KEY = 'mark.welcomeAutoShown';
+
+/** Un documento di cui Mark guarda le immagini, o una sola immagine incollata. */
+interface TidyJob { documentPath: string; pasted?: PastedImage; }
 
 /**
  * MarkAssistantService — Mark's brain.
@@ -784,19 +787,40 @@ export class MarkAssistantService {
    * motore configurato non compare affatto.
    */
   beginDocumentTidy(documentPath: string, then: string[] = []): void {
-    const connectionId = this.serverMessages.connectionId;
-    if (!connectionId || !documentPath) { return; }
     // Gli allegati convertiti insieme al documento: uno dopo l'altro, quando questo è finito.
-    this.tidyNext = [...then];
+    this.enqueueTidy([documentPath, ...then].filter(d => !!d).map(d => ({ documentPath: d })));
+  }
+
+  /** Un'immagine incollata: come dopo un Word, ma si guarda solo lei (28/12/2026). */
+  beginPastedImageTidy(documentPath: string, pasted: PastedImage): void {
+    this.enqueueTidy([{ documentPath, pasted }]);
+  }
+
+  // Il servizio fa un lavoro alla volta per finestra: chi arriva mentre Mark lavora aspetta il suo turno. Se la
+  // connessione è cambiata, la fine di quel lavoro non arriverà più: non la si aspetta.
+  private enqueueTidy(jobs: TidyJob[]): void {
+    this.tidyNext.push(...jobs);
+    if (this.tidyConnection && this.tidyConnection === this.serverMessages.connectionId) { return; }
+    this.startNextTidy();
+  }
+
+  private startNextTidy(): void {
+    const connectionId = this.serverMessages.connectionId;
+    const job = connectionId ? this.tidyNext.shift() : undefined;
+    this.tidyConnection = job ? connectionId : null;
+    if (!connectionId || !job) { this.tidyNext = []; return; }
 
     // In ascolto PRIMA della richiesta, così nessun evento si perde.
     this.tidyProgressSub?.unsubscribe();
     this.tidyQueue = Promise.resolve();
     this.tidyProgressSub = this.serverMessages.documentTidyProgress$.subscribe(p => this.onDocumentTidyProgress(p));
 
-    this.markActions.tidyDocument(documentPath, connectionId).subscribe({
+    this.markActions.tidyDocument(job.documentPath, connectionId, job.pasted).subscribe({
       error: (err) => {
         console.warn('[Mark] tidy-document request failed', err);
+        this.takeOverDialog();
+        this.tidyQueue = this.sleep(80).then(() => this.typewriter(
+          this.translate.instant('MARK.TIDY.ERROR', { error: err?.error?.error || err?.message || '' })));
         this.endDocumentTidy();
       },
     });
@@ -846,7 +870,8 @@ export class MarkAssistantService {
         this._thinking.next([]);
         this.tidyQueue = this.tidyQueue.then(() => {
           this._isResponding.next(false);
-          return this.typewriter(text);
+          // Un'immagine incollata: il commento ha già detto tutto.
+          return text ? this.typewriter(text) : undefined;
         });
         this.endDocumentTidy(p.phase === 'cancelled');
         return;
@@ -854,7 +879,9 @@ export class MarkAssistantService {
     }
   }
 
-  private tidyNext: string[] = [];
+  private tidyNext: TidyJob[] = [];
+  /** La connessione del lavoro in corso, pausa di lettura compresa; null = Mark è libero. */
+  private tidyConnection: string | null = null;
 
   /**
    * Finito un documento (o trovato senza immagini), tocca al prossimo della fila. `stop` la svuota: senza
@@ -864,11 +891,9 @@ export class MarkAssistantService {
     this.tidyProgressSub?.unsubscribe();
     this.tidyProgressSub = null;
     if (stop) { this.tidyNext = []; }
-    const [next, ...rest] = this.tidyNext;
-    if (!next) { return; }
-    this.tidyNext = [];
+    if (!this.tidyNext.length) { this.tidyConnection = null; return; }
     // Dopo che l'ultimo commento è stato scritto, e un attimo per leggerlo.
-    this.tidyQueue = this.tidyQueue.then(() => this.sleep(2500)).then(() => this.beginDocumentTidy(next, rest));
+    this.tidyQueue = this.tidyQueue.then(() => this.sleep(2500)).then(() => this.startNextTidy());
   }
 
   // ──────────────────────────────────────────────────────────────────────

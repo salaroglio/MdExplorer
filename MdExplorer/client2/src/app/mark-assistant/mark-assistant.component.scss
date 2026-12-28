@@ -94,7 +94,9 @@
 // covered. Trade-off: Mark CAN mask other MatDialog popups opened by
 // MDE (connection-lost, parsing-project, ...). If that becomes a real
 // problem we'll subscribe to MatDialog.openDialogs and tweak z-index
-// dynamically — for now it's a known limitation.
+// dynamically — for now it's a known limitation. A dialog that must stay
+// usable while Mark works puts `mark-behind` on the body (screenshot
+// wizard): he waits underneath, and comes back when it closes.
 .mark-dialog-wrap {
   position: fixed;
   bottom: 32px;
@@ -659,6 +661,8 @@
 // Durante il ridimensionamento il cursore resta quello giusto su TUTTA la pagina
 // e nulla viene selezionato: senza, passando sopra il testo il cursore cambiava
 // e sembrava che il trascinamento fosse finito.
+:host-context(body.mark-behind) .mark-dialog-wrap { z-index: 900; }
+
 :host-context(body.mark-resizing) * {
   cursor: nwse-resize !important;
   user-select: none !important;

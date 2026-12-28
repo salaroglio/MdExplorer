@@ -19,6 +19,12 @@ namespace MdExplorer.Features.Services.Ocr
 
         /// <summary>Ha già il suo diagramma o la sua descrizione (o, in mezzo al testo, il suo testo alternativo).</summary>
         public bool Treated { get; set; }
+
+        /// <summary>
+        /// L'immagine porta dei numeri spiegati nell'elenco che la segue (incollata e annotata): resta dov'è, e ciò che si
+        /// aggiunge va dopo l'elenco, altrimenti i numeri non si capirebbero più.
+        /// </summary>
+        public bool KeepVisible { get; set; }
     }
 
     /// <summary>Che cosa ha visto il modello in un'immagine. Lo propone lui; che cosa scrivere lo decide MdExplorer.</summary>
@@ -130,7 +136,7 @@ namespace MdExplorer.Features.Services.Ocr
     {
         // Il testo alternativo può andare a capo: quello che Word genera da solo («Immagine che contiene…», riga
         // vuota esclusa, «Il contenuto generato dall'IA…») sta su due righe, e un'immagine così restava invisibile.
-        private static readonly Regex Image = new Regex(@"!\[(?<alt>(?:[^\]\r\n]|\r?\n(?!\s*\r?\n)){0,1000})\]\((?<path>[^)\s]+)(?:\s+""[^""\r\n]*"")?\)", RegexOptions.Compiled);
+        private static readonly Regex Image = new Regex(@"!\[(?<alt>(?:[^\]\r\n]|\r?\n(?!\s*\r?\n)){0,1000})\]\((?<path>[^)\s]+(?: [^)\s""]+)*)(?:\s+""[^""\r\n]*"")?\)", RegexOptions.Compiled);
 
         /// <summary>Le immagini locali del documento, fuori dal codice, nell'ordine in cui compaiono.</summary>
         public static IReadOnlyList<DocumentImage> Find(string markdown)
@@ -193,6 +199,10 @@ namespace MdExplorer.Features.Services.Ocr
         public static string WithDiagram(string markdown, DocumentImage image, ImageVerdict verdict)
         {
             RequireStandalone(image);
+            if (image.KeepVisible)
+            {
+                return Below(markdown, image, "```plantuml\n" + verdict.PlantUml + "\n```");
+            }
             var block = "```plantuml\n" + verdict.PlantUml + "\n```\n\n"
                 + "<details>\n<summary>" + UiText.Say("Immagine originale", "Original image") + "</summary>\n\n"
                 + ImageText(image, verdict) + "\n\n</details>";
@@ -210,6 +220,12 @@ namespace MdExplorer.Features.Services.Ocr
             var note = toCheck == null || toCheck.Count == 0 ? string.Empty
                 : "> **" + UiText.Say("Schema ricostruito dalla descrizione dell'immagine, da controllare", "Diagram rebuilt from the description of the image, to be checked")
                     + ":** " + string.Join("; ", toCheck.Select(ImageVerdict.OneLine)) + ".\n\n";
+            if (image.KeepVisible)
+            {
+                return Below(markdown, image, note + "```plantuml\n" + verdict.PlantUml + "\n```\n\n"
+                    + "<details>\n<summary>" + UiText.Say("Descrizione dell'immagine", "Image description") + "</summary>\n\n"
+                    + verdict.Description + "\n\n</details>");
+            }
             var block = note + "```plantuml\n" + verdict.PlantUml + "\n```\n\n"
                 + "<details>\n<summary>" + UiText.Say("Immagine originale e descrizione", "Original image and description") + "</summary>\n\n"
                 + ImageText(image, verdict) + "\n\n" + verdict.Description + "\n\n</details>";
@@ -223,38 +239,65 @@ namespace MdExplorer.Features.Services.Ocr
         public static string WithDescriptionAndBrokenDiagram(string markdown, DocumentImage image, ImageVerdict verdict)
         {
             RequireStandalone(image);
-            var block = ImageText(image, verdict) + "\n\n"
-                + "<details>\n<summary>" + UiText.Say("Descrizione dell'immagine", "Image description") + "</summary>\n\n"
+            var block = "<details>\n<summary>" + UiText.Say("Descrizione dell'immagine", "Image description") + "</summary>\n\n"
                 + verdict.Description + "\n\n"
                 + "**" + UiText.Say("Schema PlantUML che non si disegna, da correggere a mano", "PlantUML diagram that does not draw, to be fixed by hand") + "**\n\n"
                 + "```text\n" + verdict.PlantUml + "\n```\n\n</details>";
-            return Replace(markdown, image, block);
+            return Under(markdown, image, verdict, block);
         }
 
         /// <summary>L'immagine resta; sotto, ripiegata, la sua descrizione.</summary>
         public static string WithDescription(string markdown, DocumentImage image, ImageVerdict verdict)
         {
             RequireStandalone(image);
-            var block = ImageText(image, verdict) + "\n\n"
-                + "<details>\n<summary>" + UiText.Say("Descrizione dell'immagine", "Image description") + "</summary>\n\n"
+            var block = "<details>\n<summary>" + UiText.Say("Descrizione dell'immagine", "Image description") + "</summary>\n\n"
                 + verdict.Description + "\n\n</details>";
-            return Replace(markdown, image, block);
+            return Under(markdown, image, verdict, block);
         }
 
         /// <summary>L'immagine resta; sotto, ripiegato, il testo che contiene, trascritto.</summary>
         public static string WithTranscription(string markdown, DocumentImage image, ImageVerdict verdict)
         {
             RequireStandalone(image);
-            var block = ImageText(image, verdict) + "\n\n"
-                + "<details>\n<summary>" + UiText.Say("Testo dell'immagine", "Text of the image") + "</summary>\n\n"
+            var block = "<details>\n<summary>" + UiText.Say("Testo dell'immagine", "Text of the image") + "</summary>\n\n"
                 + verdict.Description + "\n\n</details>";
-            return Replace(markdown, image, block);
+            return Under(markdown, image, verdict, block);
         }
 
         /// <summary>Un'immagine in mezzo al testo o in una tabella: riceve solo il testo alternativo.</summary>
         public static string WithAlternativeText(string markdown, DocumentImage image, ImageVerdict verdict)
         {
             return markdown.Substring(0, image.Start) + ImageText(image, verdict) + markdown.Substring(image.Start + image.Length);
+        }
+
+        // L'immagine resta e il blocco le va sotto.
+        private static string Under(string markdown, DocumentImage image, ImageVerdict verdict, string block)
+            => image.KeepVisible ? Below(markdown, image, block) : Replace(markdown, image, ImageText(image, verdict) + "\n\n" + block);
+
+        private static readonly Regex NumberedItem = new Regex(@"^\d+[.)]\s", RegexOptions.Compiled);
+
+        /// <summary>Il blocco dopo l'immagine e l'elenco numerato che la spiega; l'immagine non si tocca.</summary>
+        private static string Below(string markdown, DocumentImage image, string block)
+        {
+            var end = image.Start + image.Length;
+            var lineEnd = markdown.IndexOf('\n', end);
+            if (lineEnd >= 0 && NumberedItem.IsMatch(NextLine(markdown, lineEnd)))
+            {
+                var position = lineEnd + 1;
+                var inList = false;
+                while (position < markdown.Length)
+                {
+                    var next = markdown.IndexOf('\n', position);
+                    if (next < 0) next = markdown.Length;
+                    var blank = markdown.Substring(position, next - position).Trim().Length == 0;
+                    if (blank && inList) break;
+                    if (!blank) { inList = true; end = next; }
+                    position = next + 1;
+                }
+            }
+            lineEnd = markdown.IndexOf('\n', end);
+            var needsBlankLine = lineEnd >= 0 && NextLine(markdown, lineEnd, onlyAdjacent: true).Length > 0;
+            return markdown.Substring(0, end) + "\n\n" + block + (needsBlankLine ? "\n" : string.Empty) + markdown.Substring(end);
         }
 
         private static string Replace(string markdown, DocumentImage image, string block)

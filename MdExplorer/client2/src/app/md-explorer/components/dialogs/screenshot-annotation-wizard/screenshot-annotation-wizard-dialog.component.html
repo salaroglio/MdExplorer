@@ -15,6 +15,11 @@
     <span *ngIf="!data.anchor">{{ 'SCREENSHOT.DEST_END' | translate }}</span>
   </div>
 
+  <mat-checkbox class="ask-mark" color="primary" [(ngModel)]="askMark" [disabled]="isLoading">
+    {{ 'SCREENSHOT.ASK_MARK' | translate }}
+    <span class="ask-mark-hint">{{ 'SCREENSHOT.ASK_MARK_HINT' | translate }}</span>
+  </mat-checkbox>
+
   <!-- Loading Spinner -->
   <div *ngIf="isLoading" class="loading-container">
     <mat-spinner diameter="50"></mat-spinner>

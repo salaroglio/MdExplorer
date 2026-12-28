@@ -6,6 +6,7 @@ import { DomSanitizer, SafeUrl } from '@angular/platform-browser';
 import { ImageAnnotationCanvasComponent, AnnotationMarker } from '../../image-annotation-canvas/image-annotation-canvas.component';
 import { MdFileService } from '../../../services/md-file.service';
 import { TranslateService } from '@ngx-translate/core';
+import { MarkAssistantService } from '../../../../mark-assistant/mark-assistant.service';
 
 export interface MarkerDescription {
   markerId: number;
@@ -36,6 +37,9 @@ export class ScreenshotAnnotationWizardDialogComponent implements OnInit {
   markers: AnnotationMarker[] = [];
   imageName: string = 'screenshot';
 
+  /** Dopo il salvataggio Mark la guarda: schema → PlantUML, altrimenti la descrive. Va al motore AI del progetto. */
+  askMark = true;
+
   // Step 1: Descriptions
   descriptions: MarkerDescription[] = [];
 
@@ -53,10 +57,13 @@ export class ScreenshotAnnotationWizardDialogComponent implements OnInit {
     private mdFileService: MdFileService,
     private snackBar: MatSnackBar,
     private sanitizer: DomSanitizer,
-    private translate: TranslateService
+    private translate: TranslateService,
+    private mark: MarkAssistantService
   ) {}
 
   ngOnInit(): void {
+    // Mark può essere ancora al lavoro sull'immagine di prima: sopra questa finestra coprirebbe «Avanti» e «Salva».
+    document.body.classList.add('mark-behind');
     console.log('[ScreenshotAnnotationWizard] Initialized with data:', {
       documentPath: this.data.documentPath,
       connectionId: this.data.connectionId,
@@ -199,6 +206,13 @@ export class ScreenshotAnnotationWizardDialogComponent implements OnInit {
               panelClass: ['success-snackbar']
             });
             this.dialogRef.close(true);
+            if (this.askMark && response.annotatedImagePath && response.originalImagePath) {
+              this.mark.beginPastedImageTidy(this.data.documentPath, {
+                imagePath: '/' + response.annotatedImagePath,
+                originalImagePath: '/' + response.originalImagePath,
+                keepImage: this.descriptions.length > 0,
+              });
+            }
           } else {
             console.error('[ScreenshotAnnotationWizard] Save failed:', response.errorMessage);
             this.snackBar.open(`Error: ${response.errorMessage}`, 'OK', {
@@ -241,6 +255,7 @@ export class ScreenshotAnnotationWizardDialogComponent implements OnInit {
   }
 
   ngOnDestroy(): void {
+    document.body.classList.remove('mark-behind');
     // Clean up URL object
     if (this.annotatedImageBlobUrl) {
       URL.revokeObjectURL(this.annotatedImageBlobUrl);
