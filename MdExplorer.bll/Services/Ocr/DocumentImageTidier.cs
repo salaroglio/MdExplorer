@@ -9,6 +9,12 @@ using MdExplorer.Features.Utilities;
 
 namespace MdExplorer.Features.Services.Ocr
 {
+    /// <summary>Un'immagine incollata nel documento (28/12/2026): si guarda solo lei.</summary>
+    /// <param name="Path">Il percorso scritto nel documento.</param>
+    /// <param name="LookAt">Il file da guardare: l'originale senza i numeri.</param>
+    /// <param name="KeepVisible">Ha dei numeri spiegati da un elenco: resta visibile.</param>
+    public sealed record PastedImage(string Path, string LookAt, bool KeepVisible);
+
     /// <summary>
     /// Sistema un'immagine alla volta di un documento convertito: chiede al modello che cos'è, verifica il
     /// PlantUML che propone, e scrive nel documento. Il modello risponde soltanto; qui si decide e si scrive.
@@ -52,6 +58,12 @@ namespace MdExplorer.Features.Services.Ocr
         /// </summary>
         public Action<string> OnStage { get; set; }
 
+        /// <summary>Un'immagine appena incollata, invece di quelle di un documento convertito; null = documento convertito.</summary>
+        public PastedImage Pasted { get; set; }
+
+        // Che cosa resta sotto lo schema: con i numeri sopra, l'immagine non si ripiega.
+        private bool Kept => Pasted?.KeepVisible == true;
+
         private void Stage(string italian, string english) => OnStage?.Invoke(UiText.Say(italian, english));
 
         /// <param name="instructions">Il prompt <c>mde-doc-tidy</c>.</param>
@@ -76,7 +88,8 @@ namespace MdExplorer.Features.Services.Ocr
         /// <summary>Guarda un'immagine, decide e scrive. Torna che cosa ha fatto e come lo racconta Mark.</summary>
         public async Task<(string Action, string Comment)> TidyAsync(string imagePath, CancellationToken ct = default)
         {
-            var imageFullPath = ResolveImage(_documentFullPath, _projectPath, imagePath);
+            // Di un'immagine annotata si guarda l'originale: i numeri messi dall'utente non sono parte dello schema.
+            var imageFullPath = ResolveImage(_documentFullPath, _projectPath, Pasted?.LookAt ?? imagePath);
             if (imageFullPath == null || !File.Exists(imageFullPath))
                 return (Failed, UiText.Say($"il file {imagePath} non c'è.", $"the file {imagePath} does not exist."));
 
@@ -85,10 +98,11 @@ namespace MdExplorer.Features.Services.Ocr
                 return (Skipped, UiText.Say($"è in un formato che non so guardare ({extension}): la lascio com'è.", $"it is in a format I cannot look at ({extension}): I leave it as it is."));
 
             var markdown = await File.ReadAllTextAsync(_documentFullPath, ct);
-            var image = Pending(markdown, imagePath)
+            var image = Find(markdown, imagePath)
                 ?? throw new InvalidOperationException(UiText.Say("nel frattempo è sparita dal documento.", "meanwhile it disappeared from the document."));
 
             var prompt = _instructions + "\n\n---- IMAGE ----\nFile: " + imageFullPath
+                + (Pasted == null ? string.Empty : "\nThis image was pasted by the user into a markdown document: it does not come from a Word conversion.")
                 + "\nAlternative text in the source document: " + (image.Alt.Trim().Length > 0 ? image.Alt : "(none)")
                 + "\n\n---- TEXT AROUND THE IMAGE ----\n" + Around(markdown, image);
 
@@ -99,13 +113,13 @@ namespace MdExplorer.Features.Services.Ocr
 
             if (!image.Standalone)
             {
-                await WriteAsync(_documentFullPath, imagePath, (text, current) => DocumentImageTidy.WithAlternativeText(text, current, verdict), ct);
+                await WriteAsync(imagePath, (text, current) => DocumentImageTidy.WithAlternativeText(text, current, verdict), ct);
                 return (Captioned, UiText.Say($"sta in mezzo al testo, le ho dato il testo alternativo «{verdict.Title}».", $"it sits inside the text, I gave it the alternative text \"{verdict.Title}\"."));
             }
 
             if (verdict.Kind == ImageVerdict.Text)
             {
-                await WriteAsync(_documentFullPath, imagePath, (text, current) => DocumentImageTidy.WithTranscription(text, current, verdict), ct);
+                await WriteAsync(imagePath, (text, current) => DocumentImageTidy.WithTranscription(text, current, verdict), ct);
                 return (Transcribed, UiText.Say($"«{verdict.Title}» è un'immagine di testo: l'ho trascritta sotto l'immagine, ripiegata.", $"\"{verdict.Title}\" is an image of text: I transcribed it under the image, folded."));
             }
 
@@ -130,7 +144,9 @@ namespace MdExplorer.Features.Services.Ocr
                     }
                     if (check.ToolUnavailable == null && !check.HasProblems)
                     {
-                        await WriteAsync(_documentFullPath, imagePath, (text, current) => DocumentImageTidy.WithDiagram(text, current, verdict), ct);
+                        await WriteAsync(imagePath, (text, current) => DocumentImageTidy.WithDiagram(text, current, verdict), ct);
+                        if (Kept)
+                            return (Redrawn, UiText.Say($"«{verdict.Title}» è uno schema: l'ho ridisegnato in PlantUML, sotto l'immagine.", $"\"{verdict.Title}\" is a diagram: I redrew it in PlantUML, below the image."));
                         return (Redrawn, UiText.Say($"«{verdict.Title}» è uno schema: l'ho ridisegnato in PlantUML. L'originale resta sotto, ripiegata.", $"\"{verdict.Title}\" is a diagram: I redrew it in PlantUML. The original stays below, folded."));
                     }
                 }
@@ -138,13 +154,13 @@ namespace MdExplorer.Features.Services.Ocr
                 if (check?.ToolUnavailable != null)
                 {
                     // Senza verifica non si sa se uno schema si disegna: un secondo tentativo non direbbe di più.
-                    await WriteAsync(_documentFullPath, imagePath, (text, current) => DocumentImageTidy.WithDescription(text, current, verdict), ct);
+                    await WriteAsync(imagePath, (text, current) => DocumentImageTidy.WithDescription(text, current, verdict), ct);
                     return (Described, UiText.Say($"è uno schema, ma non ho potuto verificare il PlantUML ({check.ToolUnavailable})", $"it is a diagram, but I could not check the PlantUML ({check.ToolUnavailable})") + DescriptionBelow());
                 }
                 return await RedrawFromDescriptionAsync(imagePath, markdown, image, verdict, ct);
             }
 
-            await WriteAsync(_documentFullPath, imagePath, (text, current) => DocumentImageTidy.WithDescription(text, current, verdict), ct);
+            await WriteAsync(imagePath, (text, current) => DocumentImageTidy.WithDescription(text, current, verdict), ct);
             return (Described, (verdict.Kind == ImageVerdict.Screenshot ? UiText.Say($"«{verdict.Title}» è una schermata", $"\"{verdict.Title}\" is a screenshot")
                 : UiText.Say($"«{verdict.Title}» è una foto o un disegno", $"\"{verdict.Title}\" is a photo or a drawing")) + DescriptionBelow());
         }
@@ -173,7 +189,7 @@ namespace MdExplorer.Features.Services.Ocr
             catch (InvalidOperationException ex)
             {
                 // Il secondo tentativo non ha dato una risposta leggibile: resta la descrizione fatta guardando l'immagine.
-                await WriteAsync(_documentFullPath, imagePath, (text, current) => DocumentImageTidy.WithDescription(text, current, seen), ct);
+                await WriteAsync(imagePath, (text, current) => DocumentImageTidy.WithDescription(text, current, seen), ct);
                 return (Described, UiText.Say($"«{seen.Title}» è uno schema che non sono riuscito a ridisegnare, nemmeno dalla descrizione ({ex.Message})", $"\"{seen.Title}\" is a diagram I could not redraw, not even from the description ({ex.Message})") + DescriptionBelow());
             }
 
@@ -181,7 +197,7 @@ namespace MdExplorer.Features.Services.Ocr
             if (redraw.PlantUml == null)
             {
                 var described = Result(redraw);
-                await WriteAsync(_documentFullPath, imagePath, (text, current) => DocumentImageTidy.WithDescription(text, current, described), ct);
+                await WriteAsync(imagePath, (text, current) => DocumentImageTidy.WithDescription(text, current, described), ct);
                 return (Described, UiText.Say($"«{seen.Title}» è uno schema che in PlantUML non si riproduce, nemmeno dalla descrizione: ho messo sotto l'immagine la descrizione, corretta con il testo del documento, ripiegata.",
                     $"\"{seen.Title}\" is a diagram that PlantUML cannot reproduce, not even from the description: I put the description, corrected with the text of the document, under the image, folded."));
             }
@@ -203,7 +219,7 @@ namespace MdExplorer.Features.Services.Ocr
             var result = Result(redraw);
             if (check.ToolUnavailable != null || check.HasProblems)
             {
-                await WriteAsync(_documentFullPath, imagePath, (text, current) => DocumentImageTidy.WithDescriptionAndBrokenDiagram(text, current, result), ct);
+                await WriteAsync(imagePath, (text, current) => DocumentImageTidy.WithDescriptionAndBrokenDiagram(text, current, result), ct);
                 var why = check.ToolUnavailable != null
                     ? UiText.Say($"non ho potuto verificare che si disegni ({check.ToolUnavailable})", $"I could not check that it draws ({check.ToolUnavailable})")
                     : UiText.Say("non si disegna", "it does not draw");
@@ -215,7 +231,13 @@ namespace MdExplorer.Features.Services.Ocr
             Stage("Confronto i nomi dello schema con la descrizione e il documento…", "Comparing the names in the diagram with the description and the document…");
             var toCheck = DiagramFidelity.Check(redraw.PlantUml, redraw.Elements, redraw.Relations, redraw.Description, markdown);
             toCheck.AddRange(redraw.Doubts);
-            await WriteAsync(_documentFullPath, imagePath, (text, current) => DocumentImageTidy.WithDiagramFromDescription(text, current, result, toCheck), ct);
+            await WriteAsync(imagePath, (text, current) => DocumentImageTidy.WithDiagramFromDescription(text, current, result, toCheck), ct);
+            if (Kept)
+                return toCheck.Count == 0
+                    ? (Redrawn, UiText.Say($"«{seen.Title}» è uno schema: dall'immagine non ci sono riuscito, l'ho ridisegnato dalla descrizione. Schema e descrizione sono sotto l'immagine.",
+                        $"\"{seen.Title}\" is a diagram: I could not do it from the image, I redrew it from the description. Diagram and description are below the image."))
+                    : (RedrawnToCheck, UiText.Say($"«{seen.Title}» è uno schema: l'ho ridisegnato dalla descrizione, ma va controllato: {string.Join("; ", toCheck)}. Schema e descrizione sono sotto l'immagine.",
+                        $"\"{seen.Title}\" is a diagram: I redrew it from the description, but it needs checking: {string.Join("; ", toCheck)}. Diagram and description are below the image."));
             return toCheck.Count == 0
                 ? (Redrawn, UiText.Say($"«{seen.Title}» è uno schema: dall'immagine non ci sono riuscito, l'ho ridisegnato dalla descrizione, aiutandomi con il testo del documento. Immagine e descrizione restano sotto, ripiegate.",
                     $"\"{seen.Title}\" is a diagram: I could not do it from the image, I redrew it from the description, with the help of the text of the document. Image and description stay below, folded."))
@@ -257,17 +279,23 @@ namespace MdExplorer.Features.Services.Ocr
         /// Rilegge il documento, ritrova l'immagine e scrive: fra la domanda al motore e la scrittura passano secondi, e
         /// l'utente (o un'immagine precedente) può aver cambiato il testo.
         /// </summary>
-        private static async Task WriteAsync(string documentFullPath, string imagePath, Func<string, DocumentImage, string> change, CancellationToken ct)
+        private async Task WriteAsync(string imagePath, Func<string, DocumentImage, string> change, CancellationToken ct)
         {
+            var documentFullPath = _documentFullPath;
             var markdown = await File.ReadAllTextAsync(documentFullPath, ct);
-            var image = Pending(markdown, imagePath)
+            // I fine riga e la firma del file sono di chi l'ha scritto: si lavora con \n e si rimettono com'erano.
+            var windowsLines = markdown.Contains("\r\n") && !markdown.Replace("\r\n", string.Empty).Contains('\n');
+            if (windowsLines) markdown = markdown.Replace("\r\n", "\n");
+            var bom = SourceMapping.MarkdownFileEditor.HasUtf8Bom(documentFullPath);
+            var image = Find(markdown, imagePath)
                 ?? throw new InvalidOperationException(UiText.Say("nel frattempo è sparita dal documento.", "meanwhile it disappeared from the document."));
             var changed = change(markdown, image);
+            if (windowsLines) changed = changed.Replace("\n", "\r\n");
 
             var temp = Path.Combine(Path.GetDirectoryName(documentFullPath), $".{Path.GetFileName(documentFullPath)}.{Guid.NewGuid():N}.tmp");
             try
             {
-                await File.WriteAllTextAsync(temp, changed, ct);
+                await File.WriteAllTextAsync(temp, changed, new System.Text.UTF8Encoding(bom), ct);
                 File.Move(temp, documentFullPath, overwrite: true);
             }
             finally
@@ -279,9 +307,12 @@ namespace MdExplorer.Features.Services.Ocr
             }
         }
 
-        private static DocumentImage Pending(string markdown, string imagePath)
+        // Un'immagine incollata si prende com'è: quella che la segue può essere la descrizione di un'altra.
+        private DocumentImage Find(string markdown, string imagePath)
         {
-            return DocumentImageTidy.Find(markdown).FirstOrDefault(image => !image.Treated && image.Path == imagePath);
+            var image = DocumentImageTidy.Find(markdown).FirstOrDefault(candidate => (Pasted != null || !candidate.Treated) && candidate.Path == imagePath);
+            if (image != null) image.KeepVisible = Kept;
+            return image;
         }
 
         private static string Around(string markdown, DocumentImage image)

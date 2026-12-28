@@ -2,6 +2,9 @@ import { Injectable } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Observable } from 'rxjs';
 
+/** Un'immagine appena incollata nel documento. `originalImagePath` è quella senza i numeri dell'utente. */
+export interface PastedImage { imagePath: string; originalImagePath: string; keepImage: boolean; }
+
 /**
  * HTTP client for Mark's context actions on a folder (MarkActionsController).
  * The actual progress comes back over SignalR (markFolderProgress) — these
@@ -22,10 +25,11 @@ export class MarkActionsService {
   }
 
   /** Mark sistema le immagini di un documento appena convertito; i commenti arrivano su documentTidyProgress. */
-  tidyDocument(documentPath: string, connectionId: string): Observable<{ started: boolean }> {
+  tidyDocument(documentPath: string, connectionId: string, pasted?: PastedImage): Observable<{ started: boolean }> {
     return this.http.post<{ started: boolean }>(`${this.baseUrl}/tidy-document`, {
       documentPath,
       connectionId,
+      ...pasted,
     });
   }
 

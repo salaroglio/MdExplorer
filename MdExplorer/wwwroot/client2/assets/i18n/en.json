@@ -1620,6 +1620,8 @@
     "PROCESSING": "Processing..."
   },
   "SCREENSHOT": {
+    "ASK_MARK": "Let Mark look at it",
+    "ASK_MARK_HINT": "A diagram becomes PlantUML, anything else gets a description. The image goes to the project's AI engine.",
     "DEST_BEFORE": "The image will go before «{{label}}»",
     "DEST_AFTER": "The image will go after «{{label}}»",
     "DEST_END": "The image will go at the end of the document",

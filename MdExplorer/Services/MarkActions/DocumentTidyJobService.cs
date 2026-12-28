@@ -24,9 +24,9 @@ namespace MdExplorer.Services.MarkActions
     {
         /// <summary>
         /// Sistema le immagini di un documento appena convertito e lo racconta a Mark, un'immagine alla volta, sul
-        /// canale <c>documentTidyProgress</c>. Un lavoro per connessione; il controllo «già in corso» è sincrono.
+        /// canale <c>documentTidyProgress</c>. Con <paramref name="pasted"/> guarda solo l'immagine appena incollata. Un lavoro per connessione; il controllo «già in corso» è sincrono.
         /// </summary>
-        Task RunAsync(string connectionId, string documentFullPath, string projectPath, CancellationToken ct = default);
+        Task RunAsync(string connectionId, string documentFullPath, string projectPath, PastedImage pasted = null, CancellationToken ct = default);
 
         void Cancel(string connectionId);
     }
@@ -70,7 +70,7 @@ namespace MdExplorer.Services.MarkActions
         }
 
         // Non async di proposito: il controllo «già in corso» deve arrivare al controller prima della risposta.
-        public Task RunAsync(string connectionId, string documentFullPath, string projectPath, CancellationToken ct = default)
+        public Task RunAsync(string connectionId, string documentFullPath, string projectPath, PastedImage pasted = null, CancellationToken ct = default)
         {
             if (string.IsNullOrWhiteSpace(connectionId))
                 throw new ArgumentException("connectionId is required", nameof(connectionId));
@@ -83,7 +83,7 @@ namespace MdExplorer.Services.MarkActions
                     "Mark sta già sistemando un documento per questa sessione.",
                     "Mark is already tidying a document for this session."));
             }
-            return RunInternalAsync(connectionId, documentFullPath, projectPath, cts);
+            return RunInternalAsync(connectionId, documentFullPath, projectPath, pasted, cts);
         }
 
         public void Cancel(string connectionId)
@@ -95,7 +95,7 @@ namespace MdExplorer.Services.MarkActions
             }
         }
 
-        private async Task RunInternalAsync(string connectionId, string documentFullPath, string projectPath, CancellationTokenSource cts)
+        private async Task RunInternalAsync(string connectionId, string documentFullPath, string projectPath, PastedImage pasted, CancellationTokenSource cts)
         {
             var ct = cts.Token;
             var documentName = Path.GetFileName(documentFullPath);
@@ -106,9 +106,9 @@ namespace MdExplorer.Services.MarkActions
                     throw new FileNotFoundException(UiText.Say($"Il documento non c'è: {documentFullPath}", $"The document does not exist: {documentFullPath}"));
 
                 var source = await File.ReadAllTextAsync(documentFullPath, ct);
-                var todo = DocumentImageTidier.PendingImages(source);
+                var todo = pasted != null ? new List<string> { pasted.Path } : DocumentImageTidier.PendingImages(source);
                 // Le immagini in mezzo al testo che hanno già il testo alternativo non si guardano: lo si dice, non si tace.
-                var alreadyCaptioned = DocumentImageTidy.InlineWithAlternativeText(source);
+                var alreadyCaptioned = pasted != null ? 0 : DocumentImageTidy.InlineWithAlternativeText(source);
                 if (todo.Count == 0)
                 {
                     await SendAsync(connectionId, new { phase = "nothing", document = documentName });
@@ -156,7 +156,7 @@ namespace MdExplorer.Services.MarkActions
                 }
 
                 var tidier = new DocumentImageTidier(documentFullPath, projectPath, LoadPromptBody(projectPath, PromptName), LoadPromptBody(projectPath, RedrawPromptName), Ask,
-                    new PlantumlBlockVerifier(_plantuml.CheckAsync)) { OnStage = Think };
+                    new PlantumlBlockVerifier(_plantuml.CheckAsync)) { OnStage = Think, Pasted = pasted };
 
                 await SendAsync(connectionId, new
                 {
@@ -164,7 +164,9 @@ namespace MdExplorer.Services.MarkActions
                     document = documentName,
                     total = todo.Count,
                     provider = LlmSessions.ReadOnlyEngineSessions.Label(engine, model),
-                    text = todo.Count == 1
+                    text = pasted != null
+                        ? UiText.Say("Hai incollato un'immagine: la guardo e ti dico.", "You pasted an image: I'll look at it and tell you.")
+                        : todo.Count == 1
                         ? UiText.Say($"Ho convertito {documentName}. C'è un'immagine: la guardo e ti dico.", $"I converted {documentName}. There is one image: I'll look at it and tell you.")
                         : UiText.Say($"Ho convertito {documentName}. Ci sono {todo.Count} immagini: le guardo una a una e ti dico.", $"I converted {documentName}. There are {todo.Count} images: I'll look at them one by one and tell you."),
                 });
@@ -203,7 +205,7 @@ namespace MdExplorer.Services.MarkActions
                     try { await ThinkingSent(); } catch (Exception ex) { _logger.LogDebug(ex, "[DocumentTidy] una riga di pensiero non è partita"); }
                     // Una riga per immagine: è da qui che si capisce perché uno schema non è stato ridisegnato.
                     _logger.LogInformation("[DocumentTidy] {Document}: {Image} -> {Action}: {Comment}", documentName, path, action, comment);
-                    await SendAsync(connectionId, new { phase = "comment", index = i + 1, total = todo.Count, image = path, action, text = $"{label}: {comment}" });
+                    await SendAsync(connectionId, new { phase = "comment", index = i + 1, total = todo.Count, image = path, action, text = pasted != null ? char.ToUpperInvariant(comment[0]) + comment.Substring(1) : $"{label}: {comment}" });
                 }
 
                 await SendAsync(connectionId, new
@@ -218,7 +220,8 @@ namespace MdExplorer.Services.MarkActions
                     skipped,
                     failed,
                     alreadyCaptioned,
-                    text = Summary(redrawn, toCheck, described, transcribed, captioned, skipped, failed)
+                    // Una sola immagine: il commento ha già detto tutto, un riassunto lo cancellerebbe.
+                    text = pasted != null ? null : Summary(redrawn, toCheck, described, transcribed, captioned, skipped, failed)
                         + (alreadyCaptioned == 0 ? string.Empty : UiText.Say(
                             $" Altre {alreadyCaptioned} stanno in mezzo al testo e hanno già il loro testo alternativo: non le ho guardate.",
                             $" Another {alreadyCaptioned} sit inside the text and already have their alternative text: I did not look at them.")),
