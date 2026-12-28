@@ -119,7 +119,10 @@ namespace MdExplorer.Services.AgentRun
             // nello stesso istante (due bandi, due pulsanti). Che uno stesso passo non parta due volte lo garantisce il
             // registro del giro, non questa finestra.
             var fromScheduler = request.WorkflowRound != null;
-            if (!fromScheduler && !_dedup.TryAccept(dedupKey, now))
+            // Gli avvisi di MDE (lavoro non riuscito, finito senza file) sono uno per turno: scartarli perché l'agente ha
+            // appena scritto nasconderebbe l'esito (28/12/2026).
+            var outcome = MdExplorer.Features.Agents.AgentTexts.IsFailure(request.TriggerSource);
+            if (!fromScheduler && !outcome && !_dedup.TryAccept(dedupKey, now))
             {
                 _logger.LogDebug("[Mailbox] dedup: {From}->{To} scartato (storm 2s)", from, to);
                 return new EnqueueResult { Accepted = false, RejectionReason = UiText.Say("Messaggio duplicato entro la finestra anti-storm (2s).", "Duplicate message within the anti-storm window (2s).") };

@@ -1,4 +1,4 @@
-import { Component, Inject } from '@angular/core';
+import { Component, Inject, OnDestroy } from '@angular/core';
 import {
   MatLegacyDialogRef as MatDialogRef,
   MAT_LEGACY_DIALOG_DATA as MAT_DIALOG_DATA,
@@ -22,6 +22,8 @@ export interface CopyRerunPlan {
   newValues: { id: string; label: string }[];
   /** Lanciato a mano (o pianificato), fuori da un workflow: i valori sono quelli del lancio. */
   manual: boolean;
+  /** Il lancio è finito senza file: la consegna non c'è ancora. */
+  nothingDelivered?: boolean;
   launchedAt: string | null;
   /** Lancio a mano: il prompt è quello ritoccato nella copia; false = quello lanciato. */
   promptFromCard: boolean;
@@ -43,7 +45,7 @@ export interface CopyRerunAnswer {
   templateUrl: './rerun-agent-copy-dialog.component.html',
   styleUrls: ['./rerun-agent-copy-dialog.component.scss'],
 })
-export class RerunAgentCopyDialogComponent {
+export class RerunAgentCopyDialogComponent implements OnDestroy {
   note = '';
   accept = false;
   values: Record<string, string> = {};
@@ -51,7 +53,14 @@ export class RerunAgentCopyDialogComponent {
   constructor(
     public dialogRef: MatDialogRef<RerunAgentCopyDialogComponent, CopyRerunAnswer | null>,
     @Inject(MAT_DIALOG_DATA) public plan: CopyRerunPlan,
-  ) {}
+  ) {
+    // Mark resta aperto dopo l'ingresso nella copia, e coprirebbe «Riesegui».
+    document.body.classList.add('mark-behind');
+  }
+
+  ngOnDestroy(): void {
+    document.body.classList.remove('mark-behind');
+  }
 
   /** Un valore con più documenti arriva uno per riga: si mostrano in elenco. */
   lines(value: string): string[] {

@@ -5484,7 +5484,7 @@ function RerunAgentCopyDialogComponent_ng_container_8_Template(rf, ctx) {
     _angular_core__WEBPACK_IMPORTED_MODULE_0__["ɵɵadvance"](3);
     _angular_core__WEBPACK_IMPORTED_MODULE_0__["ɵɵproperty"]("ngModel", ctx_r2.note)("placeholder", _angular_core__WEBPACK_IMPORTED_MODULE_0__["ɵɵpipeBind1"](15, 15, "RERUN_COPY.NOTE_PLACEHOLDER"));
     _angular_core__WEBPACK_IMPORTED_MODULE_0__["ɵɵadvance"](3);
-    _angular_core__WEBPACK_IMPORTED_MODULE_0__["ɵɵtextInterpolate"](_angular_core__WEBPACK_IMPORTED_MODULE_0__["ɵɵpipeBind1"](18, 17, "RERUN_COPY.AFTER"));
+    _angular_core__WEBPACK_IMPORTED_MODULE_0__["ɵɵtextInterpolate"](_angular_core__WEBPACK_IMPORTED_MODULE_0__["ɵɵpipeBind1"](18, 17, ctx_r2.plan.nothingDelivered ? "RERUN_COPY.AFTER_NOTHING" : "RERUN_COPY.AFTER"));
   }
 }
 /**
@@ -5499,6 +5499,11 @@ class RerunAgentCopyDialogComponent {
     this.note = '';
     this.accept = false;
     this.values = {};
+    // Mark resta aperto dopo l'ingresso nella copia, e coprirebbe «Riesegui».
+    document.body.classList.add('mark-behind');
+  }
+  ngOnDestroy() {
+    document.body.classList.remove('mark-behind');
   }
   /** Un valore con più documenti arriva uno per riga: si mostrano in elenco. */
   lines(value) {
@@ -5792,6 +5797,13 @@ class AgentWorkspaceService {
       agentName,
       connectionId: this.messages.connectionId
     };
+  }
+  /** Un lancio finito senza consegnare file: la sua copia torna su un posto di lavoro, poi ci si entra. */
+  takeLaunch(run) {
+    return this.http.post('../api/AgentWorkspace/take-launch', {
+      projectPath: this.body('').projectPath,
+      run
+    }).pipe((0,rxjs_operators__WEBPACK_IMPORTED_MODULE_10__.switchMap)(taken => this.enter(taken.agent).pipe((0,rxjs_operators__WEBPACK_IMPORTED_MODULE_11__.map)(entered => entered ? taken : null))));
   }
   enter(agentName) {
     if (this.busy$.value) return (0,rxjs__WEBPACK_IMPORTED_MODULE_9__.of)(null);
@@ -11093,4 +11105,4 @@ ClipboardModule.ɵinj = /* @__PURE__ */_angular_core__WEBPACK_IMPORTED_MODULE_0_
 /***/ })
 
 }]);
-//# sourceMappingURL=default-src_app_commons_components_confirm-dialog_confirm-dialog_component_ts-src_app_git_git-e6a4a1.01ffeba9eb58e230.js.map
+//# sourceMappingURL=default-src_app_commons_components_confirm-dialog_confirm-dialog_component_ts-src_app_git_git-e6a4a1.e6a717a2c1ec68e3.js.map

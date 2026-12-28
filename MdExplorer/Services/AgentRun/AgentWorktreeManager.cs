@@ -151,6 +151,18 @@ namespace MdExplorer.Services.AgentRun
         Task<WorktreePrepareResult> ContinueInHeldCopyAsync(string projectPath, string agentName, CancellationToken ct = default);
 
         /// <summary>
+        /// Il ramo su cui ha lavorato quell'attività (il turno di un lancio), o null: un ramo rimasto senza lavoro lo riusa il
+        /// lancio dopo dello stesso agente, e da allora è suo.
+        /// </summary>
+        Task<string> BranchOfActivityAsync(string projectPath, string activityId, CancellationToken ct = default);
+
+        /// <summary>
+        /// Porta alla versione di adesso del ramo di destinazione una copia in cui non c'è ancora lavoro. Se c'è lavoro non
+        /// tocca niente. Null = a posto, altrimenti perché la copia è rimasta com'era.
+        /// </summary>
+        Task<string> CatchUpEmptyCopyAsync(string projectPath, string worktreePath, CancellationToken ct = default);
+
+        /// <summary>
         /// Continua una catena locale: il destinatario eredita la scrivania e il ramo del
         /// mittente, e li usa <b>com'è</b>.
         /// <para>
@@ -1088,6 +1100,42 @@ namespace MdExplorer.Services.AgentRun
                     _leases.TryRemove(path, out _);
                     throw;
                 }
+            }
+            finally { gate.Release(); }
+        }
+
+        public async Task<string> BranchOfActivityAsync(string projectPath, string activityId, CancellationToken ct = default)
+        {
+            var (code, text, _) = await GitAsync(projectPath, new[] { "config", "--get-regexp", @"^branch\..*\.mdeactivity$" }, ct);
+            if (code != 0) return null;   // 1 = nessun ramo di agenti
+            foreach (var line in (text ?? string.Empty).Split('\n').Select(l => l.Trim()))
+            {
+                var space = line.LastIndexOf(' ');
+                if (space < 0 || !string.Equals(line.Substring(space + 1), activityId, StringComparison.OrdinalIgnoreCase)) continue;
+                var branch = line.Substring("branch.".Length, space - "branch.".Length - ".mdeactivity".Length);
+                var (exists, _, _) = await GitAsync(projectPath, new[] { "rev-parse", "--verify", "--quiet", "refs/heads/" + branch }, ct);
+                return exists == 0 ? branch : null;
+            }
+            return null;
+        }
+
+        public async Task<string> CatchUpEmptyCopyAsync(string projectPath, string worktreePath, CancellationToken ct = default)
+        {
+            var gate = _repoGates.GetOrAdd(RepoKey(projectPath), _ => new SemaphoreSlim(1, 1));
+            await gate.WaitAsync(ct);
+            try
+            {
+                var (sc, status, se) = await GitAsync(worktreePath, new[] { "status", "--porcelain" }, ct);
+                if (sc != 0) return FirstLine(Describe(sc, se));
+                if (!string.IsNullOrWhiteSpace(status)) return null;
+                var (fc, _, fe) = await GitAsync(worktreePath, new[] { "fetch", "origin" }, ct);
+                if (fc != 0) return FirstLine(Describe(fc, fe));
+                var target = "origin/" + await TargetOfWorktreeAsync(worktreePath, ct);
+                var (ac, ahead, ae) = await GitAsync(worktreePath, new[] { "rev-list", "--count", target + "..HEAD" }, ct);
+                if (ac != 0) return FirstLine(Describe(ac, ae));
+                if (ahead.Trim() != "0") return null;
+                var (mc, _, me) = await GitAsync(worktreePath, new[] { "merge", "--ff-only", target }, ct);
+                return mc != 0 ? FirstLine(Describe(mc, me)) : await SyncSubmodulesAsync(worktreePath, ct);
             }
             finally { gate.Release(); }
         }

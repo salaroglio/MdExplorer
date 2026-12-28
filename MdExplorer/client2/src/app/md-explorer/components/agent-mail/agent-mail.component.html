@@ -279,6 +279,12 @@
           </div>
 
           <p class="detail-hint nothing-delivered" *ngIf="selected.message.nothingDelivered">{{ 'AGENT_MAIL.NOTHING_DELIVERED_HINT' | translate }}</p>
+          <div class="take-launch" *ngIf="selected.message.launchRun">
+            <button mat-stroked-button class="btn-take-launch" [disabled]="takingLaunch" (click)="takeLaunch(selected)">
+              <mat-icon>edit</mat-icon> {{ 'AGENT_REVIEW.TAKE' | translate }}
+            </button>
+            <span class="detail-hint">{{ 'AGENT_MAIL.TAKE_LAUNCH_HINT' | translate }}</span>
+          </div>
           <p class="detail-hint long-message" *ngIf="selected.message.longKb">{{ 'AGENT_MAIL.LONG_MESSAGE' | translate: { kb: selected.message.longKb } }}</p>
           <div class="detail-text">{{ selected.message.body }}</div>
 
