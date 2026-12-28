@@ -16305,8 +16305,9 @@ class AgentMailComponent {
       }
     });
   }
-  /** «Ci metto mano» su un lancio finito senza file: si entra nella sua copia, dove si ritocca la scheda e si riesegue. */
+  /** «Ci metto mano» su un lancio finito senza file, o in errore: si entra nella sua copia, dove si ritocca la scheda e si riesegue. */
   takeLaunch(item) {
+    const inside = item.message.nothingDelivered ? 'MAILBOX.TAKE_LAUNCH_INSIDE' : 'MAILBOX.TAKE_LAUNCH_INSIDE_FAILED';
     this.takingLaunch = true;
     this.workspace.takeLaunch(item.message.launchRun).pipe((0,rxjs_operators__WEBPACK_IMPORTED_MODULE_21__.finalize)(() => {
       this.takingLaunch = false;
@@ -16314,7 +16315,7 @@ class AgentMailComponent {
       next: taken => {
         if (!taken) return; // un altro ingresso o un'uscita è già in corso
         this.dialog.closeAll();
-        this.mark.say(this.translate.instant('MAILBOX.TAKE_LAUNCH_INSIDE', {
+        this.mark.say(this.translate.instant(inside, {
           agent: taken.agent
         }) + (taken.notice ? '\n\n⚠️ ' + taken.notice : ''), [{
           labelKey: 'AGENT_REVIEW.TAKE_UNDERSTOOD',
@@ -74600,4 +74601,4 @@ DragDropModule.ɵinj = /* @__PURE__ */_angular_core__WEBPACK_IMPORTED_MODULE_10_
 /***/ })
 
 }]);
-//# sourceMappingURL=src_app_md-explorer_md-explorer_module_ts.66bd73cb9b896b02.js.map
+//# sourceMappingURL=src_app_md-explorer_md-explorer_module_ts.ef23980431c84aae.js.map

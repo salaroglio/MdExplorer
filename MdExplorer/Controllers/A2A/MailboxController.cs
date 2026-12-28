@@ -1368,7 +1368,7 @@ namespace MdExplorer.Controllers.A2A
 
         private object ToInboxDto(AgentMessage m) => ToInboxDto(m, null);
 
-        /// <summary>Il turno di questo messaggio ha una consegna: per un «finito senza file», è arrivata rieseguendolo.</summary>
+        /// <summary>Il turno di questo messaggio ha una consegna: per un lavoro non riuscito, è arrivata rieseguendolo.</summary>
         private static bool HasArtifact(AgentMessage m, MailContext context)
             => context != null && !string.IsNullOrEmpty(m.RunId) && context.ArtifactByRun.ContainsKey(m.RunId);
 
@@ -1387,11 +1387,10 @@ namespace MdExplorer.Controllers.A2A
             // Un agente lanciato a mano che ha finito senza consegnare file: da fare finché non si apre.
             nothingDelivered = m.TriggerSource == MdExplorer.Features.Agents.AgentTexts.NothingDeliveredSource && !HasArtifact(m, context),
             // Il lancio da cui si può entrare nella sua copia per rieseguirlo; null = non c'è (di una versione precedente).
-            launchRun = m.TriggerSource == MdExplorer.Features.Agents.AgentTexts.NothingDeliveredSource && !HasArtifact(m, context)
+            launchRun = MdExplorer.Features.Agents.AgentTexts.IsFailure(m.TriggerSource) && !HasArtifact(m, context)
                 && context != null && context.Launches.Contains(m.RunId ?? "") ? m.RunId : null,
             // Un lavoro andato male, di qualunque tipo: la riga è rossa.
-            failed = MdExplorer.Features.Agents.AgentTexts.IsFailure(m.TriggerSource)
-                && !(m.TriggerSource == MdExplorer.Features.Agents.AgentTexts.NothingDeliveredSource && HasArtifact(m, context)),
+            failed = MdExplorer.Features.Agents.AgentTexts.IsFailure(m.TriggerSource) && !HasArtifact(m, context),
             // «Rifai o tieni?» dopo un ritorno a un passo precedente (D17): i pulsanti decidono, non chiudono un passo.
             recheck = m.TriggerSource == MdExplorer.Features.Agents.AgentTexts.RecheckSource,
             // L'artefatto del turno che ha scritto questo messaggio: pending = ancora da decidere, rejected =

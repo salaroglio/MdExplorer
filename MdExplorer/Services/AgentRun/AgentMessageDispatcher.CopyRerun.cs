@@ -49,7 +49,7 @@ namespace MdExplorer.Services.AgentRun
         /// <summary>Lancio a mano: il prompt è quello ritoccato nella copia; false = quello lanciato.</summary>
         public bool PromptFromCard { get; init; }
 
-        /// <summary>Lancio a mano finito senza consegnare file: non c'è ancora una consegna, nasce se la riesecuzione produce file.</summary>
+        /// <summary>Lancio a mano finito senza file o in errore: non c'è ancora una consegna, nasce se la riesecuzione produce file.</summary>
         public bool NothingDelivered { get; init; }
 
         internal Guid? LaunchId { get; init; }
@@ -101,7 +101,7 @@ namespace MdExplorer.Services.AgentRun
                 .OrderByDescending(r => r.CreatedAt).ToList();
             var request = desk == null ? waiting.FirstOrDefault()
                 : waiting.FirstOrDefault(r => string.Equals(r.LocalBranch, desk.Branch, StringComparison.Ordinal));
-            // Finito senza consegnare file: la consegna non c'è, ma la copia dice di quale lancio è (28/12/2026).
+            // Finito senza consegnare file, o in errore: la consegna non c'è, ma la copia dice di quale lancio è (28/12/2026).
             var empty = request == null && desk != null ? LaunchWithoutDelivery(desk.Activity) : null;
             if (request == null && empty == null)
                 return No($"'{agentName}' non ha una consegna in attesa: non c'è un lavoro da rifare.", $"'{agentName}' has no delivery waiting: there is no work to redo.");
@@ -241,7 +241,7 @@ namespace MdExplorer.Services.AgentRun
         }
 
         /// <summary>
-        /// «Ci metto mano» su un lancio a mano finito senza consegnare file: la sua copia torna su un posto di lavoro, alla
+        /// «Ci metto mano» su un lancio a mano finito senza consegnare file, o in errore: la sua copia torna su un posto di lavoro, alla
         /// versione di adesso del progetto, e la tiene la persona. Solleva con il motivo se non si può.
         /// </summary>
         /// <returns>L'agente, e l'avviso da dare se la copia non si è potuta aggiornare.</returns>
@@ -263,6 +263,18 @@ namespace MdExplorer.Services.AgentRun
             var desk = await _worktree.MaterializeForReviewAsync(projectPath, launch.AgentName, branch, ct);
             try
             {
+                // Un turno interrotto può aver lasciato file a metà: sono dell'agente, e si salvano a suo nome prima che entri la persona.
+                // Se la persona è già dentro, ciò che non è salvato può essere suo: non si tocca.
+                bool alreadyInside;
+                using (var scope = _scopeFactory.CreateScope())
+                    alreadyInside = scope.ServiceProvider.GetRequiredService<IAgentWorktreeHoldService>().HeldSince(projectPath, launch.AgentName) != null;
+                if (!alreadyInside && (await _worktree.UncommittedAsync(desk, ct)).Count > 0)
+                {
+                    var lost = await _worktree.CommitAllAsAgentAsync(projectPath, launch.AgentName, desk,
+                        UiText.Say($"lavoro interrotto di {launch.AgentName}", $"interrupted work of {launch.AgentName}"), ct);
+                    if (lost != null)
+                        throw new InvalidOperationException(UiText.Say($"Non riesco a salvare i file lasciati a metà da '{launch.AgentName}': {lost}", $"I can't save the files '{launch.AgentName}' left half done: {lost}"));
+                }
                 var old = await _worktree.CatchUpEmptyCopyAsync(projectPath, desk, ct);
                 if (old != null) _logger.LogWarning("[Dispatcher] copia di '{Agent}' non aggiornata al progetto: {Why}", launch.AgentName, old);
                 using (var scope = _scopeFactory.CreateScope())
@@ -390,14 +402,12 @@ namespace MdExplorer.Services.AgentRun
                 }
 
                 var catalog = _registry.GetCatalog(projectPath);
-                // Senza una consegna, ciò che conta come lavoro dell'agente sono i commit nati da qui in poi: i ritocchi no.
-                var before = plan.NothingDelivered ? await _worktree.UnpublishedCommitsAsync(deskPath, plan.LocalBranch, CancellationToken.None) : 0;
                 var run = Guid.NewGuid();
                 var body = plan.AssignmentText + (plan.NothingDelivered ? UiText.Say(
-                    "\n\n---\nStai RIFACENDO questo incarico nella tua copia di lavoro, su richiesta di chi ne risponde: la volta scorsa hai " +
-                    "finito senza consegnare file, e la tua scheda può essere stata ritoccata. Fai il lavoro secondo la scheda di adesso.",
-                    "\n\n---\nYou are REDOING this assignment in your working copy, at the request of your owner: last time you finished " +
-                    "without delivering files, and your card may have been adjusted. Do the work following the card as it is now.") : UiText.Say(
+                    "\n\n---\nStai RIFACENDO questo incarico nella tua copia di lavoro, su richiesta di chi ne risponde: la volta scorsa non " +
+                    "sei arrivato a una consegna, e la tua scheda può essere stata ritoccata. Se avevi già scritto qualcosa, è qui. Fai il lavoro secondo la scheda di adesso.",
+                    "\n\n---\nYou are REDOING this assignment in your working copy, at the request of your owner: last time you did not " +
+                    "get to a delivery, and your card may have been adjusted. If you had already written something, it is here. Do the work following the card as it is now.") : UiText.Say(
                     "\n\n---\nStai RIFACENDO questo incarico nella tua copia di lavoro, su richiesta di chi ne risponde: il lavoro che avevi " +
                     "consegnato è già qui, e la tua scheda può essere stata ritoccata. Rifai il lavoro secondo la scheda di adesso, " +
                     "aggiornando o sostituendo ciò che avevi consegnato.",
@@ -460,7 +470,8 @@ namespace MdExplorer.Services.AgentRun
                     error = UiText.Say($"il commit del lavoro rifatto è fallito ({notSaved})", $"committing the redone work failed ({notSaved})");
                     return;
                 }
-                if (plan.NothingDelivered && await _worktree.UnpublishedCommitsAsync(deskPath, plan.LocalBranch, CancellationToken.None) == before)
+                // Conta il lavoro dell'agente, anche quello salvato da un turno interrotto: i ritocchi della persona no.
+                if (plan.NothingDelivered && !await _worktree.HasAgentCommitsAsync(projectPath, entry.Name, deskPath, CancellationToken.None))
                 {
                     // Ancora nessun file: una consegna con i soli ritocchi della persona non sarebbe il lavoro dell'agente.
                     _logger.LogInformation("[Dispatcher] '{Agent}' rieseguito nella copia: ancora nessun file da consegnare.", entry.Name);
