@@ -97,6 +97,29 @@ namespace MdExplorer.IntegrationTests
             StringAssert.Contains(Git(path, "show origin/main:worker.agent.md").Out, "MAIUSCOLO");
         }
 
+        /// <summary>
+        /// «Ci metto mano» su una consegna, poi MdExplorer si ricarica: si è ancora nella copia (28/12/2026). Prima la finestra
+        /// tornava al progetto e l'agente restava bloccato.
+        /// </summary>
+        [TestMethod]
+        public async Task Find_the_copy_of_a_delivery_again_after_a_reload()
+        {
+            if (!GitAvail()) { Assert.Inconclusive("git non disponibile."); return; }
+
+            using var ctx = new AgentCityContext();
+            var (_, path, request) = await DeliverOnce(ctx, "ricarica-copia");
+            async Task<string> Current() => System.Text.Json.JsonDocument.Parse(
+                await ctx.Client.GetStringAsync("/api/AgentWorkspace/current?projectPath=" + Uri.EscapeDataString(path))).RootElement.GetProperty("agent").GetString();
+
+            Assert.IsNull(await Current(), "nessuno è entrato");
+            var (status, body) = await ctx.PostJson($"/api/AgentReview/requests/{request.Id}/take", "{}");
+            Assert.AreEqual(System.Net.HttpStatusCode.OK, status, body);
+            Assert.AreEqual("worker", await Current());
+
+            ctx.Factory.Services.GetRequiredService<IAgentWorktreeHoldService>().Close(path, "worker", discardWork: false);
+            Assert.IsNull(await Current(), "uscito");
+        }
+
         [TestMethod]
         public async Task Ask_before_running_a_card_that_wants_other_tools()
         {
