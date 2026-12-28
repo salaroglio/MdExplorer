@@ -259,8 +259,26 @@ namespace MdExplorer.Services.AgentRun
             var attempt = await _worktree.TryCommitAndPushBranchAsync(projectPath, agentName, null, ct);
             if (attempt?.Pushed == null) return attempt?.Error ?? "non c'è niente da pubblicare";
             Open(projectPath, agentName, attempt.Pushed.Branch, attempt.Pushed.LocalBranch, attempt.Pushed.HeadSha,
-                await _worktree.ChangedFilesAsync(projectPath, agentName, ct), baseBranch: attempt.Pushed.Base);
+                await _worktree.ChangedFilesAsync(projectPath, agentName, ct), await LaunchOfCopyAsync(projectPath, agentName, ct), baseBranch: attempt.Pushed.Base);
             return null;
+        }
+
+        /// <summary>
+        /// Il lancio a mano di questa copia, se è nata così: un agente finito senza file non aveva una consegna, e quella che
+        /// nasce adesso è sua (28/12/2026). Senza, non si saprebbe più con che valori rieseguirlo.
+        /// </summary>
+        private async Task<string> LaunchOfCopyAsync(string projectPath, string agentName, CancellationToken ct)
+        {
+            var run = (await _worktree.ListSlotsAsync(projectPath, ct))
+                .FirstOrDefault(x => string.Equals(x.Agent, agentName, StringComparison.OrdinalIgnoreCase))?.Activity;
+            if (string.IsNullOrWhiteSpace(run)) return null;
+            using var scope = _scopeFactory.CreateScope();
+            var db = scope.ServiceProvider.GetRequiredService<IUserSettingsDB>();
+            db.Clear();
+            db.BeginTransaction();
+            var known = db.GetDal<AgentLaunch>().GetList().Where(l => l.RunId == run).ToList().Count > 0;
+            db.Commit();
+            return known ? run : null;
         }
 
         public IReadOnlyList<AgentMergeRequest> Pending(string projectPath)

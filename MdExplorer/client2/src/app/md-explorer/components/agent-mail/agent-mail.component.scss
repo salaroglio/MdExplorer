@@ -359,4 +359,6 @@
   .detail-text { margin: 6px 0; }
 }
 
+.take-launch { display: flex; align-items: center; gap: 12px; margin: 4px 0 12px; }
+.take-launch button { flex-shrink: 0; }
 .long-message { font-size: 12px; font-weight: 600; color: #b06000; }

@@ -141,32 +141,40 @@ namespace MdExplorer.Services.AgentRun
             try
             {
                 var run = request.RunId.ToString("N");
-                using (var scope = _scopeFactory.CreateScope())
-                {
-                    var db = scope.ServiceProvider.GetRequiredService<IUserSettingsDB>();
-                    db.Clear();
-                    db.BeginTransaction();
-                    try
-                    {
-                        var dal = db.GetDal<MdExplorer.Abstractions.Entities.UserDB.AgentMessage>();
-                        var last = dal.GetList().Where(m => m.RunId == run && m.ToAgent == ConversationHopGuard.UserRecipient)
-                            .OrderByDescending(m => m.CreatedAt).ToList().FirstOrDefault();
-                        if (last != null)
-                        {
-                            last.TriggerSource = MdExplorer.Features.Agents.AgentTexts.NothingDeliveredSource;
-                            dal.Save(last);
-                        }
-                        db.Commit();
-                        if (last != null) return;
-                    }
-                    catch { db.Rollback(); throw; }
-                }
+                if (MarkNothingDelivered(_scopeFactory, run, run)) return;
                 _deliveryReporter.ReportNothingDelivered(request.ProjectPath, agentName, run, lastWords);
             }
             catch (Exception ex)
             {
                 _logger.LogError(ex, "[AgentRun] '{Agent}': finito senza consegnare file, ma la posta non lo dice", agentName);
             }
+        }
+
+        /// <summary>
+        /// L'ultimo messaggio di quel turno alla persona diventa «finito senza consegnare file», legato al lancio. False = il
+        /// turno non ha scritto niente.
+        /// </summary>
+        internal static bool MarkNothingDelivered(IServiceScopeFactory scopes, string run, string launchRun)
+        {
+            using var scope = scopes.CreateScope();
+            var db = scope.ServiceProvider.GetRequiredService<IUserSettingsDB>();
+            db.Clear();
+            db.BeginTransaction();
+            try
+            {
+                var dal = db.GetDal<MdExplorer.Abstractions.Entities.UserDB.AgentMessage>();
+                var last = dal.GetList().Where(m => m.RunId == run && m.ToAgent == ConversationHopGuard.UserRecipient)
+                    .OrderByDescending(m => m.CreatedAt).ToList().FirstOrDefault();
+                if (last != null)
+                {
+                    last.TriggerSource = MdExplorer.Features.Agents.AgentTexts.NothingDeliveredSource;
+                    last.RunId = launchRun;
+                    dal.Save(last);
+                }
+                db.Commit();
+                return last != null;
+            }
+            catch { db.Rollback(); throw; }
         }
 
         private async Task<(MdExplorer.Abstractions.Entities.UserDB.AgentMergeRequest Request, bool Nothing)> PublishIsolatedWorkAsync(AgentRunRequestModel request, string agentName, CancellationToken ct)

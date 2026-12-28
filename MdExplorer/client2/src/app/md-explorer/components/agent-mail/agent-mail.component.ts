@@ -23,6 +23,7 @@ import { AgentReviewService, MailArtifact, MergeRequest } from '../../services/a
 import { FederationRequest, FederationService } from '../../services/federation.service';
 import { MdServerMessagesService } from '../../../signalR/services/server-messages.service';
 import { ThemeService } from '../../../services/theme.service';
+import { MarkAssistantService } from '../../../mark-assistant/mark-assistant.service';
 import { StructurePick } from '../structure-pick/structure-pick.component';
 
 export interface AgentMailData {
@@ -131,6 +132,7 @@ export class AgentMailComponent implements OnInit, OnDestroy {
     private snackBar: MatSnackBar,
     private translate: TranslateService,
     private aiChat: AiChatService,
+    private mark: MarkAssistantService,
   ) {}
 
   ngOnInit(): void {
@@ -640,6 +642,23 @@ export class AgentMailComponent implements OnInit, OnDestroy {
     this.review.artifacts(this.data.projectPath, item.from, paths, round).subscribe({
       next: res => { if (this.selected === item) this.artifacts = res.artifacts || []; },
       error: () => { if (this.selected === item) this.artifacts = []; },
+    });
+  }
+
+  takingLaunch = false;
+
+  /** «Ci metto mano» su un lancio finito senza file: si entra nella sua copia, dove si ritocca la scheda e si riesegue. */
+  takeLaunch(item: MailItem): void {
+    this.takingLaunch = true;
+    this.workspace.takeLaunch(item.message!.launchRun!).pipe(finalize(() => { this.takingLaunch = false; })).subscribe({
+      next: taken => {
+        if (!taken) return;   // un altro ingresso o un'uscita è già in corso
+        this.dialog.closeAll();
+        this.mark.say(this.translate.instant('MAILBOX.TAKE_LAUNCH_INSIDE', { agent: taken.agent }) + (taken.notice ? '\n\n⚠️ ' + taken.notice : ''), [
+          { labelKey: 'AGENT_REVIEW.TAKE_UNDERSTOOD', icon: '👍', handler: () => this.mark.hide() },
+        ]);
+      },
+      error: err => this.snackBar.open(err?.error?.error || this.translate.instant('AGENT_REVIEW.TAKE_FAILED'), 'OK', { duration: 12000 }),
     });
   }
 

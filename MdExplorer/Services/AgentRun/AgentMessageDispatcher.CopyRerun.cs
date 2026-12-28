@@ -49,7 +49,13 @@ namespace MdExplorer.Services.AgentRun
         /// <summary>Lancio a mano: il prompt è quello ritoccato nella copia; false = quello lanciato.</summary>
         public bool PromptFromCard { get; init; }
 
+        /// <summary>Lancio a mano finito senza consegnare file: non c'è ancora una consegna, nasce se la riesecuzione produce file.</summary>
+        public bool NothingDelivered { get; init; }
+
         internal Guid? LaunchId { get; init; }
+        internal string RunId { get; init; }
+        internal string ProjectPath { get; init; }
+        internal string LocalBranch { get; init; }
         internal AgentMergeRequest Request { get; init; }
         internal AgentMessage Assignment { get; init; }
         internal AgentRegistryEntry Entry { get; init; }
@@ -95,15 +101,17 @@ namespace MdExplorer.Services.AgentRun
                 .OrderByDescending(r => r.CreatedAt).ToList();
             var request = desk == null ? waiting.FirstOrDefault()
                 : waiting.FirstOrDefault(r => string.Equals(r.LocalBranch, desk.Branch, StringComparison.Ordinal));
-            if (request == null)
+            // Finito senza consegnare file: la consegna non c'è, ma la copia dice di quale lancio è (28/12/2026).
+            var empty = request == null && desk != null ? LaunchWithoutDelivery(desk.Activity) : null;
+            if (request == null && empty == null)
                 return No($"'{agentName}' non ha una consegna in attesa: non c'è un lavoro da rifare.", $"'{agentName}' has no delivery waiting: there is no work to redo.");
             // Senza messaggio è un lancio a mano o pianificato: vale ciò che si è salvato alla partenza (28/12/2026).
-            var manual = !Guid.TryParse(request.TriggerMessageId, out var messageId);
+            var manual = !Guid.TryParse(request?.TriggerMessageId, out var messageId);
             AgentLaunch launch = null;
             AgentMessage assignment = null;
             if (manual)
             {
-                launch = LaunchOf(request);
+                launch = empty ?? LaunchOf(request.RunId);
                 if (launch == null)
                     return No($"MdExplorer non ha i valori con cui '{agentName}' è stato lanciato: è partito con una versione precedente, o su un altro computer. Rilancialo dalla finestra di lancio.",
                               $"MdExplorer does not have the values '{agentName}' was launched with: it started with an earlier version, or on another computer. Launch it again from the launch window.");
@@ -189,7 +197,11 @@ namespace MdExplorer.Services.AgentRun
 
             return new CopyRerunPlan
             {
-                RequestId = request.Id,
+                RequestId = request?.Id,
+                NothingDelivered = empty != null,
+                RunId = request?.RunId ?? launch?.RunId,
+                ProjectPath = projectPath,
+                LocalBranch = desk.Branch,
                 Agent = entry.Name,
                 CardPath = relative.Replace('\\', '/'),
                 RoundId = assignment.WorkflowRound,
@@ -215,13 +227,59 @@ namespace MdExplorer.Services.AgentRun
             };
         }
 
-        private AgentLaunch LaunchOf(AgentMergeRequest request)
+        /// <summary>Il lancio di quel turno, se non ha mai prodotto una consegna (una già decisa non si riapre da qui).</summary>
+        private AgentLaunch LaunchWithoutDelivery(string run)
         {
-            if (string.IsNullOrWhiteSpace(request.RunId)) return null;
+            var launch = LaunchOf(run);
+            if (launch == null) return null;
             using var scope = _scopeFactory.CreateScope();
             var db = scope.ServiceProvider.GetRequiredService<IUserSettingsDB>();
             db.BeginTransaction();
-            var found = db.GetDal<AgentLaunch>().GetList().Where(l => l.RunId == request.RunId).ToList().FirstOrDefault();
+            var delivered = db.GetDal<AgentMergeRequest>().GetList().Where(r => r.RunId == run).ToList().Count > 0;
+            db.Commit();
+            return delivered ? null : launch;
+        }
+
+        /// <summary>
+        /// «Ci metto mano» su un lancio a mano finito senza consegnare file: la sua copia torna su un posto di lavoro, alla
+        /// versione di adesso del progetto, e la tiene la persona. Solleva con il motivo se non si può.
+        /// </summary>
+        /// <returns>L'agente, e l'avviso da dare se la copia non si è potuta aggiornare.</returns>
+        public async Task<(string Agent, string Notice)> TakeLaunchAsync(string projectPath, string run, string reason, CancellationToken ct = default)
+        {
+            var launch = LaunchOf(run);
+            if (launch == null || !AgentPathComparer.Equals(launch.ProjectPath, projectPath))
+                throw new InvalidOperationException(UiText.Say("MdExplorer non ha i valori di questo lancio: è di una versione precedente. Rilancia l'agente dalla finestra di lancio.",
+                    "MdExplorer does not have the values of this launch: it is from an earlier version. Launch the agent again from the launch window."));
+            if (LaunchWithoutDelivery(run) == null)
+                throw new InvalidOperationException(UiText.Say($"Questo lancio di '{launch.AgentName}' ha già una consegna: si lavora da lì.", $"This launch of '{launch.AgentName}' already has a delivery: work from there."));
+            if ((await _worktree.ListSlotsAsync(projectPath, ct)).Any(x => x.Running && string.Equals(x.Agent, launch.AgentName, StringComparison.OrdinalIgnoreCase)))
+                throw new InvalidOperationException(UiText.Say($"'{launch.AgentName}' sta lavorando adesso: riprova quando ha finito.", $"'{launch.AgentName}' is working right now: try again when it has finished."));
+            var branch = await _worktree.BranchOfActivityAsync(projectPath, run, ct);
+            if (branch == null)
+                throw new InvalidOperationException(UiText.Say($"La copia di questo lancio non c'è più: '{launch.AgentName}' è stato rilanciato dopo, o il suo ramo è stato cancellato.",
+                    $"The copy of this launch is gone: '{launch.AgentName}' was launched again later, or its branch was deleted."));
+
+            var desk = await _worktree.MaterializeForReviewAsync(projectPath, launch.AgentName, branch, ct);
+            try
+            {
+                var old = await _worktree.CatchUpEmptyCopyAsync(projectPath, desk, ct);
+                if (old != null) _logger.LogWarning("[Dispatcher] copia di '{Agent}' non aggiornata al progetto: {Why}", launch.AgentName, old);
+                using (var scope = _scopeFactory.CreateScope())
+                    scope.ServiceProvider.GetRequiredService<IAgentWorktreeHoldService>().Open(projectPath, launch.AgentName, reason);
+                return (launch.AgentName, old == null ? null
+                    : UiText.Say($"La copia è rimasta alla versione del lancio, senza le novità del progetto ({old}).", $"The copy stayed at the version of the launch, without what is new in the project ({old})."));
+            }
+            finally { _worktree.ReleaseSlot(desk); }
+        }
+
+        private AgentLaunch LaunchOf(string run)
+        {
+            if (string.IsNullOrWhiteSpace(run)) return null;
+            using var scope = _scopeFactory.CreateScope();
+            var db = scope.ServiceProvider.GetRequiredService<IUserSettingsDB>();
+            db.BeginTransaction();
+            var found = db.GetDal<AgentLaunch>().GetList().Where(l => l.RunId == run).ToList().FirstOrDefault();
             db.Commit();
             return found;
         }
@@ -308,7 +366,7 @@ namespace MdExplorer.Services.AgentRun
 
         private async Task RunCopyRerunAsync(CopyRerunPlan plan, string note, IDisposable slot, string deskPath, string key)
         {
-            var projectPath = plan.Request.ProjectPath;
+            var projectPath = plan.ProjectPath;
             var entry = plan.Entry;
             var snapshot = plan.Assignment;
             string error = null;
@@ -332,13 +390,20 @@ namespace MdExplorer.Services.AgentRun
                 }
 
                 var catalog = _registry.GetCatalog(projectPath);
-                var body = plan.AssignmentText + UiText.Say(
+                // Senza una consegna, ciò che conta come lavoro dell'agente sono i commit nati da qui in poi: i ritocchi no.
+                var before = plan.NothingDelivered ? await _worktree.UnpublishedCommitsAsync(deskPath, plan.LocalBranch, CancellationToken.None) : 0;
+                var run = Guid.NewGuid();
+                var body = plan.AssignmentText + (plan.NothingDelivered ? UiText.Say(
+                    "\n\n---\nStai RIFACENDO questo incarico nella tua copia di lavoro, su richiesta di chi ne risponde: la volta scorsa hai " +
+                    "finito senza consegnare file, e la tua scheda può essere stata ritoccata. Fai il lavoro secondo la scheda di adesso.",
+                    "\n\n---\nYou are REDOING this assignment in your working copy, at the request of your owner: last time you finished " +
+                    "without delivering files, and your card may have been adjusted. Do the work following the card as it is now.") : UiText.Say(
                     "\n\n---\nStai RIFACENDO questo incarico nella tua copia di lavoro, su richiesta di chi ne risponde: il lavoro che avevi " +
                     "consegnato è già qui, e la tua scheda può essere stata ritoccata. Rifai il lavoro secondo la scheda di adesso, " +
                     "aggiornando o sostituendo ciò che avevi consegnato.",
                     "\n\n---\nYou are REDOING this assignment in your working copy, at the request of your owner: the work you had " +
                     "delivered is already here, and your card may have been adjusted. Redo the work following the card as it is now, " +
-                    "updating or replacing what you had delivered.");
+                    "updating or replacing what you had delivered."));
                 if (!string.IsNullOrWhiteSpace(note))
                     body += UiText.Say("\nIndicazioni per questo rifacimento: ", "\nNotes for this redo: ") + note.Trim();
 
@@ -348,7 +413,7 @@ namespace MdExplorer.Services.AgentRun
                 {
                     outcome = await _llmWaker.WakeAsync(new LlmWakeRequest
                     {
-                        RunId = Guid.NewGuid(),
+                        RunId = run,
                         // Lo stesso incarico: i valori che l'agente calcola per il giro vanno al passo giusto.
                         TriggerMessageId = plan.Manual ? null : snapshot.Id,
                         IsTask = plan.Manual,
@@ -395,20 +460,34 @@ namespace MdExplorer.Services.AgentRun
                     error = UiText.Say($"il commit del lavoro rifatto è fallito ({notSaved})", $"committing the redone work failed ({notSaved})");
                     return;
                 }
-                var notPublished = await _mergeRequests.PublishCopyAsync(projectPath, entry.Name, deskPath, plan.Request.LocalBranch, CancellationToken.None);
+                if (plan.NothingDelivered && await _worktree.UnpublishedCommitsAsync(deskPath, plan.LocalBranch, CancellationToken.None) == before)
+                {
+                    // Ancora nessun file: una consegna con i soli ritocchi della persona non sarebbe il lavoro dell'agente.
+                    _logger.LogInformation("[Dispatcher] '{Agent}' rieseguito nella copia: ancora nessun file da consegnare.", entry.Name);
+                    if (!AgentRunJobService.MarkNothingDelivered(_scopeFactory, run.ToString("N"), plan.RunId))
+                        _deliveryReporter.ReportNothingDelivered(projectPath, entry.Name, plan.RunId, outcome.Output);
+                    return;
+                }
+                var notPublished = await _mergeRequests.PublishCopyAsync(projectPath, entry.Name, deskPath, plan.LocalBranch, CancellationToken.None);
                 if (notPublished != null)
                 {
                     error = UiText.Say($"il lavoro rifatto non è stato pubblicato ({notPublished})", $"the redone work was not published ({notPublished})");
                     return;
                 }
-                var updated = _mergeRequests.Get(plan.Request.Id);
+                var updated = plan.RequestId != null ? _mergeRequests.Get(plan.RequestId.Value)
+                    : _mergeRequests.Pending(projectPath).FirstOrDefault(r => string.Equals(r.LocalBranch, plan.LocalBranch, StringComparison.Ordinal));
+                if (updated == null)
+                {
+                    error = UiText.Say($"il lavoro è pubblicato sul ramo '{plan.LocalBranch}', ma senza una richiesta di approvazione", $"the work is published on the branch '{plan.LocalBranch}', but without an approval request");
+                    return;
+                }
                 files = _mergeRequests.FilesOf(updated).Count;
                 var publishedBranch = updated.PublishedBranch;
                 try
                 {
                     await _hubContext.Clients.All.SendAsync("agentMergeRequested", new
                     {
-                        projectPath, agentName = entry.Name, branch = publishedBranch, files, requestId = updated?.Id, runId = plan.Request.RunId,
+                        projectPath, agentName = entry.Name, branch = publishedBranch, files, requestId = updated?.Id, runId = plan.RunId,
                     });
                 }
                 catch (Exception ex) { _logger.LogWarning(ex, "[Dispatcher] notifica della consegna rifatta non inviata."); }

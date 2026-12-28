@@ -1276,6 +1276,8 @@ namespace MdExplorer.Controllers.A2A
         /// <summary>Ciò che serve a dire, per ogni messaggio, cosa la persona può rispondere e se può farlo adesso.</summary>
         private sealed class MailContext
         {
+            /// <summary>I turni lanciati a mano in una copia, di cui si conoscono i valori.</summary>
+            public HashSet<string> Launches { get; } = new(StringComparer.OrdinalIgnoreCase);
             /// <summary>Per turno di lavoro: lo stato della richiesta di approvazione del suo artefatto.</summary>
             public Dictionary<string, string> ArtifactByRun { get; } = new(StringComparer.OrdinalIgnoreCase);
             /// <summary>Gli agenti la cui scheda dichiara risposte (chiave: progetto + nome).</summary>
@@ -1315,6 +1317,7 @@ namespace MdExplorer.Controllers.A2A
                 foreach (var r in _session.GetDal<AgentMergeRequest>().GetList().ToList()
                              .Where(r => !string.IsNullOrEmpty(r.RunId) && runs.Contains(r.RunId)))
                     context.ArtifactByRun[r.RunId] = r.Status;
+                context.Launches.UnionWith(_session.GetDal<AgentLaunch>().GetList().Select(l => l.RunId).ToList().Where(runs.Contains));
                 _session.Commit();
             }
             if (runs.Count > 0)
@@ -1365,6 +1368,10 @@ namespace MdExplorer.Controllers.A2A
 
         private object ToInboxDto(AgentMessage m) => ToInboxDto(m, null);
 
+        /// <summary>Il turno di questo messaggio ha una consegna: per un «finito senza file», è arrivata rieseguendolo.</summary>
+        private static bool HasArtifact(AgentMessage m, MailContext context)
+            => context != null && !string.IsNullOrEmpty(m.RunId) && context.ArtifactByRun.ContainsKey(m.RunId);
+
         private object ToInboxDto(AgentMessage m, MailContext context) => new
         {
             // Le risposte che l'agente propone: i pulsanti sotto il messaggio.
@@ -1378,9 +1385,13 @@ namespace MdExplorer.Controllers.A2A
             // Il «tocca a te» di un passo di una persona: i pulsanti sono i suoi esiti e chiudono il passo.
             personStep = MdExplorer.Features.Agents.AgentTexts.IsWorkflowQuestion(m.TriggerSource),
             // Un agente lanciato a mano che ha finito senza consegnare file: da fare finché non si apre.
-            nothingDelivered = m.TriggerSource == MdExplorer.Features.Agents.AgentTexts.NothingDeliveredSource,
+            nothingDelivered = m.TriggerSource == MdExplorer.Features.Agents.AgentTexts.NothingDeliveredSource && !HasArtifact(m, context),
+            // Il lancio da cui si può entrare nella sua copia per rieseguirlo; null = non c'è (di una versione precedente).
+            launchRun = m.TriggerSource == MdExplorer.Features.Agents.AgentTexts.NothingDeliveredSource && !HasArtifact(m, context)
+                && context != null && context.Launches.Contains(m.RunId ?? "") ? m.RunId : null,
             // Un lavoro andato male, di qualunque tipo: la riga è rossa.
-            failed = MdExplorer.Features.Agents.AgentTexts.IsFailure(m.TriggerSource),
+            failed = MdExplorer.Features.Agents.AgentTexts.IsFailure(m.TriggerSource)
+                && !(m.TriggerSource == MdExplorer.Features.Agents.AgentTexts.NothingDeliveredSource && HasArtifact(m, context)),
             // «Rifai o tieni?» dopo un ritorno a un passo precedente (D17): i pulsanti decidono, non chiudono un passo.
             recheck = m.TriggerSource == MdExplorer.Features.Agents.AgentTexts.RecheckSource,
             // L'artefatto del turno che ha scritto questo messaggio: pending = ancora da decidere, rejected =

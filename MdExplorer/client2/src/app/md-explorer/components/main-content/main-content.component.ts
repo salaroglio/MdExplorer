@@ -417,8 +417,9 @@ export class MainContentComponent implements OnInit, AfterViewInit, OnDestroy {
     this.agentWorkspace.rerunEnded$.pipe(takeUntil(this.destroy$)).subscribe(end => this.snackBar.open(
       end.error
         ? this.translate.instant('MAIN_CONTENT.AGENT_RERUN_ERROR', { agent: end.agent, error: end.error })
+        : !end.files ? this.translate.instant('MAIN_CONTENT.AGENT_RERUN_NOTHING', { agent: end.agent })
         : this.translate.instant('MAIN_CONTENT.AGENT_RERUN_DONE', { agent: end.agent, files: end.files }),
-      this.translate.instant('COMMON.CLOSE'), { duration: end.error ? 20000 : 9000 }));
+      this.translate.instant('COMMON.CLOSE'), { duration: end.error || !end.files ? 20000 : 9000 }));
 
     this.reviewContext.agent$.pipe(takeUntil(this.destroy$)).subscribe(agent => {
       this.reviewAgent = agent;

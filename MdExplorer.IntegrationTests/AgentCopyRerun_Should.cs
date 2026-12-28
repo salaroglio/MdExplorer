@@ -228,6 +228,106 @@ namespace MdExplorer.IntegrationTests
             StringAssert.Contains(Git(path, "show origin/main:worker.agent.md").Out, "per <taglio>");
         }
 
+        /// <summary>
+        /// Finito senza consegnare file (28/12/2026): dalla posta si entra nella sua copia, aggiornata al progetto di adesso, e
+        /// lo si riesegue con i suoi valori. La consegna nasce solo quando l'agente produce file, non per i ritocchi alla scheda.
+        /// </summary>
+        [TestMethod]
+        public async Task Run_again_a_manual_launch_that_delivered_nothing()
+        {
+            if (!GitAvail()) { Assert.Inconclusive("git non disponibile."); return; }
+
+            using var ctx = new AgentCityContext();
+            var (_, path) = SetupGitProject(ctx, "riesegui-vuoto");
+            ctx.WriteLlmCitizen(path, "worker", "Lavoratore", new[] { "*" });
+            var cardFile = Path.Combine(path, "worker.agent.md");
+            ctx.Factory.Services.GetRequiredService<IProjectMetadataService>().SetAgentCity(path, new AgentCityConfig { Enabled = true });
+            ctx.OwnAgents(path, "worker");
+            Git(path, "add -A"); Git(path, "commit -m scheda"); Git(path, "push origin main");
+            ctx.IndexAgentFiles(path);
+            var svc = ctx.Factory.Services.GetRequiredService<IAgentMergeRequestService>();
+            var worktrees = ctx.Factory.Services.GetRequiredService<IAgentWorktreeManager>();
+            var dispatcher = ctx.Factory.Services.GetRequiredService<AgentMessageDispatcher>();
+
+            async Task<System.Collections.Generic.List<System.Text.Json.JsonElement>> Red()
+            {
+                var json = await ctx.Client.GetStringAsync("/api/A2A/mailbox/inbox?projectPath=" + Uri.EscapeDataString(path));
+                var root = System.Text.Json.JsonDocument.Parse(json).RootElement;
+                var list = root.ValueKind == System.Text.Json.JsonValueKind.Array ? root : root.GetProperty("messages");
+                return list.EnumerateArray().Where(m => m.GetProperty("nothingDelivered").GetBoolean()).ToList();
+            }
+            async Task<string> LaunchEmpty()
+            {
+                var before = (await Red()).Count;
+                var (launched, answer) = await ctx.PostJson("/api/AgentPrompts/launch", System.Text.Json.JsonSerializer.Serialize(new
+                { projectPath = path, agentFilePath = cardFile, prompt = "Leggi <doc>.", useWorktree = true, parameterValues = new { doc = "manca.md" } }));
+                Assert.AreEqual(System.Net.HttpStatusCode.OK, launched, answer);
+                for (var i = 0; i < 60 && (await Red()).Count == before; i++) await Task.Delay(300);
+                var red = await Red();
+                Assert.AreEqual(before + 1, red.Count);
+                return red.Select(m => m.GetProperty("launchRun").GetString())
+                    .First(r => r == worktrees.ListSlotsAsync(path).Result.Single(s => s.Agent == "worker").Activity);
+            }
+            Task<(System.Net.HttpStatusCode, string)> Take(string run)
+                => ctx.PostJson("/api/AgentWorkspace/take-launch", System.Text.Json.JsonSerializer.Serialize(new { projectPath = path, run }));
+
+            ctx.Runner.Behavior = (_, _) => Task.FromResult("manca il documento");
+            var first = await LaunchEmpty();
+            var run = await LaunchEmpty();
+            Assert.AreNotEqual(first, run);
+            Assert.AreEqual(0, svc.Pending(path).Count);
+
+            // Il ramo vuoto l'ha ripreso il secondo lancio: nella copia del primo non si entra più, e lo si dice.
+            var (status, body) = await Take(first);
+            Assert.AreEqual(System.Net.HttpStatusCode.UnprocessableEntity, status, body);
+
+            // Il documento che mancava adesso c'è nel progetto: entrando, c'è anche nella copia.
+            File.WriteAllText(Path.Combine(path, "manca.md"), "# eccolo\n");
+            Git(path, "add -A"); Git(path, "commit -m documento"); Git(path, "push origin main");
+            (status, body) = await Take(run);
+            Assert.AreEqual(System.Net.HttpStatusCode.OK, status, body);
+            var desk = (await worktrees.ListSlotsAsync(path)).Single(s => s.Agent == "worker");
+            Assert.IsTrue(desk.Held); Assert.IsFalse(desk.Running);
+            Assert.IsTrue(File.Exists(Path.Combine(desk.Path, "manca.md")), "la copia è quella del progetto di adesso");
+
+            var plan = await dispatcher.PlanCopyRerunAsync(path, "worker");
+            Assert.IsNull(plan.WhyNot, plan.WhyNot);
+            Assert.IsTrue(plan.NothingDelivered);
+            Assert.AreEqual("manca.md", plan.Values.Single().Value);
+
+            async Task Again()
+            {
+                var calls = ctx.Runner.Calls;
+                Assert.IsNull(await dispatcher.StartCopyRerunAsync(path, "worker", null, false));
+                for (var i = 0; i < 100 && (dispatcher.IsRerunningInCopy(path, "worker") || ctx.Runner.Calls == calls); i++) await Task.Delay(300);
+            }
+
+            // Scheda ritoccata, ma ancora nessun file: niente consegna con i soli ritocchi, e la posta lo ridice.
+            File.AppendAllText(Path.Combine(desk.Path, "worker.agent.md"), "\nScrivi sempre un file.\n");
+            var said = (await Red()).Count;
+            await Again();
+            Assert.AreEqual(0, svc.Pending(path).Count, "i ritocchi della persona non sono il lavoro dell'agente");
+            var red = await Red();
+            Assert.AreEqual(said + 1, red.Count);
+            Assert.AreEqual(2, red.Count(m => m.GetProperty("launchRun").GetString() == run), "anche il nuovo messaggio porta alla stessa copia");
+
+            // Questa volta il file c'è: nasce la consegna, legata al lancio, e si può ancora rieseguire.
+            ctx.Runner.Behavior = (req, _) =>
+            {
+                File.WriteAllText(Path.Combine(req.WorkingDirectory, "sintesi.md"), "# fatto\n");
+                return Task.FromResult("fatto");
+            };
+            await Again();
+            var request = svc.Pending(path).Single();
+            Assert.AreEqual(run, request.RunId);
+            Assert.IsTrue(svc.FilesOf(request).Any(f => f.Path == "sintesi.md"));
+            Assert.IsFalse((await Red()).Any(m => m.TryGetProperty("launchRun", out var r) && r.GetString() == run), "non è più «senza file»");
+            plan = await dispatcher.PlanCopyRerunAsync(path, "worker");
+            Assert.IsNull(plan.WhyNot, plan.WhyNot);
+            Assert.AreEqual(request.Id, plan.RequestId);
+            Assert.AreEqual("manca.md", plan.Values.Single().Value);
+        }
+
         /// <summary>Provato due volte, l'agente ha due consegne: si riesegue quella in cui si è entrati, con i SUOI valori.</summary>
         [TestMethod]
         public async Task Run_again_the_delivery_of_the_copy_not_the_latest_one()

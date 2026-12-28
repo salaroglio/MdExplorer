@@ -114,6 +114,12 @@ export class AgentWorkspaceService {
 
   private roundPath: string | null = null;
 
+  /** Un lancio finito senza consegnare file: la sua copia torna su un posto di lavoro, poi ci si entra. */
+  takeLaunch(run: string): Observable<{ agent: string; notice: string | null } | null> {
+    return this.http.post<{ agent: string; notice: string | null }>('../api/AgentWorkspace/take-launch', { projectPath: this.body('').projectPath, run }).pipe(
+      switchMap(taken => this.enter(taken.agent).pipe(map(entered => entered ? taken : null))));
+  }
+
   enter(agentName: string): Observable<{ worktreePath: string; branch: string } | null> {
     if (this.busy$.value) return of(null);
     // Dalla copia di un giro si passa alla copia dell'agente passando dal progetto: la copia del giro resta com'è.

@@ -173,6 +173,33 @@ namespace MdExplorer.Controllers.A2A
             return Ok(new { worktreePath = desk.Path, branch = desk.Branch, slot = desk.Index });
         }
 
+        public sealed class TakeLaunchRequest
+        {
+            public string? ProjectPath { get; set; }
+            public string? Run { get; set; }
+        }
+
+        /// <summary>
+        /// «Ci metto mano» su un lancio a mano finito senza consegnare file (28/12/2026): rimette la sua copia su un posto di
+        /// lavoro. Nella copia si entra poi con <c>enter</c>, come per una consegna.
+        /// </summary>
+        [HttpPost("take-launch")]
+        public async Task<IActionResult> TakeLaunch([FromBody] TakeLaunchRequest body, System.Threading.CancellationToken ct)
+        {
+            if (string.IsNullOrWhiteSpace(body?.ProjectPath) || string.IsNullOrWhiteSpace(body.Run))
+                return BadRequest(new { error = UiText.Say("projectPath e run sono obbligatori.", "projectPath and run are required.") });
+            try
+            {
+                var (agent, notice) = await _dispatcher.TakeLaunchAsync(body.ProjectPath, body.Run, InsideReason, ct);
+                return Ok(new { agent, notice });
+            }
+            catch (InvalidOperationException ex)
+            {
+                _logger.LogWarning("[Workspace] copia del lancio {Run} non riaperta: {Why}", body.Run, ex.Message);
+                return UnprocessableEntity(new { error = ex.Message });
+            }
+        }
+
         /// <summary>
         /// MarkAgent lavora nella cartella della finestra, quindi adesso nella copia: glielo si dice (02/12/2026), con il
         /// ramo, la scheda dell'agente e il passo del giro di cui si sta rivedendo la consegna. Arriva in testa al prossimo
@@ -208,6 +235,7 @@ namespace MdExplorer.Controllers.A2A
                     var given = string.Join("; ", plan.Values.Select(v => v.Key + " = " + v.Value.Replace("\n", ", ")));
                     text.Append(UiText.Say(" L'agente è stato lanciato a mano, fuori da un workflow", " The agent was launched by hand, outside a workflow"));
                     if (given.Length > 0) text.Append(UiText.Say($", con questi valori: {given}", $", with these values: {given}"));
+                    if (plan.NothingDelivered) text.Append(UiText.Say(", e ha finito senza consegnare file", ", and it finished without delivering files"));
                     text.Append('.');
                 }
                 text.Append(UiText.Say(
@@ -237,6 +265,7 @@ namespace MdExplorer.Controllers.A2A
                 workflow = round?.Title,
                 step = plan.RoundId == null ? null : _workflow.StepLabel(body.ProjectPath, plan.RoundId, plan.StepId) ?? plan.StepId,
                 manual = plan.Manual,
+                nothingDelivered = plan.NothingDelivered,
                 launchedAt = plan.LaunchedAt == null ? (DateTime?)null : DateTime.SpecifyKind(plan.LaunchedAt.Value, DateTimeKind.Utc),
                 promptFromCard = plan.PromptFromCard,
                 values = (plan.Manual ? plan.Values : round?.NamedValues ?? Array.Empty<System.Collections.Generic.KeyValuePair<string, string>>())

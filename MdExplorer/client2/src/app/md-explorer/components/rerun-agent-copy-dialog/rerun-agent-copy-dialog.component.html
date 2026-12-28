@@ -85,7 +85,7 @@
                 [placeholder]="'RERUN_COPY.NOTE_PLACEHOLDER' | translate"></textarea>
     </mat-form-field>
 
-    <p class="rerun-copy-after">{{ 'RERUN_COPY.AFTER' | translate }}</p>
+    <p class="rerun-copy-after">{{ (plan.nothingDelivered ? 'RERUN_COPY.AFTER_NOTHING' : 'RERUN_COPY.AFTER') | translate }}</p>
   </ng-container>
 </mat-dialog-content>
 
