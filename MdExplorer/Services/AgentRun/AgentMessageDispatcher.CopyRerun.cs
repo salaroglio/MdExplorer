@@ -9,6 +9,7 @@ using Ad.Tools.Dal.Extensions;
 using MdExplorer.Abstractions.DB;
 using MdExplorer.Abstractions.Entities.UserDB;
 using MdExplorer.Features.Agents;
+using MdExplorer.Features.Execution;
 using MdExplorer.Features.Services;
 using MdExplorer.Services.AgentRegistry;
 using Microsoft.AspNetCore.SignalR;
@@ -40,6 +41,15 @@ namespace MdExplorer.Services.AgentRun
         /// <summary>Quelli ancora senza valore: finché ce n'è uno non si rilancia.</summary>
         public IReadOnlyList<string> Missing { get; init; } = Array.Empty<string>();
 
+        /// <summary>Il lavoro viene da un lancio senza messaggio (a mano o pianificato), non da un incarico.</summary>
+        public bool Manual { get; init; }
+        public DateTime? LaunchedAt { get; init; }
+        /// <summary>I valori del lancio (per un giro li dice il giro).</summary>
+        public IReadOnlyList<KeyValuePair<string, string>> Values { get; init; } = Array.Empty<KeyValuePair<string, string>>();
+        /// <summary>Lancio a mano: il prompt è quello ritoccato nella copia; false = quello lanciato.</summary>
+        public bool PromptFromCard { get; init; }
+
+        internal Guid? LaunchId { get; init; }
         internal AgentMergeRequest Request { get; init; }
         internal AgentMessage Assignment { get; init; }
         internal AgentRegistryEntry Entry { get; init; }
@@ -77,17 +87,28 @@ namespace MdExplorer.Services.AgentRun
         {
             CopyRerunPlan No(string it, string en) => new CopyRerunPlan { Agent = agentName, WhyNot = UiText.Say(it, en) };
 
-            var request = _mergeRequests.Pending(projectPath)
+            var desk = (await _worktree.ListSlotsAsync(projectPath, ct))
+                .FirstOrDefault(x => string.Equals(x.Agent, agentName, StringComparison.OrdinalIgnoreCase));
+            // Un agente provato più volte ha più consegne in attesa: vale quella del ramo su cui è la copia, non l'ultima.
+            var waiting = _mergeRequests.Pending(projectPath)
                 .Where(r => string.Equals(r.AgentName, agentName, StringComparison.OrdinalIgnoreCase))
-                .OrderByDescending(r => r.CreatedAt).FirstOrDefault();
+                .OrderByDescending(r => r.CreatedAt).ToList();
+            var request = desk == null ? waiting.FirstOrDefault()
+                : waiting.FirstOrDefault(r => string.Equals(r.LocalBranch, desk.Branch, StringComparison.Ordinal));
             if (request == null)
                 return No($"'{agentName}' non ha una consegna in attesa: non c'è un lavoro da rifare.", $"'{agentName}' has no delivery waiting: there is no work to redo.");
-            if (!Guid.TryParse(request.TriggerMessageId, out var messageId))
-                return No("Questa consegna non viene da un incarico (è un lancio a mano): qui il rilancio nella copia non c'è ancora.",
-                          "This delivery does not come from an assignment (it is a manual launch): the relaunch in the copy is not available here yet.");
-
-            AgentMessage assignment;
-            using (var scope = _scopeFactory.CreateScope())
+            // Senza messaggio è un lancio a mano o pianificato: vale ciò che si è salvato alla partenza (28/12/2026).
+            var manual = !Guid.TryParse(request.TriggerMessageId, out var messageId);
+            AgentLaunch launch = null;
+            AgentMessage assignment = null;
+            if (manual)
+            {
+                launch = LaunchOf(request);
+                if (launch == null)
+                    return No($"MdExplorer non ha i valori con cui '{agentName}' è stato lanciato: è partito con una versione precedente, o su un altro computer. Rilancialo dalla finestra di lancio.",
+                              $"MdExplorer does not have the values '{agentName}' was launched with: it started with an earlier version, or on another computer. Launch it again from the launch window.");
+            }
+            else using (var scope = _scopeFactory.CreateScope())
             {
                 var db = scope.ServiceProvider.GetRequiredService<IUserSettingsDB>();
                 db.BeginTransaction();
@@ -95,32 +116,36 @@ namespace MdExplorer.Services.AgentRun
                 db.Commit();
                 assignment = msg == null ? null : Clone(msg);
             }
-            if (assignment == null)
+            if (!manual && assignment == null)
                 return No("L'incarico di questa consegna non è più in posta: non so che cosa far rifare all'agente.",
                           "The assignment of this delivery is no longer in the mail: I do not know what to have the agent redo.");
 
             var entry = _registry.RefreshCatalog(projectPath)
                 .FirstOrDefault(e => e.IsCitizen && string.Equals(e.Name, agentName, StringComparison.OrdinalIgnoreCase));
+            // A mano si lancia anche un agente che non è (ancora) della città: basta la sua scheda.
+            var outsider = entry == null && manual && File.Exists(launch.AgentFilePath);
+            if (outsider) entry = Outsider(agentName, launch.AgentFilePath);
             if (entry == null || string.IsNullOrWhiteSpace(entry.AgentFilePath))
                 return No($"L'agente «{agentName}» non è nella città degli agenti di questo progetto.", $"The agent «{agentName}» is not in this project's agent city.");
 
-            var desk = (await _worktree.ListSlotsAsync(projectPath, ct))
-                .FirstOrDefault(x => string.Equals(x.Agent, agentName, StringComparison.OrdinalIgnoreCase));
             if (desk == null || !desk.Held)
-                return No($"Il rilancio nella copia si fa da dentro la copia di '{agentName}': entraci con «Ci metto mano».",
-                          $"The relaunch in the copy is done from inside the copy of '{agentName}': enter it with «Take it over».");
+                return No($"L'agente si riesegue da dentro la copia di '{agentName}': entraci con «Ci metto mano».",
+                          $"The agent is run again from inside the copy of '{agentName}': enter it with «Take it over».");
 
             // Le responsabilità sono quelle DELLA COPIA, come la scheda (D15 del ramo del workflow, 06/12/2026): mentre si mette a
             // punto un agente, ciò che si scrive nella copia vale subito, anche senza commit.
             var copyFiles = MdExplorer.Features.Agents.Workflow.ProjectFiles.Disk(desk.Path);
-            var owner = _wakeGuard.Check(projectPath, entry.Name, copyFiles);
+            var owner = outsider ? null : _wakeGuard.Check(projectPath, entry.Name, copyFiles);
+            // Un lancio a mano è partito con le responsabilità del progetto, che nella copia possono mancare (non ancora salvate in git).
+            if (manual && owner != null && !owner.CanWorkHere) owner = _wakeGuard.Check(projectPath, entry.Name);
             if (owner != null && !owner.CanWorkHere)
                 return new CopyRerunPlan { Agent = agentName, WhyNot = owner.Explain(UiText.Current) };
 
             // La fiducia: quella data all'agente su questo computer, o, per un passo di un giro, quella automatica per gli agenti
             // che le responsabilità assegnano a chi rilancia (D14, come quando il passo è partito).
-            var roundTrust = !string.IsNullOrWhiteSpace(assignment.WorkflowRound) && owner?.Kind == AgentOwnerKind.Mine;
-            if (!entry.Trusted && !entry.TrustDecayed && !roundTrust)
+            var roundTrust = !string.IsNullOrWhiteSpace(assignment?.WorkflowRound) && owner?.Kind == AgentOwnerKind.Mine;
+            // Un lancio a mano non la chiede: la persona l'ha lanciato lei.
+            if (!manual && !entry.Trusted && !entry.TrustDecayed && !roundTrust)
                 return No($"L'agente «{agentName}» non è fidato su questo computer: prima concedigli la fiducia nel pannello «Città degli agenti».",
                           $"The agent «{agentName}» is not trusted on this computer: trust it first in the «City of agents» panel.");
 
@@ -128,7 +153,8 @@ namespace MdExplorer.Services.AgentRun
             var relative = Path.GetRelativePath(projectPath, entry.AgentFilePath);
             var cardInCopy = Path.Combine(desk.Path, relative);
             if (!File.Exists(cardInCopy))
-                return No($"Nella copia manca la scheda dell'agente ({relative}).", $"The agent's card is missing in the copy ({relative}).");
+                return No($"Nella copia manca la scheda dell'agente ({relative}): non era ancora salvata in git quando è partito. Salvala e lancialo di nuovo.",
+                          $"The agent's card is missing in the copy ({relative}): it was not in git yet when the agent started. Commit it and launch it again.");
             var content = await File.ReadAllTextAsync(cardInCopy, ct);
             var parsed = new MdExplorer.Features.Yaml.YamlAgentCardParser().GetDescriptor(content);
             var cardError = AgentCardRules.LaunchError(parsed, entry.Name, _projectMetadata.GetAgentCards(projectPath)?.RequireToolsAndRuntime == true);
@@ -137,8 +163,19 @@ namespace MdExplorer.Services.AgentRun
 
             // L'incarico: per un passo di un giro si ricompone dal prompt della scheda DELLA COPIA, con i valori del giro di
             // allora (04/12/2026); un incarico che non viene da un giro resta il suo testo.
-            CopyRedo redo;
-            try { redo = _workflow.RedoInCopy(assignment, content, newValues); }
+            CopyRedo redo = null;
+            ManualLaunchRedo again = null;
+            if (manual)
+            {
+                again = ManualLaunchRedo.Compose(launch.Prompt, launch.CopyPrompt, ValuesOf(launch), content, newValues);
+                var (provider, model) = AgentRunJobService.RequestedEngine(new AgentRunRequestModel { Engine = launch.Engine, Model = launch.Model }, content);
+                assignment = new AgentMessage
+                {
+                    ProjectPath = projectPath, FromAgent = ConversationHopGuard.UserRecipient, ToAgent = entry.Name,
+                    Body = AgentPromptPaths.RelativeToProject(again.Body, projectPath), TriggerSource = "manual", StartProvider = provider, StartModel = model,
+                };
+            }
+            else try { redo = _workflow.RedoInCopy(assignment, content, newValues); }
             catch (InvalidOperationException ex) { return No(ex.Message, ex.Message); }
             catch (ArgumentException ex) { return No(ex.Message, ex.Message); }
             if (redo != null) assignment.Body = redo.Body;
@@ -147,7 +184,8 @@ namespace MdExplorer.Services.AgentRun
             var hashNow = AgentTrustHasher.ComputeHash(parsed.Card, parsed.Tools);
             // La fiducia è stata data alla scheda del progetto: quella della copia la eredita finché la parte importante
             // (interfaccia e strumenti) è la stessa. Se è cambiata, la persona lo vede e lo conferma per questo rilancio.
-            var changed = !string.Equals(hashNow, entry.A2ABlockHash ?? entry.CurrentA2ABlockHash, StringComparison.Ordinal);
+            // Per un lancio a mano il confronto è con la scheda del progetto, quella lanciata.
+            var changed = !string.Equals(hashNow, (manual ? null : entry.A2ABlockHash) ?? entry.CurrentA2ABlockHash, StringComparison.Ordinal);
 
             return new CopyRerunPlan
             {
@@ -161,14 +199,66 @@ namespace MdExplorer.Services.AgentRun
                 ToolsNow = toolsNow,
                 Running = desk.Running || IsRerunningInCopy(projectPath, entry.Name),
                 AssignmentText = WithOwnerNote(assignment, WithReworkNote(assignment)),
-                NewValues = redo?.NewValues ?? Array.Empty<EntryPoint>(),
-                Missing = redo?.Missing ?? Array.Empty<string>(),
+                NewValues = again?.NewValues.Select(v => new EntryPoint { Id = v.Id, Label = v.Label, Required = true, Value = v.Value }).ToList()
+                    ?? redo?.NewValues ?? Array.Empty<EntryPoint>(),
+                Missing = again?.NewValues.Where(v => v.Value == null).Select(v => v.Label).ToList() ?? redo?.Missing ?? Array.Empty<string>(),
+                Manual = manual,
+                LaunchedAt = launch?.StartedAt,
+                LaunchId = launch?.Id,
+                Values = again?.Values ?? Array.Empty<KeyValuePair<string, string>>(),
+                PromptFromCard = again?.FromCard ?? false,
                 Request = request,
                 Assignment = assignment,
                 Entry = entry,
                 CardContent = content,
                 DeskPath = desk.Path,
             };
+        }
+
+        private AgentLaunch LaunchOf(AgentMergeRequest request)
+        {
+            if (string.IsNullOrWhiteSpace(request.RunId)) return null;
+            using var scope = _scopeFactory.CreateScope();
+            var db = scope.ServiceProvider.GetRequiredService<IUserSettingsDB>();
+            db.BeginTransaction();
+            var found = db.GetDal<AgentLaunch>().GetList().Where(l => l.RunId == request.RunId).ToList().FirstOrDefault();
+            db.Commit();
+            return found;
+        }
+
+        private static Dictionary<string, string> ValuesOf(AgentLaunch launch)
+            => string.IsNullOrWhiteSpace(launch.ParameterValuesJson) ? new Dictionary<string, string>()
+                : System.Text.Json.JsonSerializer.Deserialize<Dictionary<string, string>>(launch.ParameterValuesJson);
+
+        /// <summary>Un agente senza blocco a2a, letto dalla sua scheda nel progetto.</summary>
+        private static AgentRegistryEntry Outsider(string name, string cardPath)
+        {
+            var parsed = new MdExplorer.Features.Yaml.YamlAgentCardParser().GetDescriptor(File.ReadAllText(cardPath));
+            return new AgentRegistryEntry
+            {
+                Name = name, AgentFilePath = cardPath, Tools = (parsed.Tools ?? new List<string>()).ToList(),
+                CurrentA2ABlockHash = AgentTrustHasher.ComputeHash(parsed.Card, parsed.Tools),
+            };
+        }
+
+        /// <summary>I valori dati rieseguendo restano con il lancio: la volta dopo non si richiedono.</summary>
+        private void KeepNewValues(CopyRerunPlan plan)
+        {
+            if (plan.LaunchId == null || plan.NewValues.Count == 0) return;
+            using var scope = _scopeFactory.CreateScope();
+            var db = scope.ServiceProvider.GetRequiredService<IUserSettingsDB>();
+            db.BeginTransaction();
+            try
+            {
+                var dal = db.GetDal<AgentLaunch>();
+                var launch = dal.GetList().Where(l => l.Id == plan.LaunchId.Value).ToList().Single();
+                var values = ValuesOf(launch);
+                foreach (var v in plan.NewValues) values[v.Id] = v.Value;
+                launch.ParameterValuesJson = System.Text.Json.JsonSerializer.Serialize(values);
+                dal.Save(launch);
+                db.Commit();
+            }
+            catch { db.Rollback(); throw; }
         }
 
         /// <summary>
@@ -185,12 +275,12 @@ namespace MdExplorer.Services.AgentRun
             if (plan.WhyNot != null) return plan.WhyNot;
             if (plan.Missing.Count > 0)
                 return UiText.Say(
-                    $"Il prompt della scheda nella copia chiede {(plan.Missing.Count == 1 ? "un valore" : "dei valori")} che il giro non ha: {string.Join(", ", plan.Missing)}. Scrivilo nella finestra del rilancio.",
-                    $"The prompt of the card in the copy asks for {(plan.Missing.Count == 1 ? "a value" : "values")} the round does not have: {string.Join(", ", plan.Missing)}. Write it in the relaunch window.");
+                    $"Il prompt della scheda nella copia chiede {(plan.Missing.Count == 1 ? "un valore" : "dei valori")} che {(plan.Manual ? "il lancio" : "il giro")} non ha: {string.Join(", ", plan.Missing)}. Scrivilo nella finestra di «Riesegui l'agente».",
+                    $"The prompt of the card in the copy asks for {(plan.Missing.Count == 1 ? "a value" : "values")} the {(plan.Manual ? "launch" : "round")} does not have: {string.Join(", ", plan.Missing)}. Write it in the «Run the agent again» window.");
             if (plan.CardChanged && !acceptCardChanges)
                 return UiText.Say(
-                    $"Nella copia la scheda di «{plan.Agent}» chiede strumenti o un'interfaccia diversi da quelli di cui ti sei fidato: serve la tua conferma per questo rilancio.",
-                    $"In the copy the card of «{plan.Agent}» asks for tools or an interface different from the ones you trusted: your confirmation is needed for this relaunch.");
+                    $"Nella copia la scheda di «{plan.Agent}» chiede strumenti o un'interfaccia diversi da quelli di cui ti sei fidato: serve la tua conferma per rieseguirlo.",
+                    $"In the copy the card of «{plan.Agent}» asks for tools or an interface different from the ones you trusted: your confirmation is needed to run it again.");
 
             var key = RerunKey(projectPath, plan.Agent);
             if (!_copyReruns.TryAdd(key, 0))
@@ -226,13 +316,14 @@ namespace MdExplorer.Services.AgentRun
             try
             {
                 await Tell(projectPath, entry.Name, "started", null, 0);
+                KeepNewValues(plan);
 
                 // Ciò che la persona (o MarkAgent per lei) ha ritoccato nella copia prima del rilancio resta a suo nome:
                 // il commit dell'agente, dopo, contiene solo il lavoro dell'agente.
                 if ((await _worktree.UncommittedAsync(deskPath, CancellationToken.None)).Count > 0)
                 {
                     var notKept = await _worktree.CommitAllAsync(deskPath,
-                        UiText.Say($"ritocchi nella copia di {entry.Name} prima del rilancio", $"adjustments in the copy of {entry.Name} before the relaunch"), CancellationToken.None);
+                        UiText.Say($"ritocchi nella copia di {entry.Name} prima di rieseguirlo", $"adjustments in the copy of {entry.Name} before running it again"), CancellationToken.None);
                     if (notKept != null)
                     {
                         error = UiText.Say($"non riesco a salvare i ritocchi fatti nella copia ({notKept})", $"I can't save the adjustments made in the copy ({notKept})");
@@ -259,18 +350,19 @@ namespace MdExplorer.Services.AgentRun
                     {
                         RunId = Guid.NewGuid(),
                         // Lo stesso incarico: i valori che l'agente calcola per il giro vanno al passo giusto.
-                        TriggerMessageId = snapshot.Id,
+                        TriggerMessageId = plan.Manual ? null : snapshot.Id,
+                        IsTask = plan.Manual,
                         AgentName = entry.Name,
                         AgentFileContent = plan.CardContent,
                         ProjectPath = projectPath,
                         WorkingDirectory = deskPath,
-                        ConversationId = snapshot.ConversationId.ToString(),
+                        ConversationId = plan.Manual ? null : snapshot.ConversationId.ToString(),
                         FromAgent = snapshot.FromAgent,
                         MessageBody = body,
                         Topics = AgentTopics.Split(snapshot.Topics),
                         Roster = BuildRoster(catalog, entry.Name, projectPath),
                         Ownership = SafeGetOwnership(projectPath, MdExplorer.Features.Agents.Workflow.ProjectFiles.Disk(deskPath)),
-                        RetrievedMemory = await SafeRecallMemoryAsync(snapshot, entry, CancellationToken.None),
+                        RetrievedMemory = plan.Manual ? null : await SafeRecallMemoryAsync(snapshot, entry, CancellationToken.None),
                         DeclaredTools = plan.ToolsNow.ToList(),
                         // La persona è dentro la copia e ha chiesto lei il rilancio; se la scheda è cambiata l'ha confermato.
                         Trusted = true,

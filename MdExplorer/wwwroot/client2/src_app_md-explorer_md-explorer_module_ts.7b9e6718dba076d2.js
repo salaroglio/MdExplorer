@@ -44400,7 +44400,7 @@ class MainContentComponent {
   get rerunningAgent() {
     return this.agentWorkspace.rerunning$.value;
   }
-  /** «Rilancia l'agente qui»: l'agente rifà il suo incarico in questa copia, con la scheda di questa copia. */
+  /** «Riesegui l'agente»: l'agente rifà il suo incarico in questa copia, con la scheda di questa copia. */
   rerunAgentHere() {
     this.agentWorkspace.rerun().subscribe({
       error: err => this.snackBar.open(err?.error?.error || this.translate.instant('MAIN_CONTENT.AGENT_RERUN_FAILED'), this.translate.instant('COMMON.CLOSE'), {
@@ -74539,4 +74539,4 @@ DragDropModule.ɵinj = /* @__PURE__ */_angular_core__WEBPACK_IMPORTED_MODULE_10_
 /***/ })
 
 }]);
-//# sourceMappingURL=src_app_md-explorer_md-explorer_module_ts.bfc1cd86d10c7e7e.js.map
+//# sourceMappingURL=src_app_md-explorer_md-explorer_module_ts.7b9e6718dba076d2.js.map

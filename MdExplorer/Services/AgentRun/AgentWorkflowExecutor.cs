@@ -265,7 +265,7 @@ namespace MdExplorer.Services.AgentRun
         string StartBody(AgentMessage held, IReadOnlyDictionary<string, string> entries);
 
         /// <summary>
-        /// «Rilancia l'agente qui» (04/12/2026): l'incarico di un passo già consegnato, ricomposto con il prompt della scheda
+        /// «Riesegui l'agente» (04/12/2026): l'incarico di un passo già consegnato, ricomposto con il prompt della scheda
         /// <b>della copia</b> e i valori del giro di allora. Null se l'incarico non viene da un giro (resta il suo testo).
         /// Throws <see cref="InvalidOperationException"/>, con che cosa fare, se la scheda della copia non ha più un lavoro
         /// solo con il suo prompt o l'incarico non si compone più.

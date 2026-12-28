@@ -24511,7 +24511,7 @@ class MdServerMessagesService {
     this.agentDelegationRouted$ = new rxjs__WEBPACK_IMPORTED_MODULE_8__.Subject();
     // MarkAgent propone l'avvio di un workflow coi valori ricavati dalla chat: la finestra di avvio si apre già compilata.
     this.workflowStartProposed$ = new rxjs__WEBPACK_IMPORTED_MODULE_8__.Subject();
-    // Il rilancio di un agente nella sua copia («Rilancia l'agente qui»): partito, finito, fallito.
+    // Il rilancio di un agente nella sua copia («Riesegui l'agente»): partito, finito, fallito.
     this.agentCopyRerun$ = new rxjs__WEBPACK_IMPORTED_MODULE_8__.Subject();
     // Un agente ha consegnato e CHIEDE di fondere: il tab di revisione si accende.
     /** Una consegna decisa da un collega, o unita fuori da MDE: non è più da decidere qui. */
@@ -25200,8 +25200,8 @@ __webpack_require__.r(__webpack_exports__);
 // Questo file è generato automaticamente dallo script update-version.js
 // Non modificarlo manualmente.
 const versionInfo = {
-  version: '2026.12.28.5',
-  buildTime: '2026.12.28 15:53:03'
+  version: '2026.12.28.6',
+  buildTime: '2026.12.28 16:21:44'
 };
 
 /***/ }),
@@ -25235,4 +25235,4 @@ _angular_platform_browser__WEBPACK_IMPORTED_MODULE_3__.platformBrowser().bootstr
 /******/ var __webpack_exports__ = __webpack_require__.O();
 /******/ }
 ]);
-//# sourceMappingURL=main.ec552656e06931ef.js.map
+//# sourceMappingURL=main.36ea52c7059c0278.js.map

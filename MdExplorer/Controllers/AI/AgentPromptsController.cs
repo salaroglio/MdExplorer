@@ -165,6 +165,8 @@ namespace MdExplorer.Controllers.AI
                 ProjectPath = request.ProjectPath,
                 AgentFilePath = request.AgentFilePath,
                 PreparedPrompt = prepared,
+                PromptTemplate = request.Prompt,
+                ParameterValues = request.ParameterValues,
                 TriggerSource = "manual",
                 ConnectionId = request.ConnectionId,
                 UseWorktree = request.UseWorktree,

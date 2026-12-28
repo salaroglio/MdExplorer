@@ -15,6 +15,9 @@ namespace MdExplorer.Services.AgentRun
         public string AgentFilePath { get; set; }
         /// <summary>Normalized prompt with parameter placeholders already substituted.</summary>
         public string PreparedPrompt { get; set; }
+        /// <summary>Il prompt con i segnaposto e i valori dati (lancio a mano): con questi l'agente si riesegue nella sua copia. Null = vale <see cref="PreparedPrompt"/>.</summary>
+        public string PromptTemplate { get; set; }
+        public IReadOnlyDictionary<string, string> ParameterValues { get; set; }
         /// <summary>
         /// "manual" | "cron" | "commit" | "projectOpen" | "message" (dispatcher) |
         /// "federated-result" (Fase 7a: risveglio di ritorno di un intervento federato).

@@ -390,6 +390,7 @@ namespace MdExplorer.Services.AgentRun
                             $"Posto di lavoro non preparabile per '{a2aName}': {prep.Error}");
                     }
                     workDir = prep.WorktreePath;
+                    RememberLaunch(request, a2aName, workDir);
                     // Nella copia un percorso assoluto del progetto porta fuori: il motore lo blocca, ed è un altro ramo. Vale anche
                     // per i valori assoluti salvati da prima in bozze e pianificazioni.
                     var relative = AgentPromptPaths.RelativeToProject(request.PreparedPrompt, request.ProjectPath);
@@ -571,6 +572,45 @@ namespace MdExplorer.Services.AgentRun
         /// inside an explicit transaction (see MarkFolderJobService pattern).
         /// Log failures are non-fatal: the run itself matters more than its bookkeeping.
         /// </summary>
+        /// <summary>
+        /// Con che cosa parte l'agente nella sua copia: serve a «Riesegui l'agente». Se non si salva il lancio va avanti lo stesso,
+        /// e la riesecuzione dirà che questo lancio non è stato ricordato.
+        /// </summary>
+        private void RememberLaunch(AgentRunRequestModel request, string agentName, string copyPath)
+        {
+            try
+            {
+                var cardInCopy = Path.Combine(copyPath, Path.GetRelativePath(request.ProjectPath, request.AgentFilePath));
+                var values = (request.ParameterValues ?? new Dictionary<string, string>())
+                    .ToDictionary(kv => kv.Key, kv => AgentPromptPaths.RelativeToProject(kv.Value, request.ProjectPath));
+                using var scope = _scopeFactory.CreateScope();
+                var db = scope.ServiceProvider.GetRequiredService<IUserSettingsDB>();
+                db.BeginTransaction();
+                try
+                {
+                    db.GetDal<MdExplorer.Abstractions.Entities.UserDB.AgentLaunch>().Save(new MdExplorer.Abstractions.Entities.UserDB.AgentLaunch
+                    {
+                        RunId = request.RunId.ToString("N"),
+                        ProjectPath = request.ProjectPath,
+                        AgentName = agentName,
+                        AgentFilePath = request.AgentFilePath,
+                        Prompt = AgentPromptPaths.RelativeToProject(request.PromptTemplate ?? request.PreparedPrompt, request.ProjectPath),
+                        ParameterValuesJson = System.Text.Json.JsonSerializer.Serialize(values),
+                        CopyPrompt = File.Exists(cardInCopy) ? AgentPromptComposer.ExtractPromptTemplate(File.ReadAllText(cardInCopy)) : null,
+                        Engine = string.IsNullOrWhiteSpace(request.Engine) ? null : request.Engine.Trim(),
+                        Model = string.IsNullOrWhiteSpace(request.Model) ? null : request.Model.Trim(),
+                        StartedAt = DateTime.UtcNow,
+                    });
+                    db.Commit();
+                }
+                catch { db.Rollback(); throw; }
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "[AgentRun] '{Agent}': lancio non ricordato, non si potrà rieseguire nella sua copia", agentName);
+            }
+        }
+
         private Guid? InsertLogRow(AgentRunRequestModel request)
         {
             try

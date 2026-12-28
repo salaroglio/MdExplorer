@@ -255,7 +255,8 @@ namespace MdExplorer.IntegrationTests
             Assert.AreEqual(AgentMessage.DeferredReasonEnum.Unassigned, msgs.First(x => x.ToAgent == "orfano").DeferredReason);
             Assert.AreEqual(0, ctx.Runner.Calls);
             StringAssert.Contains(
-                ctx.Messages().First(m => m.FromAgent == "orfano" && m.ToAgent == ConversationHopGuard.UserRecipient).Body,
+                (await ctx.WaitForMessages(m => m.Any(x => x.FromAgent == "orfano" && x.ToAgent == ConversationHopGuard.UserRecipient)))
+                    .First(m => m.FromAgent == "orfano" && m.ToAgent == ConversationHopGuard.UserRecipient).Body,
                 "has no owner");
 
             // Assegnato a me, il messaggio che aspettava parte da solo: non va rimandato.
