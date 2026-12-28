@@ -164,22 +164,7 @@ namespace MdExplorer.Features.Commands
                     if (itemAttribute.Name == "href")
                     {
                         // here we found all Href, and we have to add the SignalR connection id
-                        if (itemAttribute.InnerText.Contains(".md"))
-                        {
-                            var indexOfSharp = itemAttribute.InnerText.IndexOf("#");
-                            var firstPart = itemAttribute.InnerText;
-                            var secondPart = string.Empty;
-                            if (indexOfSharp > -1)
-                            {
-                                firstPart = itemAttribute.InnerText.Substring(0, indexOfSharp);
-                                secondPart = itemAttribute.InnerText.Substring(indexOfSharp + 1);
-                            }
-                            if (firstPart.StartsWith('/')) { // manage relative path from the root of the project
-                                firstPart = "/api/mdexplorer/" + firstPart;
-                            }
-                            var stringURI = $@"{firstPart}" + "?connectionId=" + requestInfo.ConnectionId + secondPart;
-                            itemAttribute.InnerText = stringURI;
-                        }
+                        itemAttribute.InnerText = WithConnectionId(itemAttribute.InnerText, requestInfo.ConnectionId);
 
                     }
                 }
@@ -203,6 +188,27 @@ namespace MdExplorer.Features.Commands
 
             }
             return html;
+        }
+
+        /// <summary>
+        /// L'indirizzo di un link a un documento, con la finestra che lo apre: il servizio la avvisa del documento aperto,
+        /// e così entra nella cronologia. Il paragrafo («#titolo») resta in fondo: senza il «#» finiva attaccato
+        /// all'identificativo della finestra, e l'avviso non arrivava a nessuno. Un altro sito non la riceve.
+        /// </summary>
+        public static string WithConnectionId(string href, string connectionId)
+        {
+            if (!href.Contains(".md")
+                || href.StartsWith("http://", StringComparison.OrdinalIgnoreCase)
+                || href.StartsWith("https://", StringComparison.OrdinalIgnoreCase))
+            {
+                return href;
+            }
+            var sharp = href.IndexOf('#');
+            var path = sharp < 0 ? href : href.Substring(0, sharp);
+            var section = sharp < 0 ? string.Empty : href.Substring(sharp);
+            // Dalla radice del progetto.
+            if (path.StartsWith('/')) path = "/api/mdexplorer" + path;
+            return path + (path.Contains('?') ? "&" : "?") + "connectionId=" + connectionId + section;
         }
 
         /// <summary>

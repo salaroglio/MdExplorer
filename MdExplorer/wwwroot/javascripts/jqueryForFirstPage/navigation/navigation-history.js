@@ -272,6 +272,50 @@ function initializeConnectionIdForLinks() {
 }
 
 /**
+ * I link dentro un diagramma (svg) verso un file del progetto: li apre Angular, come un clic nell'albero, così il file
+ * entra nella cronologia e le frecce della barra del titolo ci tornano. Il riquadro di un diagramma tiene per sé il clic
+ * (interactive-svg.js), quindi il gestore dei link della pagina, qui sopra, non lo vedeva mai.
+ * In cattura su body: prima dei riquadri, ma dopo document, dove il trascinamento del diagramma annulla il suo clic.
+ */
+function initializeDiagramLinks() {
+    // Una finestra staccata o una scheda del browser non ha Angular intorno: lì un link resta un link.
+    if (window.parent === window) return;
+
+    document.body.addEventListener('click', function (e) {
+        var link = e.target.closest && e.target.closest('svg a');
+        if (!link || e.defaultPrevented || e.button !== 0 || e.ctrlKey || e.metaKey || e.shiftKey) return;
+        var href = link.getAttribute('href') || link.getAttributeNS('http://www.w3.org/1999/xlink', 'href') || '';
+        // Un punto di questa pagina, un file condiviso, «mde:» e «mdeview:» hanno già chi li apre.
+        if (!href || href.charAt(0) === '#' || href.indexOf('.p2pshare/') !== -1) return;
+        var url;
+        try { url = new URL(href, window.location.href); } catch (err) { return; }
+
+        if (/^https?:$/.test(url.protocol) && url.origin !== window.location.origin) {
+            // Un altro sito: nel browser di sistema, come un link del testo.
+            e.preventDefault();
+            e.stopPropagation();
+            $.ajax({
+                url: '/api/MdFiles/OpenUrlInBrowser',
+                type: 'POST',
+                data: JSON.stringify({ url: href, connectionId: $('#MdBody').attr('connectionid') }),
+                contentType: 'application/json; charset=utf-8',
+                dataType: 'json'
+            });
+            return;
+        }
+
+        var prefix = /^\/api\/mdexplorer\/+/i;
+        if (url.origin !== window.location.origin || !prefix.test(url.pathname)) return;
+        // Ciò che il browser scarica invece di mostrare resta un download.
+        if (/\.(docx?|xlsx?|pptx?|od[tsp]|zip|7z|rar|gz|exe|msi)$/i.test(url.pathname)) return;
+        var path = decodeURIComponent(url.pathname.replace(prefix, ''));
+        e.preventDefault();
+        e.stopPropagation();
+        window.parent.postMessage({ type: 'md-navigate', relativePath: path, name: path.split('/').pop() }, '*');
+    }, true);
+}
+
+/**
  * Simple debounce function
  * @param {Function} func - Function to debounce
  * @param {number} wait - Wait time in milliseconds
@@ -528,5 +572,6 @@ function formatSpeed(bytesPerSecond) {
 $(document).ready(function() {
     initializeInternalNavigation();
     initializeConnectionIdForLinks();
+    initializeDiagramLinks();
     initializeP2PLinkHandling();
 });
