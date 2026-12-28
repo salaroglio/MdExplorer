@@ -77,7 +77,7 @@ export class AgentWorkspaceService {
   readonly rerunEnded$ = new Subject<{ agent: string; error: string | null; files: number }>();
 
   /**
-   * «Rilancia l'agente qui»: mostra che cosa l'agente rifarà (passo, giro, valori) e lo fa partire nella copia, con la
+   * «Riesegui l'agente»: mostra che cosa l'agente rifarà (passo, giro, valori) e lo fa partire nella copia, con la
    * scheda della copia. Emette true se è partito, false se la persona ha lasciato stare.
    */
   rerun(): Observable<boolean> {

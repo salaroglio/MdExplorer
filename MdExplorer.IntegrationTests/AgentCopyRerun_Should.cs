@@ -14,7 +14,7 @@ using Microsoft.VisualStudio.TestTools.UnitTesting;
 namespace MdExplorer.IntegrationTests
 {
     /// <summary>
-    /// «Rilancia l'agente qui» (02/12/2026): la consegna di un agente non piace, la persona entra nella sua copia,
+    /// «Riesegui l'agente» (02/12/2026): la consegna di un agente non piace, la persona entra nella sua copia,
     /// ritocca la scheda e lo rilancia lì.
     /// <para>
     /// L'agente rifà lo stesso incarico con la scheda <b>della copia</b>, sopra ciò che c'è; il lavoro nuovo va sullo
@@ -129,6 +129,156 @@ namespace MdExplorer.IntegrationTests
             while (DateTime.UtcNow < deadline && (dispatcher.IsRerunningInCopy(path, "worker") || ctx.Runner.Calls == calls))
                 await Task.Delay(300);
             CollectionAssert.Contains(ctx.Runner.LastRequest.DeclaredTools.ToList(), "shell", "gli strumenti sono quelli della scheda della copia");
+        }
+
+        /// <summary>
+        /// Un agente si mette a punto PRIMA del workflow: lanciato a mano, la sua consegna si riesegue nella copia con gli stessi
+        /// valori (28/12/2026). Qui l'agente non è fidato e la bozza della finestra è già cambiata: non contano.
+        /// </summary>
+        [TestMethod]
+        public async Task Run_a_manual_launch_again_with_its_own_values()
+        {
+            if (!GitAvail()) { Assert.Inconclusive("git non disponibile."); return; }
+
+            using var ctx = new AgentCityContext();
+            var (_, path) = SetupGitProject(ctx, "riesegui-a-mano");
+            ctx.WriteLlmCitizen(path, "worker", "Lavoratore", new[] { "*" });
+            var cardFile = Path.Combine(path, "worker.agent.md");
+            File.WriteAllText(cardFile, MdExplorer.Features.Execution.AgentPromptComposer.UpsertPromptTemplate(File.ReadAllText(cardFile), "Leggi <documento>, versione vecchia."));
+            File.WriteAllText(Path.Combine(path, "a.md"), "# a\n");
+            ctx.Factory.Services.GetRequiredService<IProjectMetadataService>().SetAgentCity(path, new AgentCityConfig { Enabled = true });
+            ctx.OwnAgents(path, "worker");
+            Git(path, "add -A"); Git(path, "commit -m scheda"); Git(path, "push origin main");
+            ctx.IndexAgentFiles(path);
+
+            var text = "# prima\n";
+            ctx.Runner.Behavior = (req, _) =>
+            {
+                File.WriteAllText(Path.Combine(req.WorkingDirectory, "deliverable.md"), text);
+                return Task.FromResult("fatto");
+            };
+            const string prompt = "Leggi <documento> e scrivi la sintesi.";
+            var (status, body) = await ctx.PostJson("/api/AgentPrompts/launch", System.Text.Json.JsonSerializer.Serialize(new
+            {
+                projectPath = path, agentFilePath = cardFile, prompt, useWorktree = true, engine = "claude", model = "sonnet",
+                parameterValues = new { DOCUMENTO = Path.Combine(path, "a.md") },
+            }));
+            Assert.AreEqual(System.Net.HttpStatusCode.OK, status, body);
+            var svc = ctx.Factory.Services.GetRequiredService<IAgentMergeRequestService>();
+            for (var i = 0; i < 60 && svc.Pending(path).Count == 0; i++) await Task.Delay(300);
+            var request = svc.Pending(path).Single();
+            Assert.IsNull(request.TriggerMessageId, "un lancio a mano non ha un messaggio");
+
+            var dispatcher = ctx.Factory.Services.GetRequiredService<AgentMessageDispatcher>();
+            async Task Again(System.Collections.Generic.Dictionary<string, string> values = null)
+            {
+                var calls = ctx.Runner.Calls;
+                Assert.IsNull(await dispatcher.StartCopyRerunAsync(path, "worker", "più corta", false, values));
+                for (var i = 0; i < 100 && (dispatcher.IsRerunningInCopy(path, "worker") || ctx.Runner.Calls == calls); i++) await Task.Delay(300);
+                Assert.IsFalse(dispatcher.IsRerunningInCopy(path, "worker"), "deve finire");
+            }
+
+            // Un altro lancio in preparazione cambia la bozza della finestra: la riesecuzione non la guarda.
+            await ctx.Client.PutAsync("/api/AgentPrompts/draft", new System.Net.Http.StringContent(System.Text.Json.JsonSerializer.Serialize(new
+            { projectPath = path, agentFilePath = cardFile, prompt = "altro", parameterValues = new { DOCUMENTO = "b.md" } }), System.Text.Encoding.UTF8, "application/json"));
+
+            ctx.Factory.Services.GetRequiredService<IAgentWorktreeHoldService>().Open(path, "worker", "lavoro nella copia dell'agente");
+            var desk = (await ctx.Factory.Services.GetRequiredService<IAgentWorktreeManager>().ListSlotsAsync(path)).Single(s => s.Agent == "worker");
+
+            // La scheda della copia ha il prompt di prima, che nessuno ha toccato: vale quello lanciato.
+            var plan = await dispatcher.PlanCopyRerunAsync(path, "worker");
+            Assert.IsNull(plan.WhyNot, plan.WhyNot);
+            Assert.IsTrue(plan.Manual);
+            Assert.IsFalse(plan.PromptFromCard);
+            Assert.IsFalse(plan.CardChanged);
+            Assert.AreEqual("DOCUMENTO=a.md", string.Join(";", plan.Values.Select(v => v.Key + "=" + v.Value)));
+
+            text = "# DOPO\n";
+            await Again();
+            var turn = ctx.Runner.LastRequest;
+            Assert.AreEqual(desk.Path, turn.WorkingDirectory);
+            StringAssert.Contains(turn.ComposedPrompt, "Leggi a.md e scrivi la sintesi.");
+            StringAssert.Contains(turn.ComposedPrompt, "più corta");
+            StringAssert.Contains(turn.ComposedPrompt, "# Task", "è un compito, come al lancio");
+            Assert.IsFalse(turn.ComposedPrompt.Contains("Messaggio ricevuto"), "non il messaggio di un altro agente");
+            Assert.AreEqual("claude", turn.RequestedProvider);
+            Assert.AreEqual("sonnet", turn.RequestedModel);
+
+            // Il prompt ritoccato nella copia vince, e il parametro nuovo si chiede una volta sola.
+            var copyCard = Path.Combine(desk.Path, "worker.agent.md");
+            File.WriteAllText(copyCard, MdExplorer.Features.Execution.AgentPromptComposer.UpsertPromptTemplate(File.ReadAllText(copyCard), "Leggi <documento> per <taglio>."));
+            plan = await dispatcher.PlanCopyRerunAsync(path, "worker");
+            Assert.IsTrue(plan.PromptFromCard);
+            Assert.AreEqual(1, plan.Missing.Count);
+            Assert.IsNotNull(await dispatcher.StartCopyRerunAsync(path, "worker", null, false), "senza il valore nuovo non parte");
+            text = "# TERZA\n";
+            await Again(new System.Collections.Generic.Dictionary<string, string> { [plan.NewValues.Single().Id] = "tecnici" });
+            StringAssert.Contains(ctx.Runner.LastRequest.ComposedPrompt, "Leggi a.md per tecnici.");
+            Assert.AreEqual(0, (await dispatcher.PlanCopyRerunAsync(path, "worker")).Missing.Count, "il valore resta con il lancio");
+
+            // La consegna resta una, sullo stesso ramo, e autorizzando entrano scheda e lavoro.
+            var after = svc.Pending(path).Single();
+            Assert.AreEqual(request.Id, after.Id);
+            Assert.AreEqual(request.PublishedBranch, after.PublishedBranch);
+            Assert.AreEqual(request.RunId, after.RunId);
+            var approved = await svc.ApproveAsync(after.Id, after.HeadSha);
+            Assert.AreEqual(AgentMergeRequest.StatusEnum.Merged, approved.Status, approved.Note);
+            Git(path, "fetch origin");
+            StringAssert.Contains(Git(path, "show origin/main:deliverable.md").Out, "# TERZA");
+            StringAssert.Contains(Git(path, "show origin/main:worker.agent.md").Out, "per <taglio>");
+        }
+
+        /// <summary>Provato due volte, l'agente ha due consegne: si riesegue quella in cui si è entrati, con i SUOI valori.</summary>
+        [TestMethod]
+        public async Task Run_again_the_delivery_of_the_copy_not_the_latest_one()
+        {
+            if (!GitAvail()) { Assert.Inconclusive("git non disponibile."); return; }
+
+            using var ctx = new AgentCityContext();
+            var (_, path) = SetupGitProject(ctx, "riesegui-due");
+            ctx.WriteLlmCitizen(path, "worker", "Lavoratore", new[] { "*" });
+            var cardFile = Path.Combine(path, "worker.agent.md");
+            ctx.Factory.Services.GetRequiredService<IProjectMetadataService>().SetAgentCity(path, new AgentCityConfig { Enabled = true });
+            ctx.OwnAgents(path, "worker");
+            Git(path, "add -A"); Git(path, "commit -m scheda"); Git(path, "push origin main");
+            ctx.IndexAgentFiles(path);
+            var svc = ctx.Factory.Services.GetRequiredService<IAgentMergeRequestService>();
+            foreach (var doc in new[] { "uno", "due" })
+            {
+                ctx.Runner.Behavior = (req, _) =>
+                {
+                    File.WriteAllText(Path.Combine(req.WorkingDirectory, doc + ".md"), "# " + doc + "\n");
+                    return Task.FromResult("fatto");
+                };
+                var before = svc.Pending(path).Count;
+                await ctx.PostJson("/api/AgentPrompts/launch", System.Text.Json.JsonSerializer.Serialize(new
+                { projectPath = path, agentFilePath = cardFile, prompt = "Scrivi <doc>.", useWorktree = true, parameterValues = new { doc } }));
+                for (var i = 0; i < 60 && svc.Pending(path).Count == before; i++) await Task.Delay(300);
+                await Task.Delay(500);
+            }
+            var pending = svc.Pending(path).OrderBy(r => r.CreatedAt).ToList();
+            Assert.AreEqual(2, pending.Count);
+
+            var (status, body) = await ctx.PostJson($"/api/AgentReview/requests/{pending[0].Id}/take", "{}");
+            Assert.AreEqual(System.Net.HttpStatusCode.OK, status, body);
+            var plan = await ctx.Factory.Services.GetRequiredService<AgentMessageDispatcher>().PlanCopyRerunAsync(path, "worker");
+            Assert.IsNull(plan.WhyNot, plan.WhyNot);
+            Assert.AreEqual(pending[0].Id, plan.RequestId, "la consegna in cui si è entrati");
+            Assert.AreEqual("uno", plan.Values.Single().Value);
+        }
+
+        [TestMethod]
+        public async Task Say_why_a_launch_of_an_earlier_version_cannot_run_again()
+        {
+            if (!GitAvail()) { Assert.Inconclusive("git non disponibile."); return; }
+
+            using var ctx = new AgentCityContext();
+            var (_, path) = SetupGitProject(ctx, "riesegui-vecchio");
+            ctx.Factory.Services.GetRequiredService<IAgentMergeRequestService>().Open(path, "worker", "agent/main/x", "agent/x", "abc",
+                Array.Empty<ChangedFile>(), Guid.NewGuid().ToString("N"));
+
+            var plan = await ctx.Factory.Services.GetRequiredService<AgentMessageDispatcher>().PlanCopyRerunAsync(path, "worker");
+            StringAssert.Contains(plan.WhyNot, "earlier version");
         }
 
         // ---- infrastruttura ----

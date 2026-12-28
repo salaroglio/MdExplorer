@@ -203,10 +203,17 @@ namespace MdExplorer.Controllers.A2A
                     if (values.Length > 0) text.Append(UiText.Say($", con questi valori: {values}", $", with these values: {values}"));
                     text.Append('.');
                 }
+                if (plan.Manual)
+                {
+                    var given = string.Join("; ", plan.Values.Select(v => v.Key + " = " + v.Value.Replace("\n", ", ")));
+                    text.Append(UiText.Say(" L'agente è stato lanciato a mano, fuori da un workflow", " The agent was launched by hand, outside a workflow"));
+                    if (given.Length > 0) text.Append(UiText.Say($", con questi valori: {given}", $", with these values: {given}"));
+                    text.Append('.');
+                }
                 text.Append(UiText.Say(
-                    " Non lanciare tu l'agente: dopo le modifiche, di' all'utente di premere «Rilancia l'agente qui» nella striscia sopra il documento; " +
+                    " Non lanciare tu l'agente: dopo le modifiche, di' all'utente di premere «Riesegui l'agente» nella striscia sopra il documento; " +
                     "l'agente rifà lo stesso incarico con la scheda di questa copia. Poi «Torna al tuo lavoro» e «Autorizza».",
-                    " Do not launch the agent yourself: after the changes, tell the user to press «Relaunch the agent here» in the strip above the document; " +
+                    " Do not launch the agent yourself: after the changes, tell the user to press «Run the agent again» in the strip above the document; " +
                     "the agent redoes the same assignment with the card of this copy. Then «Back to your work» and «Approve»."));
                 _briefings.Add(body.ConnectionId, text.ToString(), 2400);
             }
@@ -229,7 +236,10 @@ namespace MdExplorer.Controllers.A2A
                 cardPath = plan.CardPath,
                 workflow = round?.Title,
                 step = plan.RoundId == null ? null : _workflow.StepLabel(body.ProjectPath, plan.RoundId, plan.StepId) ?? plan.StepId,
-                values = (round?.NamedValues ?? Array.Empty<System.Collections.Generic.KeyValuePair<string, string>>())
+                manual = plan.Manual,
+                launchedAt = plan.LaunchedAt == null ? (DateTime?)null : DateTime.SpecifyKind(plan.LaunchedAt.Value, DateTimeKind.Utc),
+                promptFromCard = plan.PromptFromCard,
+                values = (plan.Manual ? plan.Values : round?.NamedValues ?? Array.Empty<System.Collections.Generic.KeyValuePair<string, string>>())
                     .Select(v => new { name = v.Key, value = v.Value }).ToList(),
                 cardChanged = plan.CardChanged,
                 toolsTrusted = plan.ToolsTrusted,
@@ -251,7 +261,7 @@ namespace MdExplorer.Controllers.A2A
             public System.Collections.Generic.Dictionary<string, string>? Values { get; set; }
         }
 
-        /// <summary>«Rilancia l'agente qui»: l'agente rifà il suo incarico nella copia, con la scheda della copia.</summary>
+        /// <summary>«Riesegui l'agente»: l'agente rifà il suo incarico nella copia, con la scheda della copia.</summary>
         [HttpPost("rerun")]
         public async Task<IActionResult> Rerun([FromBody] RerunRequest body)
         {

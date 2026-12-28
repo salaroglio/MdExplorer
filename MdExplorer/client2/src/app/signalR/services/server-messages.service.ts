@@ -173,7 +173,7 @@ export class MdServerMessagesService {
     values: { [name: string]: string }
   }>();
 
-  // Il rilancio di un agente nella sua copia («Rilancia l'agente qui»): partito, finito, fallito.
+  // Il rilancio di un agente nella sua copia («Riesegui l'agente»): partito, finito, fallito.
   public agentCopyRerun$ = new Subject<{
     projectPath: string,
     agentName: string,

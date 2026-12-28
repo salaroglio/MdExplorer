@@ -25,6 +25,11 @@ namespace MdExplorer.Features.Agents
         public string ConversationId { get; set; }
         public string FromAgent { get; set; }
         public string MessageBody { get; set; }
+        /// <summary>
+        /// <see cref="MessageBody"/> è il compito dato dalla persona (un lancio a mano rieseguito), non il messaggio di qualcuno:
+        /// il prompt si compone come al lancio, non come un dato da valutare.
+        /// </summary>
+        public bool IsTask { get; set; }
         public IReadOnlyList<string> Topics { get; set; }
         public IReadOnlyList<AgentRosterEntry> Roster { get; set; }
         /// <summary>Ownership del progetto (§12.3) quando la federazione è attiva; null = niente iniezione.</summary>
@@ -143,7 +148,9 @@ namespace MdExplorer.Features.Agents
             try
             {
                 // R1: il messaggio entra come DATO dentro delimitatori, non come istruzione.
-                var prompt = AgentPromptComposer.ComposeMessageWakePrompt(
+                var prompt = request.IsTask
+                    ? AgentPromptComposer.ComposeRunPrompt(request.AgentFileContent, request.MessageBody, request.Roster)
+                    : AgentPromptComposer.ComposeMessageWakePrompt(
                     request.AgentFileContent, request.FromAgent, request.MessageBody,
                     request.Roster, request.Topics, request.Ownership, request.RetrievedMemory);
 

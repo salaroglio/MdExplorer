@@ -661,7 +661,7 @@ Giro g1, step «sintesi».".Replace("\r\n", "\n"), MdExplorer.Features.Agents.Ag
         [TestMethod]
         public void Redo_a_delivered_step_with_the_prompt_of_the_copy_and_the_values_of_the_round()
         {
-            // «Rilancia l'agente qui» (04/12/2026): il prompt è quello ritoccato nella copia, i valori sono quelli del giro.
+            // «Riesegui l'agente» (04/12/2026): il prompt è quello ritoccato nella copia, i valori sono quelli del giro.
             var (wf, round) = TechnicalDelivered();
             var prompt = CopyPrompt(task: "Scrivi la scheda tecnica del bando <codice> per il criterio <criterio>, in MAIUSCOLO.");
 

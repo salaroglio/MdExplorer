@@ -132,7 +132,7 @@ export class MainContentComponent implements OnInit, AfterViewInit, OnDestroy {
     return this.agentWorkspace.rerunning$.value;
   }
 
-  /** «Rilancia l'agente qui»: l'agente rifà il suo incarico in questa copia, con la scheda di questa copia. */
+  /** «Riesegui l'agente»: l'agente rifà il suo incarico in questa copia, con la scheda di questa copia. */
   rerunAgentHere(): void {
     this.agentWorkspace.rerun().subscribe({
       error: err => this.snackBar.open(

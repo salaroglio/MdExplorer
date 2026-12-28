@@ -153,7 +153,7 @@ namespace MdExplorer.IntegrationTests
         [TestMethod]
         public async Task Let_the_agent_rework_in_the_copy_a_person_is_holding()
         {
-            // «Rilancia l'agente qui» (02/12/2026): la persona è dentro la copia, ha ritoccato la scheda, e l'agente
+            // «Riesegui l'agente» (02/12/2026): la persona è dentro la copia, ha ritoccato la scheda, e l'agente
             // rifà il lavoro LÌ, sopra ciò che c'è. Niente pulizia: cancellerebbe le correzioni della persona.
             if (!GitAvail()) { Assert.Inconclusive("git non disponibile."); return; }
 

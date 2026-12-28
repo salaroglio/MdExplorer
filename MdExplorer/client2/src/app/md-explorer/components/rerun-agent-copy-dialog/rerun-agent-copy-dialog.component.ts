@@ -20,6 +20,11 @@ export interface CopyRerunPlan {
   assignment: string | null;
   /** I parametri che il prompt della copia ha in più del giro: li dà chi rilancia. */
   newValues: { id: string; label: string }[];
+  /** Lanciato a mano (o pianificato), fuori da un workflow: i valori sono quelli del lancio. */
+  manual: boolean;
+  launchedAt: string | null;
+  /** Lancio a mano: il prompt è quello ritoccato nella copia; false = quello lanciato. */
+  promptFromCard: boolean;
 }
 
 export interface CopyRerunAnswer {
@@ -29,7 +34,7 @@ export interface CopyRerunAnswer {
 }
 
 /**
- * «Rilancia l'agente qui»: prima di partire si vede che cosa l'agente rifarà (il passo, il giro con i suoi valori) e,
+ * «Riesegui l'agente»: prima di partire si vede che cosa l'agente rifarà (il passo, il giro con i suoi valori) e,
  * se la scheda ritoccata chiede strumenti diversi da quelli di cui ci si è fidati, lo si conferma. Chiude con le
  * indicazioni per l'agente, o con null (non si rilancia).
  */

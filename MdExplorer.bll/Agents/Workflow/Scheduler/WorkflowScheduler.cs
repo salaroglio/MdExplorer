@@ -551,7 +551,7 @@ namespace MdExplorer.Features.Agents.Workflow.Scheduler
         }
 
         /// <summary>
-        /// «Rilancia l'agente qui» (04/12/2026): un passo di un agente, già consegnato, rifatto nella sua copia con il prompt
+        /// «Riesegui l'agente» (04/12/2026): un passo di un agente, già consegnato, rifatto nella sua copia con il prompt
         /// della scheda <b>della copia</b>, dove la persona l'ha ritoccato. Del lancio di prima si tengono i valori del giro: le
         /// variabili, gli entry point dati all'avvio del passo, i file approvati dei passi da cui parte. Un parametro che il
         /// prompt della copia ha in più lo dà chi rilancia (<paramref name="newValues"/>); finché manca resta tra
@@ -568,7 +568,7 @@ namespace MdExplorer.Features.Agents.Workflow.Scheduler
             var v = views[step.Id];
             var action = Begin(wf, step, views, round.Variables, v.Round, v.Attempt, null, round.EntriesOf(step.Id));
             if (action.Kind == SchedulerActionKind.Blocked) throw new InvalidOperationException(action.Reason);
-            action.Kind = SchedulerActionKind.Start;   // chi preme «Rilancia l'agente qui» l'ha già avviato
+            action.Kind = SchedulerActionKind.Start;   // chi preme «Riesegui l'agente» l'ha già avviato
             action.Prompt = copyPrompt;
 
             var inputs = action.Inputs.ToList();

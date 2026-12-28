@@ -1028,7 +1028,7 @@ namespace MdExplorer.IntegrationTests
         }
 
         /// <summary>
-        /// «Rilancia l'agente qui» (04/12/2026): l'incarico si ricompone dal prompt della scheda DELLA COPIA, con i valori del
+        /// «Riesegui l'agente» (04/12/2026): l'incarico si ricompone dal prompt della scheda DELLA COPIA, con i valori del
         /// giro di allora (variabili e entry point dati all'avvio); un parametro nuovo lo dà chi rilancia.
         /// </summary>
         [TestMethod]
