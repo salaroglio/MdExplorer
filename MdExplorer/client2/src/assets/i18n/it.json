@@ -2284,7 +2284,13 @@
     "CREATE_AS_CHILD": "Crea come figlio di \"{{name}}\"",
     "OPEN_IN_EXPLORER": "Apri in Esplora File",
     "COPY_PATH": "Copia percorso",
-    "FILES_SELECTED": "{{count}} file selezionati"
+    "FILES_SELECTED": "{{count}} file selezionati",
+    "FAVORITES": "Preferiti",
+    "FAVORITES_EMPTY": "Segna una cartella con la stella",
+    "ADD_FAVORITE": "Aggiungi ai preferiti",
+    "REMOVE_FAVORITE": "Togli dai preferiti",
+    "FAVORITE_UNREACHABLE": "Cartella non raggiungibile: {{path}}",
+    "FAVORITES_FAILED": "Impossibile aggiornare i preferiti"
   },
   "NEW_DIR": {
     "TITLE": "Crea Nuova Cartella",

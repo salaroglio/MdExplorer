@@ -125,6 +125,66 @@
   white-space: nowrap;
 }
 
+// Favourite folders
+.favorites-empty {
+  margin: 0 16px;
+  font-size: 0.85rem;
+  color: var(--mde-text-hint);
+}
+
+.favorite-text {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-width: 0;
+}
+
+.favorite-parent {
+  font-size: 0.75rem;
+  opacity: 0.75;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.favorite-item.unreachable .nav-label,
+.favorite-item.unreachable .nav-icon {
+  opacity: 0.45;
+}
+
+.favorite-remove {
+  display: flex;
+  flex: 0 0 auto;
+  padding: 2px;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+  opacity: 0;
+
+  mat-icon {
+    width: 16px;
+    height: 16px;
+    font-size: 16px;
+  }
+
+  .favorite-item:hover &,
+  .favorite-item:focus &,
+  &:focus {
+    opacity: 0.8;
+  }
+
+  &:hover {
+    opacity: 1;
+    background: var(--mde-bg-hover);
+  }
+}
+
+.favorite-toggle.is-favorite mat-icon {
+  color: var(--mde-accent-primary);
+}
+
 // Right panel - Content
 .right-panel {
   flex: 1;

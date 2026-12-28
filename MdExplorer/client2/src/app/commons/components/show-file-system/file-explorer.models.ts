@@ -4,6 +4,16 @@ export interface SpecialFolder {
   icon: string;
 }
 
+/** Una cartella segnata con la stella: vale per tutti i progetti, su questo computer. */
+export interface FavoriteFolder {
+  path: string;
+  name: string;
+  /** La cartella che la contiene: distingue due preferite con lo stesso nome. */
+  parent: string;
+  /** Falso se adesso non risponde (disco di rete, VPN spenta). */
+  reachable: boolean;
+}
+
 export interface Drive {
   name: string;
   path: string;

@@ -11,7 +11,7 @@ import { IFileInfoNode } from '../../../md-explorer/models/IFileInfoNode';
 import { MdFile } from '../../../md-explorer/models/md-file';
 import { MdFileService } from '../../../md-explorer/services/md-file.service';
 import { ShowFileMetadata, BreadcrumbSegment, NewDirectoryDialogData } from './show-file-metadata';
-import { SpecialFolder, Drive, FileExplorerState } from './file-explorer.models';
+import { SpecialFolder, Drive, FavoriteFolder, FileExplorerState } from './file-explorer.models';
 import { TranslateService } from '@ngx-translate/core';
 import { ProjectsService } from '../../../md-explorer/services/projects.service';
 
@@ -182,6 +182,7 @@ export class ShowFileSystemComponent implements OnInit {
 
   // New properties for file explorer
   specialFolders: SpecialFolder[] = [];
+  favorites: FavoriteFolder[] = [];
   drives: Drive[] = [];
   networkShares: any[] = [];
   currentPath: string = '';
@@ -283,6 +284,67 @@ export class ShowFileSystemComponent implements OnInit {
       this.saveAsFileName = this.baseStart.defaultFileName || '';
     }
     this.loadInitialData();
+    // A parte: un disco di rete lento non deve ritardare l'apertura della finestra.
+    this.mdFileService.getFavoriteFolders().subscribe({
+      next: favorites => this.favorites = favorites,
+      error: error => this.favoriteFailed(error)
+    });
+  }
+
+  /** La stessa cartella: senza separatore finale e, su Windows, senza badare a maiuscole e barre. */
+  private static folderKey(path: string): string {
+    const isWindows = /^[A-Za-z]:|^\\\\/.test(path);
+    const key = isWindows ? path.replace(/\//g, '\\').toLowerCase() : path;
+    return key.replace(/[\\/]+$/, '');
+  }
+
+  public isFavorite(path: string): boolean {
+    if (!path) return false;
+    const key = ShowFileSystemComponent.folderKey(path);
+    return this.favorites.some(f => ShowFileSystemComponent.folderKey(f.path) === key);
+  }
+
+  public toggleFavorite(path: string): void {
+    if (this.isFavorite(path)) this.removeFavorite(path);
+    else this.mdFileService.addFavoriteFolder(path).subscribe({
+      next: favorites => this.favorites = favorites,
+      error: error => this.favoriteFailed(error)
+    });
+  }
+
+  public removeFavorite(path: string): void {
+    this.mdFileService.removeFavoriteFolder(path).subscribe({
+      next: favorites => this.favorites = favorites,
+      error: error => this.favoriteFailed(error)
+    });
+  }
+
+  /** Due preferite con lo stesso nome: sotto si legge la cartella che le contiene. */
+  public hasTwin(favorite: FavoriteFolder): boolean {
+    return this.favorites.some(f => f !== favorite && f.name.toLowerCase() === favorite.name.toLowerCase());
+  }
+
+  public openFavorite(favorite: FavoriteFolder): void {
+    if (favorite.reachable) {
+      this.navigateToFolder(favorite.path);
+      return;
+    }
+    // Non rispondeva: si riguarda adesso, la rete può essere tornata.
+    this.mdFileService.getFavoriteFolders().subscribe({
+      next: favorites => {
+        this.favorites = favorites;
+        if (favorites.find(f => f.path === favorite.path)?.reachable) this.navigateToFolder(favorite.path);
+        else this.snackBar.open(this.translate.instant('FILE_SYSTEM.FAVORITE_UNREACHABLE', { path: favorite.path }),
+          this.translate.instant('COMMON.CLOSE'), { duration: 5000 });
+      },
+      error: error => this.favoriteFailed(error)
+    });
+  }
+
+  private favoriteFailed(error: any): void {
+    console.error('[ShowFileSystem] favorite folders:', error);
+    this.snackBar.open(error?.error?.error || this.translate.instant('FILE_SYSTEM.FAVORITES_FAILED'),
+      this.translate.instant('COMMON.CLOSE'), { duration: 5000 });
   }
 
   private loadInitialData(): void {
@@ -330,6 +392,8 @@ export class ShowFileSystemComponent implements OnInit {
       this.filterAppliedToPath = '';
     }
 
+    this.forgetSelectedFolder();
+
     // Aggiungi il path corrente alla history
     if (this.currentPath) {
       this.navigationHistory.push(this.currentPath);
@@ -344,11 +408,22 @@ export class ShowFileSystemComponent implements OnInit {
   public navigateUp(): void {
     if (this.navigationHistory.length > 0) {
       const previousPath = this.navigationHistory.pop()!;
+      this.forgetSelectedFolder();
       this.currentPath = previousPath;
       this.displayPath = this.formatDisplayPath(previousPath);
       this.buildBreadcrumb(previousPath); // FIX: Aggiorna breadcrumb
       this.loadFolderContent(previousPath);
     }
+  }
+
+  /**
+   * Scegliendo una cartella, spostarsi altrove lascia la selezione di prima: «Seleziona» prende la cartella aperta. Prima
+   * restituiva quella selezionata altrove.
+   */
+  private forgetSelectedFolder(): void {
+    if (this.baseStart.typeOfSelection === 'FoldersAndFiles') return;
+    this.activeNode = null;
+    this.folder = { name: '', path: '' };
   }
 
   private loadFolderContent(path: string): void {
@@ -699,16 +774,14 @@ export class ShowFileSystemComponent implements OnInit {
     } else {
       // Fallback per path normali (senza special folder)
       const parts = normalizedPath.split('/').filter(p => p);
+      // «/» di Linux e «\\\\» di un disco di rete: senza, il segmento non è più un percorso completo.
+      const lead = path.match(/^[\\/]*/)[0];
       let currentPath = '';
 
       parts.forEach((part, index) => {
         if (index === 0) {
           // Prima parte (es: C:, D:, /home, etc.)
-          currentPath = part;
-          // Ripristina \ se era nel path originale
-          if (path.includes('\\')) {
-            currentPath = part;
-          }
+          currentPath = lead + part;
         } else {
           // Usa il separatore appropriato
           const separator = path.includes('\\') ? '\\' : '/';
@@ -717,7 +790,8 @@ export class ShowFileSystemComponent implements OnInit {
 
         this.pathSegments.push({
           name: part,
-          fullPath: currentPath
+          // «C:» da solo è la cartella in cui si trova il servizio, non la radice del disco.
+          fullPath: /^[A-Za-z]:$/.test(currentPath) ? currentPath + '\\' : currentPath
         });
       });
     }
@@ -841,6 +915,8 @@ export class ShowFileSystemComponent implements OnInit {
    */
   public onRightClickImproved(event: MouseEvent, item: MdFile | null): void {
     event.preventDefault();
+    // Il clic su una riga non risale all'elenco: lì il menu finirebbe per valere per la cartella aperta.
+    event.stopPropagation();
 
     // Normalizza item per root
     if (item == null) {
