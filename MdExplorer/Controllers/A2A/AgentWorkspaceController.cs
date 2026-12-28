@@ -71,8 +71,17 @@ namespace MdExplorer.Controllers.A2A
             _logger = logger;
         }
 
-        /// <summary>Il motivo con cui si apre la sessione: distingue «sono dentro la copia» da una revisione.</summary>
+        /// <summary>Il motivo con cui si apre la sessione entrando: serve solo a chi lo legge.</summary>
         private const string InsideReason = "lavoro nella copia dell'agente";
+
+        /// <summary>
+        /// La copia in cui la persona sta lavorando: ogni sessione aperta lo è, con qualunque motivo. Finché si guardava il
+        /// motivo, quella aperta da «Ci metto mano» su una consegna non si riconosceva: dopo una ricarica la finestra tornava al
+        /// progetto e l'agente restava bloccato (28/12/2026). Più sessioni: l'ultima aperta.
+        /// </summary>
+        private async Task<WorktreeSlot?> InsideCopyAsync(string projectPath)
+            => (await _worktree.ListSlotsAsync(projectPath)).Where(x => x.Held && x.Agent != null)
+                .OrderByDescending(x => _sessions.HeldSince(projectPath, x.Agent)).FirstOrDefault();
 
         /// <summary>
         /// La copia in cui si era entrati e da cui non si è ancora usciti (null = nessuna). La finestra può essere
@@ -82,9 +91,7 @@ namespace MdExplorer.Controllers.A2A
         public async Task<IActionResult> Current([FromQuery] string projectPath)
         {
             if (string.IsNullOrWhiteSpace(projectPath)) return Ok(new { agent = (string?)null, round = (object?)null });
-            var inside = (await _worktree.ListSlotsAsync(projectPath)).FirstOrDefault(
-                x => x.Held && x.Agent != null
-                     && string.Equals(_sessions.ReasonFor(projectPath, x.Agent), InsideReason, StringComparison.Ordinal));
+            var inside = await InsideCopyAsync(projectPath);
             object? round = null;
             if (inside == null && InsideRound.TryGetValue(RoundKey(projectPath), out var roundId))
             {
@@ -600,8 +607,7 @@ namespace MdExplorer.Controllers.A2A
         {
             if (string.IsNullOrWhiteSpace(body?.ProjectPath) || string.IsNullOrWhiteSpace(body.RoundId) || string.IsNullOrWhiteSpace(body.ConnectionId))
                 return BadRequest(new { error = UiText.Say("projectPath, roundId e connectionId sono obbligatori.", "projectPath, roundId and connectionId are required.") });
-            var agentCopy = (await _worktree.ListSlotsAsync(body.ProjectPath)).FirstOrDefault(
-                x => x.Held && x.Agent != null && string.Equals(_sessions.ReasonFor(body.ProjectPath, x.Agent), InsideReason, StringComparison.Ordinal));
+            var agentCopy = await InsideCopyAsync(body.ProjectPath);
             if (agentCopy != null)
                 return Conflict(new { error = UiText.Say($"Sei nella copia di '{agentCopy.Agent}': esci prima da lì («Torna al mio lavoro»), poi entra nel giro.",
                                                          $"You are in the copy of '{agentCopy.Agent}': leave it first («Back to my work»), then enter the round.") });
