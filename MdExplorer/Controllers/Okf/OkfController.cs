@@ -2,11 +2,15 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using System.Threading.Tasks;
 using MdExplorer.Features.Okf;
 using MdExplorer.Features.Services;
 using MdExplorer.Service.Services;
 using MdExplorer.Services;
+using MdExplorer.Services.Git.Interfaces;
+using MdExplorer.Services.Okf;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.SignalR;
 
 namespace MdExplorer.Controllers.Okf
 {
@@ -23,9 +27,17 @@ namespace MdExplorer.Controllers.Okf
         private readonly IProjectMetadataService _projectMetadata;
         private readonly MdExplorer.Services.FileSystemWatcherManager.IFileSystemWatcherManager _watchers;
 
+        private readonly IModernGitService _git;
+        private readonly MdExplorer.Services.Git.MdeAutoCommit _autoCommit;
+        private readonly IHubContext<MdExplorer.Hubs.MonitorMDHub> _hub;
+
         public OkfController(FoldersIgnoreService foldersIgnore, IProjectMetadataService projectMetadata,
-            MdExplorer.Services.FileSystemWatcherManager.IFileSystemWatcherManager watchers = null)
+            MdExplorer.Services.FileSystemWatcherManager.IFileSystemWatcherManager watchers = null, IModernGitService git = null,
+            MdExplorer.Services.Git.MdeAutoCommit autoCommit = null, IHubContext<MdExplorer.Hubs.MonitorMDHub> hub = null)
         {
+            _git = git;
+            _autoCommit = autoCommit;
+            _hub = hub;
             _foldersIgnore = foldersIgnore;
             _projectMetadata = projectMetadata;
             _watchers = watchers;
@@ -102,7 +114,7 @@ namespace MdExplorer.Controllers.Okf
         /// ci sono modifiche in sospeso. O tutti i documenti o nessuno. Non pubblica il ramo.
         /// </summary>
         [HttpPost("migration/apply")]
-        public IActionResult MigrationApply([FromQuery] string projectPath, [FromQuery] string connectionId = null)
+        public async Task<IActionResult> MigrationApply([FromQuery] string projectPath, [FromQuery] string connectionId = null)
         {
             if (string.IsNullOrWhiteSpace(projectPath))
                 return BadRequest(new { error = UiText.Say("projectPath è obbligatorio.", "projectPath is required.") });
@@ -110,18 +122,8 @@ namespace MdExplorer.Controllers.Okf
             if (!Directory.Exists(root))
                 return BadRequest(new { error = UiText.Say($"La cartella «{root}» non esiste.", $"The folder «{root}» does not exist.") });
 
-            // Tanti file cambiano insieme: l'osservatore dei file resta fermo, come nel cambio di ramo.
-            var guarded = !string.IsNullOrEmpty(connectionId) && _watchers != null && _watchers.SetWatcherEnabled(connectionId, false);
-            MdExplorer.Services.Okf.OkfProjectMigrationResult result;
-            try
-            {
-                result = MdExplorer.Services.Okf.OkfProjectMigration.Apply(root,
-                    folder => _foldersIgnore.ShouldIgnoreFolderForProject(folder, root), _projectMetadata, DateTime.Now);
-            }
-            finally
-            {
-                if (guarded) _watchers.SetWatcherEnabled(connectionId, true);
-            }
+            var result = await GuardedAsync(root, connectionId, () => Task.FromResult(OkfProjectMigration.Apply(root,
+                folder => _foldersIgnore.ShouldIgnoreFolderForProject(folder, root), _projectMetadata, DateTime.Now)));
 
             var body = new
             {
@@ -136,8 +138,129 @@ namespace MdExplorer.Controllers.Okf
                 repaired = result.Repaired,
                 addedTypes = result.AddedTypes.Select(a => new { type = a.Type, documents = a.Documents }),
                 outsideRepository = result.OutsideRepository,
+                note = result.Note,
             };
             return result.Error != null ? Conflict(body) : Ok(body);
+        }
+
+        /// <summary>
+        /// Da dove può partire la migrazione (il ramo in cui si è e gli altri) e quali migrazioni aspettano di essere unite al
+        /// loro ramo di partenza, o abbandonate. Sola lettura, non chiede nulla a origin.
+        /// </summary>
+        [HttpGet("migration/state")]
+        public IActionResult MigrationState([FromQuery] string projectPath)
+        {
+            if (!TryRoot(projectPath, out var root, out var bad)) return bad;
+            var current = OkfMigrationBranch.Current(root);
+            var open = OkfMigrationBranch.Open(root);
+            return Ok(new
+            {
+                current,
+                branches = OkfMigrationBranch.StartingBranches(root),
+                open = open.Select(o => new
+                {
+                    branch = o.Branch, tip = o.Tip, documents = o.Documents, @base = o.Base, baseMissing = o.BaseMissing,
+                    candidates = o.Candidates, otherCommits = o.OtherCommits, published = o.Published, current = o.Branch == current,
+                }),
+            });
+        }
+
+        public sealed class OkfMigrationBranchRequest
+        {
+            public string? Branch { get; set; }
+            /// <summary>Solo per una migrazione che non ha scritto il ramo di partenza.</summary>
+            public string? Base { get; set; }
+            /// <summary>Solo per l'abbandono: l'ultimo commit del ramo che la persona ha visto.</summary>
+            public string? Tip { get; set; }
+        }
+
+        /// <summary>Porta il progetto sul ramo da cui partire, aggiornato, solo senza modifiche non registrate.</summary>
+        [HttpPost("migration/start-from")]
+        public async Task<IActionResult> MigrationStartFrom([FromQuery] string projectPath, [FromBody] OkfMigrationBranchRequest request, [FromQuery] string connectionId = null)
+        {
+            if (!TryRoot(projectPath, out var root, out var bad)) return bad;
+            var error = await GuardedAsync(root, connectionId, async () =>
+            {
+                await CommitOwnFilesAsync(root);
+                var pending = OkfProjectMigration.Pending(root, out var statusError);
+                if (statusError != null) return statusError;
+                return pending.Count > 0
+                    ? UiText.Say($"Il ramo non è stato cambiato: ci sono {pending.Count} file con modifiche non registrate ({string.Join(", ", pending.Take(5))}).",
+                        $"The branch was not switched: there are {pending.Count} files with uncommitted changes ({string.Join(", ", pending.Take(5))}).")
+                    : await CheckoutAsync(root, request?.Branch);
+            });
+            return error != null ? Conflict(new { error }) : Ok(new { current = OkfMigrationBranch.Current(root) });
+        }
+
+        /// <summary>Unisce la migrazione al ramo da cui era partita e riporta lì il progetto. Non pubblica nulla.</summary>
+        [HttpPost("migration/merge")]
+        public Task<IActionResult> MigrationMerge([FromQuery] string projectPath, [FromBody] OkfMigrationBranchRequest request, [FromQuery] string connectionId = null)
+            => EndAsync(projectPath, connectionId, root => OkfMigrationBranch.Merge(root, request?.Branch, request?.Base,
+                folder => _foldersIgnore.ShouldIgnoreFolderForProject(folder, root), Checkout));
+
+        /// <summary>Riporta il progetto al ramo di partenza e cancella il ramo della migrazione, solo se è come la persona l'ha visto.</summary>
+        [HttpPost("migration/abandon")]
+        public Task<IActionResult> MigrationAbandon([FromQuery] string projectPath, [FromBody] OkfMigrationBranchRequest request, [FromQuery] string connectionId = null)
+            => EndAsync(projectPath, connectionId, root => OkfMigrationBranch.Abandon(root, request?.Branch, request?.Base, request?.Tip, Checkout));
+
+        private async Task<IActionResult> EndAsync(string projectPath, string connectionId, Func<string, OkfMigrationEnded> end)
+        {
+            if (!TryRoot(projectPath, out var root, out var bad)) return bad;
+            var result = await GuardedAsync(root, connectionId, async () =>
+            {
+                await CommitOwnFilesAsync(root);
+                return await Task.Run(() => end(root));
+            });
+            var body = new
+            {
+                error = result.Error, details = result.Details, @base = result.Base, branch = result.Branch, commit = result.Commit,
+                remigrated = result.Remigrated, added = result.Added, left = result.Left, notes = result.Notes,
+            };
+            return result.Error != null ? Conflict(body) : Ok(body);
+        }
+
+        private static bool TryRoot(string projectPath, out string root, out IActionResult bad)
+        {
+            root = (projectPath ?? string.Empty).Trim().TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
+            var ok = root.Length > 0 && Directory.Exists(root);
+            bad = ok ? null : new BadRequestObjectResult(new { error = UiText.Say($"La cartella «{root}» non esiste.", $"The folder «{root}» does not exist.") });
+            return ok;
+        }
+
+        /// <summary>I file di MDE rimasti modificati si salvano prima di cambiare ramo, come prima di un pull.</summary>
+        private async Task CommitOwnFilesAsync(string root)
+        {
+            if (_autoCommit != null) await _autoCommit.CommitPendingAsync(root);
+        }
+
+        private string Checkout(string root, string branch) => CheckoutAsync(root, branch).GetAwaiter().GetResult();
+
+        /// <summary>Il cambio di ramo di MDE: porta anche i submodule alla versione del ramo.</summary>
+        private async Task<string> CheckoutAsync(string root, string branch)
+        {
+            if (_git == null) return OkfMigrationBranch.GitSwitch(root, branch);
+            var result = await _git.CheckoutBranchAsync(root, branch);
+            return result.Success ? null : result.ErrorMessage;
+        }
+
+        /// <summary>
+        /// Tanti file cambiano insieme: l'osservatore dei file resta fermo, come nel cambio di ramo, e alla fine la finestra
+        /// riceve in una volta sola i file cambiati, per rifare l'albero e il documento aperto.
+        /// </summary>
+        private async Task<T> GuardedAsync<T>(string root, string connectionId, Func<Task<T>> work)
+        {
+            var connected = !string.IsNullOrEmpty(connectionId);
+            var before = OkfMigrationBranch.Head(root);
+            var guarded = connected && _watchers != null && _watchers.SetWatcherEnabled(connectionId, false);
+            try { return await work(); }
+            finally
+            {
+                if (guarded) _watchers.SetWatcherEnabled(connectionId, true);
+                var changed = connected && _hub != null ? OkfMigrationBranch.ChangedSince(root, before) : Array.Empty<string>();
+                if (changed.Count > 0)
+                    await _hub.Clients.Client(connectionId).SendAsync("gitBranchSwitched",
+                        new { fileCount = changed.Count, changedFiles = changed, message = "OKF migration" });
+            }
         }
 
         [HttpGet("check")]

@@ -1,7 +1,8 @@
 import { Component, Inject, OnInit, OnDestroy } from '@angular/core';
 import { MAT_LEGACY_DIALOG_DATA as MAT_DIALOG_DATA, MatLegacyDialogRef as MatDialogRef, MatLegacyDialog as MatDialog } from '@angular/material/legacy-dialog';
 import { Subscription } from 'rxjs';
-import { HarnessTarget, MarkAgentEngineId, McpToolGroup, ProjectSettingsService, ProjectTemplateRow, OkfCheckReport, OkfMigrationPreview, OkfMigrationResult } from '../services/project-settings.service';
+import { HarnessTarget, MarkAgentEngineId, McpToolGroup, ProjectSettingsService, ProjectTemplateRow, OkfCheckReport, OkfMigrationEnded, OkfMigrationPreview, OkfMigrationResult, OkfMigrationState, OkfOpenMigration } from '../services/project-settings.service';
+import { GITService } from '../../git/services/gitservice.service';
 import { ConfirmDialogComponent, ConfirmDialogData } from '../../commons/components/confirm-dialog/confirm-dialog.component';
 import { CompatibilityModeService } from '../../services/compatibility-mode.service';
 import { IdeConfigurationService } from '../services/ide-configuration.service';
@@ -230,7 +231,8 @@ export class ProjectSettingsComponent implements OnInit, OnDestroy {
     private mdFileService: MdFileService,
     private dialog: MatDialog,
     private translate: TranslateService,
-    private agentCityState: AgentCityStateService
+    private agentCityState: AgentCityStateService,
+    private gitService: GITService
   ) {
     this.projectId = data.projectId;
     this.projectName = data.projectName;
@@ -694,6 +696,15 @@ export class ProjectSettingsComponent implements OnInit, OnDestroy {
   okfMigrationPreview: OkfMigrationPreview | null = null;
   okfMigrationResult: OkfMigrationResult | null = null;
   okfMigrationError: string | null = null;
+  /** Le migrazioni da concludere e i rami da cui partire. */
+  okfState: OkfMigrationState | null = null;
+  okfStartBranch: string | null = null;
+  /** Il ramo di partenza è stato scelto qui: la sezione resta anche se su quel ramo OKF è spento (la migrazione lo accende). */
+  okfStartChosen = false;
+  /** Il ramo di partenza scelto per una migrazione che non l'ha scritto. */
+  okfChosenBase: string | null = null;
+  okfEnding: 'merge' | 'abandon' | null = null;
+  okfEnded: (OkfMigrationEnded & { how: 'merge' | 'abandon' }) | null = null;
   okfError: string | null = null;
   okfChecking = false;
   okfReport: OkfCheckReport | null = null;
@@ -705,6 +716,92 @@ export class ProjectSettingsComponent implements OnInit, OnDestroy {
     this.projectSettingsService.getOkfSettings(this.projectPath).subscribe({
       next: (res) => { this.okfEnabled = !!res?.enabled; this.okfNative = !!res?.native; this.okfMigrated = !!res?.migrated; },
       error: (err) => console.error('Error loading OKF settings:', err)
+    });
+    this.loadOkfState();
+  }
+
+  /** La migrazione da concludere, una alla volta: prima quella del ramo in cui si è. */
+  get okfOpen(): OkfOpenMigration | null { return this.okfState?.open?.[0] ?? null; }
+
+  get okfOpenBase(): string | null { return this.okfOpen?.base ?? this.okfChosenBase; }
+
+  private loadOkfState(): void {
+    this.projectSettingsService.getOkfMigrationState(this.projectPath).subscribe({
+      next: (state) => {
+        this.okfState = state;
+        this.okfStartBranch = state.current;
+        const candidates = state.open[0]?.candidates ?? [];
+        this.okfChosenBase = candidates.length === 1 ? candidates[0] : null;
+      },
+      error: (err) => { this.okfMigrationError = this.okfErrorText(err); }
+    });
+  }
+
+  private okfErrorText(err: any): string {
+    return err?.error?.error || err?.error?.message || err?.message || 'error';
+  }
+
+  /** Dopo un cambio di ramo: la barra in alto legge il ramo da currentBranch$, e i metadati OKF sono quelli del ramo nuovo. */
+  private okfBranchChanged(): void {
+    this.gitService.modernGetBranchStatus(this.projectPath).subscribe({
+      next: (branch) => { if (this.projectsService.currentProjects$.value?.path === this.projectPath) this.gitService.currentBranch$.next(branch); },
+      error: (err) => console.error('Error reading the branch:', err)
+    });
+    this.loadOkf();
+  }
+
+  /** Il ramo di partenza: il progetto ci si sposta subito, così l'anteprima mostra i suoi documenti. */
+  onOkfStartBranch(branch: string): void {
+    if (this.okfMigrationBusy || branch === this.okfState?.current) return;
+    this.okfMigrationBusy = true;
+    this.okfMigrationError = null;
+    this.okfMigrationPreview = null;
+    this.okfMigrationResult = null;
+    this.okfEnded = null;
+    this.okfReport = null;
+    this.projectSettingsService.startOkfMigrationFrom(this.projectPath, branch).subscribe({
+      next: () => { this.okfMigrationBusy = false; this.okfStartChosen = true; this.okfBranchChanged(); },
+      error: (err) => {
+        this.okfMigrationError = this.okfErrorText(err);
+        this.okfStartBranch = this.okfState?.current ?? null;
+        this.okfMigrationBusy = false;
+      }
+    });
+  }
+
+  abandonOkfMigration(): void {
+    const open = this.okfOpen;
+    if (!open || !this.okfOpenBase || this.okfMigrationBusy) return;
+    const say = (key: string, params = {}) => this.translate.instant('PROJECT_SETTINGS.' + key, params);
+    const data: ConfirmDialogData = {
+      title: say('OKF_MIGRATION_ABANDON'),
+      message: say('OKF_MIGRATION_ABANDON_CONFIRM', { branch: open.branch, base: this.okfOpenBase })
+        + (open.otherCommits.length ? ' ' + say('OKF_MIGRATION_ABANDON_OTHER', { total: open.otherCommits.length }) : ''),
+      confirmText: say('OKF_MIGRATION_ABANDON'),
+    };
+    this.dialog.open(ConfirmDialogComponent, { width: '480px', data }).afterClosed()
+      .subscribe(confirmed => { if (confirmed) this.endOkfMigration('abandon'); });
+  }
+
+  endOkfMigration(how: 'merge' | 'abandon'): void {
+    const open = this.okfOpen;
+    if (!open || !this.okfOpenBase || this.okfMigrationBusy) return;
+    this.okfMigrationBusy = true;
+    this.okfEnding = how;
+    this.okfEnded = null;
+    this.okfMigrationError = null;
+    this.okfMigrationPreview = null;
+    this.okfMigrationResult = null;
+    const finish = () => { this.okfMigrationBusy = false; this.okfEnding = null; this.okfReport = null; this.okfBranchChanged(); };
+    this.projectSettingsService.endOkfMigration(this.projectPath, how,
+      { branch: open.branch, base: this.okfOpenBase, tip: open.tip }).subscribe({
+      next: (res) => { this.okfEnded = { ...res, how }; finish(); },
+      error: (err) => {
+        // 409: si è fermata senza cambiare niente; il corpo dice perché e con quali file.
+        if (Array.isArray(err?.error?.details)) this.okfEnded = { ...err.error, how };
+        else this.okfMigrationError = this.okfErrorText(err);
+        finish();
+      }
     });
   }
 
@@ -752,7 +849,7 @@ export class ProjectSettingsComponent implements OnInit, OnDestroy {
         this.okfMigrationPreview = null;
         this.okfMigrationBusy = false;
         this.okfReport = null;
-        if (res?.migrated) { this.okfMigrated = true; this.okfEnabled = true; }
+        if (res?.migrated) this.okfBranchChanged();
       },
       error: (err) => {
         // 409: non è partita o non è finita; il corpo dice perché e con quali file.

@@ -282,6 +282,15 @@ namespace MdExplorer.Services
             => WriteOkf(projectPath, old => new OkfConfig { Enabled = true, Native = old?.Native == true, Migrated = true },
                 new MdExplorer.Utilities.MdeWhy("progetto migrato a OKF", "project migrated to OKF"));
 
+        /// <summary>Il testo di <c>.development.yml</c> con il progetto segnato come migrato, senza scrivere il file.</summary>
+        public static string WithOkfMigrated(string original)
+        {
+            var deserializer = new DeserializerBuilder().WithNamingConvention(CamelCaseNamingConvention.Instance).IgnoreUnmatchedProperties().Build();
+            var root = (string.IsNullOrWhiteSpace(original) ? null : deserializer.Deserialize<DevelopmentConfig>(original)) ?? new DevelopmentConfig();
+            root.Okf = new OkfConfig { Enabled = true, Native = root.Okf?.Native == true, Migrated = true };
+            return MdExplorer.Utilities.DevelopmentConfigWriter.Compose(original, root);
+        }
+
         public OkfConfig SetOkfNative(string projectPath)
             => WriteOkf(projectPath, old => new OkfConfig { Enabled = true, Native = true, Migrated = old?.Migrated == true },
                 new MdExplorer.Utilities.MdeWhy("progetto nato OKF", "project born OKF"));
