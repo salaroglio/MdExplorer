@@ -31185,6 +31185,13 @@ class ConversionWarningsComponent {
   constructor(data) {
     this.data = data;
   }
+  // Finita una conversione Mark guarda le immagini: senza questo la sua finestrella copre «Chiudi».
+  ngOnInit() {
+    document.body.classList.add('mark-behind');
+  }
+  ngOnDestroy() {
+    document.body.classList.remove('mark-behind');
+  }
   static {
     this.ɵfac = function ConversionWarningsComponent_Factory(t) {
       return new (t || ConversionWarningsComponent)(_angular_core__WEBPACK_IMPORTED_MODULE_0__["ɵɵdirectiveInject"](_angular_material_legacy_dialog__WEBPACK_IMPORTED_MODULE_1__.MAT_LEGACY_DIALOG_DATA));
@@ -74735,4 +74742,4 @@ DragDropModule.ɵinj = /* @__PURE__ */_angular_core__WEBPACK_IMPORTED_MODULE_10_
 /***/ })
 
 }]);
-//# sourceMappingURL=src_app_md-explorer_md-explorer_module_ts.a1dee009bf5ce718.js.map
+//# sourceMappingURL=src_app_md-explorer_md-explorer_module_ts.21d273ac207c7074.js.map

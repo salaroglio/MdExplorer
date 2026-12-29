@@ -1,4 +1,4 @@
-import { Component, Inject } from '@angular/core';
+import { Component, Inject, OnDestroy, OnInit } from '@angular/core';
 import { MAT_LEGACY_DIALOG_DATA as MAT_DIALOG_DATA } from '@angular/material/legacy-dialog';
 
 /** Che cosa la conversione di un documento non ha portato nel markdown. */
@@ -26,6 +26,15 @@ export interface ConversionWarningsData {
     li { margin-bottom: 8px; line-height: 1.4; overflow-wrap: anywhere; }
   `]
 })
-export class ConversionWarningsComponent {
+export class ConversionWarningsComponent implements OnInit, OnDestroy {
   constructor(@Inject(MAT_DIALOG_DATA) public data: ConversionWarningsData[]) { }
+
+  // Finita una conversione Mark guarda le immagini: senza questo la sua finestrella copre «Chiudi».
+  ngOnInit(): void {
+    document.body.classList.add('mark-behind');
+  }
+
+  ngOnDestroy(): void {
+    document.body.classList.remove('mark-behind');
+  }
 }
