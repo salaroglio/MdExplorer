@@ -42,7 +42,7 @@ namespace MdExplorer.Features.Tests.Ocr
         {
             var warnings = new List<string>();
 
-            var markdown = ExcelToMarkdown.Convert(Workbook(), "Listino 2026.xlsx", warnings, Path.Combine(_folder, "img"), "/img");
+            var markdown = ExcelToMarkdown.Convert(Workbook(), "Listino 2026.xlsx", Path.Combine(_folder, "assets"), "Doc", Link, warnings, (b, e, f) => "non serve");
 
             StringAssert.Contains(markdown, "# Listino 2026.xlsx\n\n## Prezzi\n\n| Articolo | Prezzo | Dal | Sconto | Note |\n| --- | --- | --- | --- | --- |\n");
             StringAssert.Contains(markdown, "| Vite M4 | 0.3 | 2026-03-01 | 15% | a\\|b<br>seconda riga |\n");
@@ -53,15 +53,22 @@ namespace MdExplorer.Features.Tests.Ocr
         }
 
         [TestMethod]
-        public void CutAHugeSheet_AndSaySoInThePageAndInTheWarnings()
+        public void PutAHugeSheetInACsvWithEveryRow_AndKeepAPreview()
         {
             var warnings = new List<string>();
 
-            var markdown = ExcelToMarkdown.Convert(Workbook(bigRows: ExcelToMarkdown.MaxRows + 50), "Grande.xlsx", warnings, Path.Combine(_folder, "img"), "/img");
+            var markdown = ExcelToMarkdown.Convert(Workbook(bigRows: ExcelToMarkdown.MaxRows + 50), "Grande.xlsx", Path.Combine(_folder, "assets"), "Doc", Link, warnings, (b, e, f) => "non serve");
 
-            Assert.AreEqual(ExcelToMarkdown.MaxRows + 1, markdown.Split('\n').Count(line => line.StartsWith("| ")), "le righe tenute più quella di allineamento");
-            StringAssert.Contains(markdown, "> ");
-            Assert.IsTrue(warnings.Any(warning => warning.Contains((ExcelToMarkdown.MaxRows + 53).ToString())), string.Join(" | ", warnings));
+            Assert.AreEqual(ExcelToMarkdown.PreviewRows + 2, markdown.Split('\n').Count(line => line.StartsWith("| ")), "intestazione, allineamento e anteprima");
+            StringAssert.Contains(markdown, "[Doc-Prezzi.csv](/assets/Doc-Prezzi.csv)");
+            StringAssert.Contains(markdown, (ExcelToMarkdown.MaxRows + 52).ToString());
+            Assert.AreEqual(1, warnings.Count, "solo i fogli nascosti: " + string.Join(" | ", warnings));
+
+            var bytes = File.ReadAllBytes(Path.Combine(_folder, "assets", "Doc-Prezzi.csv"));
+            CollectionAssert.AreEqual(new byte[] { 0xEF, 0xBB, 0xBF }, bytes.Take(3).ToArray());
+            var csv = File.ReadAllText(Path.Combine(_folder, "assets", "Doc-Prezzi.csv"));
+            StringAssert.StartsWith(csv, "Articolo;Prezzo;Dal;Sconto;Note\r\nVite M4;0,3;2026-03-01;15%;\"a|b\nseconda riga\"\r\n\r\nDado;;;;in arrivo\r\n\r\nriga 0;;;;\r\n");
+            StringAssert.EndsWith(csv, "riga " + (ExcelToMarkdown.MaxRows + 49) + ";;;;\r\n");
         }
 
         [TestMethod]

@@ -109,8 +109,7 @@ namespace MdExplorer.Features.Services.Ocr
         private string ConvertExcel(string path, string title, string baseName)
         {
             if (LegacyOffice.IsLegacyExcel(Path.GetExtension(path))) path = LegacyOffice.ToOpenXml(path, _legacyFolder, _result.Warnings);
-            var imagesDirectory = Path.Combine(_documentFolder, "assets", baseName + "_img");
-            return ExcelToMarkdown.Convert(path, title, _result.Warnings, imagesDirectory, _link(imagesDirectory), _metafileToPng);
+            return ExcelToMarkdown.Convert(path, title, Path.Combine(_documentFolder, "assets"), baseName, _link, _result.Warnings, _metafileToPng);
         }
 
         private string ConvertWord(string docxPath, string baseName, int depth)

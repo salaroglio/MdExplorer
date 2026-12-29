@@ -143,7 +143,7 @@ public sealed class CoreTools : McpToolsBase
     [McpServerTool, Description(
         "Convert a PDF (with MdExplorer's local OCR model) or a Word/Excel file that is ALREADY in the project into a markdown copy, " +
         "with the same engine as the tree's «Add existing file as link» wizard. Returns at once with a conversion id: follow it " +
-        "with document_conversion_status (a PDF takes about 3-30 seconds per page). The markdown is created next to the source, " +
+        "with document_conversion_status (a PDF takes about 3-30 seconds per page). An Excel sheet over 500 rows or 40 columns also becomes a .csv with every row in assets, the markdown keeps a preview. The markdown is created next to the source, " +
         "or next to `document` when given (and a link to it is added there); a free name, never overwriting. RULES: the original " +
         "stays the authoritative source, the markdown is a working copy — check tables, numbering and page references against " +
         "the source before relying on them, and tell the user about truncated pages and warnings. Do not convert without the user's consent " +

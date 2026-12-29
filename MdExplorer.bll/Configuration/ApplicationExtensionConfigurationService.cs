@@ -45,7 +45,12 @@ namespace MdExplorer.Features.Configuration.Services
 
         public List<string> GetSupportedExtensions()
         {
-            return _configuration.SupportedExtensions ?? new List<string>();
+            var extensions = _configuration.SupportedExtensions ?? new List<string>();
+            // Un foglio grande di un Excel convertito sta in un CSV: chi apre gli Excel con il loro programma ci apre anche quello,
+            // pure nei progetti nati prima, che nel file .mdapplicationtoopen il csv non ce l'hanno.
+            return extensions.Contains("xlsx", StringComparer.OrdinalIgnoreCase) && !extensions.Contains("csv", StringComparer.OrdinalIgnoreCase)
+                ? extensions.Append("csv").ToList()
+                : extensions;
         }
 
         public bool IsExtensionSupported(string extension)
@@ -56,9 +61,7 @@ namespace MdExplorer.Features.Configuration.Services
             // Remove dot if present
             extension = extension.TrimStart('.');
             
-            return _configuration.SupportedExtensions != null && 
-                   _configuration.SupportedExtensions.Any(ext => 
-                       string.Equals(ext, extension, StringComparison.OrdinalIgnoreCase));
+            return GetSupportedExtensions().Contains(extension, StringComparer.OrdinalIgnoreCase);
         }
 
         public void ReloadConfiguration()
