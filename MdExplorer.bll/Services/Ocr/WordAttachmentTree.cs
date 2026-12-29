@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 
 namespace MdExplorer.Features.Services.Ocr
 {
@@ -58,6 +59,8 @@ namespace MdExplorer.Features.Services.Ocr
         private readonly string _whyNoPdf;
         private readonly Func<byte[], string, string, string> _metafileToPng;
         private WordAttachmentTreeResult _result;
+        // I .doc e .xls portati nei formati di adesso: servono solo durante la conversione.
+        private string _legacyFolder;
 
         /// <param name="documentFolder">La cartella del documento principale: lì vanno tutti i markdown.</param>
         /// <param name="link">Da un percorso completo a come lo scrive un collegamento del progetto.</param>
@@ -75,16 +78,43 @@ namespace MdExplorer.Features.Services.Ocr
             _metafileToPng = metafileToPng;
         }
 
+        /// <summary>I documenti di Office che si convertono in markdown senza OCR.</summary>
+        public static bool IsOfficeDocument(string extension) => IsWord(extension) || IsExcel(extension);
+
+        private static bool IsWord(string extension) => Is(extension, ".docx", ".docm", ".doc");
+
+        private static bool IsExcel(string extension) => Is(extension, ".xlsx", ".xlsm", ".xls");
+
+        private static bool Is(string extension, params string[] any) => any.Contains(extension, StringComparer.OrdinalIgnoreCase);
+
+        /// <param name="path">Il Word o l'Excel da convertire, anche nei formati di Office 97-2003.</param>
         /// <param name="baseName">Il nome del markdown principale, senza estensione.</param>
-        public WordAttachmentTreeResult Convert(string docxPath, string baseName)
+        public WordAttachmentTreeResult Convert(string path, string baseName)
         {
             _result = new WordAttachmentTreeResult();
-            _result.Markdown = ConvertWord(docxPath, baseName, 1);
+            _legacyFolder = Path.Combine(Path.GetTempPath(), "mde-office-" + Path.GetRandomFileName());
+            try
+            {
+                _result.Markdown = IsExcel(Path.GetExtension(path))
+                    ? ConvertExcel(path, Path.GetFileName(path), baseName)
+                    : ConvertWord(path, baseName, 1);
+            }
+            finally
+            {
+                if (Directory.Exists(_legacyFolder)) Directory.Delete(_legacyFolder, true);
+            }
             return _result;
+        }
+
+        private string ConvertExcel(string path, string title, string baseName)
+        {
+            if (LegacyOffice.IsLegacyExcel(Path.GetExtension(path))) path = LegacyOffice.ToOpenXml(path, _legacyFolder, _result.Warnings);
+            return ExcelToMarkdown.Convert(path, title, Path.Combine(_documentFolder, "assets"), baseName, _link, _result.Warnings, _metafileToPng);
         }
 
         private string ConvertWord(string docxPath, string baseName, int depth)
         {
+            if (LegacyOffice.IsLegacyWord(Path.GetExtension(docxPath))) docxPath = LegacyOffice.ToOpenXml(docxPath, _legacyFolder, _result.Warnings);
             var imagesDirectory = Path.Combine(_documentFolder, "assets", baseName + "_img");
             var word = WordToMarkdownConverter.Convert(docxPath, imagesDirectory, _link(imagesDirectory), _metafileToPng);
             // Gli avvisi di un allegato dicono di quale allegato parlano: altrimenti sembrano del documento principale.
@@ -98,8 +128,8 @@ namespace MdExplorer.Features.Services.Ocr
                 var childName = baseName + ".attach" + attachment.Number;
                 var childPath = Path.Combine(_documentFolder, childName + ".md");
                 var kind = attachment.Extension;
-                var isWord = kind == ".docx" || kind == ".docm";
-                var isExcel = kind == ".xlsx" || kind == ".xlsm";
+                var isWord = IsWord(kind);
+                var isExcel = IsExcel(kind);
                 if (!isWord && !isExcel && kind != ".pdf")
                 {
                     continue;
@@ -129,7 +159,7 @@ namespace MdExplorer.Features.Services.Ocr
                     }
                     else if (isExcel)
                     {
-                        File.WriteAllText(childPath, ExcelToMarkdown.Convert(attachment.FullPath, attachment.Name, _result.Warnings));
+                        File.WriteAllText(childPath, ConvertExcel(attachment.FullPath, attachment.Name, childName));
                         _result.ExcelDocuments.Add(childPath);
                     }
                     else

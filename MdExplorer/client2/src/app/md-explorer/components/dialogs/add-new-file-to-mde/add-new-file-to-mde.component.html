@@ -25,7 +25,7 @@
       </div>
     </div>
 
-    <!-- La versione markdown: proposta solo se fra i file c'è un pdf o un Word -->
+    <!-- La versione markdown: proposta solo se fra i file c'è un pdf, un Word o un Excel -->
     <div class="also-markdown" *ngIf="hasConvertible">
       <mat-checkbox [(ngModel)]="alsoMarkdown">{{ 'ADD_FILE.ALSO_MARKDOWN' | translate }}</mat-checkbox>
       <div class="also-markdown-hint">{{ 'ADD_FILE.ALSO_MARKDOWN_HINT' | translate }}</div>

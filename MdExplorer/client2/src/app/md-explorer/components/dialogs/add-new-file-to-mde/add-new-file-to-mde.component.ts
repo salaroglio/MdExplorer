@@ -25,7 +25,7 @@ export class AddNewFileToMDEComponent implements OnInit, OnDestroy {
   /** Il wizard: `files` sceglie i file, `ocr` sceglie (e scarica) il modello che legge i pdf. */
   public step: 'files' | 'ocr' = 'files';
 
-  /** «Crea anche la versione markdown» dei pdf e dei Word scelti. */
+  /** «Crea anche la versione markdown» dei pdf, dei Word e degli Excel scelti. */
   public alsoMarkdown = false;
 
   public ocrModels: OcrModel[] = [];
@@ -59,14 +59,14 @@ export class AddNewFileToMDEComponent implements OnInit, OnDestroy {
       : (this.fullPath ? [this.fullPath] : []);
   }
 
-  /** C'è almeno un pdf o un Word: ha senso proporre la versione markdown. */
+  /** C'è almeno un pdf, un Word o un Excel: ha senso proporre la versione markdown. */
   get hasConvertible(): boolean {
     return this.paths.some(p => DocumentConversionService.isConvertible(p));
   }
 
   /** Fra i file c'è un Word: va detto che senza stili conviene passare dal pdf. */
   get hasWord(): boolean {
-    return this.paths.some(p => /\.docx$/i.test(p));
+    return this.paths.some(p => /\.docx?$/i.test(p));
   }
 
   /** I pdf passano dall'OCR, quindi dal passo che sceglie il modello; i Word no. */
@@ -224,7 +224,7 @@ export class AddNewFileToMDEComponent implements OnInit, OnDestroy {
     });
   }
 
-  /** Le copie nel progetto che sono pdf o Word partono in conversione, e proseguono a dialog chiuso. */
+  /** Le copie nel progetto che sono pdf, Word o Excel partono in conversione, e proseguono a dialog chiuso. */
   private startConversions(copiedPaths: string[], modelId: string | null) {
     const sources = copiedPaths.filter(p => DocumentConversionService.isConvertible(p));
     from(sources).pipe(

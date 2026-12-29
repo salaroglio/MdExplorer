@@ -141,16 +141,16 @@ public sealed class CoreTools : McpToolsBase
     // ---- documenti in markdown (27/11/2026): lo stesso motore del wizard «Aggiungi file esistente come collegamento» ----
 
     [McpServerTool, Description(
-        "Convert a PDF (with MdExplorer's local OCR model) or a Word .docx that is ALREADY in the project into a markdown copy, " +
+        "Convert a PDF (with MdExplorer's local OCR model) or a Word/Excel file that is ALREADY in the project into a markdown copy, " +
         "with the same engine as the tree's «Add existing file as link» wizard. Returns at once with a conversion id: follow it " +
-        "with document_conversion_status (a PDF takes about 3-30 seconds per page). The markdown is created next to the source, " +
-        "or next to `document` when given (and a link to it is added there); a free name, never overwriting. RULES: the PDF/Word " +
+        "with document_conversion_status (a PDF takes about 3-30 seconds per page). An Excel sheet over 500 rows or 40 columns also becomes a .csv with every row in assets, the markdown keeps a preview. The markdown is created next to the source, " +
+        "or next to `document` when given (and a link to it is added there); a free name, never overwriting. RULES: the original " +
         "stays the authoritative source, the markdown is a working copy — check tables, numbering and page references against " +
-        "the source before relying on them, and tell the user about truncated pages. Do not convert without the user's consent " +
+        "the source before relying on them, and tell the user about truncated pages and warnings. Do not convert without the user's consent " +
         "when the document is long.")]
     public async Task<string> document_convert(
         [Description("Project name (see GetProjects).")] string project,
-        [Description("The .pdf or .docx, path from the project root (e.g. 'docs/assets/syllabus.pdf').")] string source,
+        [Description("The .pdf, Word (.docx, .doc) or Excel (.xlsx, .xlsm, .xls) file, path from the project root (e.g. 'docs/assets/syllabus.pdf').")] string source,
         [Description("Optional: the markdown document that gets a link to the converted copy (path from the project root).")] string? document = null,
         [Description("Optional: the OCR model id; without it, the first downloaded one.")] string? modelId = null)
     {

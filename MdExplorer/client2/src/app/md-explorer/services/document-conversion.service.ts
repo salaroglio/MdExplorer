@@ -7,6 +7,7 @@ import { MatLegacyDialog as MatDialog } from '@angular/material/legacy-dialog';
 import { TranslateService } from '@ngx-translate/core';
 import { MdFile } from '../models/md-file';
 import { MarkAssistantService } from '../../mark-assistant/mark-assistant.service';
+import { ConversionWarningsComponent, ConversionWarningsData } from '../components/dialogs/conversion-warnings/conversion-warnings.component';
 import { OcrForAttachmentsComponent, OcrForAttachmentsData } from '../components/dialogs/ocr-for-attachments/ocr-for-attachments.component';
 
 /** Un modello OCR del catalogo, come lo racconta il Service. */
@@ -64,6 +65,9 @@ export interface DocumentConversionJob {
 export class DocumentConversionService {
   private static readonly POLL_MS = 2000;
 
+  /** Gli avvisi delle conversioni finite che nessuno ha ancora aperto, un file per voce. */
+  private unreadWarnings: ConversionWarningsData[] = [];
+
   constructor(
     private http: HttpClient,
     private snackBar: MatSnackBar,
@@ -73,7 +77,7 @@ export class DocumentConversionService {
 
   /** Le estensioni che il Service sa portare in markdown. */
   static isConvertible(path: string): boolean {
-    return /\.(pdf|docx)$/i.test(path || '');
+    return /\.(pdf|docx?|xls[xm]?)$/i.test(path || '');
   }
 
   static isPdf(path: string): boolean {
@@ -137,7 +141,7 @@ export class DocumentConversionService {
       next: state => {
         if (state.status === 'done') {
           this.announceDone(state);
-          // Un Word convertito: Mark guarda le immagini e commenta quello che sistema.
+          // Un Word o un Excel convertito: Mark guarda le immagini e commenta quello che sistema.
           if (state.outputRelativePath && !DocumentConversionService.isPdf(state.fileName)) {
             this.mark.beginDocumentTidy(state.outputRelativePath, state.attachmentDocuments || []);
           }
@@ -164,6 +168,20 @@ export class DocumentConversionService {
       this.snackBar.open(this.translate.instant('ADD_FILE.CONVERT.DONE_TRUNCATED', {
         file: state.outputRelativePath, pages: state.truncatedPages.join(', ')
       }), 'OK');
+      return;
+    }
+    if (state.warnings?.length) this.unreadWarnings.push({ fileName: state.fileName, warnings: state.warnings });
+    if (this.unreadWarnings.length) {
+      // Qualcosa non è passato nel markdown: chi converte deve poterlo sapere. Con più file insieme l'avviso di uno copre
+      // quello di prima: finché nessuno li legge, si propongono tutti.
+      const count = this.unreadWarnings.reduce((sum, file) => sum + file.warnings.length, 0);
+      this.snackBar.open(this.translate.instant('ADD_FILE.CONVERT.DONE', { file: state.outputRelativePath }),
+        this.translate.instant('ADD_FILE.WARNINGS.READ', { count }), { duration: 20000 })
+        .onAction().subscribe(() => {
+          const data = this.unreadWarnings;
+          this.unreadWarnings = [];
+          this.dialog.open<ConversionWarningsComponent, ConversionWarningsData[]>(ConversionWarningsComponent, { width: '640px', data });
+        });
       return;
     }
     this.snackBar.open(
