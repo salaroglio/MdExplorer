@@ -1484,14 +1484,71 @@
           </mat-card-content>
         </mat-card>
 
-        <mat-card class="settings-section" *ngIf="okfEnabled">
+        <mat-card class="settings-section" *ngIf="okfEnabled || okfOpen || okfEnded || okfStartChosen">
           <mat-card-header>
             <mat-card-title>{{ 'PROJECT_SETTINGS.OKF_MIGRATION_TITLE' | translate }}</mat-card-title>
           </mat-card-header>
           <mat-card-content>
             <p class="setting-description">{{ 'PROJECT_SETTINGS.OKF_MIGRATION_DESC' | translate }}</p>
-            <p class="okf-summary okf-summary-ok" *ngIf="okfMigrated && !okfMigrationResult">{{ 'PROJECT_SETTINGS.OKF_MIGRATION_ALREADY' | translate }}</p>
-            <button mat-stroked-button color="primary" (click)="previewOkfMigration()" [disabled]="okfMigrationBusy">
+
+            <div class="okf-open" *ngIf="okfOpen as open">
+              <p class="okf-summary">{{ (open.base ? 'PROJECT_SETTINGS.OKF_MIGRATION_OPEN' : 'PROJECT_SETTINGS.OKF_MIGRATION_OPEN_NO_BASE') | translate:{ documents: open.documents, base: open.base } }}</p>
+              <p class="okf-branch">{{ open.branch }}</p>
+              <p class="setting-description setting-error" *ngIf="open.baseMissing">{{ 'PROJECT_SETTINGS.OKF_MIGRATION_BASE_MISSING' | translate:{ base: open.base } }}</p>
+              <ng-container *ngIf="!open.base">
+                <label class="setting-label">{{ 'PROJECT_SETTINGS.OKF_MIGRATION_START_LABEL' | translate }}</label>
+                <mat-form-field appearance="outline" class="okf-branch-field">
+                  <mat-select [(ngModel)]="okfChosenBase" [disabled]="okfMigrationBusy">
+                    <mat-option *ngFor="let branch of open.candidates" [value]="branch">{{ branch }}</mat-option>
+                  </mat-select>
+                </mat-form-field>
+              </ng-container>
+              <ng-container *ngIf="!open.baseMissing">
+                <p class="setting-description" *ngIf="okfOpenBase">{{ 'PROJECT_SETTINGS.OKF_MIGRATION_MERGE_DESC' | translate:{ base: okfOpenBase } }}</p>
+                <ng-container *ngIf="open.otherCommits.length">
+                  <p class="setting-description">{{ 'PROJECT_SETTINGS.OKF_MIGRATION_OTHER_COMMITS' | translate }}</p>
+                  <table class="okf-table okf-list">
+                    <tr *ngFor="let line of open.otherCommits"><td class="okf-path">{{ line }}</td></tr>
+                  </table>
+                </ng-container>
+                <div class="okf-actions">
+                  <button mat-flat-button color="primary" (click)="endOkfMigration('merge')" [disabled]="okfMigrationBusy || !okfOpenBase">
+                    {{ (okfEnding === 'merge' ? 'PROJECT_SETTINGS.OKF_MIGRATION_MERGING' : okfOpenBase ? 'PROJECT_SETTINGS.OKF_MIGRATION_MERGE' : 'PROJECT_SETTINGS.OKF_MIGRATION_MERGE_NO_BASE') | translate:{ base: okfOpenBase } }}
+                  </button>
+                  <button mat-stroked-button (click)="abandonOkfMigration()" [disabled]="okfMigrationBusy || !okfOpenBase">
+                    {{ 'PROJECT_SETTINGS.OKF_MIGRATION_ABANDON' | translate }}
+                  </button>
+                </div>
+              </ng-container>
+            </div>
+
+            <div class="okf-report okf-ended" *ngIf="okfEnded as ended">
+              <ng-container *ngIf="!ended.error">
+                <p class="okf-summary okf-summary-ok">{{ (ended.how === 'merge' ? 'PROJECT_SETTINGS.OKF_MIGRATION_MERGED' : 'PROJECT_SETTINGS.OKF_MIGRATION_ABANDONED') | translate:{ base: ended.base } }}</p>
+                <p class="setting-description" *ngIf="ended.remigrated.length">{{ 'PROJECT_SETTINGS.OKF_MIGRATION_REMIGRATED' | translate:{ documents: ended.remigrated.length, base: ended.base } }}</p>
+                <p class="setting-description" *ngIf="ended.added.length">{{ 'PROJECT_SETTINGS.OKF_MIGRATION_ADDED' | translate:{ documents: ended.added.length } }}</p>
+                <ng-container *ngIf="ended.left.length">
+                  <h4>{{ 'PROJECT_SETTINGS.OKF_MIGRATION_LEFT' | translate:{ total: ended.left.length } }}</h4>
+                  <table class="okf-table okf-list"><tr *ngFor="let line of ended.left"><td class="okf-path">{{ line }}</td></tr></table>
+                </ng-container>
+              </ng-container>
+              <p class="setting-description setting-error" *ngIf="ended.error">{{ ended.error }}</p>
+              <table class="okf-table okf-list" *ngIf="ended.details?.length"><tr *ngFor="let line of ended.details"><td class="okf-path">{{ line }}</td></tr></table>
+              <p class="setting-description" *ngFor="let note of ended.notes">{{ note }}</p>
+            </div>
+
+            <p class="okf-summary okf-summary-ok" *ngIf="okfMigrated && !okfMigrationResult && !okfOpen">{{ 'PROJECT_SETTINGS.OKF_MIGRATION_ALREADY' | translate }}</p>
+
+            <ng-container *ngIf="okfState?.current && !okfOpen">
+              <label class="setting-label">{{ 'PROJECT_SETTINGS.OKF_MIGRATION_START_LABEL' | translate }}</label>
+              <mat-form-field appearance="outline" class="okf-branch-field okf-start">
+                <mat-select [(ngModel)]="okfStartBranch" (selectionChange)="onOkfStartBranch($event.value)" [disabled]="okfMigrationBusy">
+                  <mat-option *ngFor="let branch of okfState!.branches" [value]="branch">{{ branch }}</mat-option>
+                </mat-select>
+              </mat-form-field>
+              <p class="setting-description">{{ 'PROJECT_SETTINGS.OKF_MIGRATION_START_DESC' | translate }}</p>
+            </ng-container>
+            <button mat-stroked-button color="primary" *ngIf="!okfOpen" (click)="previewOkfMigration()" [disabled]="okfMigrationBusy">
               {{ 'PROJECT_SETTINGS.OKF_MIGRATION_PREVIEW_BUTTON' | translate }}
             </button>
             <p class="setting-description setting-error" *ngIf="okfMigrationError">{{ okfMigrationError }}</p>
@@ -1533,6 +1590,7 @@
               <p class="okf-summary okf-summary-ok" *ngIf="result.migrated">
                 {{ 'PROJECT_SETTINGS.OKF_MIGRATION_DONE' | translate:{ documents: result.documents, branch: result.branch, commit: result.commit, previous: result.previousBranch } }}
               </p>
+              <p class="setting-description" *ngIf="result.note">{{ result.note }}</p>
               <p class="okf-summary" *ngIf="result.nothingToDo">{{ 'PROJECT_SETTINGS.OKF_MIGRATION_NOTHING' | translate }}</p>
               <p class="setting-description setting-error" *ngIf="result.error">{{ result.error }}</p>
               <table class="okf-table okf-list" *ngIf="result.details?.length">

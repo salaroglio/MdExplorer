@@ -6558,6 +6558,32 @@ class ProjectSettingsService {
       }
     }).pipe((0,rxjs_operators__WEBPACK_IMPORTED_MODULE_2__.tap)(() => this.okfChanged$.next()));
   }
+  /** Il ramo in cui si è, quelli da cui può partire una migrazione e le migrazioni ancora da concludere. */
+  getOkfMigrationState(projectPath) {
+    return this.http.get('../api/okf/migration/state', {
+      params: {
+        projectPath
+      }
+    });
+  }
+  /** Porta il progetto sul ramo da cui partire, solo senza modifiche non registrate. */
+  startOkfMigrationFrom(projectPath, branch) {
+    return this.http.post('../api/okf/migration/start-from', {
+      branch
+    }, {
+      params: {
+        projectPath
+      }
+    }).pipe((0,rxjs_operators__WEBPACK_IMPORTED_MODULE_2__.tap)(() => this.okfChanged$.next()));
+  }
+  /** «Unisci» (al ramo di partenza) o «Abbandona»: in tutti e due i casi il progetto torna al ramo di partenza. */
+  endOkfMigration(projectPath, how, body) {
+    return this.http.post(`../api/okf/migration/${how}`, body, {
+      params: {
+        projectPath
+      }
+    }).pipe((0,rxjs_operators__WEBPACK_IMPORTED_MODULE_2__.tap)(() => this.okfChanged$.next()));
+  }
   getAgentCards(projectPath) {
     return this.http.get('../api/MdProjects/AgentCards', {
       params: {
@@ -11105,4 +11131,4 @@ ClipboardModule.ɵinj = /* @__PURE__ */_angular_core__WEBPACK_IMPORTED_MODULE_0_
 /***/ })
 
 }]);
-//# sourceMappingURL=default-src_app_commons_components_confirm-dialog_confirm-dialog_component_ts-src_app_git_git-e6a4a1.fd2dd8477fbb9199.js.map
+//# sourceMappingURL=default-src_app_commons_components_confirm-dialog_confirm-dialog_component_ts-src_app_git_git-e6a4a1.09285c93872bc408.js.map

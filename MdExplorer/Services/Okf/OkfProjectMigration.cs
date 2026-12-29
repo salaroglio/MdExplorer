@@ -30,6 +30,8 @@ namespace MdExplorer.Services.Okf
         public IReadOnlyList<(string Type, int Documents)> AddedTypes { get; init; } = Array.Empty<(string, int)>();
         /// <summary>Documenti dentro la cartella del progetto ma di un altro repository (un submodule): si migrano da lì.</summary>
         public int OutsideRepository { get; init; }
+        /// <summary>Il ramo di partenza non è stato aggiornato da origin, e perché; null quando è allineato.</summary>
+        public string Note { get; init; }
     }
 
     /// <summary>
@@ -49,15 +51,18 @@ namespace MdExplorer.Services.Okf
                 return No(UiText.Say("Il progetto non è in un repository git: la migrazione si fa solo dove si può tornare indietro.",
                     "The project is not in a git repository: the migration runs only where it can be undone."));
 
-            var status = GitCli.Run(root, "status", "--porcelain=v1", "--untracked-files=all");
-            if (status.Code != 0) return No("git status: " + status.Err.Trim());
-            // .development.yml e le skill mde-* sono di MDE: accendere OKF li riscrive, e se la registrazione automatica non è
-            // ancora passata non bloccano la migrazione ed entrano nella stessa registrazione.
-            var pending = status.Out.Split('\n', StringSplitOptions.RemoveEmptyEntries).Select(l => l.Length > 3 ? l.Substring(3).Trim('"') : l)
-                .Where(f => f != ".development.yml" && !IsMdeSkill(f)).ToList();
+            var previous = OkfMigrationBranch.Current(root);
+            if (previous == null)
+                return No(UiText.Say("Il progetto non è su un ramo: passa al ramo da cui vuoi partire, poi riprova.",
+                    "The project is not on a branch: switch to the branch to start from, then try again."));
+
+            var pending = Pending(root, out var statusError);
+            if (statusError != null) return No(statusError);
             if (pending.Count > 0)
                 return No(UiText.Say($"Ci sono {pending.Count} file con modifiche non registrate: registrale o annullale, poi riprova.",
                     $"There are {pending.Count} files with uncommitted changes: commit or discard them, then try again."), pending.Take(20));
+
+            var note = OkfMigrationBranch.UpdateCurrent(root, previous);
 
             var listed = GitCli.Run(root, "ls-files", "-z", "--cached", "--others", "--exclude-standard");
             if (listed.Code != 0) return No("git ls-files: " + listed.Err.Trim());
@@ -88,9 +93,8 @@ namespace MdExplorer.Services.Okf
                     refused.Take(20).Select(r => r.Path + ": " + r.Result.Reason));
 
             var toMigrate = plan.ToMigrate.ToList();
-            if (toMigrate.Count == 0) return new OkfProjectMigrationResult { NothingToDo = true, OutsideRepository = all.Count - files.Count };
+            if (toMigrate.Count == 0) return new OkfProjectMigrationResult { NothingToDo = true, OutsideRepository = all.Count - files.Count, Note = note };
 
-            var previous = GitCli.Run(root, "rev-parse", "--abbrev-ref", "HEAD").Out.Trim();
             var name = $"chore/{today:yyyy-MM-dd}-migrazione-okf";
             for (var n = 2; GitCli.Run(root, "rev-parse", "--verify", "--quiet", "refs/heads/" + name).Code == 0; n++)
                 name = $"chore/{today:yyyy-MM-dd}-migrazione-okf-{n}";
@@ -109,6 +113,7 @@ namespace MdExplorer.Services.Okf
                 AddedTypes = toMigrate.Where(i => i.Result.AddedType != null).GroupBy(i => i.Result.AddedType, StringComparer.Ordinal)
                     .OrderByDescending(g => g.Count()).ThenBy(g => g.Key, StringComparer.Ordinal).Select(g => (g.Key, g.Count())).ToList(),
                 OutsideRepository = all.Count - files.Count,
+                Note = note,
             };
 
             try
@@ -125,13 +130,25 @@ namespace MdExplorer.Services.Okf
 
             var add = GitCli.Run(root, "add", "-A");
             var repaired = toMigrate.Count(i => i.Result.RepairedLines.Count > 0);
-            var message = $"chore(okf): migrazione alla forma compatibile con OKF\n\n{toMigrate.Count} documenti: le chiavi di MDE sotto mde:, type dove mancava"
-                          + (repaired > 0 ? $", {repaired} con i metadati riparati" : "") + ".";
+            var message = $"{OkfMigrationBranch.Subject}\n\n{toMigrate.Count} documenti: le chiavi di MDE sotto mde:, type dove mancava"
+                          + (repaired > 0 ? $", {repaired} con i metadati riparati" : "") + ".\n\n" + OkfMigrationBranch.BaseKey + previous;
             var commit = add.Code == 0 ? GitCli.Run(root, "commit", "-m", message) : add;
             if (commit.Code != 0)
                 return Done(UiText.Say($"I documenti sono migrati sul ramo «{name}» ma la registrazione non è riuscita: ", $"The documents are migrated on branch «{name}» but the commit failed: ")
                             + (commit.Err.Trim().Length > 0 ? commit.Err.Trim() : commit.Out.Trim()), null);
             return Done(null, GitCli.Run(root, "rev-parse", "--short", "HEAD").Out.Trim());
+        }
+
+        /// <summary>
+        /// I file con modifiche non registrate. <c>.development.yml</c> e le skill <c>mde-*</c> non contano: sono di MDE,
+        /// accendere OKF li riscrive, e la registrazione automatica può non essere ancora passata.
+        /// </summary>
+        public static List<string> Pending(string root, out string error)
+        {
+            var status = GitCli.Run(root, "status", "--porcelain=v1", "--untracked-files=all");
+            error = status.Code != 0 ? "git status: " + status.Err.Trim() : null;
+            return status.Out.Split('\n', StringSplitOptions.RemoveEmptyEntries).Select(l => l.Length > 3 ? l.Substring(3).Trim('"') : l)
+                .Where(f => f != ".development.yml" && !IsMdeSkill(f)).ToList();
         }
 
         private static bool IsMdeSkill(string path)

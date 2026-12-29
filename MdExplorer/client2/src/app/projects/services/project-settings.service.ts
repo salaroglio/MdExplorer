@@ -423,6 +423,24 @@ export class ProjectSettingsService {
       .pipe(tap(() => this.okfChanged$.next()));
   }
 
+  /** Il ramo in cui si è, quelli da cui può partire una migrazione e le migrazioni ancora da concludere. */
+  getOkfMigrationState(projectPath: string): Observable<OkfMigrationState> {
+    return this.http.get<OkfMigrationState>('../api/okf/migration/state', { params: { projectPath } });
+  }
+
+  /** Porta il progetto sul ramo da cui partire, solo senza modifiche non registrate. */
+  startOkfMigrationFrom(projectPath: string, branch: string): Observable<{ current: string }> {
+    return this.http.post<{ current: string }>('../api/okf/migration/start-from', { branch }, { params: { projectPath } })
+      .pipe(tap(() => this.okfChanged$.next()));
+  }
+
+  /** «Unisci» (al ramo di partenza) o «Abbandona»: in tutti e due i casi il progetto torna al ramo di partenza. */
+  endOkfMigration(projectPath: string, how: 'merge' | 'abandon',
+    body: { branch: string; base: string | null; tip: string }): Observable<OkfMigrationEnded> {
+    return this.http.post<OkfMigrationEnded>(`../api/okf/migration/${how}`, body, { params: { projectPath } })
+      .pipe(tap(() => this.okfChanged$.next()));
+  }
+
   getAgentCards(projectPath: string): Observable<{ requireToolsAndRuntime: boolean }> {
     return this.http.get<{ requireToolsAndRuntime: boolean }>('../api/MdProjects/AgentCards', { params: { path: projectPath } });
   }
@@ -643,6 +661,39 @@ export interface OkfMigrationResult {
   repaired: number;
   addedTypes: { type: string; documents: number }[];
   outsideRepository: number;
+  /** Il ramo di partenza non è stato aggiornato prima di migrare, e perché. */
+  note?: string | null;
+}
+
+export interface OkfOpenMigration {
+  branch: string;
+  tip: string;
+  documents: number;
+  /** Il ramo di partenza; null per le migrazioni che non l'hanno scritto: si sceglie fra candidates. */
+  base: string | null;
+  baseMissing: boolean;
+  candidates: string[];
+  otherCommits: string[];
+  published: boolean;
+  current: boolean;
+}
+
+export interface OkfMigrationState {
+  current: string | null;
+  branches: string[];
+  open: OkfOpenMigration[];
+}
+
+export interface OkfMigrationEnded {
+  error: string | null;
+  details: string[];
+  base: string | null;
+  branch: string;
+  commit: string | null;
+  remigrated: string[];
+  added: string[];
+  left: string[];
+  notes: string[];
 }
 
 export interface OkfCheckReport {
