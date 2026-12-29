@@ -57,7 +57,7 @@ namespace MdExplorer.Service.Services.Ocr
         public bool NeedsModel { get; set; }
 
         /// <summary>
-        /// I markdown degli allegati Word convertiti insieme al documento (percorsi del progetto): hanno immagini
+        /// I markdown degli allegati Word ed Excel convertiti insieme al documento (percorsi del progetto): hanno immagini
         /// che Mark può sistemare, dopo quelle del documento principale.
         /// </summary>
         public List<string> AttachmentDocuments { get; set; } = new List<string>();
@@ -144,11 +144,11 @@ namespace MdExplorer.Service.Services.Ocr
         public DocumentConversionJob Start(DocumentConversionRequest request)
         {
             var extension = Path.GetExtension(request.SourceFullPath).ToLowerInvariant();
-            if (extension != ".pdf" && extension != ".docx")
+            if (extension != ".pdf" && !WordAttachmentTree.IsOfficeDocument(extension))
             {
                 throw new ArgumentException(UiText.Say(
-                    $"MdExplorer converte in markdown i .pdf e i .docx, non i «{extension}».",
-                    $"MdExplorer converts .pdf and .docx files to markdown, not \"{extension}\" files."));
+                    $"MdExplorer converte in markdown i pdf, i Word (.docx, .doc) e gli Excel (.xlsx, .xlsm, .xls), non i «{extension}».",
+                    $"MdExplorer converts pdf, Word (.docx, .doc) and Excel (.xlsx, .xlsm, .xls) files to markdown, not \"{extension}\" files."));
             }
             foreach (var path in new[] { request.SourceFullPath, request.MdDocumentFullPath }.Where(p => p != null))
             {
@@ -200,9 +200,9 @@ namespace MdExplorer.Service.Services.Ocr
                 string markdown;
                 var attachedPdfs = new List<PendingPdfAttachment>();
                 string attachedPdfModel = null;
-                if (Path.GetExtension(request.SourceFullPath).Equals(".docx", StringComparison.OrdinalIgnoreCase))
+                if (WordAttachmentTree.IsOfficeDocument(Path.GetExtension(request.SourceFullPath)))
                 {
-                    // Il Word e, in modo ricorsivo, i suoi allegati: Word ed Excel subito, i pdf in coda (vogliono l'OCR).
+                    // Il Word (o l'Excel) e, in modo ricorsivo, i suoi allegati: Word ed Excel subito, i pdf in coda (vogliono l'OCR).
                     string whyNoPdf = null;
                     if (!_engine.GetStatus().IsInstalled)
                     {
@@ -230,9 +230,8 @@ namespace MdExplorer.Service.Services.Ocr
                         .Convert(request.SourceFullPath, baseName);
                     markdown = tree.Markdown;
                     job.Warnings = tree.Warnings;
-                    job.AttachmentDocuments = tree.WordDocuments.Select(path => ProjectLink(request.ProjectPath, path)).ToList();
+                    job.AttachmentDocuments = tree.WordDocuments.Concat(tree.ExcelDocuments).Select(path => ProjectLink(request.ProjectPath, path)).ToList();
                     attachedPdfs = tree.Pdfs;
-                    foreach (var sheet in tree.ExcelDocuments) MdExplorer.Services.Okf.OkfNewDocument.ShapeFile(request.ProjectPath, sheet);
                 }
                 else
                 {
@@ -262,6 +261,7 @@ namespace MdExplorer.Service.Services.Ocr
                     _waitingPdfs[job.Id] = (attachedPdfs, request.ProjectPath);
                     job.PdfsWaitingForOcr = attachedPdfs.Count;
                 }
+                foreach (var warning in job.Warnings) _logger.LogInformation("[Conversione] {Source}: {Warning}", request.SourceFullPath, warning);
                 job.Status = "done";
                 _logger.LogInformation("[Conversione] {Source} -> {Output} (allegati: {Words} Word, {Pdfs} pdf in coda)",
                     request.SourceFullPath, outputPath, job.AttachmentDocuments.Count, attachedPdfs.Count);

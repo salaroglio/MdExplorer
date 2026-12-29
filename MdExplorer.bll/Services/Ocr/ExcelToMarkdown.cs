@@ -13,8 +13,8 @@ namespace MdExplorer.Features.Services.Ocr
     /// Un Excel (.xlsx, .xlsm) in markdown, senza AI: ogni foglio visibile è un capitolo con la sua tabella. I valori
     /// sono quelli che Excel ha calcolato e salvato, non le formule; la prima riga piena fa da intestazione.
     /// <para>
-    /// Quello che in una tabella markdown non c'è non viene portato: grafici, colori, celle unite (il valore resta
-    /// nella prima cella). Un foglio oltre <see cref="MaxRows"/> righe o <see cref="MaxColumns"/> colonne viene
+    /// Le immagini di un foglio stanno sotto la sua tabella. Quello che in una tabella markdown non c'è non viene portato:
+    /// i grafici (si dice che c'erano), i colori, le celle unite (il valore resta nella prima cella). Un foglio oltre <see cref="MaxRows"/> righe o <see cref="MaxColumns"/> colonne viene
     /// tagliato, e lo si dice nel documento e fra gli avvisi.
     /// </para>
     /// </summary>
@@ -23,8 +23,15 @@ namespace MdExplorer.Features.Services.Ocr
         public const int MaxRows = 500;
         public const int MaxColumns = 40;
 
-        public static string Convert(string xlsxPath, string title, List<string> warnings)
+        /// <param name="imagesDirectory">Dove scrivere le immagini dei fogli; creata solo se ce ne sono.</param>
+        /// <param name="imagesLinkPrefix">Come il markdown indirizza quella cartella (termina senza «/»).</param>
+        public static string Convert(string xlsxPath, string title, List<string> warnings, string imagesDirectory, string imagesLinkPrefix)
+            => Convert(xlsxPath, title, warnings, imagesDirectory, imagesLinkPrefix, MetafileToPng.Convert);
+
+        internal static string Convert(string xlsxPath, string title, List<string> warnings, string imagesDirectory, string imagesLinkPrefix,
+            Func<byte[], string, string, string> metafileToPng)
         {
+            var images = 0;
             var markdown = new StringBuilder("# " + OneLine(title) + "\n");
             using (var document = SpreadsheetDocument.Open(xlsxPath, false))
             {
@@ -67,14 +74,20 @@ namespace MdExplorer.Features.Services.Ocr
                             }
                         }
                     }
-                    if (rows.Count == 0)
+                    var name = OneLine(sheet.Name?.Value ?? string.Empty);
+                    var drawings = Drawings(part, name, warnings, imagesDirectory, imagesLinkPrefix, metafileToPng, ref images);
+                    if (rows.Count == 0 && drawings.Length == 0)
                     {
                         continue;
                     }
 
                     written++;
-                    var name = OneLine(sheet.Name?.Value ?? string.Empty);
                     markdown.Append("\n## ").Append(name).Append("\n\n");
+                    if (rows.Count == 0)
+                    {
+                        markdown.Append(drawings);
+                        continue;
+                    }
                     var first = rows.Values.Min(cells => cells.Keys.First());
                     var last = rows.Values.Max(cells => cells.Keys.Last());
                     var columns = Math.Min(last - first + 1, MaxColumns);
@@ -101,6 +114,10 @@ namespace MdExplorer.Features.Services.Ocr
                             markdown.Append('|').Append(string.Concat(Enumerable.Repeat(" --- |", columns))).Append('\n');
                         }
                     }
+                    if (drawings.Length > 0)
+                    {
+                        markdown.Append('\n').Append(drawings);
+                    }
                 }
 
                 if (written == 0)
@@ -116,6 +133,58 @@ namespace MdExplorer.Features.Services.Ocr
             }
             return markdown.ToString();
         }
+
+        // Le immagini del foglio dall'alto in basso, ognuna su una riga sua, e quanti grafici c'erano.
+        private static string Drawings(WorksheetPart sheet, string name, List<string> warnings, string directory, string linkPrefix,
+            Func<byte[], string, string, string> metafileToPng, ref int images)
+        {
+            var part = sheet.DrawingsPart;
+            if (part?.WorksheetDrawing == null)
+            {
+                return string.Empty;
+            }
+            var text = new StringBuilder();
+            var pictures = part.WorksheetDrawing.Descendants<DocumentFormat.OpenXml.Drawing.Spreadsheet.Picture>()
+                .Select(picture => (Picture: picture, From: picture.Ancestors().SelectMany(a => a.Elements<DocumentFormat.OpenXml.Drawing.Spreadsheet.FromMarker>()).FirstOrDefault()))
+                .OrderBy(p => Number(p.From?.RowId?.Text)).ThenBy(p => Number(p.From?.ColumnId?.Text));
+            foreach (var (picture, _) in pictures)
+            {
+                var id = picture.BlipFill?.Blip?.Embed?.Value;
+                if (id == null || !part.TryGetPartById(id, out var found) || !(found is ImagePart image))
+                {
+                    warnings.Add(UiText.Say($"Un'immagine del foglio «{name}» è un collegamento a un file esterno: non è stata portata.",
+                        $"An image of the sheet \"{name}\" is a link to an external file: it was not carried over."));
+                    continue;
+                }
+                byte[] bytes;
+                using (var source = image.GetStream())
+                using (var buffer = new System.IO.MemoryStream())
+                {
+                    source.CopyTo(buffer);
+                    bytes = buffer.ToArray();
+                }
+                var file = OfficeImageFile.Write(bytes, image.ContentType, directory, ++images, metafileToPng, out var whyNotPng);
+                if (whyNotPng != null)
+                {
+                    warnings.Add(UiText.Say($"Un'immagine del foglio «{name}» è rimasta in formato EMF o WMF, che nella pagina non si vede: {whyNotPng}.",
+                        $"An image of the sheet \"{name}\" stayed in EMF or WMF format, which a page cannot show: {whyNotPng}."));
+                }
+                var alt = OneLine(picture.NonVisualPictureProperties?.NonVisualDrawingProperties?.Description?.Value).Replace("[", "(").Replace("]", ")");
+                text.Append("![").Append(alt).Append("](").Append(linkPrefix).Append('/').Append(file).Append(")\n\n");
+            }
+            var charts = part.ChartParts.Count() + part.ExtendedChartParts.Count();
+            if (charts > 0)
+            {
+                var said = charts == 1
+                    ? UiText.Say("In questo foglio c'è un grafico, che si vede solo nell'Excel originale.", "This sheet has a chart, which can only be seen in the original Excel file.")
+                    : UiText.Say($"In questo foglio ci sono {charts} grafici, che si vedono solo nell'Excel originale.", $"This sheet has {charts} charts, which can only be seen in the original Excel file.");
+                text.Append("> ").Append(said).Append("\n\n");
+                warnings.Add($"{name}: {said}");
+            }
+            return text.ToString().TrimEnd('\n') + (text.Length > 0 ? "\n" : string.Empty);
+        }
+
+        private static int Number(string text) => int.TryParse(text, out var number) ? number : int.MaxValue;
 
         private static string Value(Cell cell, List<string> shared, HashSet<uint> dateStyles, HashSet<uint> percentStyles)
         {

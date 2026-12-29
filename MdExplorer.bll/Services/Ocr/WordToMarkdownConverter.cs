@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 
 namespace MdExplorer.Features.Services.Ocr
 {
@@ -54,9 +55,7 @@ namespace MdExplorer.Features.Services.Ocr
             string whyMetafilesLeft = null;
             var converter = new Mammoth.DocumentConverter().AddStyleMap(WordLinkRepair.StyleMap).ImageConverter(image =>
             {
-                Directory.CreateDirectory(imagesDirectory);
                 result.Images++;
-                var extension = ExtensionOf(image.ContentType);
                 byte[] bytes;
                 using (var source = image.GetStream())
                 using (var buffer = new MemoryStream())
@@ -64,27 +63,11 @@ namespace MdExplorer.Features.Services.Ocr
                     source.CopyTo(buffer);
                     bytes = buffer.ToArray();
                 }
-
-                // I disegni vettoriali di Windows non si vedono in una pagina: escono come PNG, se si riesce.
-                var fileName = $"img{result.Images}{extension}";
-                if (extension == ".emf" || extension == ".wmf")
+                var fileName = OfficeImageFile.Write(bytes, image.ContentType, imagesDirectory, result.Images, metafileToPng, out var whyNot);
+                if (whyNot != null)
                 {
-                    var png = $"img{result.Images}.png";
-                    var whyNot = metafileToPng(bytes, extension, Path.Combine(imagesDirectory, png));
-                    if (whyNot == null)
-                    {
-                        fileName = png;
-                        bytes = null;
-                    }
-                    else
-                    {
-                        metafilesLeft++;
-                        whyMetafilesLeft = whyNot;
-                    }
-                }
-                if (bytes != null)
-                {
-                    File.WriteAllBytes(Path.Combine(imagesDirectory, fileName), bytes);
+                    metafilesLeft++;
+                    whyMetafilesLeft = whyNot;
                 }
                 var attributes = new Dictionary<string, string> { ["src"] = imagesLinkPrefix + "/" + fileName };
                 if (!string.IsNullOrEmpty(image.AltText))
@@ -120,10 +103,21 @@ namespace MdExplorer.Features.Services.Ocr
             }
             result.Attachments = attachments.Count;
             result.AttachmentFiles = attachments.Files;
+            // Mammoth ne scrive uno per stile e uno per ogni elemento che non conosce, in inglese: gli stili diventano una riga
+            // sola, gli elementi (bordi, posizioni) non riguardano il testo. Di EMF e WMF risponde l'avviso qui sotto.
+            var plainStyles = html.Warnings.Select(warning => PlainStyle.Match(warning)).Where(match => match.Success)
+                .Select(match => match.Groups["name"].Value).Where(name => !PlainByNature.Contains(name.Replace(" ", string.Empty))).Distinct().ToList();
+            if (plainStyles.Count > 0)
+            {
+                result.Warnings.Add(UiText.Say(
+                    $"Stili di Word senza un corrispondente, resi come testo normale: {string.Join(", ", plainStyles)}.",
+                    $"Word styles without an equivalent, rendered as plain text: {string.Join(", ", plainStyles)}."));
+            }
             foreach (var warning in html.Warnings)
             {
-                // Di EMF e WMF risponde l'avviso qui sotto, che conta solo quelli rimasti tali.
-                if (warning.IndexOf("unlikely to display in web browsers", StringComparison.OrdinalIgnoreCase) < 0)
+                if (!PlainStyle.IsMatch(warning)
+                    && !warning.StartsWith("An unrecognised element was ignored", StringComparison.OrdinalIgnoreCase)
+                    && warning.IndexOf("unlikely to display in web browsers", StringComparison.OrdinalIgnoreCase) < 0)
                 {
                     result.Warnings.Add(warning);
                 }
@@ -145,7 +139,64 @@ namespace MdExplorer.Features.Services.Ocr
             }).Convert(cleanHtml);
 
             result.Markdown = ColonBeforeEmphasis(attachments.FinishMarkdown(links.FinishMarkdown(markdown.Replace("\r\n", "\n")))).Trim() + "\n";
+            WarnAboutMissingWords(docxPath, result);
             return result;
+        }
+
+        // Gli stili di Word che sono testo normale già di loro: dirlo non serve a nessuno.
+        private static readonly HashSet<string> PlainByNature = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
+            { "BodyText", "TextBody", "ListParagraph", "NoSpacing", "TableContents", "TableGrid", "Normal(Web)", "NormalTable", "Caption", "Default" };
+
+        private static readonly System.Text.RegularExpressions.Regex PlainStyle =
+            new System.Text.RegularExpressions.Regex(@"^Unrecognised (paragraph|run|table) style: '?(?<name>.*?)'? \(Style ID");
+
+        private static readonly System.Text.RegularExpressions.Regex Words = new System.Text.RegularExpressions.Regex(@"[^\W\d_]{3,}");
+
+        /// <summary>
+        /// Una conversione che perde testo non dà errori: si contano le parole del Word e quelle del markdown, e se ne mancano
+        /// troppe lo si dice. Poche in meno sono normali (le voci che l'indice ripeteva, una casella di testo).
+        /// </summary>
+        private static void WarnAboutMissingWords(string docxPath, WordToMarkdownResult result)
+        {
+            System.Xml.Linq.XNamespace w = "http://schemas.openxmlformats.org/wordprocessingml/2006/main";
+            System.Xml.Linq.XNamespace compatibility = "http://schemas.openxmlformats.org/markup-compatibility/2006";
+            var left = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
+            var total = 0;
+            using (var zip = System.IO.Compression.ZipFile.OpenRead(docxPath))
+            {
+                var entry = zip.GetEntry("word/document.xml");
+                if (entry == null)
+                {
+                    return;   // un docx con il testo altrove: Mammoth l'ha letto, qui non c'è un conto da fare
+                }
+                using (var source = entry.Open())
+                {
+                    // Per paragrafo: Word spezza una parola fra più pezzi di testo.
+                    foreach (var paragraph in System.Xml.Linq.XDocument.Load(source).Descendants(w + "p"))
+                    {
+                        var text = string.Concat(paragraph.Descendants()
+                            .Where(e => (e.Name == w + "t" || e.Name == w + "tab" || e.Name == w + "br")
+                                && e.Ancestors(w + "p").First() == paragraph && !e.Ancestors(compatibility + "Fallback").Any())
+                            .Select(e => e.Name == w + "t" ? e.Value : " "));
+                        foreach (System.Text.RegularExpressions.Match word in Words.Matches(text))
+                        {
+                            left[word.Value] = left.TryGetValue(word.Value, out var count) ? count + 1 : 1;
+                            total++;
+                        }
+                    }
+                }
+            }
+            foreach (System.Text.RegularExpressions.Match word in Words.Matches(result.Markdown.Replace("\\", string.Empty).Replace("*", string.Empty)))
+            {
+                if (left.TryGetValue(word.Value, out var count)) left[word.Value] = count - 1;
+            }
+            var missing = left.Values.Where(count => count > 0).Sum();
+            if (missing > 20 && missing * 20 > total)
+            {
+                result.Warnings.Add(UiText.Say(
+                    $"Nel markdown mancano circa {missing} parole su {total} del Word: confrontalo con l'originale.",
+                    $"The markdown lacks about {missing} of the {total} words of the Word document: compare it with the original."));
+            }
         }
 
         private static readonly System.Text.RegularExpressions.Regex ColonThenAsterisks =
@@ -170,25 +221,6 @@ namespace MdExplorer.Features.Services.Ocr
                 var opens = after < markdown.Length && !char.IsWhiteSpace(markdown[after]);
                 return opens ? ": " + match.Groups["marks"].Value : "\\:" + match.Groups["marks"].Value;
             });
-        }
-
-        private static string ExtensionOf(string contentType)
-        {
-            switch ((contentType ?? string.Empty).ToLowerInvariant())
-            {
-                case "image/png": return ".png";
-                case "image/jpeg": return ".jpg";
-                case "image/gif": return ".gif";
-                case "image/bmp": return ".bmp";
-                case "image/tiff": return ".tiff";
-                case "image/svg+xml": return ".svg";
-                case "image/x-emf": return ".emf";
-                case "image/x-wmf": return ".wmf";
-                default:
-                    throw new NotSupportedException(UiText.Say(
-                        $"Il Word contiene un'immagine di un tipo che MdExplorer non sa salvare: «{contentType}».",
-                        $"The Word document contains an image of a type MdExplorer cannot save: \"{contentType}\"."));
-            }
         }
     }
 }

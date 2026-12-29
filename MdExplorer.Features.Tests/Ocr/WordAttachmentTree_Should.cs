@@ -42,7 +42,7 @@ namespace MdExplorer.Features.Tests.Ocr
         {
             var warnings = new List<string>();
 
-            var markdown = ExcelToMarkdown.Convert(Workbook(), "Listino 2026.xlsx", warnings);
+            var markdown = ExcelToMarkdown.Convert(Workbook(), "Listino 2026.xlsx", warnings, Path.Combine(_folder, "img"), "/img");
 
             StringAssert.Contains(markdown, "# Listino 2026.xlsx\n\n## Prezzi\n\n| Articolo | Prezzo | Dal | Sconto | Note |\n| --- | --- | --- | --- | --- |\n");
             StringAssert.Contains(markdown, "| Vite M4 | 0.3 | 2026-03-01 | 15% | a\\|b<br>seconda riga |\n");
@@ -57,7 +57,7 @@ namespace MdExplorer.Features.Tests.Ocr
         {
             var warnings = new List<string>();
 
-            var markdown = ExcelToMarkdown.Convert(Workbook(bigRows: ExcelToMarkdown.MaxRows + 50), "Grande.xlsx", warnings);
+            var markdown = ExcelToMarkdown.Convert(Workbook(bigRows: ExcelToMarkdown.MaxRows + 50), "Grande.xlsx", warnings, Path.Combine(_folder, "img"), "/img");
 
             Assert.AreEqual(ExcelToMarkdown.MaxRows + 1, markdown.Split('\n').Count(line => line.StartsWith("| ")), "le righe tenute più quella di allineamento");
             StringAssert.Contains(markdown, "> ");
