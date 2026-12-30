@@ -51,6 +51,8 @@ structure Process where
   start : String
   final : String
   states : List String
+  /-- gli `[*]`: ci si passa, ma nessuno può aggiungervi un evento -/
+  points : List String := []
   arrows : List Arrow
   deriving Repr
 
@@ -88,33 +90,50 @@ def Process.cases (p : Process) : List Case :=
   let all := (p.arrows.flatMap (·.guard.points)).eraseDups
   combine ((all.map (·.1)).eraseDups.map fun v => (v, (all.filter (·.1 == v)).map (·.2)))
 
-/-- Le frecce che una pratica può prendere da uno stato. -/
-def Process.leaving (p : Process) (c : Case) (s : String) : List Arrow :=
-  let on := p.arrows.filter fun a => a.source == s && a.guard.holds c
-  on.filter fun a => a.event == "" || !on.any fun b => b.event == a.event && b.depth > a.depth
+/-- Quanti casi sono, senza costruirli. -/
+def Process.size (p : Process) : Nat :=
+  let all := (p.arrows.flatMap (·.guard.points)).eraseDups
+  (all.map (·.1)).eraseDups.foldl (fun n v => n * (all.filter (·.1 == v)).length) 1
 
-def spread (next : String → List String) : Nat → List String → List String
-  | 0, seen => seen
-  | n + 1, seen =>
-    let new := (seen.flatMap next).eraseDups.filter (!seen.contains ·)
-    if new.isEmpty then seen else spread next n (seen ++ new)
+/-- Il processo visto da una pratica: gli stati sono numerati come in `Process.states`. -/
+structure View where
+  /-- le frecce che può prendere da ogni stato, con il numero dello stato d'arrivo -/
+  leaving : Array (List (Arrow × Nat))
+
+/-- Le frecce di ogni stato: non dipendono dal caso, si cercano una volta. -/
+def Process.index (p : Process) : Array (List (Arrow × Nat)) :=
+  let ends := p.arrows.map fun a => (a, p.states.idxOf a.source, p.states.idxOf a.target)
+  (p.states.zipIdx.map fun (_, i) => (ends.filter (·.2.1 == i)).map fun (a, _, t) => (a, t)).toArray
+
+def view (index : Array (List (Arrow × Nat))) (c : Case) : View :=
+  { leaving := index.map fun arrows =>
+      let on := arrows.filter (·.1.guard.holds c)
+      on.filter fun a => a.1.event == "" || !on.any fun b => b.1.event == a.1.event && b.1.depth > a.1.depth }
+
+def View.next (v : View) (s : Nat) : List Nat := (v.leaving.getD s []).map (·.2)
 
 /-- Dove si può arrivare da uno stato, lui compreso. -/
-def Process.reach (p : Process) (c : Case) (s : String) : List String :=
-  spread (fun x => (p.leaving c x).map (·.target)) p.states.length [s]
+def View.reach (v : View) (s : Nat) : Array Bool :=
+  let rec go : Nat → List Nat → Array Bool → Array Bool
+    | 0, _, seen => seen
+    | _, [], seen => seen
+    | n + 1, x :: rest, seen =>
+      let (rest, seen) := (v.next x).foldl (fun (rest, seen) y => if seen.getD y true then (rest, seen) else (y :: rest, seen.setIfInBounds y true)) (rest, seen)
+      go n rest seen
+  go (v.leaving.size + 1) [s] ((Array.replicate v.leaving.size false).setIfInBounds s true)
 
 /-- Le frecce del percorso più corto dall'inizio a uno stato. -/
-def Process.path (p : Process) (c : Case) (goal : String) : List Nat :=
-  let rec go : Nat → List (String × List Nat) → List String → List Nat
+def View.path (v : View) (start goal : Nat) : List Nat :=
+  let rec go : Nat → List (Nat × List Nat) → Array Bool → List Nat
     | 0, _, _ => []
     | n + 1, front, seen =>
       match front.find? (·.1 == goal) with
       | some (_, path) => path.reverse
       | none =>
-        let next := (front.flatMap fun (s, path) => (p.leaving c s).map fun a => (a.target, a.id :: path)).foldl
-          (fun kept (s, path) => if seen.contains s || kept.any (·.1 == s) then kept else kept ++ [(s, path)]) []
-        go n next (seen ++ next.map (·.1))
-  go (p.states.length + 1) [(p.start, [])] [p.start]
+        let (next, seen) := front.foldl (fun acc (s, path) => (v.leaving.getD s []).foldl
+          (fun (next, seen) (a, t) => if seen.getD t true then (next, seen) else ((t, a.id :: path) :: next, seen.setIfInBounds t true)) acc) ([], seen)
+        go n next.reverse seen
+  go (v.leaving.size + 1) [(start, [])] ((Array.replicate v.leaving.size false).setIfInBounds start true)
 
 inductive Finding
   /-- ci si arriva e non se ne esce -/
@@ -134,24 +153,31 @@ def Finding.state : Finding → String
   | .deadEnd s | .gap s _ | .overlap s _ _ => s
   | .loop l | .again l => l.headD ""
 
-/-- Che cosa può andare storto a una pratica. -/
-def Process.findings (p : Process) (c : Case) : List Finding :=
-  let reach := (p.reach c p.start).map fun s => (s, p.leaving c s, p.reach c s)
-  let from_ s := ((reach.find? (·.1 == s)).map (·.2.2)).getD []
-  reach.flatMap fun (s, on, next) =>
-    if s == p.final then [] else
-    let ends := next.contains p.final
-    if on.isEmpty then [.deadEnd s] else
-    let ring := p.states.filter fun x => next.contains x && (from_ x).contains s
-    let turns := on.any fun a => ring.contains a.target
+/-- Che cosa può andare storto a una pratica, e dove può arrivare. -/
+def Process.findings (p : Process) (index : Array (List (Arrow × Nat))) (v : View) : List Finding × Array Bool :=
+  let names := p.states.toArray
+  let name i := names.getD i ""
+  let final := p.states.idxOf p.final
+  let all := List.range names.size
+  let reached := v.reach (p.states.idxOf p.start)
+  let from_ := (all.map fun s => if reached.getD s false then v.reach s else #[]).toArray
+  let goes s t := (from_.getD s #[]).getD t false
+  let found := (all.filter (reached.getD · false)).flatMap fun s =>
+    if s == final then [] else
+    let on := (v.leaving.getD s []).map (·.1)
+    if on.isEmpty then [.deadEnd (name s)] else
+    let ring := all.filter fun x => goes s x && goes x s
+    let turns := (v.next s).any ring.contains
     let circle := if !turns || ring.head? != some s then []
-      else if ends then [.again ring]
-      else if next.all ring.contains then [.loop ring] else []
-    let events := (p.arrows.filter (·.source == s)).map (·.event) |>.eraseDups
-    let gaps := (events.filter fun e => !on.any (·.event == e)).map (.gap s)
+      else if goes s final then [.again (ring.map name)]
+      else if (all.filter (goes s ·)).all ring.contains then [.loop (ring.map name)] else []
+    -- Un passaggio senza evento che ora non vale non è un caso scoperto: si aspetta un'altra freccia.
+    let events := ((index.getD s []).map (·.1.event)).eraseDups.filter (· != "")
+    let gaps := (events.filter fun e => !on.any (·.event == e)).map (.gap (name s))
     let overlaps := on.flatMap fun a => (on.filter fun b => a.id < b.id && a.event == b.event && a.target != b.target
-      && (a.actor == b.actor || a.actor == "" || b.actor == "")).map fun b => .overlap s a.id b.id
+      && (a.actor == b.actor || a.actor == "" || b.actor == "")).map fun b => .overlap (name s) a.id b.id
     circle ++ gaps ++ overlaps
+  (found, reached)
 
 /-- Il caso ridotto ai dati che contano: un dato si toglie se il problema resta con qualunque suo valore. -/
 def needed (all : List (Case × List Finding)) (f : Finding) (c : Case) : Case :=
@@ -161,12 +187,14 @@ def needed (all : List (Case × List Finding)) (f : Finding) (c : Case) : Case :
 
 /-- Gli eventi previsti da un altro stato che ha già tutti quelli di questo: è una domanda, non un errore. -/
 def Process.unexpected (p : Process) (reached : List String) : List (String × String × String) :=
-  let events s := ((p.arrows.filter (·.source == s)).map (·.event)).eraseDups.filter (· != "")
-  reached.flatMap fun s =>
-    let mine := events s
+  let known := (reached.filter (!p.points.contains ·)).map fun s =>
+    (s, ((p.arrows.filter (·.source == s)).map (·.event)).eraseDups.filter (· != ""))
+  -- Stati diversi con gli stessi eventi danno la stessa risposta: si confronta un rappresentante solo.
+  let kinds := known.foldl (fun kept k => if kept.any (·.2 == k.2) then kept else kept ++ [k]) []
+  known.flatMap fun (s, mine) =>
     if mine.isEmpty then [] else
-    match reached.find? fun o => mine.all (events o).contains && (events o).length > mine.length && (events o).length ≤ 2 * mine.length with
-    | some o => ((events o).filter (!mine.contains ·)).map fun e => (s, e, o)
+    match kinds.find? fun (_, theirs) => theirs.length > mine.length && theirs.length ≤ 2 * mine.length && mine.all theirs.contains with
+    | some (o, theirs) => (theirs.filter (!mine.contains ·)).map fun e => (s, e, o)
     | none => []
 
 def Value.text : Value → String
@@ -175,29 +203,37 @@ def Value.text : Value → String
   | .word (some w) => s!"w:{w}"
   | .flag b => s!"b:{b}"
 
-/-- Una riga per problema: tipo, dove, caso, percorso. `end` chiude: senza, il risultato non è completo. -/
+/-- Oltre questo peso (casi × stati × (stati + frecce)) la prova durerebbe troppo: non si comincia. -/
+def limit : Nat := 60000000
+
+/-- Una riga per problema: tipo, dove, caso, percorso. `end` chiude: senza, il risultato non è completo.
+Se i casi sono troppi c'è solo `tooMany`: non è stato provato niente. -/
 def report (p : Process) : IO Unit := do
-  let all := p.cases.map fun c => (c, p.findings c)
+  if p.size * p.states.length * (p.states.length + p.arrows.length) > limit then
+    IO.println s!"tooMany\t{p.size}\t\t"
+    IO.println "end"
+    return
+  let index := p.index
+  let all := p.cases.map fun c => let v := view index c; (c, v, p.findings index v)
+  let found := all.map fun (c, _, f, _) => (c, f)
   let line (kind : String) (args : List String) (c : Case) (path : List Nat) :=
     IO.println ("\t".intercalate (kind :: args ++ ["\x1f".intercalate (c.map fun (v, x) => v ++ "=" ++ x.text), ",".intercalate (path.map toString)]))
-  for f in (all.flatMap (·.2)).eraseDups do
-    match all.find? (·.2.contains f) with
+  for f in (found.flatMap (·.2)).eraseDups do
+    match all.find? (·.2.2.1.contains f) with
     | none => pure ()
-    | some (c, _) =>
-      let (short, path) := (needed all f c, p.path c f.state)
+    | some (c, v, _) =>
+      let (short, path) := (needed found f c, v.path (p.states.idxOf p.start) (p.states.idxOf f.state))
       match f with
       | .deadEnd s => line "deadEnd" [s] short path
       | .loop l => line "loop" [",".intercalate l] short path
       | .gap s e => line "gap" [s, e] short path
       | .overlap s a b => line "overlap" [s, toString a, toString b] short path
       | .again l => line "again" [",".intercalate l] short path
-  let reached := p.cases.map fun c => (c, p.reach c p.start)
-  let anywhere := p.states.filter fun s => reached.any (·.2.contains s)
+  let anywhere := (p.states.zipIdx.filter fun (_, i) => all.any (·.2.2.2.getD i false)).map (·.1)
   for s in p.states.filter (!anywhere.contains ·) do line "unreached" [s] [] []
-  for d in (p.arrows.map (·.decl)).eraseDups do
-    let copies := p.arrows.filter fun a => a.decl == d && anywhere.contains a.source
-    if !copies.isEmpty && !copies.any (fun a => reached.any fun (c, r) => r.contains a.source && (p.leaving c a.source).any (·.id == a.id)) then
-      line "neverTaken" [toString d] [] []
+  let taken := (all.flatMap fun (_, v, _, r) => (v.leaving.toList.zipIdx.filter fun (_, i) => r.getD i false).flatMap fun (on, _) => on.map (·.1.decl)).eraseDups
+  for d in ((p.arrows.filter fun a => anywhere.contains a.source).map (·.decl)).eraseDups do
+    if !taken.contains d then line "neverTaken" [toString d] [] []
   for (s, e, o) in p.unexpected anywhere do line "missing" [s, e, o] [] []
   IO.println "end"
 

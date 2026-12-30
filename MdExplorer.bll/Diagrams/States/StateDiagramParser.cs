@@ -19,15 +19,19 @@ namespace MdExplorer.Features.Diagrams.States
     {
         private const string Id = @"[\p{L}_][\p{L}\p{N}_]*";
         private const string End = @"\[\*\]|" + Id;
-        private const string Look = @"(?:\s*<<(?<kind>[^>]*)>>)?(?:\s*#[^\s{:]+)?";
-        private static readonly Regex Arrow = new($@"^(?<a>{End})\s*(?<back><)?-(?:[a-z]+|\[(?<style>[^\]]*)\]|-)*(?<forth>>)?\s*(?<b>{End})(?:\s*#[^\s:]+)?\s*(?::(?<label>.*))?$", RegexOptions.Compiled);
+        // «#pink», «##[dashed]blue», «#line:red;text:blue», «#pink;line:red»: i due punti dello stile non aprono un'etichetta.
+        private const string Property = @"(?:line|text|back|header)[:.][\w#\[\]-]+(?:\.[\w-]+)*";
+        private const string Style = @"\s*\#(?:" + Property + @"|(?!(?:line|text|back|header)[:.])\#?(?:\[\w+\])?[\w|\\/-]*)(?:;" + Property + ")*";
+        private const string Look = @"(?:\s*<<(?<kind>[^>]*)>>)?(?:" + Style + ")?";
+        private const string NoteAt = @"^note(?:\s+(?:left|right|top|bottom))?(?:\s+(?:of\s+" + Id + @"|on\s+link))?(?:" + Style + @")?\s*";
+        private static readonly Regex Arrow = new($@"^(?<a>{End})\s*(?<back><)?-(?:[a-z]+|\[(?<style>[^\]]*)\]|-)*(?<forth>>)?\s*(?<b>{End})(?:{Style})?\s*(?::(?<label>.*))?$", RegexOptions.Compiled);
         private static readonly Regex State = new($@"^state\s+(?:""(?<label>[^""]*)""\s+as\s+(?<id>{Id})|(?<id>{Id})(?:\s+as\s+""(?<label>[^""]*)"")?){Look}\s*(?:(?<open>\{{)|:.*)?$", RegexOptions.Compiled | RegexOptions.IgnoreCase);
         private static readonly Regex Description = new($@"^(?<id>{Id})\s*:.*$", RegexOptions.Compiled);
         private static readonly Regex Label = new(@"^(?<event>[^\[\]/]*)(?:\[(?<guard>[^\[\]]*)\])?\s*(?:/(?<actor>[^\[\]/]*))?$", RegexOptions.Compiled);
-        private static readonly Regex NoMeaning = new(@"^(?:@startuml\b.*|@enduml|skinparam\s.*|title\s.*|caption\s.*|header\s.*|footer\s.*|scale\s.*|!theme\s.*|!pragma\s.*|hide\s+empty\s+description|(?:left to right|top to bottom) direction|note\b.*[:""].*)$", RegexOptions.Compiled | RegexOptions.IgnoreCase);
+        private static readonly Regex NoMeaning = new(@"^(?:@startuml\b.*|@enduml|skinparam\s.*|title\s.*|caption\s.*|header\s.*|footer\s.*|scale\s.*|!theme\s.*|!pragma\s.*|hide\s+empty\s+description|(?:left to right|top to bottom) direction)$|" + NoteAt + @":.*$|^note\s+""[^""]*""\s+as\s+" + Id + "(?:" + Style + @")?$", RegexOptions.Compiled | RegexOptions.IgnoreCase);
         private static readonly (Regex Open, Regex Close)[] Blocks =
         {
-            (Rx(@"^note\b[^:""]*$"), Rx(@"^end\s?note$")), (Rx(@"^<style>$"), Rx(@"^</style>$")), (Rx(@"^skinparam\b[^{]*\{$"), Rx(@"^\}$")),
+            (Rx(NoteAt + "$"), Rx(@"^end\s?note$")), (Rx(@"^note\s+as\s+" + Id + "(?:" + Style + ")?$"), Rx(@"^end\s?note$")), (Rx(@"^<style>$"), Rx(@"^</style>$")), (Rx(@"^skinparam\b[^{]*\{$"), Rx(@"^\}$")),
             (Rx(@"^title$"), Rx(@"^end\s?title$")), (Rx(@"^legend\b.*$"), Rx(@"^end\s?legend$")),
             (Rx(@"^header$"), Rx(@"^end\s?header$")), (Rx(@"^footer$"), Rx(@"^end\s?footer$")),
         };
@@ -48,8 +52,11 @@ namespace MdExplorer.Features.Diagrams.States
                 void Error(string it, string en) => errors.Add(new StateDiagramError(line, UiText.Say(it, en)));
                 if (block is { } inside) { if (inside.Close.IsMatch(text)) block = null; continue; }
                 if (text.Length == 0 || text[0] == '\'') continue;
-                if (Blocks.FirstOrDefault(b => b.Open.IsMatch(text)) is { Open: not null } b) { block = (b.Close, line); continue; }
-                if (NoMeaning.IsMatch(text)) continue;
+                // Prima le frecce: uno stato si può chiamare «Note» o «Title», e la sua riga comincia come una nota o un titolo.
+                var a = Arrow.Match(text);
+                var directed = a.Success && a.Groups["back"].Success != a.Groups["forth"].Success;
+                if (!directed && Blocks.FirstOrDefault(b => b.Open.IsMatch(text)) is { Open: not null } b) { block = (b.Close, line); continue; }
+                if (!directed && NoMeaning.IsMatch(text)) continue;
 
                 var members = open.Peek().Members;
                 if (text == "}")
@@ -67,9 +74,9 @@ namespace MdExplorer.Features.Diagrams.States
                     if (s.Groups["open"].Success) open.Push((new List<StateMember>(), line, id, label));
                     else members.Add(new StateDeclaration(line, id, label, null));
                 }
-                else if (Arrow.Match(text) is { Success: true } a)
+                else if (a.Success)
                 {
-                    if (a.Groups["back"].Success == a.Groups["forth"].Success) { Error("la freccia non ha un verso, o ne ha due", "the arrow has no direction, or two"); continue; }
+                    if (!directed) { Error("la freccia non ha un verso, o ne ha due", "the arrow has no direction, or two"); continue; }
                     if (a.Groups["style"].Value.Contains("hidden", StringComparison.OrdinalIgnoreCase)) continue;   // serve solo a disporre
                     Endpoint At(string g) => new(line, a.Groups[g].Value == "[*]" ? null : a.Groups[g].Value);
                     var (from, to) = a.Groups["forth"].Success ? (At("a"), At("b")) : (At("b"), At("a"));
@@ -98,10 +105,24 @@ namespace MdExplorer.Features.Diagrams.States
         /// <summary>Toglie i commenti <c>/' … '/</c> lasciando le righe al loro posto.</summary>
         private static string WithoutComments(string source, List<StateDiagramError> errors)
         {
-            var text = Regex.Replace(source.Replace("\r\n", "\n"), @"/'[\s\S]*?'/", m => new string('\n', m.Value.Count(c => c == '\n')));
-            var open = text.IndexOf("/'", StringComparison.Ordinal);
-            if (open >= 0) errors.Add(new StateDiagramError(text.Take(open).Count(c => c == '\n') + 1, UiText.Say("il commento non si chiude", "the comment is never closed")));
-            return text;
+            var lines = source.Replace("\r\n", "\n").Split('\n');
+            int? opened = null;
+            for (var i = 0; i < lines.Length; i++)
+            {
+                var text = lines[i].TrimStart();
+                if (opened == null && text.StartsWith('\'')) { lines[i] = ""; continue; }   // commento di riga: un «/'» lì dentro non apre niente
+                // Su più righe un commento comincia solo a inizio riga; in mezzo a una riga vale se si chiude lì.
+                if (opened == null && text.StartsWith("/'", StringComparison.Ordinal)) { opened = i + 1; text = text.Substring(2); }
+                if (opened != null)
+                {
+                    var close = text.IndexOf("'/", StringComparison.Ordinal);
+                    if (close < 0) { lines[i] = ""; continue; }
+                    (opened, text) = (null, text.Substring(close + 2));
+                }
+                lines[i] = Regex.Replace(text, @"/'.*?'/", "");
+            }
+            if (opened is { } line) errors.Add(new StateDiagramError(line, UiText.Say("il commento non si chiude", "the comment is never closed")));
+            return string.Join("\n", lines);
         }
     }
 }

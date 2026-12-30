@@ -37,7 +37,7 @@ namespace MdExplorer.Features.Diagrams.States
     public sealed record NotGuard(int Line, GuardNode Inner) : GuardNode(Line);
     public sealed record AndGuard(int Line, GuardNode Left, GuardNode Right) : GuardNode(Line);
     public sealed record OrGuard(int Line, GuardNode Left, GuardNode Right) : GuardNode(Line);
-    /// <summary><c>altrimenti</c>: nessuna delle altre frecce con lo stesso evento, dallo stesso stato.</summary>
+    /// <summary><c>altrimenti</c>: nessuna delle altre frecce con lo stesso evento e la stessa persona, dallo stesso stato.</summary>
     public sealed record ElseGuard(int Line) : GuardNode(Line);
 
     public enum GuardOperator { Less, LessOrEqual, Equal, NotEqual, GreaterOrEqual, Greater }

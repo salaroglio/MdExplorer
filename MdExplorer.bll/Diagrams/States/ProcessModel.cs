@@ -78,7 +78,7 @@ namespace MdExplorer.Features.Diagrams.States
                         if (s.Members == null) break;
                         if (node.Parent != scope)
                             Error(s.Line, $"lo stato «{s.Id}» è già nominato in un altro punto (riga {node.Line}): aprilo prima di usarlo", $"state «{s.Id}» is already named elsewhere (line {node.Line}): open it before using it");
-                        node.Composite = true;
+                        node.Composite |= s.Members.Count > 0;   // con le graffe vuote è uno stato come gli altri
                         Declare(s.Members, node);
                         break;
                     case TransitionDeclaration t:
@@ -168,7 +168,9 @@ namespace MdExplorer.Features.Diagrams.States
         private GuardNode Resolve(ProcessTransition t, List<ProcessTransition> all)
         {
             if (t.Guard is not ElseGuard) return t.Guard;
-            var others = all.Where(o => o.From == t.From && o.Event == t.Event && o.Depth == t.Depth && o.Declaration != t.Declaration).ToList();
+            // Le frecce di un'altra persona non contano: «altrimenti» parla di ciò che può fare chi ce l'ha scritto.
+            var others = all.Where(o => o.From == t.From && o.Event == t.Event && o.Depth == t.Depth && o.Declaration != t.Declaration
+                && (o.Actor == t.Actor || o.Actor == "" || t.Actor == "")).ToList();
             if (others.Count == 0 || others.Any(o => o.Guard is null or ElseGuard))
             {
                 Error(t.Line, "«altrimenti» vuole almeno un'altra freccia con lo stesso evento, e tutte le altre con una condizione", "«else» needs at least another arrow with the same event, and all the others with a condition");

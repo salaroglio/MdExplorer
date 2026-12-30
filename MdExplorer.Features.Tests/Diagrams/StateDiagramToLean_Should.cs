@@ -208,6 +208,70 @@ Chiusa --> [*]";
             Has(Run(text.Replace("  Legale --> [*] : ok", "  Legale --> Fermo : ok\n  Tecnico --> [*] : salta").Replace("Esame --> Chiusa : annulla", "Firmata --> Chiusa : annulla")), ProcessProblemKind.DeadEnd, "«Fermo»", "Tecnico → ok → Legale");
         }
 
+        // ── I difetti trovati dalla revisione del 30/12/2026 ─────────────────────
+
+        [TestMethod]
+        public void Read_the_arrows_of_a_state_named_like_a_keyword()
+        {
+            foreach (var name in new[] { "Note", "Title", "Header", "Footer", "Caption", "Scale", "Legend", "State" })
+            {
+                var parse = StateDiagramParser.Parse($"[*] --> A\nA --> {name} : scrivi\n{name} --> B\n{name} --> [*] : chiudi\nB --> [*]\ntitle prima --> dopo");
+                Assert.IsTrue(parse.IsValid, name + "\n" + string.Join("\n", parse.Errors));
+                Assert.AreEqual(5, parse.Diagram.Members.Count, name);
+            }
+        }
+
+        [TestMethod]
+        public void Not_lose_lines_to_a_comment()
+        {
+            Assert.AreEqual(3, StateDiagramParser.Parse("[*] --> A\n' vecchio /' qui\nA --> B : x\n' fine '/\nA --> [*] : y").Diagram.Members.Count);
+            Assert.AreEqual(1, StateDiagramParser.Parse("/' uno\nA --> C\ndue '/ A --> B /' tre '/").Diagram.Members.Count);
+        }
+
+        [TestMethod]
+        public void Read_the_inline_styles()
+        {
+            var parse = StateDiagramParser.Parse("state A #pink;line:red {\n[*] --> B\nB --> [*] : x\n}\nstate C #line:red;text:blue : descrizione\nstate D ##[dashed]blue\nnote right of A #line:red\nA --> Z\nend note\nnote left of A #red : una riga\nC --> D #red : e [x > 1]\nC --> D #blue: f");
+            Assert.IsTrue(parse.IsValid, string.Join("\n", parse.Errors));
+            CollectionAssert.AreEqual(new[] { "e", "f" }, parse.Diagram.Members.OfType<TransitionDeclaration>().Select(t => t.Label.Event).ToArray());
+        }
+
+        [TestMethod]
+        public void Keep_a_state_with_empty_braces()
+            => Has(Run("[*] --> A\nA --> [*] : e\nstate C {\n}\nC --> [*] : x"), ProcessProblemKind.Unreached, "«C»");
+
+        [TestMethod]
+        public void Read_else_as_what_the_same_person_cannot_do_otherwise()
+        {
+            const string text = "[*] --> A\nA --> B : e [x > 5] / capo\nA --> C : e [altrimenti] / capo\nA --> D : e [x <= 3] / direttore\nB --> [*]\nC --> [*]\nD --> [*]";
+            var other = Model(text).Transitions.Single(t => t.To == "C");
+            Assert.AreEqual(new NotGuard(3, new NumberGuard(2, "x", GuardOperator.Greater, 5)), other.Guard);
+            Assert.IsTrue(ProcessModelBuilder.Read(text.Replace(" [x <= 3]", "")).IsValid);
+        }
+
+        [TestMethod]
+        public void Not_call_unhandled_an_automatic_step_that_can_wait()
+            => Assert.AreEqual(0, Run("[*] --> A\nA --> B : [urgente]\nA --> C : invia\nB --> [*]\nC --> [*]").Count);
+
+        [TestMethod]
+        public void Ask_nothing_about_the_end_of_a_state_that_contains_others()
+            => Assert.AreEqual(0, Run("[*] --> E\nstate E {\n[*] --> T\nT --> [*] : ok\n}\nE --> F\nE --> C : annulla\nF --> [*]\nC --> [*]").Count);
+
+        [TestMethod]
+        public void Keep_two_emoji_apart()
+            => Assert.AreEqual(0, Run("[*] --> A\nA --> B : 👍\nA --> C : 👎\nB --> [*]\nC --> [*]").Count);
+
+        [TestMethod]
+        public void Say_that_it_does_not_know_when_the_cases_are_too_many()
+        {
+            var model = Model("[*] --> A\n" + string.Join("\n", Enumerable.Range(0, 20).Select(i => $"A --> [*] : e{i} [d{i} > {i}]")));
+            var clock = Stopwatch.StartNew();
+            var verdict = ProcessProblems.Read(model, Execute(ProcessToLean.Program(model)).Split('\n'));
+            Assert.IsFalse(verdict.Checked);
+            StringAssert.Contains(verdict.Reason, "3486784401");
+            Assert.IsTrue(clock.Elapsed.TotalSeconds < 15, "lo si dice prima di provare");
+        }
+
         private static void Has(IReadOnlyList<ProcessProblem> problems, ProcessProblemKind kind, params string[] parts)
         {
             var all = string.Join("\n", problems);
@@ -224,6 +288,7 @@ Chiusa --> [*]";
             var random = new Random(20261230);
             var diagrams = Enumerable.Range(0, 250).Select(_ => RandomDiagram.Create(random)).ToList();
             var models = diagrams.Select(d => Model(d.Text)).ToList();
+            Assert.IsTrue(diagrams.Count(d => d.Text.Contains("Box {")) > 40 && diagrams.Count(d => d.Text.Contains("altrimenti")) > 10, "servono abbastanza stati composti e «altrimenti»");
             var program = new StringBuilder(ProcessToLean.Library()).Append("\nopen MdeProcess\n");
             for (var i = 0; i < models.Count; i++) program.Append(ProcessToLean.Definition(models[i], "p" + i)).Append($"#eval report p{i}\n");
             var results = Execute(program.ToString()).Split("end\n").SkipLast(1).Select(r => r.Split('\n', StringSplitOptions.RemoveEmptyEntries).Select(l => l.Split('\t')).ToList()).ToList();
@@ -247,68 +312,167 @@ Chiusa --> [*]";
                 Assert.IsTrue(seen.GetValueOrDefault(kind) >= 5, $"troppo pochi casi di {kind} per dire qualcosa");
         }
 
+        /// <summary>
+        /// Il traduttore contro PlantUML stesso: le frecce disegnate devono essere quelle lette, riga per riga.
+        /// </summary>
+        [TestMethod]
+        public void Read_the_same_arrows_plantuml_draws()
+        {
+            var random = new Random(20261231);
+            var texts = Enumerable.Range(0, 60).Select(_ => "@startuml\nhide empty description\n" + RandomDiagram.Create(random).Text + "\n@enduml\n").ToList();
+            texts.Add("@startuml\n[*] --> A\nA --> Note : scrivi\n' vecchio /' qui\nA --> B : x [importo <= 1000] / capo\n' fine '/\nstate C #pink;line:red {\n[*] --> D\nD --> [*] : ok\n}\nnote right of A #line:red\nA --> Z\nend note\nB --> C #red : v\nC -[#red,dashed]-> A : torna\nA <-- D : su\nstate V {\n}\nV --> [*]\nNote --> [*]\n@enduml\n");
+            var drawings = Draw(texts);
+            for (var i = 0; i < texts.Count; i++)
+            {
+                var parse = StateDiagramParser.Parse(texts[i]);
+                Assert.IsTrue(parse.IsValid, texts[i] + string.Join("\n", parse.Errors));
+                var differences = DrawnArrows.Differences(parse.Diagram, drawings[i]);
+                Assert.AreEqual(0, differences.Count, texts[i] + string.Join("\n", differences));
+            }
+            // E se una freccia si perde, lo si vede.
+            var last = StateDiagramParser.Parse(texts[^1].Replace("A --> B : x", "' A --> B : x")).Diagram;
+            StringAssert.Contains(DrawnArrows.Differences(last, drawings[^1]).Single().Message, "A → B");
+            Assert.ThrowsExactly<InvalidOperationException>(() => DrawnArrows.Differences(last, "<svg></svg>"));
+        }
+
+        private static List<string> Draw(List<string> texts)
+        {
+            var dir = new DirectoryInfo(AppContext.BaseDirectory);
+            while (dir != null && !File.Exists(Path.Combine(dir.FullName, "MdExplorer", "Binaries", "plantuml.jar"))) dir = dir.Parent;
+            if (dir == null) Assert.Inconclusive("plantuml.jar non trovato");
+            var folder = Directory.CreateTempSubdirectory("mde-puml-").FullName;
+            try
+            {
+                for (var i = 0; i < texts.Count; i++) File.WriteAllText(Path.Combine(folder, $"d{i}.puml"), texts[i], new UTF8Encoding(false));
+                var args = new[] { "-Djava.awt.headless=true", "-jar", Path.Combine(dir.FullName, "MdExplorer", "Binaries", "plantuml.jar"), "-charset", "UTF-8", "-tsvg", folder };
+                try
+                {
+                    using var p = Process.Start(new ProcessStartInfo("java", args) { UseShellExecute = false });
+                    p.WaitForExit();
+                }
+                catch (System.ComponentModel.Win32Exception) { Assert.Inconclusive("java non trovato: test non eseguito."); }
+                return Enumerable.Range(0, texts.Count).Select(i => File.ReadAllText(Path.Combine(folder, $"d{i}.svg"))).ToList();
+            }
+            finally { Directory.Delete(folder, true); }
+        }
+
+        /// <summary>Un diagramma a caso, con più persone, «altrimenti», uno stato composto e nomi che sembrano parole di PlantUML.</summary>
         private sealed class RandomDiagram
         {
-            private int _states;
-            private readonly List<(int From, int To, string Event, string Guard, Func<int, bool, bool> Holds)> _arrows = new();
+            private sealed record Arrow(string From, string To, string Event, string Actor, string Guard, Func<int, bool, bool> Holds);
+            private readonly List<string> _states = new();   // tutti, nell'ordine in cui compaiono; «I…» stanno dentro «Box»
+            private readonly List<Arrow> _arrows = new();
+            private bool _box;
             public string Text { get; private set; }
+
+            private static bool Inner(string s) => s is "Box/start" or "Box/end" || s[0] == 'I';
 
             public static RandomDiagram Create(Random r)
             {
-                var d = new RandomDiagram { _states = r.Next(2, 6) };
-                string Name(int s) => s < 0 ? "[*]" : s == d._states ? "[*]" : "S" + s;
-                d._arrows.Add((-1, 0, "", "", (_, _) => true));
-                for (var i = r.Next(2, 10); i > 0; i--)
+                var d = new RandomDiagram { _box = r.Next(3) == 0 };
+                var outer = new[] { "Note", "Title", "Header", "Bozza", "Legend", "Scale" }.OrderBy(_ => r.Next()).Take(r.Next(2, 6)).ToList();
+                var inner = d._box ? new[] { "I1", "I2", "I3" }.Take(r.Next(1, 4)).ToList() : new List<string>();
+                var from = d._box ? outer.Append("Box").ToList() : outer;
+                string Pick(List<string> of) => of[r.Next(of.Count)];
+                (string, Func<int, bool, bool>) Condition()
                 {
                     var (n, m) = (r.Next(1, 4), r.Next(1, 4));
-                    (string, Func<int, bool, bool>) guard = r.Next(9) switch
+                    return r.Next(9) switch
                     {
                         0 => ($"x <= {n}", (x, _) => x <= 2 * n), 1 => ($"x > {n}", (x, _) => x > 2 * n), 2 => ($"x = {n}", (x, _) => x == 2 * n),
                         3 => ("f", (_, f) => f), 4 => ("non f", (_, f) => !f), 5 => ($"x >= {n} e x < {m}", (x, _) => x >= 2 * n && x < 2 * m),
                         6 => ($"non (x != {n} o f)", (x, f) => x == 2 * n && !f), _ => ("", (_, _) => true),
                     };
-                    d._arrows.Add((r.Next(d._states), r.Next(4) == 0 ? d._states : r.Next(d._states), new[] { "a", "b", "" }[r.Next(3)], guard.Item1, guard.Item2));
                 }
-                d._arrows.Add((r.Next(d._states), d._states, "z", "", (_, _) => true));
-                d.Text = string.Join("\n", d._arrows.Select(a => $"{Name(a.From)} --> {Name(a.To)} : {a.Event}{(a.Guard == "" ? "" : $" [{a.Guard}]")}"));
+                void Add(string a, string b, string e, string who, (string, Func<int, bool, bool>) g) => d._arrows.Add(new Arrow(a, b, e, who, g.Item1, g.Item2));
+                (string, Func<int, bool, bool>) always = ("", (_, _) => true);
+
+                if (d._box)
+                {
+                    Add("Box/start", inner[0], "", "", always);
+                    for (var i = r.Next(1, 5); i > 0; i--) Add(Pick(inner), r.Next(3) == 0 ? "Box/end" : Pick(inner), Pick(new() { "a", "b" }), Pick(new() { "", "p", "q" }), Condition());
+                    Add(Pick(inner), "Box/end", "k", "", always);
+                }
+                Add("/start", outer[0], "", "", always);
+                for (var i = r.Next(2, 10); i > 0; i--)
+                {
+                    var e = Pick(new() { "a", "b", "" });
+                    Add(Pick(from), r.Next(4) == 0 ? "/end" : Pick(from), e, e == "" ? "" : Pick(new() { "", "p", "q" }), Condition());
+                }
+                Add(Pick(outer), "/end", "z", "", always);
+
+                // «altrimenti», dove le altre frecce della stessa persona hanno tutte una condizione.
+                for (var i = 0; i < d._arrows.Count; i++)
+                {
+                    var a = d._arrows[i];
+                    var others = d._arrows.Where((o, k) => k != i && o.From == a.From && o.Event == a.Event && (o.Actor == a.Actor || o.Actor == "" || a.Actor == "")).ToList();
+                    if (a.Guard == "" && others.Count > 0 && others.All(o => o.Guard is not ("" or "altrimenti")))
+                        d._arrows[i] = a with { Guard = "altrimenti", Holds = (x, f) => others.All(o => !o.Holds(x, f)) };
+                }
+                string Line(Arrow a)
+                {
+                    string Name(string s) => s.EndsWith("/start") || s.EndsWith("/end") ? "[*]" : s;
+                    var label = $"{a.Event}{(a.Guard == "" ? "" : $" [{a.Guard}]")}{(a.Actor == "" ? "" : $" / {a.Actor}")}";
+                    return $"{Name(a.From)} --> {Name(a.To)}{(label == "" ? "" : " : " + label)}";
+                }
+                var inside = d._arrows.Where(a => Inner(a.From)).Select(Line);
+                d.Text = (d._box ? "state Box {\n" + string.Join("\n", inside) + "\n}\n" : "") + string.Join("\n", d._arrows.Where(a => !Inner(a.From)).Select(Line));
+                foreach (var s in d._arrows.SelectMany(a => new[] { a.From, a.To }).Where(s => s != "Box" && !s.Contains('/')).Distinct()) d._states.Add(s);
                 return d;
             }
 
+            /// <summary>Che cosa può succedere a una pratica in uno stato: detto per esteso, non copiando la libreria.</summary>
+            private IEnumerable<(string To, Arrow Arrow, int Index)> Moves(string s, int x, bool f)
+            {
+                var own = _arrows.Select((a, i) => (a, i)).Where(p => p.a.From == s && p.a.Holds(x, f)).ToList();
+                foreach (var (a, i) in own) yield return (Enter(a.To), a, i);
+                if (!Inner(s) || s == "Box/start") yield break;
+                foreach (var (a, i) in _arrows.Select((a, i) => (a, i)).Where(p => p.a.From == "Box" && p.a.Holds(x, f)))
+                    if (a.Event == "" ? s == "Box/end" : own.All(o => o.a.Event != a.Event)) yield return (Enter(a.To), a, i);
+            }
+            private static string Enter(string to) => to == "Box" ? "Box/start" : to;
+
             public IEnumerable<string> Problems()
             {
-                string Id(int s) => s < 0 ? "/start" : s == _states ? "/end" : "S" + s;
-                var (found, reached, taken) = (new HashSet<string>(), new HashSet<int>(), new HashSet<int>());
-                var size = _states + 2;   // -1 sta in fondo
-                int At(int s) => s < 0 ? size - 1 : s;
+                var all = _states.Append("/start").Append("/end").Concat(_box ? new[] { "Box/start", "Box/end" } : Array.Empty<string>()).ToList();
+                var (found, reached, taken) = (new HashSet<string>(), new HashSet<string>(), new HashSet<int>());
+                var n = all.Count;
                 foreach (var x in Enumerable.Range(0, 9))
                 foreach (var f in new[] { true, false })
                 {
-                    var on = _arrows.Select((a, i) => (a, i)).Where(p => p.a.Holds(x, f)).ToList();
-                    var w = new bool[size, size];                                 // almeno un passo
-                    foreach (var (a, _) in on) w[At(a.From), At(a.To)] = true;
-                    for (var k = 0; k < size; k++) for (var i = 0; i < size; i++) for (var j = 0; j < size; j++) w[i, j] |= w[i, k] && w[k, j];
-                    bool Go(int i, int j) => i == j || w[i, j];
-                    for (var s = -1; s < _states + 1; s++)
+                    var moves = all.Select(s => Moves(s, x, f).ToList()).ToList();
+                    var w = new bool[n, n];                                       // almeno un passo
+                    for (var s = 0; s < n; s++) foreach (var m in moves[s]) w[s, all.IndexOf(m.To)] = true;
+                    for (var k = 0; k < n; k++) for (var i = 0; i < n; i++) for (var j = 0; j < n; j++) w[i, j] |= w[i, k] && w[k, j];
+                    var (start, end) = (all.IndexOf("/start"), all.IndexOf("/end"));
+                    for (var s = 0; s < n; s++)
                     {
-                        if (!Go(size - 1, At(s))) continue;
-                        reached.Add(s);
-                        var mine = on.Where(p => p.a.From == s).ToList();
-                        foreach (var p in mine) taken.Add(p.i);
-                        if (s == _states) continue;
-                        if (mine.Count == 0) { found.Add("deadEnd " + Id(s)); continue; }
-                        if (w[At(s), At(s)])
+                        if (s != start && !w[start, s]) continue;
+                        reached.Add(all[s]);
+                        foreach (var m in moves[s]) taken.Add(m.Index);
+                        if (s == end) continue;
+                        if (moves[s].Count == 0) { found.Add("deadEnd " + all[s]); continue; }
+                        if (w[s, s])
                         {
-                            var ring = Enumerable.Range(0, _states).Where(o => w[At(s), o] && w[o, At(s)]).ToList();
-                            var name = string.Join(",", ring.Select(Id));
-                            if (Go(At(s), _states)) found.Add("again " + name);
-                            else if (Enumerable.Range(0, size).Where(o => w[At(s), o]).All(ring.Contains)) found.Add("loop " + name);
+                            var ring = Enumerable.Range(0, n).Where(o => w[s, o] && w[o, s]).ToList();
+                            var name = string.Join(",", ring.Select(o => all[o]).OrderBy(o => o, StringComparer.Ordinal));
+                            if (w[s, end]) found.Add("again " + name);
+                            else if (Enumerable.Range(0, n).Where(o => w[s, o]).All(ring.Contains)) found.Add("loop " + name);
                         }
-                        foreach (var e in _arrows.Where(a => a.From == s).Select(a => a.Event).Distinct().Where(e => mine.All(p => p.a.Event != e))) found.Add($"gap {Id(s)} {e}");
-                        foreach (var p in mine) foreach (var q in mine.Where(q => q.i > p.i && q.a.Event == p.a.Event && q.a.To != p.a.To)) found.Add($"overlap {Id(s)} {p.i}+{q.i}");
+                        var events = _arrows.Where(a => a.From == all[s] || (a.From == "Box" && Inner(all[s]) && all[s] != "Box/start")).Select(a => a.Event).Where(e => e != "").Distinct();
+                        foreach (var e in events.Where(e => moves[s].All(m => m.Arrow.Event != e))) found.Add($"gap {all[s]} {e}");
+                        foreach (var p in moves[s])
+                        foreach (var q in moves[s].Where(q => q.Index > p.Index && q.Arrow.Event == p.Arrow.Event && q.To != p.To && (q.Arrow.Actor == p.Arrow.Actor || q.Arrow.Actor == "" || p.Arrow.Actor == "")))
+                            found.Add($"overlap {all[s]} {p.Index}+{q.Index}");
                     }
                 }
-                foreach (var s in Enumerable.Range(0, _states + 1).Where(s => !reached.Contains(s) && _arrows.Any(a => a.From == s || a.To == s))) found.Add("unreached " + Id(s));
-                for (var i = 0; i < _arrows.Count; i++) if (reached.Contains(_arrows[i].From) && !taken.Contains(i)) found.Add("neverTaken " + i);
+                foreach (var s in all.Where(s => !reached.Contains(s))) found.Add("unreached " + s);
+                for (var i = 0; i < _arrows.Count; i++)
+                {
+                    var a = _arrows[i];
+                    var from = a.From != "Box" ? new[] { a.From } : a.Event == "" ? new[] { "Box/end" } : all.Where(s => Inner(s) && s != "Box/start");
+                    if (from.Any(reached.Contains) && !taken.Contains(i)) found.Add("neverTaken " + i);
+                }
                 return found;
             }
         }
@@ -323,7 +487,9 @@ Chiusa --> [*]";
         private static IReadOnlyList<ProcessProblem> Run(string text)
         {
             var model = Model(text);
-            return ProcessProblems.Read(model, Execute(ProcessToLean.Program(model)).Split('\n'));
+            var verdict = ProcessProblems.Read(model, Execute(ProcessToLean.Program(model)).Split('\n'));
+            Assert.IsTrue(verdict.Checked, verdict.Reason);
+            return verdict.Problems;
         }
 
         private static string Execute(string text)

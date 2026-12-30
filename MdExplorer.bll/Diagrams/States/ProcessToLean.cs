@@ -30,6 +30,7 @@ namespace MdExplorer.Features.Diagrams.States
             var arrows = model.Transitions.Select((t, i) =>
                 $"  {{ id := {i}, decl := {t.Declaration}, source := {Text(t.From)}, target := {Text(t.To)}, event := {Text(t.Event)}, guard := {Guard(model, t.Guard)}, actor := {Text(t.Actor)}, depth := {t.Depth} }}");
             return $"def {name} : Process := {{\n  start := {Text(model.Start)}, final := {Text(model.End)},\n  states := [{string.Join(", ", model.States.Select(s => Text(s.Id)))}],\n" +
+                   $"  points := [{string.Join(", ", model.States.Where(s => s.IsPoint).Select(s => Text(s.Id)))}],\n" +
                    $"  arrows := [\n{string.Join(",\n", arrows)}] }}\n";
         }
 

@@ -13,20 +13,26 @@ namespace MdExplorer.Features.Diagrams.States
     /// <param name="Path">Come ci si arriva, dall'inizio; vuoto se non serve.</param>
     public sealed record ProcessProblem(ProcessProblemKind Kind, bool IsQuestion, int Line, string Message, string Path);
 
+    /// <param name="Checked">Falso = non provato («non so»), e <see cref="Reason"/> dice perché: non vale come «tutto a posto».</param>
+    public sealed record ProcessVerdict(bool Checked, string Reason, IReadOnlyList<ProcessProblem> Problems);
+
     /// <summary>Le righe di <c>report</c> (<c>MdeProcess.lean</c>) dette alla persona.</summary>
     public static class ProcessProblems
     {
         /// <exception cref="InvalidOperationException">Il risultato non è completo o non si capisce: non vale come «tutto a posto».</exception>
-        public static IReadOnlyList<ProcessProblem> Read(ProcessModel model, IEnumerable<string> output)
+        public static ProcessVerdict Read(ProcessModel model, IEnumerable<string> output)
         {
             var lines = output.Select(l => l.TrimEnd('\r', '\n')).Where(l => l.Length > 0).ToList();
             if (lines.LastOrDefault() != "end") throw new InvalidOperationException("Lean gave no complete result: " + string.Join(" | ", lines.Take(5)));
             var problems = lines.SkipLast(1).Select(l => l.Split('\t')).ToList();
+            if (problems.FirstOrDefault(p => p[0] == "tooMany") is { } many)
+                return new ProcessVerdict(false, UiText.Say($"i casi da provare sono troppi ({many[1]}, su {model.States.Count} stati): dividi il processo, o togli qualche condizione",
+                    $"there are too many cases to try ({many[1]}, over {model.States.Count} states): split the process, or remove some conditions"), Array.Empty<ProcessProblem>());
             // Lo stesso giro, visto in casi diversi, può contenere più o meno stati: si dice una volta, il più largo.
             var rings = problems.Where(p => p[0] == "again" && p.Length > 1).Select(p => p[1].Split(',').ToHashSet()).ToList();
             problems.RemoveAll(p => p[0] == "again" && p.Length > 1 && rings.Any(r => r.IsProperSupersetOf(p[1].Split(','))));
-            return problems.Select(p => One(model, p)).Where(p => p != null)
-                .Distinct().OrderBy(p => p.IsQuestion).ThenBy(p => p.Line).ToList();
+            return new ProcessVerdict(true, null, problems.Select(p => One(model, p)).Where(p => p != null)
+                .Distinct().OrderBy(p => p.IsQuestion).ThenBy(p => p.Line).ToList());
         }
 
         private static ProcessProblem One(ProcessModel m, string[] p)
@@ -61,6 +67,8 @@ namespace MdExplorer.Features.Diagrams.States
                     return lost.IsPoint ? null : Say(ProcessProblemKind.Unreached, lost.Line, $"in «{lost.Label}» non si arriva mai", $"«{lost.Label}» is never reached");
                 case "neverTaken":
                     var arrow = m.Transitions.First(t => t.Declaration == int.Parse(p[1], CultureInfo.InvariantCulture));
+                    if (arrow.Guard == null)   // da uno stato composto: gli stati interni hanno tutti una loro freccia per lo stesso evento
+                        return Say(ProcessProblemKind.NeverTaken, arrow.Line, $"la freccia verso {Called(State(m, arrow.To))} non si prende mai: per {Event(arrow.Event)} vince sempre quella degli stati interni", $"the arrow to {Called(State(m, arrow.To))} is never taken: for {Event(arrow.Event)} the one of the inner states always wins");
                     return Say(ProcessProblemKind.NeverTaken, arrow.Line, $"la freccia verso {Called(State(m, arrow.To))} non si prende mai: la sua condizione non può essere vera", $"the arrow to {Called(State(m, arrow.To))} is never taken: its condition cannot be true");
                 default:
                     var (here, there) = (State(m, p[1]), State(m, p[3]));
