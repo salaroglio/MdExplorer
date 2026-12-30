@@ -9,7 +9,7 @@ namespace MdExplorer.Features.Diagrams.States
     public sealed record ProcessState(string Id, string Label, bool IsPoint, int Line);
 
     /// <param name="Declaration">La freccia disegnata: una freccia che esce da uno stato composto ne dà una per ogni stato interno.</param>
-    /// <param name="Depth">Quanto è interno lo stato da cui è disegnata: a parità di evento vince la più interna.</param>
+    /// <param name="Depth">Quanto è interno lo stato da cui è disegnata: a parità di evento e di persona vince la più interna.</param>
     /// <param name="Guard">null = sempre. Senza <see cref="ElseGuard"/>: è già stato sciolto.</param>
     public sealed record ProcessTransition(int Declaration, int Line, string From, string To, string Event, GuardNode Guard, string Actor, int Depth);
 
@@ -54,6 +54,7 @@ namespace MdExplorer.Features.Diagrams.States
         private readonly Node _root = new() { Id = "", Composite = true, Line = 1 };
 
         private bool _inRules;
+        private int _ruleLine;   // le condizioni di una regola non hanno una riga loro: vale quella della regola
 
         private ProcessModelBuilder() { }
 
@@ -86,6 +87,7 @@ namespace MdExplorer.Features.Diagrams.States
 
         private ProcessRule Rule(RuleNode rule, List<ProcessTransition> transitions)
         {
+            _ruleLine = rule.Line;
             GuardNode Known(GuardNode guard)
             {
                 if (guard == null) return null;
@@ -117,6 +119,7 @@ namespace MdExplorer.Features.Diagrams.States
 
         private (string, string) Roles(DistinctRolesAssumption a, List<ProcessTransition> transitions)
         {
+            _ruleLine = a.Line;
             string Role(string name)
             {
                 if (_names.TryGetValue("p:" + name, out var known)) return known;
@@ -137,12 +140,18 @@ namespace MdExplorer.Features.Diagrams.States
         private ProcessStep EventStep(string name, List<ProcessTransition> transitions)
             => _names.TryGetValue("e:" + name, out var known) && transitions.Any(t => t.Event == known) ? new ProcessStep(known, null) : null;
 
-        /// <summary>Per nome, poi per etichetta. «fine» è la fine del processo, se nessuno stato si chiama così.</summary>
+        /// <summary>Per nome o per etichetta. «fine» è la fine del processo, se nessuno stato si chiama così. Due stati con lo stesso nome non si scelgono a caso: è un errore.</summary>
         private ProcessStep StateStep(string name)
         {
-            var node = _nodes.GetValueOrDefault(name)
-                ?? _nodes.Values.FirstOrDefault(n => n.Id.Equals(name, StringComparison.OrdinalIgnoreCase))
-                ?? _nodes.Values.FirstOrDefault(n => n.Label.Equals(name, StringComparison.OrdinalIgnoreCase));
+            var exact = _nodes.GetValueOrDefault(name);
+            var called = _nodes.Values.Where(n => n == exact || (exact != null ? n.Label == name
+                : n.Id.Equals(name, StringComparison.OrdinalIgnoreCase) || n.Label.Equals(name, StringComparison.OrdinalIgnoreCase))).ToList();
+            if (called.Count > 1)
+            {
+                var ids = string.Join(", ", called.Select(n => n.Id));
+                Error(0, $"«{name}» indica più stati ({ids}): non si capisce di quale parla la regola", $"«{name}» means more than one state ({ids}): it is unclear which one the rule is about");
+            }
+            var node = called.FirstOrDefault();
             if (node != null) return new ProcessStep(null, States(node).Select(s => s.Id).ToList());
             return name.ToLowerInvariant() is "fine" or "end" ? new ProcessStep(null, new[] { _root.End }) : null;
         }
@@ -248,7 +257,7 @@ namespace MdExplorer.Features.Diagrams.States
             var name = Name("d:", text);
             if (_kinds.TryGetValue(name, out var before) && before != kind)
                 Error(line, $"«{name}» qui è confrontato in un modo e altrove in un altro: deve essere sempre un numero, sempre un valore o sempre sì/no", $"«{name}» is compared one way here and another way elsewhere: it must always be a number, always a value or always yes/no");
-            _kinds[name] = kind;
+            _kinds.TryAdd(name, kind);   // vale il primo uso: chi viene dopo e non torna è quello sbagliato
             return name;
         }
 
@@ -268,7 +277,7 @@ namespace MdExplorer.Features.Diagrams.States
 
         private void Error(int line, string it, string en)
         {
-            var error = new StateDiagramError(line, UiText.Say(it, en), _inRules);
+            var error = new StateDiagramError(_inRules ? _ruleLine : line, UiText.Say(it, en), _inRules);
             if (!_errors.Contains(error)) _errors.Add(error);
         }
     }

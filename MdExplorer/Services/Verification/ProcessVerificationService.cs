@@ -84,7 +84,9 @@ namespace MdExplorer.Services.Verification
             {
                 var document = await ReadAsync(project, path, ct);
                 var record = VerificationRecord.Load(path);
-                if (await change(document, record)) record.Save(path);
+                var changed = await change(document, record);
+                ct.ThrowIfCancellationRequested();   // interrotto a metà: restano gli esiti di prima
+                if (changed) record.Save(path);
                 var view = new VerificationView(path, buttons: true);
                 return new VerificationPage(document.Sections.Select(view.Bar).ToList(), document.Sections.SelectMany(s => s.Blocks.Select(b => view.Row(s, b))).ToList());
             }
@@ -150,6 +152,7 @@ namespace MdExplorer.Services.Verification
             var source = section.Diagram.TrimStart();
             var first = section.Line + section.Diagram.Take(section.Diagram.Length - source.Length).Count(c => c == '\n');
             source = source.TrimEnd() + "\n";
+            if (!source.StartsWith("@start", StringComparison.OrdinalIgnoreCase)) { source = "@startuml\n" + source + "@enduml\n"; first--; }   // PlantUML li aggiunge da sé
             string svg;
             try { svg = Encoding.UTF8.GetString(await _draw(source)); }
             catch (Exception ex) when (ex is not OperationCanceledException)

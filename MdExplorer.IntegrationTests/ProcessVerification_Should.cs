@@ -39,8 +39,9 @@ namespace MdExplorer.IntegrationTests
         {
             var home = Environment.GetEnvironmentVariable(LeanToolchain.HomeVariable);
             if (string.IsNullOrWhiteSpace(home)) Assert.Inconclusive("MDE_LEAN_HOME non indica Lean: test non eseguito.");
-            return new(new LeanRunner(new LeanToolchainStore(_root, () => home), ProcessSandbox.ForThisSystem(), new ShellRunner(null, NullLogger<ShellRunner>.Instance), NullLogger<LeanRunner>.Instance), draw ?? Jar);
+            return new(Lean(home), draw ?? Jar);
         }
+        private LeanRunner Lean(string home) => new LeanRunner(new LeanToolchainStore(_root, () => home), ProcessSandbox.ForThisSystem(), new ShellRunner(null, NullLogger<ShellRunner>.Instance), NullLogger<LeanRunner>.Instance);
 
         private static async Task<byte[]> Jar(string code)
         {
@@ -110,6 +111,28 @@ namespace MdExplorer.IntegrationTests
             report = System.Text.Json.JsonSerializer.SerializeToElement(await Service().ReportAsync(_root, _path, CancellationToken.None)).GetProperty("processes")[0];
             Assert.IsFalse(report.GetProperty("verified").GetBoolean());
             StringAssert.Contains(report.GetProperty("notVerifiedBecause").GetString(), "non c'è un diagramma di stato");
+        }
+
+        [TestMethod]
+        public async Task Verify_a_diagram_without_startuml()
+        {
+            File.WriteAllText(_path, Text.Replace("@startuml\n", "").Replace("@enduml\n", ""));
+            Assert.IsFalse(File.ReadAllText(_path).Contains("@startuml"));
+            var report = System.Text.Json.JsonSerializer.SerializeToElement(await Service().ReportAsync(_root, _path, CancellationToken.None)).GetProperty("processes")[0];
+            Assert.IsTrue(report.GetProperty("verified").GetBoolean(), report.ToString());
+        }
+
+        [TestMethod]
+        public async Task Keep_the_outcomes_when_the_page_is_left_during_the_verification()
+        {
+            await Service().VerifyAsync(_root, _path, CancellationToken.None);
+            var before = File.ReadAllText(VerificationRecord.PathFor(_path));
+            using var left = new CancellationTokenSource();
+            var service = new ProcessVerificationService(Lean(Environment.GetEnvironmentVariable(LeanToolchain.HomeVariable)), async code => { var svg = await Jar(code); left.CancelAfter(1); return svg; });
+            var stopped = false;
+            try { await service.VerifyAsync(_root, _path, left.Token); } catch (OperationCanceledException) { stopped = true; }
+            Assert.IsTrue(stopped);
+            Assert.AreEqual(before, File.ReadAllText(VerificationRecord.PathFor(_path)));
         }
 
         [TestMethod]

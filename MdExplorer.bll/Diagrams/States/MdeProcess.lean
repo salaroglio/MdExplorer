@@ -141,7 +141,8 @@ def Process.index (p : Process) : Array (List (Arrow × Nat)) :=
 def view (index : Array (List (Arrow × Nat))) (c : Case) : View :=
   { leaving := index.map fun arrows =>
       let on := arrows.filter (·.1.guard.holds c)
-      on.filter fun a => a.1.event == "" || !on.any fun b => b.1.event == a.1.event && b.1.depth > a.1.depth }
+      on.filter fun a => a.1.event == "" || !on.any fun b => b.1.event == a.1.event && b.1.depth > a.1.depth
+        && (b.1.actor == "" || b.1.actor == a.1.actor) }
 
 def View.next (v : View) (s : Nat) : List Nat := (v.leaving.getD s []).map (·.2)
 
@@ -208,7 +209,7 @@ def Process.findings (p : Process) (index : Array (List (Arrow × Nat))) (v : Vi
     let events := ((index.getD s []).map (·.1.event)).eraseDups.filter (· != "")
     let gaps := (events.filter fun e => !on.any (·.event == e)).map (.gap (name s))
     let overlaps := on.flatMap fun a => (on.filter fun b => a.id < b.id && a.event == b.event && a.target != b.target
-      && (a.actor == b.actor || a.actor == "" || b.actor == "")).map fun b => .overlap (name s) a.id b.id
+      && a.depth == b.depth && (a.actor == b.actor || a.actor == "" || b.actor == "")).map fun b => .overlap (name s) a.id b.id
     circle ++ gaps ++ overlaps
   (found, reached)
 

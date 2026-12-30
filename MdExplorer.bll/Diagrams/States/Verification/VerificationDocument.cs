@@ -32,10 +32,12 @@ namespace MdExplorer.Features.Diagrams.States.Verification
         /// <summary>Un messaggio con il posto a cui si riferisce.</summary>
         public string At(int line, string message) => Source == null ? UiText.Say($"riga {line}: {message}", $"line {line}: {message}") : UiText.Say($"{Source}, riga {line}: {message}", $"{Source}, line {line}: {message}");
 
-        /// <summary>Di che cosa parla l'esito sul processo: il diagramma e la versione delle nostre regole di lettura.</summary>
-        public string DiagramPrint => VerificationDocument.Hash(ProcessToLean.Library(), Diagram);
+        /// <summary>Di che cosa parla l'esito sul processo: il diagramma, come MdExplorer lo ha tradotto e la libreria che risponde.
+        /// Se correggiamo il traduttore, gli esiti di prima vanno ricontrollati.</summary>
+        public string DiagramPrint => VerificationDocument.Hash(ProcessToLean.Library(), Diagram,
+            Model == null ? "" : ProcessToLean.Definition(Model with { Rules = Array.Empty<ProcessRule>(), FiniteLoops = false, DistinctRoles = Array.Empty<(string, string)>() }, "process"));
         /// <summary>L'esito di una regola dipende anche dalle ipotesi scritte.</summary>
-        public string RulePrint(RuleBlock block) => VerificationDocument.Hash(new[] { DiagramPrint, block.Rule }
+        public string RulePrint(RuleBlock block) => VerificationDocument.Hash(new[] { DiagramPrint, block.Rule, Model == null || block.Node == null ? "" : ProcessToLean.Of(Model, block.Node) }
             .Concat(Blocks.Where(b => b.IsAssumption).Select(b => b.Rule).OrderBy(r => r, StringComparer.Ordinal)).ToArray());
     }
 

@@ -241,6 +241,39 @@ Uno stato che non c'è <b>
             StringAssert.Contains(Error("# Spese", Included.Replace("./spese.md", "../../fuori.md")), "esce dalla cartella");
         }
 
+        [TestMethod]
+        public void Put_a_wrong_condition_on_its_own_rule()
+        {
+            var specification = "# Spese\n\n" + Diagram.Replace("invia /", "invia [importo <= 1000] /") + "";
+            string Rule(string rule) => $"```lean-regola\n{rule}\n---\nX.\n```\n\n";
+            var head = "```plantuml(@md, ./spese.md)\n```\n\n";
+            var alone = Read(specification, head + Rule("soloSe DalCapo [importo = urgente]"));
+            StringAssert.Contains(alone.Blocks[0].Error, "importo");
+            Assert.IsNotNull(alone.Model);
+            var three = Read(specification, head + Rule("arrivaSempre DalCapo") + Rule("maiStesso invia approva") + Rule("soloSe DalCapo [importo = urgente]") + Rule("soloSe DalCapo [importo <= 1000]"));
+            CollectionAssert.AreEqual(new[] { true, true, false, true }, three.Blocks.Select(b => b.Error == null).ToArray());
+        }
+
+        [TestMethod]
+        public void Refuse_a_name_that_means_two_states()
+        {
+            var two = "```plantuml\n@startuml\nstate \"In attesa\" as A\nstate \"In attesa\" as B\n[*] --> A\nA --> B : invia [importo > 1000]\nB --> [*] : approva\n@enduml\n```\n";
+            string Error(string name) => Read(two, Included.Replace("maiStesso invia approva", $"soloSe {name} [importo > 1000]")).Blocks[0].Error;
+            StringAssert.Contains(Error("\"In attesa\""), "A, B");
+            Assert.IsNull(Error("B"));
+        }
+
+        [TestMethod]
+        public void Doubt_old_outcomes_when_the_translation_changes()
+        {
+            var now = Read("# Spese\n\n" + Diagram);
+            var before = now with { Model = now.Model with { Transitions = now.Model.Transitions.Select(t => t with { Actor = "" }).ToList() } };   // lo stesso testo, tradotto da una versione con un difetto
+            Assert.AreNotEqual(before.DiagramPrint, now.DiagramPrint);
+            Assert.AreNotEqual(before.RulePrint(before.Blocks[0]), now.RulePrint(now.Blocks[0]));
+            Assert.AreNotEqual(VerificationRecord.PathFor("/p/spese.md"), VerificationRecord.PathFor("/p/spese.verifica.md"));
+            Assert.AreEqual("/p/spese.verifica.json", VerificationRecord.PathFor("/p/spese.verifica.md"));
+        }
+
         // ── Il diagramma anonimo ─────────────────────────────────────────────────
 
         [TestMethod]

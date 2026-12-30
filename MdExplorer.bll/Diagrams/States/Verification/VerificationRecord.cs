@@ -33,7 +33,9 @@ namespace MdExplorer.Features.Diagrams.States.Verification
             Converters = { new System.Text.Json.Serialization.JsonStringEnumConverter(JsonNamingPolicy.CamelCase) },
         };
 
-        public static string PathFor(string document) => Regex.Replace(document, @"(\.verifica)?\.md$", ".verifica.json", RegexOptions.IgnoreCase);
+        /// <summary>Ogni documento ha il suo: <c>spese.md</c> con delle regole usa <c>spese.md.verifica.json</c>, non quello di <c>spese.verifica.md</c>.</summary>
+        public static string PathFor(string document)
+            => document.EndsWith(".verifica.md", StringComparison.OrdinalIgnoreCase) ? document[..^3] + ".json" : document + ".verifica.json";
 
         /// <exception cref="InvalidDataException">Il file c'è ma non si legge, per esempio per un conflitto di git.</exception>
         public static VerificationRecord Load(string document)

@@ -54,6 +54,7 @@ namespace MdExplorer.Services.Lean
                 var run = await _runner.RunProgramAsync(command.Executable, command.Arguments, folder, command.Environment,
                     line => { lock (output) output.Add(line); return Task.CompletedTask; },
                     line => { lock (errors) errors.Add(line); return Task.CompletedTask; }, Limit, ct);
+                ct.ThrowIfCancellationRequested();   // chi l'ha chiesto se n'è andato: non è un errore di Lean
                 if (run.TimedOut)
                     return Failed(UiText.Say($"i casi possibili sono troppi: la prova non è finita in {Limit.TotalSeconds:0} secondi",
                                              $"there are too many possible cases: the test did not finish in {Limit.TotalSeconds:0} seconds"));

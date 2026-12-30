@@ -457,6 +457,16 @@ Chiusa --> [*]";
                 Assert.IsTrue(seen.GetValueOrDefault(kind + " " + verdict) >= 5, $"troppo pochi casi di {kind} {verdict}");
         }
 
+        [TestMethod]
+        public void Keep_what_another_person_can_do_from_outside()
+        {
+            const string text = "[*] --> Esame : invia / richiedente\nstate Esame {\n[*] --> Tecnico\nTecnico --> [*] : approva / capo\n}\nEsame --> Ok : approva / richiedente\nEsame --> Ok\nOk --> [*]";
+            var rule = "maiStesso invia approva\nipotesi ruoliDistinti richiedente capo";
+            Assert.AreEqual(RuleVerdict.Violated, Rules(text.Replace("[*] --> Esame : invia / richiedente", "[*] --> Bozza\nBozza --> Esame : invia / richiedente"), rule).Single().Verdict);
+            // La stessa persona, dentro e fuori: vale la freccia più interna.
+            Assert.AreEqual(RuleVerdict.True, Rules(text.Replace("[*] --> Esame : invia / richiedente", "[*] --> Bozza\nBozza --> Esame : invia / richiedente").Replace("approva / richiedente", "approva / capo"), rule).Single().Verdict);
+        }
+
         private static IReadOnlyList<RuleOutcome> Rules(string text, string rules)
         {
             var model = Model(text, rules);
@@ -537,7 +547,7 @@ Chiusa --> [*]";
                 foreach (var (a, i) in own) yield return (Enter(a.To), a, i);
                 if (!Inner(s) || s == "Box/start") yield break;
                 foreach (var (a, i) in _arrows.Select((a, i) => (a, i)).Where(p => p.a.From == "Box" && p.a.Holds(x, f)))
-                    if (a.Event == "" ? s == "Box/end" : own.All(o => o.a.Event != a.Event)) yield return (Enter(a.To), a, i);
+                    if (a.Event == "" ? s == "Box/end" : own.All(o => o.a.Event != a.Event || o.a.Actor != "" && o.a.Actor != a.Actor)) yield return (Enter(a.To), a, i);
             }
 
             /// <summary>Regole a caso sul diagramma, con il verdetto di un calcolo scritto in un altro modo.</summary>
@@ -678,7 +688,7 @@ Chiusa --> [*]";
                         var events = _arrows.Where(a => a.From == all[s] || (a.From == "Box" && Inner(all[s]) && all[s] != "Box/start")).Select(a => a.Event).Where(e => e != "").Distinct();
                         foreach (var e in events.Where(e => moves[s].All(m => m.Arrow.Event != e))) found.Add($"gap {all[s]} {e}");
                         foreach (var p in moves[s])
-                        foreach (var q in moves[s].Where(q => q.Index > p.Index && q.Arrow.Event == p.Arrow.Event && q.To != p.To && (q.Arrow.Actor == p.Arrow.Actor || q.Arrow.Actor == "" || p.Arrow.Actor == "")))
+                        foreach (var q in moves[s].Where(q => q.Index > p.Index && q.Arrow.Event == p.Arrow.Event && q.To != p.To && q.Arrow.From == p.Arrow.From && (q.Arrow.Actor == p.Arrow.Actor || q.Arrow.Actor == "" || p.Arrow.Actor == "")))
                             found.Add($"overlap {all[s]} {p.Index}+{q.Index}");
                     }
                 }
