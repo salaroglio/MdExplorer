@@ -14,7 +14,13 @@ namespace MdExplorer.Features.Diagrams.States
     public sealed record ProcessProblem(ProcessProblemKind Kind, bool IsQuestion, int Line, string Message, string Path);
 
     /// <param name="Checked">Falso = non provato («non so»), e <see cref="Reason"/> dice perché: non vale come «tutto a posto».</param>
-    public sealed record ProcessVerdict(bool Checked, string Reason, IReadOnlyList<ProcessProblem> Problems);
+    public sealed record ProcessVerdict(bool Checked, string Reason, IReadOnlyList<ProcessProblem> Problems, IReadOnlyList<RuleOutcome> Rules);
+
+    /// <summary><c>Empty</c>: ciò di cui parla la regola non succede mai, quindi essere vera non dice niente.</summary>
+    public enum RuleVerdict { True, Violated, Empty }
+
+    /// <param name="Message">Perché; vuoto se è vera.</param>
+    public sealed record RuleOutcome(RuleNode Rule, RuleVerdict Verdict, string Message, string Path);
 
     /// <summary>Le righe di <c>report</c> (<c>MdeProcess.lean</c>) dette alla persona.</summary>
     public static class ProcessProblems
@@ -27,12 +33,39 @@ namespace MdExplorer.Features.Diagrams.States
             var problems = lines.SkipLast(1).Select(l => l.Split('\t')).ToList();
             if (problems.FirstOrDefault(p => p[0] == "tooMany") is { } many)
                 return new ProcessVerdict(false, UiText.Say($"i casi da provare sono troppi ({many[1]}, su {model.States.Count} stati): dividi il processo, o togli qualche condizione",
-                    $"there are too many cases to try ({many[1]}, over {model.States.Count} states): split the process, or remove some conditions"), Array.Empty<ProcessProblem>());
+                    $"there are too many cases to try ({many[1]}, over {model.States.Count} states): split the process, or remove some conditions"), Array.Empty<ProcessProblem>(), Array.Empty<RuleOutcome>());
+            var rules = problems.Where(p => p[0] == "rule").Select(p => Rule(model, p)).ToList();
+            if (!rules.Select(r => r.Rule).SequenceEqual(model.Rules.Select(r => r.Written))) throw new InvalidOperationException("Lean did not answer every rule.");
+            problems.RemoveAll(p => p[0] == "rule");
             // Lo stesso giro, visto in casi diversi, può contenere più o meno stati: si dice una volta, il più largo.
             var rings = problems.Where(p => p[0] == "again" && p.Length > 1).Select(p => p[1].Split(',').ToHashSet()).ToList();
             problems.RemoveAll(p => p[0] == "again" && p.Length > 1 && rings.Any(r => r.IsProperSupersetOf(p[1].Split(','))));
             return new ProcessVerdict(true, null, problems.Select(p => One(model, p)).Where(p => p != null)
-                .Distinct().OrderBy(p => p.IsQuestion).ThenBy(p => p.Line).ToList());
+                .Distinct().OrderBy(p => p.IsQuestion).ThenBy(p => p.Line).ToList(), rules);
+        }
+
+        private static RuleOutcome Rule(ProcessModel m, string[] p)
+        {
+            if (p.Length != 6) throw new InvalidOperationException("Lean gave an unknown line: " + string.Join(" ", p));
+            var rule = m.Rules[int.Parse(p[1], CultureInfo.InvariantCulture)].Written;
+            var (detail, when, path) = (p[3].Split('\x1f'), Case(m, p[4]), Path(m, p[5]));
+            if (p[2] == "holds") return new RuleOutcome(rule, RuleVerdict.True, "", path);
+            if (p[2] == "empty") return new RuleOutcome(rule, RuleVerdict.Empty, UiText.Say("ciò di cui parla non succede mai: la regola non dice niente", "what it talks about never happens: the rule says nothing"), "");
+            if (p[2] != "violated") throw new InvalidOperationException("Lean gave an unknown verdict: " + p[2]);
+            string Role(string r) => r == "" ? UiText.Say("qualcuno che il diagramma non nomina", "someone the diagram does not name") : $"«{r}»";
+            var message = rule switch
+            {
+                AlwaysReachesRule when detail[0] == "loop" => UiText.Say($"si può restare a girare in {Called(State(m, detail[1]))}{when}; se è certo che prima o poi si esce, scrivi «ipotesi giriFiniti»", $"it can keep going round in {Called(State(m, detail[1]))}{when}; if it is certain that it is left sooner or later, write «assume finiteLoops»"),
+                AlwaysReachesRule when detail[0] == "final" => UiText.Say($"il processo può finire senza passare di lì{when}", $"the process can end without going there{when}"),
+                AlwaysReachesRule => UiText.Say($"da {Called(State(m, detail[1]))} non ci si arriva più{when}", $"from {Called(State(m, detail[1]))} it can no longer be reached{when}"),
+                CanReachRule => UiText.Say("nessun percorso ci arriva", "no path gets there"),
+                NeverWithoutRule r => UiText.Say($"«{r.Step}» può succedere senza «{r.Before}»{when}", $"«{r.Step}» can happen without «{r.Before}»{when}"),
+                NeverSameRule r when detail[0] == detail[1] && detail[0] != "" => UiText.Say($"sia «{r.First}» sia «{r.Second}» toccano a «{detail[0]}»{when}: può farle la stessa persona", $"both «{r.First}» and «{r.Second}» are up to «{detail[0]}»{when}: the same person can do them"),
+                NeverSameRule => UiText.Say($"se la stessa persona è {Role(detail[0])} e {Role(detail[1])}, può fare tutte e due le cose{when}", $"if the same person is {Role(detail[0])} and {Role(detail[1])}, they can do both{when}"),
+                OnlyIfRule r => UiText.Say($"«{r.Step}» può succedere anche{when}", $"«{r.Step}» can also happen{when}"),
+                _ => throw new InvalidOperationException(rule.GetType().Name),
+            };
+            return new RuleOutcome(rule, RuleVerdict.Violated, message, path);
         }
 
         private static ProcessProblem One(ProcessModel m, string[] p)
@@ -121,7 +154,7 @@ namespace MdExplorer.Features.Diagrams.States
             string Show(BigInteger n) => ((decimal)n / (decimal)scale).ToString("0.############################", CultureInfo.CurrentCulture);
             if (twice.IsEven) return $"{name} = {Show(twice)}";
             // «In mezzo»: il numero citato subito sotto e quello subito sopra.
-            var cited = m.Transitions.Where(t => t.Guard != null).SelectMany(t => Numbers(t.Guard)).Where(n => n.Variable == name)
+            var cited = m.Transitions.Select(t => t.Guard).Concat(m.Rules.SelectMany(r => new[] { r.Condition, r.When })).Where(g => g != null).SelectMany(Numbers).Where(n => n.Variable == name)
                 .Select(n => new BigInteger(n.Value * (decimal)scale)).Distinct().OrderBy(n => n).ToList();
             var (below, above) = (cited.Where(n => n < twice).ToList(), cited.Where(n => n > twice).ToList());
             if (below.Count == 0) return UiText.Say($"{name} minore di {Show(above[0])}", $"{name} below {Show(above[0])}");

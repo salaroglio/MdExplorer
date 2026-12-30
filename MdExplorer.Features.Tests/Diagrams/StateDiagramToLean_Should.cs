@@ -6,6 +6,7 @@ using System.IO;
 using System.Linq;
 using System.Text;
 using MdExplorer.Features.Diagrams.States;
+using MdExplorer.Features.Services;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 
 namespace MdExplorer.Features.Tests.Diagrams
@@ -28,6 +29,9 @@ DalDirettore --> Approvata : approva / direttore
 Approvata --> [*]
 Rifiutata --> [*]
 @enduml";
+
+        [TestCleanup]
+        public void Reset() => UiText.Use(null);
 
         // ── L'albero ─────────────────────────────────────────────────────────────
 
@@ -356,6 +360,111 @@ Chiusa --> [*]";
             finally { Directory.Delete(folder, true); }
         }
 
+        // ── Le regole prese dal testo ────────────────────────────────────────────
+
+        [TestMethod]
+        public void Judge_the_rules_of_the_expenses()
+        {
+            var rules = Rules(Expenses, "arrivaSempre Approvata Rifiutata\nmaiStesso invia approva\nmaiSenzaPrima approva invia\nsoloSe DalDirettore [importo > 1000]\nsoloSe DalDirettore [importo > 5000]\npuoArrivare Rifiutata quando [importo > 1000]\npuoArrivare Rifiutata\narrivaSempre Rifiutata\nmaiSenzaPrima approva invia quando [importo > 5 e importo < 3]");
+            CollectionAssert.AreEqual(new[] { RuleVerdict.True, RuleVerdict.Violated, RuleVerdict.True, RuleVerdict.True, RuleVerdict.Violated, RuleVerdict.Violated, RuleVerdict.True, RuleVerdict.Violated, RuleVerdict.Empty },
+                rules.Select(r => r.Verdict).ToArray(), string.Join("\n", rules));
+            StringAssert.Contains(rules[1].Message, "«richiedente»");
+            StringAssert.Contains(rules[1].Message, "«capo»");
+            StringAssert.Contains(rules[4].Message, "importo");
+            Assert.AreNotEqual("", rules[4].Path);
+            CollectionAssert.AreEqual(new[] { RuleVerdict.True, RuleVerdict.Violated }, Rules(Expenses, "maiSenzaPrima Rifiutata rifiuta\nmaiSenzaPrima rifiuta Rifiutata").Select(r => r.Verdict).ToArray());
+        }
+
+        [TestMethod]
+        public void Take_the_assumptions_into_account_only_when_written()
+        {
+            UiText.Use(new FixedUiLanguage("it"));
+            Assert.AreEqual(RuleVerdict.Violated, Rules(Expenses, "maiStesso invia approva\nipotesi ruoliDistinti richiedente capo").Single().Verdict, "resta il direttore");
+            Assert.AreEqual(RuleVerdict.True, Rules(Expenses, "maiStesso invia approva\nipotesi ruoliDistinti richiedente capo\nipotesi ruoliDistinti direttore richiedente").Single().Verdict);
+
+            const string back = "[*] --> A\nA --> B : invia\nB --> A : rimanda\nB --> C : approva\nC --> [*]";
+            var loop = Rules(back, "arrivaSempre C").Single();
+            Assert.AreEqual(RuleVerdict.Violated, loop.Verdict);
+            StringAssert.Contains(loop.Message, "giriFiniti");
+            Assert.AreEqual(RuleVerdict.True, Rules(back, "arrivaSempre C\nipotesi giriFiniti").Single().Verdict);
+        }
+
+        [TestMethod]
+        public void Refuse_a_rule_it_cannot_tie_to_the_diagram()
+        {
+            UiText.Use(new FixedUiLanguage("it"));
+            foreach (var (rule, why) in new[]
+            {
+                ("arrivaSempre Sospesa", "Sospesa"), ("maiStesso invia firma", "firma"), ("soloSe approva [urgente]", "urgente"), ("puoArrivare Rifiutata quando [ore > 3]", "ore"),
+                ("maiStesso invia", "non capita"), ("maiSenzaPrima invia Invia", "due volte"), ("ogni tanto invia", "non capita"), ("maiStesso invia approva [importo > 3]", "quando"), ("soloSe approva [altrimenti]", "altrimenti"),
+                ("ipotesi ruoliDistinti capo cuoco", "cuoco"), ("ipotesi ruoliDistinti capo Capo", "stesso"), ("ipotesi giriFiniti capo", "non capita"), ("ipotesi tuttoBene", "non capita"),
+            })
+            {
+                var errors = ProcessModelBuilder.Read(Expenses, "arrivaSempre Approvata Rifiutata\n" + rule).Errors;
+                Assert.IsTrue(errors.Count > 0, rule);
+                Assert.IsTrue(errors.All(e => e.InRules && e.Line == 2), rule);
+                StringAssert.Contains(errors[0].Message, why);
+            }
+            StringAssert.Contains(ProcessModelBuilder.Read("[*] --> Chiusa\nChiusa --> [*] : chiusa", "maiSenzaPrima chiusa fine").Errors.Single().Message, "sia un evento sia uno stato");
+        }
+
+        [TestMethod]
+        public void Say_in_plain_words_what_a_rule_means()
+        {
+            UiText.Use(new FixedUiLanguage("it"));
+            var set = ProcessRuleParser.Parse("arrivaSempre A B C\nmaiStesso \"invia tutto\" approva quando [importo > 1000 e non urgente]\nsoloSe approva [tipo = viaggio o importo <= 0,5]").Rules;
+            Assert.AreEqual("ogni pratica arriva a «A», «B» o «C»", ProcessRuleText.Of(set.Rules[0]));
+            Assert.AreEqual("quando importo > 1000 e non urgente, chi fa «invia tutto» non può fare «approva» sulla stessa pratica", ProcessRuleText.Of(set.Rules[1]));
+            StringAssert.StartsWith(ProcessRuleText.Of(set.Rules[2]), "«approva» succede solo se tipo = viaggio o importo ≤ 0");
+        }
+
+        /// <summary>Le regole contro un secondo calcolo, che segue la storia di ogni percorso; e ogni esempio deve essere un percorso vero.</summary>
+        [TestMethod]
+        public void Agree_with_a_second_calculation_on_random_rules()
+        {
+            var random = new Random(20261229);
+            var all = Enumerable.Range(0, 250).Select(_ => RandomDiagram.Create(random)).Select(d => (Diagram: d, Rules: d.RandomRules(random))).ToList();
+            var models = all.Select(d => Model(d.Diagram.Text, d.Rules.Text)).ToList();
+            var program = new StringBuilder(ProcessToLean.Library()).Append("\nopen MdeProcess\n");
+            for (var i = 0; i < models.Count; i++) program.Append(ProcessToLean.Definition(models[i], "p" + i)).Append($"#eval report p{i}\n");
+            var results = Execute(program.ToString()).Split("end\n").SkipLast(1).ToList();
+            Assert.AreEqual(models.Count, results.Count);
+
+            var seen = new Dictionary<string, int>();
+            for (var i = 0; i < models.Count; i++)
+            {
+                var lean = results[i].Split('\n').Select(l => l.Split('\t')).Where(p => p[0] == "rule").ToList();
+                var here = all[i].Rules.Expected;
+                var text = $"{all[i].Diagram.Text}\n\n{all[i].Rules.Text}\n\n{results[i]}";
+                Assert.AreEqual(here.Count, lean.Count, text);
+                for (var r = 0; r < here.Count; r++)
+                {
+                    Assert.AreEqual(here[r], lean[r][2], $"regola {r + 1}\n{text}");
+                    var kind = models[i].Rules[r].Written.GetType().Name + " " + here[r];
+                    seen[kind] = seen.GetValueOrDefault(kind) + 1;
+                    var at = "/start";
+                    foreach (var id in lean[r][5].Split(',', StringSplitOptions.RemoveEmptyEntries))
+                    {
+                        var arrow = models[i].Transitions[int.Parse(id, CultureInfo.InvariantCulture)];
+                        Assert.AreEqual(at, arrow.From, $"il percorso della regola {r + 1} salta\n{text}");
+                        at = arrow.To;
+                    }
+                }
+            }
+            Console.WriteLine(string.Join(", ", seen.OrderBy(k => k.Key).Select(k => $"{k.Key} {k.Value}")));
+            foreach (var kind in new[] { "AlwaysReachesRule", "CanReachRule", "NeverWithoutRule", "NeverSameRule", "OnlyIfRule" })
+            foreach (var verdict in new[] { "holds", "violated" })
+                Assert.IsTrue(seen.GetValueOrDefault(kind + " " + verdict) >= 5, $"troppo pochi casi di {kind} {verdict}");
+        }
+
+        private static IReadOnlyList<RuleOutcome> Rules(string text, string rules)
+        {
+            var model = Model(text, rules);
+            var verdict = ProcessProblems.Read(model, Execute(ProcessToLean.Program(model)).Split('\n'));
+            Assert.IsTrue(verdict.Checked, verdict.Reason);
+            return verdict.Rules;
+        }
+
         /// <summary>Un diagramma a caso, con più persone, «altrimenti», uno stato composto e nomi che sembrano parole di PlantUML.</summary>
         private sealed class RandomDiagram
         {
@@ -430,6 +539,113 @@ Chiusa --> [*]";
                 foreach (var (a, i) in _arrows.Select((a, i) => (a, i)).Where(p => p.a.From == "Box" && p.a.Holds(x, f)))
                     if (a.Event == "" ? s == "Box/end" : own.All(o => o.a.Event != a.Event)) yield return (Enter(a.To), a, i);
             }
+
+            /// <summary>Regole a caso sul diagramma, con il verdetto di un calcolo scritto in un altro modo.</summary>
+            public (string Text, List<string> Expected) RandomRules(Random r)
+            {
+                string Pick(IReadOnlyList<string> of) => of[r.Next(of.Count)];
+                var events = _arrows.Select(a => a.Event).Where(e => e != "").Distinct().ToList();
+                var states = _states.Append("fine").Concat(_box ? new[] { "Box" } : Array.Empty<string>()).ToList();
+                var steps = events.Concat(events).Concat(states).ToList();
+                var actors = _arrows.Select(a => a.Actor).Where(a => a != "").Distinct().ToList();
+                var finite = r.Next(2) == 0;
+                var distinct = actors.Count == 2 && r.Next(2) == 0;
+                var cases = Enumerable.Range(0, 9).SelectMany(x => new[] { (X: x, F: true), (X: x, F: false) }).ToList();
+                (string, Func<int, bool, bool>) Guard()
+                {
+                    var n = r.Next(1, 4);
+                    return r.Next(4) switch { 0 => ($"x > {n}", (x, _) => x > 2 * n), 1 => ($"x <= {n}", (x, _) => x <= 2 * n), 2 when _arrows.Any(a => a.Guard.Contains('f')) => ("non f", (_, f) => !f), _ => ($"x != {n}", (x, _) => x != 2 * n) };
+                }
+                bool In(string s, string name) => name == "Box" ? Inner(s) : name == "fine" ? s == "/end" : s == name;
+                bool Does(string step, (string To, Arrow Arrow, int Index) m) => events.Contains(step) ? m.Arrow.Event == step : In(m.To, step);
+
+                // Tutti gli stati raggiunti insieme a un ricordo del percorso; «next» dice come il ricordo cambia (null = non si prosegue).
+                HashSet<(string At, string Memory)> Walk(int x, bool f, string memory, Func<string, (string To, Arrow Arrow, int Index), IEnumerable<string>> next)
+                {
+                    var seen = new HashSet<(string, string)> { ("/start", memory) };
+                    var todo = new Stack<(string At, string Memory)>(seen.Select(s => (s.Item1, s.Item2)));
+                    while (todo.Count > 0)
+                    {
+                        var c = todo.Pop();
+                        foreach (var m in Moves(c.At, x, f)) foreach (var n in next(c.Memory, m)) if (seen.Add((m.To, n))) todo.Push((m.To, n));
+                    }
+                    return seen;
+                }
+
+                var hasX = _arrows.Any(a => a.Guard.Contains('x'));
+                var (text, expected) = (new List<string>(), new List<string>());
+                for (var i = 0; i < 6; i++)
+                {
+                    var when = hasX && r.Next(4) == 0 ? Guard() : ("", (_, _) => true);
+                    Func<int, bool, string> judge;   // «good», «bad» o «idle» in un caso
+                    string line;
+                    var reach = i == 1;
+                    switch (i)
+                    {
+                        case 0:
+                            var goals = Enumerable.Range(0, r.Next(1, 4)).Select(_ => Pick(states)).Distinct().ToList();
+                            line = "arrivaSempre " + string.Join(" ", goals);
+                            judge = (x, f) =>
+                            {
+                                var here = Walk(x, f, "", (_, _) => new[] { "" }).Select(c => c.At).ToList();
+                                bool Goal(string s) => goals.Any(g => In(s, g));
+                                if (!finite)
+                                {   // il più grande insieme di stati da cui si può evitare il traguardo per sempre
+                                    var avoid = here.Where(s => !Goal(s)).ToHashSet();
+                                    while (avoid.RemoveWhere(s => Moves(s, x, f).Any() && !Moves(s, x, f).Any(m => avoid.Contains(m.To))) > 0) { }
+                                    return avoid.Contains("/start") ? "bad" : "good";
+                                }
+                                var can = here.Where(Goal).ToHashSet();
+                                while (here.Where(s => !can.Contains(s) && Moves(s, x, f).Any(m => can.Contains(m.To))).ToList() is { Count: > 0 } more) can.UnionWith(more);
+                                return Walk(x, f, "", (_, m) => Goal(m.To) ? Array.Empty<string>() : new[] { "" }).All(c => can.Contains(c.At)) ? "good" : "bad";
+                            };
+                            break;
+                        case 1:
+                            var goal = Pick(states);
+                            line = "puoArrivare " + goal;
+                            judge = (x, f) => Walk(x, f, "", (_, _) => new[] { "" }).Any(c => In(c.At, goal)) ? "good" : "idle";
+                            break;
+                        case 2:
+                        case 3:
+                            var (step, first) = (Pick(steps), Pick(steps));
+                            while (first == step) first = Pick(steps);
+                            var together = !events.Contains(step);   // l'evento viene prima dello stato in cui porta
+                            line = $"maiSenzaPrima {step} {first}";
+                            judge = (x, f) =>
+                            {
+                                var walk = Walk(x, f, "no", (done, m) => new[] { done == "sì" || Does(first, m) ? "sì" : "no" });
+                                var times = walk.SelectMany(c => Moves(c.At, x, f).Where(m => Does(step, m)).Select(m => c.Memory == "sì" || (together && Does(first, m)))).ToList();
+                                return times.Count == 0 ? "idle" : times.All(t => t) ? "good" : "bad";
+                            };
+                            break;
+                        case 4:
+                            var (one, two) = (Pick(events), Pick(events));
+                            line = $"maiStesso {one} {two}";
+                            judge = (x, f) =>
+                            {
+                                bool Together(string a, string b) => !(distinct && a != "" && b != "" && a != b);
+                                bool Both(string a, string b) => Walk(x, f, "-", (who, m) => who == "-" && m.Arrow.Event == a ? new[] { who, m.Arrow.Actor } : new[] { who })
+                                    .Where(c => c.Memory != "-").Any(c => Moves(c.At, x, f).Any(m => m.Arrow.Event == b && Together(c.Memory, m.Arrow.Actor)));
+                                var events = Walk(x, f, "", (_, _) => new[] { "" }).SelectMany(c => Moves(c.At, x, f)).Select(m => m.Arrow.Event).ToHashSet();
+                                return !events.Contains(one) || !events.Contains(two) ? "idle" : Both(one, two) || Both(two, one) ? "bad" : "good";
+                            };
+                            break;
+                        default:
+                            if (!hasX) continue;
+                            var (what, guard) = (Pick(steps), Guard());
+                            line = $"soloSe {what} [{guard.Item1}]";
+                            judge = (x, f) => !Walk(x, f, "", (_, _) => new[] { "" }).SelectMany(c => Moves(c.At, x, f)).Any(m => Does(what, m)) ? "idle" : guard.Item2(x, f) ? "good" : "bad";
+                            break;
+                    }
+                    text.Add(line + (when.Item1 == "" ? "" : $" quando [{when.Item1}]"));
+                    var verdicts = cases.Where(c => when.Item2(c.X, c.F)).Select(c => judge(c.X, c.F)).ToList();
+                    expected.Add(verdicts.Contains("bad") ? "violated" : verdicts.Contains("good") ? "holds" : reach && verdicts.Count > 0 ? "violated" : "empty");
+                }
+                if (finite) text.Add("ipotesi giriFiniti");
+                if (distinct) text.Add($"ipotesi ruoliDistinti {actors[0]} {actors[1]}");
+                return (string.Join("\n", text), expected);
+            }
+
             private static string Enter(string to) => to == "Box" ? "Box/start" : to;
 
             public IEnumerable<string> Problems()
@@ -477,10 +693,10 @@ Chiusa --> [*]";
             }
         }
 
-        private static ProcessModel Model(string text)
+        private static ProcessModel Model(string text, string rules = null)
         {
-            var build = ProcessModelBuilder.Read(text);
-            Assert.IsTrue(build.IsValid, text + "\n" + string.Join("\n", build.Errors));
+            var build = ProcessModelBuilder.Read(text, rules);
+            Assert.IsTrue(build.IsValid, text + "\n" + rules + "\n" + string.Join("\n", build.Errors));
             return build.Model;
         }
 

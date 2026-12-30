@@ -43,5 +43,6 @@ namespace MdExplorer.Features.Diagrams.States
     public enum GuardOperator { Less, LessOrEqual, Equal, NotEqual, GreaterOrEqual, Greater }
 
     /// <summary>Qualcosa che non si capisce o non si può verificare: ferma tutto, non si salta mai.</summary>
-    public sealed record StateDiagramError(int Line, string Message);
+    /// <param name="InRules">La riga è nel testo delle regole, non nel diagramma.</param>
+    public sealed record StateDiagramError(int Line, string Message, bool InRules = false);
 }

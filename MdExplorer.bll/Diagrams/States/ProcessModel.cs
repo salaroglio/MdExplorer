@@ -14,7 +14,16 @@ namespace MdExplorer.Features.Diagrams.States
     public sealed record ProcessTransition(int Declaration, int Line, string From, string To, string Event, GuardNode Guard, string Actor, int Depth);
 
     /// <param name="Decimals">Per ogni dato numerico, quante cifre decimali servono a scriverne i confronti come interi.</param>
-    public sealed record ProcessModel(string Start, string End, IReadOnlyList<ProcessState> States, IReadOnlyList<ProcessTransition> Transitions, IReadOnlyDictionary<string, int> Decimals);
+    public sealed record ProcessModel(string Start, string End, IReadOnlyList<ProcessState> States, IReadOnlyList<ProcessTransition> Transitions, IReadOnlyDictionary<string, int> Decimals,
+        IReadOnlyList<ProcessRule> Rules, bool FiniteLoops, IReadOnlyList<(string, string)> DistinctRoles);
+
+    /// <summary>Una regola con i nomi risolti sul diagramma.</summary>
+    /// <param name="Written">Com'era scritta.</param>
+    /// <param name="Steps">Nell'ordine della regola; per <c>arrivaSempre</c> uno solo, con tutti gli stati.</param>
+    public sealed record ProcessRule(RuleNode Written, IReadOnlyList<ProcessStep> Steps, GuardNode Condition, GuardNode When);
+
+    /// <summary>Un evento, oppure uno stato: se ne contiene altri, essere in uno di quelli.</summary>
+    public sealed record ProcessStep(string Event, IReadOnlyList<string> States);
 
     public sealed record ProcessModelBuild(ProcessModel Model, IReadOnlyList<StateDiagramError> Errors)
     {
@@ -44,18 +53,21 @@ namespace MdExplorer.Features.Diagrams.States
         private readonly Dictionary<string, int> _decimals = new(StringComparer.Ordinal);
         private readonly Node _root = new() { Id = "", Composite = true, Line = 1 };
 
+        private bool _inRules;
+
         private ProcessModelBuilder() { }
 
-        public static ProcessModelBuild Build(StateDiagram diagram) => new ProcessModelBuilder().Run(diagram);
+        public static ProcessModelBuild Build(StateDiagram diagram, ProcessRuleSet rules = null) => new ProcessModelBuilder().Run(diagram, rules ?? ProcessRuleSet.Empty);
 
         /// <summary>Dal testo al processo, con gli errori di tutti e due i passaggi.</summary>
-        public static ProcessModelBuild Read(string plantuml)
+        public static ProcessModelBuild Read(string plantuml, string rules = null)
         {
             var parse = StateDiagramParser.Parse(plantuml);
-            return parse.IsValid ? Build(parse.Diagram) : new ProcessModelBuild(null, parse.Errors);
+            var (set, errors) = ProcessRuleParser.Parse(rules);
+            return parse.IsValid && errors.Count == 0 ? Build(parse.Diagram, set) : new ProcessModelBuild(null, parse.Errors.Concat(errors).ToList());
         }
 
-        private ProcessModelBuild Run(StateDiagram diagram)
+        private ProcessModelBuild Run(StateDiagram diagram, ProcessRuleSet written)
         {
             Declare(diagram.Members, _root);
             if (!_root.HasStart) Error(1, "manca l'inizio: aggiungi «[*] --> » verso il primo stato", "the start is missing: add «[*] --> » to the first state");
@@ -64,8 +76,83 @@ namespace MdExplorer.Features.Diagrams.States
             var transitions = _arrows.SelectMany((a, i) => Transitions(a.Scope, a.Arrow, i)).ToList();
             transitions = transitions.Select(t => t with { Guard = Resolve(t, transitions) }).ToList();
             if (_errors.Count > 0) return new ProcessModelBuild(null, _errors.OrderBy(e => e.Line).ToList());
-            return new ProcessModelBuild(new ProcessModel(_root.Start, _root.End, States(_root).ToList(), transitions, _decimals), _errors);
+            _inRules = true;
+            var rules = written.Rules.Select(r => Rule(r, transitions)).ToList();
+            var distinct = written.Assumptions.OfType<DistinctRolesAssumption>().Select(a => Roles(a, transitions)).ToList();
+            if (_errors.Count > 0) return new ProcessModelBuild(null, _errors.OrderBy(e => e.Line).ToList());
+            return new ProcessModelBuild(new ProcessModel(_root.Start, _root.End, States(_root).ToList(), transitions, _decimals,
+                rules, written.Assumptions.Any(a => a is FiniteLoopsAssumption), distinct), _errors);
         }
+
+        private ProcessRule Rule(RuleNode rule, List<ProcessTransition> transitions)
+        {
+            GuardNode Known(GuardNode guard)
+            {
+                if (guard == null) return null;
+                foreach (var name in Data(guard).Where(n => !_names.ContainsKey("d:" + n)))
+                    Error(rule.Line, $"il diagramma non nomina il dato «{name}»", $"the diagram does not mention the data «{name}»");
+                return Names(guard);
+            }
+            ProcessStep StateOnly(string name) => StateStep(name) ?? Unknown(rule.Line, name, "lo stato", "state");
+            ProcessStep EventOnly(string name) => EventStep(name, transitions) ?? Unknown(rule.Line, name, "l'evento", "event");
+            ProcessStep Any(string name)
+            {
+                var (e, s) = (EventStep(name, transitions), StateStep(name));
+                if (e != null && s != null) Error(rule.Line, $"«{name}» è sia un evento sia uno stato: non si capisce di quale parla la regola", $"«{name}» is both an event and a state: it is unclear which one the rule means");
+                return e ?? s ?? Unknown(rule.Line, name, "né l'evento né lo stato", "event or state");
+            }
+            var (steps, condition) = rule switch
+            {
+                AlwaysReachesRule r => (new[] { new ProcessStep(null, r.States.SelectMany(s => StateOnly(s).States).Distinct().ToList()) }, null),
+                CanReachRule r => (new[] { StateOnly(r.State) }, null),
+                NeverWithoutRule r => (new[] { Any(r.Step), Any(r.Before) }, null),
+                NeverSameRule r => (new[] { EventOnly(r.First), EventOnly(r.Second) }, null),
+                OnlyIfRule r => (new[] { Any(r.Step) }, Known(r.Condition)),
+                _ => throw new InvalidOperationException(rule.GetType().Name),
+            };
+            if (rule is NeverWithoutRule && (steps[0].Event != null ? steps[0].Event == steps[1].Event : steps[1].States != null && steps[0].States.Count > 0 && steps[0].States.SequenceEqual(steps[1].States)))
+                Error(rule.Line, "la regola nomina due volte la stessa cosa: la prima volta non può essercene stata una prima", "the rule names the same thing twice: the first time there cannot have been one before");
+            return new ProcessRule(rule, steps, condition, Known(rule.When));
+        }
+
+        private (string, string) Roles(DistinctRolesAssumption a, List<ProcessTransition> transitions)
+        {
+            string Role(string name)
+            {
+                if (_names.TryGetValue("p:" + name, out var known)) return known;
+                Error(a.Line, $"nel diagramma nessuno si chiama «{name}»", $"nobody is called «{name}» in the diagram");
+                return "";
+            }
+            var (first, second) = (Role(a.First), Role(a.Second));
+            if (first != "" && first == second) Error(a.Line, "i due ruoli sono lo stesso", "the two roles are the same");
+            return (first, second);
+        }
+
+        private ProcessStep Unknown(int line, string name, string it, string en)
+        {
+            Error(line, $"nel diagramma non c'è {it} «{name}»", $"the diagram has no {en} «{name}»");
+            return new ProcessStep(null, Array.Empty<string>());
+        }
+
+        private ProcessStep EventStep(string name, List<ProcessTransition> transitions)
+            => _names.TryGetValue("e:" + name, out var known) && transitions.Any(t => t.Event == known) ? new ProcessStep(known, null) : null;
+
+        /// <summary>Per nome, poi per etichetta. «fine» è la fine del processo, se nessuno stato si chiama così.</summary>
+        private ProcessStep StateStep(string name)
+        {
+            var node = _nodes.GetValueOrDefault(name)
+                ?? _nodes.Values.FirstOrDefault(n => n.Id.Equals(name, StringComparison.OrdinalIgnoreCase))
+                ?? _nodes.Values.FirstOrDefault(n => n.Label.Equals(name, StringComparison.OrdinalIgnoreCase));
+            if (node != null) return new ProcessStep(null, States(node).Select(s => s.Id).ToList());
+            return name.ToLowerInvariant() is "fine" or "end" ? new ProcessStep(null, new[] { _root.End }) : null;
+        }
+
+        private static IEnumerable<string> Data(GuardNode guard) => guard switch
+        {
+            NumberGuard n => new[] { n.Variable }, WordGuard w => new[] { w.Variable }, FlagGuard f => new[] { f.Variable },
+            NotGuard n => Data(n.Inner), AndGuard a => Data(a.Left).Concat(Data(a.Right)), OrGuard o => Data(o.Left).Concat(Data(o.Right)),
+            _ => Enumerable.Empty<string>(),
+        };
 
         private void Declare(IEnumerable<StateMember> members, Node scope)
         {
@@ -181,7 +268,7 @@ namespace MdExplorer.Features.Diagrams.States
 
         private void Error(int line, string it, string en)
         {
-            var error = new StateDiagramError(line, UiText.Say(it, en));
+            var error = new StateDiagramError(line, UiText.Say(it, en), _inRules);
             if (!_errors.Contains(error)) _errors.Add(error);
         }
     }

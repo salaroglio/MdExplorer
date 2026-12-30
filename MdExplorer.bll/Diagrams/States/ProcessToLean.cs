@@ -31,8 +31,22 @@ namespace MdExplorer.Features.Diagrams.States
                 $"  {{ id := {i}, decl := {t.Declaration}, source := {Text(t.From)}, target := {Text(t.To)}, event := {Text(t.Event)}, guard := {Guard(model, t.Guard)}, actor := {Text(t.Actor)}, depth := {t.Depth} }}");
             return $"def {name} : Process := {{\n  start := {Text(model.Start)}, final := {Text(model.End)},\n  states := [{string.Join(", ", model.States.Select(s => Text(s.Id)))}],\n" +
                    $"  points := [{string.Join(", ", model.States.Where(s => s.IsPoint).Select(s => Text(s.Id)))}],\n" +
-                   $"  arrows := [\n{string.Join(",\n", arrows)}] }}\n";
+                   $"  arrows := [\n{string.Join(",\n", arrows)}],\n" +
+                   $"  rules := [{string.Join(",\n", model.Rules.Select((r, i) => $"{{ id := {i}, rule := {Rule(model, r)}, applies := {Guard(model, r.When)} }}"))}],\n" +
+                   $"  finiteLoops := {(model.FiniteLoops ? "true" : "false")}, distinct := [{string.Join(", ", model.DistinctRoles.Select(d => $"({Text(d.Item1)}, {Text(d.Item2)})"))}] }}\n";
         }
+
+        private static string Rule(ProcessModel model, ProcessRule rule) => rule.Written switch
+        {
+            AlwaysReachesRule => $".alwaysReaches {States(rule.Steps[0])}",
+            CanReachRule => $".canReach {States(rule.Steps[0])}",
+            NeverWithoutRule => $".neverWithout {Step(rule.Steps[0])} {Step(rule.Steps[1])}",
+            NeverSameRule => $".neverSame {Text(rule.Steps[0].Event)} {Text(rule.Steps[1].Event)}",
+            OnlyIfRule => $".onlyIf {Step(rule.Steps[0])} {Guard(model, rule.Condition)}",
+            _ => throw new InvalidOperationException(rule.Written.GetType().Name),
+        };
+        private static string Step(ProcessStep step) => step.Event != null ? $"(.event {Text(step.Event)})" : $"(.states {States(step)})";
+        private static string States(ProcessStep step) => "[" + string.Join(", ", step.States.Select(Text)) + "]";
 
         private static string Guard(ProcessModel model, GuardNode guard) => guard switch
         {
