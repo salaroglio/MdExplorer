@@ -22,7 +22,10 @@ namespace MdExplorer.Features.Diagrams.States
             return reader.ReadToEnd();
         }
 
-        public static string Program(ProcessModel model) => Library() + "\nopen MdeProcess\n\n" + Definition(model, "process") + "\n#eval report process\n";
+        public static string Program(ProcessModel model) => Library() + "\nopen MdeProcess\n\n" + Question(model);
+
+        /// <summary>La parte che cambia da un diagramma all'altro: il processo, le regole e la domanda.</summary>
+        public static string Question(ProcessModel model) => Definition(model, "process") + "\n#eval report process\n";
 
         public static string Definition(ProcessModel model, string name)
         {
@@ -33,9 +36,19 @@ namespace MdExplorer.Features.Diagrams.States
                    $"  points := [{string.Join(", ", model.States.Where(s => s.IsPoint).Select(s => Text(s.Id)))}],\n" +
                    $"  arrows := [\n{string.Join(",\n", arrows)}],\n" +
                    $"  rules := [{string.Join(",\n", model.Rules.Select((r, i) => $"{{ id := {i}, rule := {Rule(model, r)}, applies := {Guard(model, r.When)} }}"))}],\n" +
-                   $"  finiteLoops := {(model.FiniteLoops ? "true" : "false")}, distinct := [{string.Join(", ", model.DistinctRoles.Select(d => $"({Text(d.Item1)}, {Text(d.Item2)})"))}] }}\n";
+                   $"  finiteLoops := {(model.FiniteLoops ? "true" : "false")}, distinct := [{string.Join(", ", model.DistinctRoles.Select(d => Pair(d.Item1, d.Item2)))}] }}\n";
         }
 
+        /// <summary>Il pezzo di <see cref="Question"/> che viene da una regola o da un'ipotesi, tale e quale: è quello che Lean esegue.</summary>
+        public static string Of(ProcessModel model, AstNode node)
+        {
+            if (node is FiniteLoopsAssumption) return "finiteLoops := true";
+            if (node is DistinctRolesAssumption d) return Pair(d.First, d.Second);
+            var rule = model.Rules.First(r => ReferenceEquals(r.Written, node));
+            return Rule(model, rule) + (rule.When == null ? "" : ", applies := " + Guard(model, rule.When));
+        }
+
+        private static string Pair(string first, string second) => $"({Text(first)}, {Text(second)})";
         private static string Rule(ProcessModel model, ProcessRule rule) => rule.Written switch
         {
             AlwaysReachesRule => $".alwaysReaches {States(rule.Steps[0])}",

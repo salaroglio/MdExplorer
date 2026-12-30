@@ -157,6 +157,26 @@ Uno stato che non c'è <b>
             Assert.IsFalse(page.Contains("<button"));
         }
 
+        /// <summary>Il Lean mostrato non è un riassunto: ogni pezzo si ritrova, tale e quale, nel programma che si esegue.</summary>
+        [TestMethod]
+        public void Show_the_lean_that_is_really_run()
+        {
+            var text = Text.Replace("maiStesso invia approva", "maiStesso invia approva quando [importo > 10,5]").Replace("invia / richiedente", "invia [importo > 0] / richiedente")
+                + "\n```lean-regola\nipotesi giriFiniti\n---\nI giri finiscono.\n```\n\n```lean-regola\narrivaSempre DalCapo\n---\nA.\n```\n\n```lean-regola\nsoloSe DalCapo [importo > 0]\n---\nB.\n```\n";
+            var section = VerificationDocument.Parse(text).Sections.Single();
+            var program = ProcessToLean.Program(section.Model);
+            var good = section.Blocks.Where(b => b.Error == null).ToList();
+            Assert.AreEqual(5, good.Count);
+            foreach (var block in good) StringAssert.Contains(program, ProcessToLean.Of(section.Model, block.Node), block.Rule);
+            StringAssert.Contains(ProcessToLean.Of(section.Model, good[0].Node), "applies := (.number \"importo\" .gt (105))");
+            StringAssert.EndsWith(program, ProcessToLean.Question(section.Model));
+            var page = Page(text);
+            foreach (var block in good) StringAssert.Contains(page, ProcessToLean.Of(section.Model, block.Node));
+            StringAssert.Contains(page, ProcessToLean.Question(section.Model));
+            StringAssert.Contains(page, ProcessToLean.Library());
+            Assert.IsFalse(new VerificationView(_path, true).Row(section, section.Blocks.First(b => b.Error != null)).Contains("mde-verify-source"));
+        }
+
         [TestMethod]
         public void Leave_the_examples_as_code()
         {
@@ -170,7 +190,7 @@ Uno stato che non c'è <b>
             Judged(VerificationDocument.Parse(Text), RuleVerdict.True).Save(_path);
             var text = new FromLeanRuleToVerificationPdf().TransformInNewMDFromMD(Text, new RequestInfo { AbsolutePathFile = _path });
             Assert.IsFalse(text.Contains("lean-regola"));
-            StringAssert.Contains(text, "| maiStesso invia approva | Chi chiede non può approvare.");
+            StringAssert.Contains(text, "| maiStesso invia approva Lean: .neverSame \"invia\" \"approva\" | Chi chiede non può approvare.");
             StringAssert.Contains(text, "**Vera**");
             StringAssert.Contains(text, "approvare la propria richiesta.");
             StringAssert.Contains(text, "@enduml");

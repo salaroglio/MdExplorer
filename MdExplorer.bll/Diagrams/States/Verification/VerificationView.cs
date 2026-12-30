@@ -91,6 +91,9 @@ namespace MdExplorer.Features.Diagrams.States.Verification
         private static string Class(Look look) => "is-" + look.ToString().ToLowerInvariant();
         private static string Icon(Look look) => look switch { Look.Ok => "✅", Look.Bad => "❌", Look.Empty => "⚪", Look.Assumed => "📌", Look.Error => "⚠️", _ => "🕓" };
 
+        /// <summary>Il Lean della riga. Senza un modello valido, o con la regola da correggere, non c'è.</summary>
+        private static string Lean(VerificationSection section, RuleBlock block) => section.Model == null || block.Error != null || block.Node == null ? null : ProcessToLean.Of(section.Model, block.Node);
+
         public string Bar(VerificationSection section)
         {
             var (look, title, lines) = Process(section);
@@ -99,6 +102,9 @@ namespace MdExplorer.Features.Diagrams.States.Verification
                 html.Append($@"<button type=""button"" class=""mde-verify-run"" data-busy=""{E(UiText.Say("Verifica in corso…", "Verifying…"))}"">{E(UiText.Say("Verifica", "Verify"))}</button>");
             html.Append("</div>");
             if (lines.Count > 0) html.Append("<ul>").Append(string.Concat(lines.Select(l => $"<li>{E(l)}</li>"))).Append("</ul>");
+            if (section.Model != null)
+                html.Append($@"<details class=""mde-verify-all""><summary>{E(UiText.Say("Mostra tutto il Lean", "Show all the Lean"))}</summary><pre><code class=""mde-verify-question"">{E(ProcessToLean.Question(section.Model))}</code></pre>")
+                    .Append($@"<details><summary>{E(UiText.Say("La libreria di MdExplorer, uguale per tutti i diagrammi", "The MdExplorer library, the same for every diagram"))}</summary><pre><code class=""mde-verify-library"">{E(ProcessToLean.Library())}</code></pre></details></details>");
             return html.Append(@"<div class=""mde-verify-message"" hidden=""hidden""></div></div>").ToString();
         }
 
@@ -110,6 +116,7 @@ namespace MdExplorer.Features.Diagrams.States.Verification
             var html = new StringBuilder($@"<div class=""mde-verify-rule {Class(state.Look)}"" data-rule=""{block.Index}"">");
             html.Append($@"<div class=""mde-verify-lean""><code>{E(block.Rule)}</code>");
             if (block.Node != null) html.Append($@"<div class=""mde-verify-reads"">{E(UiText.Say("Si legge: ", "It reads: ") + ProcessRuleText.Of(block.Node))}</div>");
+            if (Lean(section, block) is { } lean) html.Append($@"<div class=""mde-verify-source""><span>Lean</span> <code>{E(lean)}</code></div>");
             html.Append($@"</div><div class=""mde-verify-words""><div class=""mde-verify-meaning"">{E(Unmarked(block.Meaning))}</div>");
             if (block.Quote != "") html.Append($"<blockquote>{E(Unmarked(block.Quote))}</blockquote>");
             if (note != null) html.Append($@"<div class=""mde-verify-note"">⚠️ {E(note)}</div>");
@@ -140,7 +147,7 @@ namespace MdExplorer.Features.Diagrams.States.Verification
             var state = Of(section, block);
             var outcome = new[] { $"{Icon(state.Look)} **{Cell(state.Label)}**", Cell(Sentence(state.Detail)), Cell(state.Path), block.Error == null ? Cell(Confirmed(block).Text) : "" };
             return $"\n\n| {UiText.Say("Regola", "Rule")} | {UiText.Say("Significato", "Meaning")} | {UiText.Say("Esito", "Outcome")} |\n| ---------- | ---------- | ---------- |\n"
-                 + $"| {Cell(block.Rule)} | {Cell(Unmarked(block.Meaning))}{(block.Quote == "" ? "" : $" *«{Cell(Unmarked(block.Quote))}»*")} | {string.Join(". ", outcome.Where(o => o != ""))} |\n\n";
+                 + $"| {Cell(block.Rule)}{(Lean(section, block) is { } lean ? " Lean: " + Cell(lean) : "")} | {Cell(Unmarked(block.Meaning))}{(block.Quote == "" ? "" : $" *«{Cell(Unmarked(block.Quote))}»*")} | {string.Join(". ", outcome.Where(o => o != ""))} |\n\n";
         }
     }
 }
