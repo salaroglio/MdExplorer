@@ -182,6 +182,7 @@ Uno stato che non c'è <b>
         {
             var page = Page("````markdown\n" + Text + "\n````\n");
             Assert.IsFalse(page.Contains("mde-verify"));
+            Assert.AreEqual(1, VerificationDocument.Parse("```\n```\n\n" + Text).Sections.Count, "un blocco vuoto non disturba");
         }
 
         [TestMethod]
@@ -194,6 +195,117 @@ Uno stato che non c'è <b>
             StringAssert.Contains(text, "**Vera**");
             StringAssert.Contains(text, "approvare la propria richiesta.");
             StringAssert.Contains(text, "@enduml");
+        }
+
+        // ── Il diagramma nella specifica ─────────────────────────────────────────
+
+        private const string Diagram = "```plantuml\n@startuml\n[*] --> Bozza\nBozza --> DalCapo : invia / richiedente\nDalCapo --> [*] : approva / capo\n@enduml\n```\n";
+        private const string Included = "```plantuml(@md, ./spese.md)\n```\n\n```lean-regola\nmaiStesso invia approva\n---\nA.\n```\n";
+
+        private RequestInfo Request => new() { CurrentRoot = _root, CurrentQueryRequest = "spese.verifica.md", AbsolutePathFile = _path };
+        private VerificationSection Read(string specification, string text = Included)
+        {
+            File.WriteAllText(Path.Combine(_root, "spese.md"), specification);
+            return VerificationDocument.Parse(text, VerificationDocument.Reader(Request)).Sections.Single();
+        }
+
+        [TestMethod]
+        public void Take_the_diagram_from_the_specification()
+        {
+            var section = Read("# Spese\n\nTesto.\n\n" + Diagram);
+            Assert.AreEqual(0, section.Errors.Count);
+            Assert.IsNull(section.Blocks[0].Error);
+            Assert.AreEqual(("spese.md", 6), (section.Source, section.Line));
+            Assert.AreNotEqual(section.DiagramPrint, Read("# Spese\n\n" + Diagram.Replace("/ capo", "/ direttore")).DiagramPrint, "se cambia nella specifica, l'esito non vale più");
+
+            var broken = Read("# Spese\n\n" + Diagram.Replace("DalCapo --> [*] : approva / capo", "boh"));
+            StringAssert.StartsWith(broken.At(broken.Errors[0].Line, broken.Errors[0].Message), "spese.md, riga 7: ");
+
+            // Quello che si verifica è quello che si vede.
+            Read("# Spese\n\n" + Diagram);
+            var page = new MdExplorer.Features.Commands.FromExternalDataToPlantuml(Microsoft.Extensions.Logging.Abstractions.NullLogger<MdExplorer.Features.Commands.FromExternalDataToPlantuml>.Instance).TransformInNewMDFromMD(Included, Request);
+            StringAssert.Contains(page, Diagram);
+        }
+
+        [TestMethod]
+        public void Say_which_diagram_is_missing_or_ambiguous()
+        {
+            string Error(string specification, string text = Included) => Read(specification, text).Errors.Single().Message;
+            StringAssert.Contains(Error("# Spese\n\n```plantuml\n@startuml\nAnna -> Bruno : ciao\n@enduml\n```\n"), "non c'è un diagramma di stato");
+            var two = "# Spese\n\n## Rimborso\n\n" + Diagram + "\n### Nota\n\n## **Anticipo**\n\n" + Diagram.Replace("DalCapo", "InCassa");
+            StringAssert.Contains(Error(two), "2 diagrammi");
+            StringAssert.Contains(Read(two, Included.Replace("spese.md)\n", "spese.md)\nAnticipo\n")).Diagram, "InCassa");
+            StringAssert.Contains(Read(two, Included.Replace("spese.md)\n", "spese.md)\n## Rimborso\n")).Diagram, "DalCapo");
+            StringAssert.Contains(Error(two, Included.Replace("spese.md)\n", "spese.md)\nAltro\n")), "non c'è il titolo");
+            StringAssert.Contains(Error("# Spese", Included.Replace("./spese.md", "./altro.md")), "file non trovato");
+            StringAssert.Contains(Error("# Spese", Included.Replace("./spese.md", "../../fuori.md")), "esce dalla cartella");
+        }
+
+        // ── Il diagramma anonimo ─────────────────────────────────────────────────
+
+        [TestMethod]
+        public void Hide_every_name_and_keep_the_lean_the_same()
+        {
+            const string secret = @"@startuml Contratti_Rossi
+skinparam state { BackgroundColor<<Rossi>> #AABB12 }
+title Ordini della Rossi SpA
+' chiedere a Mario
+state ""In attesa di Mario"" as InAttesa
+[*] --> InAttesa
+InAttesa --> Lavorazione : invia offerta [importo <= 1250,50 e non urgente] / commerciale
+InAttesa --> Direzione : invia offerta [importo > 1250,50 o sconto >= 30] / commerciale
+InAttesa --> Scartata : invia offerta [altrimenti] / commerciale
+state Lavorazione {
+  [*] --> Prima
+  Prima --> [*] : fatto [esito = positivo] / tecnico
+  Prima --> Prima : rifai [esito != positivo] / tecnico
+}
+note right of Direzione : Mario decide
+Lavorazione --> [*]
+Direzione --> [*] : firma\\nsubito / Mario
+Scartata --> [*]
+@enduml";
+            ProcessModel Model(string text)
+            {
+                var parse = StateDiagramParser.Parse(text);
+                Assert.IsTrue(parse.IsValid, string.Join("; ", parse.Errors.Select(e => e.Line + ": " + e.Message)) + "\n" + text);
+                var build = ProcessModelBuilder.Build(parse.Diagram, ProcessRuleSet.Empty);
+                Assert.IsNotNull(build.Model, string.Join("; ", build.Errors.Select(e => e.Line + ": " + e.Message)) + "\n" + text);
+                return build.Model;
+            }
+            var text = AnonymousDiagram.Of(secret.Replace("\\\\n", "\\n"), Model(secret));
+            foreach (var word in new[] { "rossi", "spa", "mario", "attesa", "lavorazione", "direzione", "offerta", "importo", "1250", "sconto", "30", "urgente", "commerciale", "esito", "positivo", "tecnico", "firma", "ordini", "AABB" })
+                Assert.IsFalse(text.Contains(word, StringComparison.OrdinalIgnoreCase), word + "\n" + text);
+            StringAssert.Contains(text, "[dato1 <= 20,50 e non");   // l'ordine dei numeri resta: 30 < 1250,50
+            StringAssert.Contains(text, ">= 10]");
+            Assert.AreEqual(secret.Split('\n').Length, text.Split('\n').Length);
+            Assert.AreEqual(AnonymousDiagram.Shape(Model(secret)), AnonymousDiagram.Shape(Model(text)));
+            Assert.AreNotEqual(AnonymousDiagram.Shape(Model(secret)), AnonymousDiagram.Shape(Model(secret.Replace("<= 1250,50", "< 1250,50"))));
+            Assert.IsFalse(AnonymousDiagram.Of("Mario fa cose [*", null).Contains("Mario"), "anche se il diagramma non si legge");
+        }
+
+        // ── La skill ─────────────────────────────────────────────────────────────
+
+        /// <summary>La skill insegna a scrivere le regole: se un suo esempio non si leggesse, MarkAgent sbaglierebbe sempre.</summary>
+        [TestMethod]
+        public void Read_every_example_of_the_skill()
+        {
+            var dir = new DirectoryInfo(AppContext.BaseDirectory);
+            while (dir != null && !Directory.Exists(Path.Combine(dir.FullName, "MdExplorer", "skills"))) dir = dir.Parent;
+            var skill = File.ReadAllText(Path.Combine(dir.FullName, "MdExplorer", "skills", "mde-verifica-specifica-lean", "SKILL.md")).Replace("\r\n", "\n");
+            var specification = "Nessuno può approvare la propria richiesta.\n\n```plantuml\n@startuml\n[*] --> Bozza\nBozza --> DalCapo : invia [importo <= 1000] / richiedente\nBozza --> DalDirettore : invia [importo > 1000] / richiedente\n"
+                + "DalCapo --> Approvata : approva / capo\nDalCapo --> Rifiutata : rifiuta / capo\nDalDirettore --> Approvata : approva / direttore\nApprovata --> [*]\nRifiutata --> [*]\n@enduml\n```\n";
+
+            var example = skill.Split("`````markdown\n")[1].Split("\n`````")[0];
+            var section = Read(specification, example);
+            Assert.AreEqual(0, section.Errors.Count);
+            Assert.IsNull(section.Blocks.Single().Error);
+            Assert.IsNull(new VerificationView(_path, true).QuoteNote(section.Blocks[0]));
+
+            var rules = System.Text.RegularExpressions.Regex.Matches(skill.Split("### Le regole")[1].Split("\n## ")[0], @"^\| `([^`…]+)` \|", System.Text.RegularExpressions.RegexOptions.Multiline).Select(m => m.Groups[1].Value).Where(r => r.Contains(' ')).ToList();
+            Assert.IsTrue(rules.Count >= 7, string.Join("\n", rules));
+            foreach (var rule in rules)
+                Assert.IsNull(Read(specification, $"```plantuml(@md, spese.md)\n```\n\n```lean-regola\n{rule}\n---\nX.\n```\n").Blocks[0].Error, rule);
         }
     }
 }

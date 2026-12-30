@@ -1,3 +1,4 @@
+using MdExplorer.Features.Diagrams.States.Verification;
 using MdExplorer.Abstractions.Models;
 using MdExplorer.Features.Configuration.Models;
 using MdExplorer.Features.Interfaces;
@@ -133,9 +134,10 @@ namespace MdExplorer.Features.Commands
             var extraDirectives = match.Groups[3].Value;
 
             var isWorkflow = string.Equals(directive, WorkflowDirective, StringComparison.OrdinalIgnoreCase);
-            if (!isWorkflow && !DirectiveToBlock.TryGetValue(directive, out _))
+            var isSpecification = string.Equals(directive, SpecificationDiagram.Directive, StringComparison.OrdinalIgnoreCase);
+            if (!isWorkflow && !isSpecification && !DirectiveToBlock.TryGetValue(directive, out _))
             {
-                var supported = string.Join(", ", DirectiveToBlock.Keys.Append(WorkflowDirective).Select(_ => "@" + _));
+                var supported = string.Join(", ", DirectiveToBlock.Keys.Append(WorkflowDirective).Append(SpecificationDiagram.Directive).Select(_ => "@" + _));
                 return ErrorBlock(match, MdExplorer.Features.Services.UiText.Say($"direttiva @{directive} sconosciuta — quelle disponibili sono {supported}", $"unknown directive @{directive} — the available ones are {supported}"));
             }
 
@@ -143,6 +145,12 @@ namespace MdExplorer.Features.Commands
             if (fileContent == null)
             {
                 return ErrorBlock(match, readError);
+            }
+
+            if (isSpecification)
+            {
+                var found = SpecificationDiagram.In(fileContent, extraDirectives);
+                return found.Error != null ? ErrorBlock(match, found.Error) : "\n\n```plantuml\n" + found.Code + "\n```\n\n";
             }
 
             // Tre backtick di fila chiuderebbero il blocco in anticipo (PlantumlFence): il diagramma uscirebbe troncato

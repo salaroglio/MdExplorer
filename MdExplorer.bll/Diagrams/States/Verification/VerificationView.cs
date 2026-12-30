@@ -57,7 +57,7 @@ namespace MdExplorer.Features.Diagrams.States.Verification
             return (_record.Confirmations.Values.Any(p => p.Rule == block.Rule) ? UiText.Say("Cambiata: da riconfermare", "Changed: to confirm again") : UiText.Say("Da confermare", "To confirm"), false);
         }
 
-        private string QuoteNote(RuleBlock block)
+        public string QuoteNote(RuleBlock block)
             => block.Quote == "" ? UiText.Say("senza una frase del testo", "without a sentence of the text")
              : _specification != null && !_specification.Contains(Plain(block.Quote), StringComparison.Ordinal) ? UiText.Say($"questa frase non è in {_specificationName}", $"this sentence is not in {_specificationName}")
              : null;
@@ -71,13 +71,12 @@ namespace MdExplorer.Features.Diagrams.States.Verification
         /// <summary>Il processo da solo: titolo, righe da mostrare, tutto a posto?</summary>
         private (Look Look, string Title, List<string> Lines) Process(VerificationSection section)
         {
-            string At(int line, string message) => UiText.Say($"riga {line}: {message}", $"line {line}: {message}");
             if (_broken != null) return (Look.Error, UiText.Say("Il file degli esiti non si legge", "The file of the outcomes cannot be read"), new() { _broken });
-            if (section.Model == null) return (Look.Error, UiText.Say("Il diagramma non si può verificare", "The diagram cannot be verified"), section.Errors.Select(e => At(e.Line, e.Message)).ToList());
+            if (section.Model == null) return (Look.Error, UiText.Say("Il diagramma non si può verificare", "The diagram cannot be verified"), section.Errors.Select(e => section.At(e.Line, e.Message)).ToList());
             if (!_record.Processes.TryGetValue(section.DiagramPrint, out var p))
                 return (Look.Todo, _record.Processes.Count > 0 ? UiText.Say("Il diagramma è cambiato: da ricontrollare", "The diagram has changed: to check again") : UiText.Say("Processo da verificare", "Process to verify"), new());
             if (p.Reason != null) return (Look.Empty, UiText.Say("Non si sa", "Unknown"), new() { p.Reason });
-            var lines = p.Problems.Select(x => (x.Question ? "❓ " : "❌ ") + At(x.Line + section.Line - 1, x.Message) + (string.IsNullOrEmpty(x.Path) ? "" : UiText.Say($" Percorso: {x.Path}", $" Path: {x.Path}"))).ToList();
+            var lines = p.Problems.Select(x => (x.Question ? "❓ " : "❌ ") + section.At(x.Line + section.Line - 1, x.Message) + (string.IsNullOrEmpty(x.Path) ? "" : UiText.Say($" Percorso: {x.Path}", $" Path: {x.Path}"))).ToList();
             var wrong = p.Problems.Count(x => !x.Question);
             var when = UiText.Say($", verificato il {Day(p.At)}", $", verified on {Day(p.At)}");
             return wrong == 0

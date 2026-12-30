@@ -30,12 +30,25 @@ namespace MdExplorer.Service.Controllers.Verification
                     download = UiText.Say($"Scarica Lean ({LeanToolchain.ApproxDownloadMb} MB)", $"Download Lean ({LeanToolchain.ApproxDownloadMb} MB)"),
                     downloading = UiText.Say("Scaricamento di Lean in corso: può durare qualche minuto…", "Downloading Lean: it can take a few minutes…"),
                 });
-            return Ok(await _verification.VerifyAsync(path, ct));
+            return Ok(await _verification.VerifyAsync(Path.GetFullPath(request.ProjectPath), path, ct));
         });
+
+        public sealed record DoubtRequest(string ProjectPath, string Path, int Diagram, int Line, string Kind);
+
+        /// <summary>Come «Verifica», ma con tutto quello che serve a MarkAgent per raccontarlo e ricontrollarlo.</summary>
+        [HttpPost("report")]
+        public Task<IActionResult> Report([FromBody] VerifyRequest request, CancellationToken ct) => Answer(request.ProjectPath, request.Path, async path =>
+            _verification.MissingLean() is { } missing
+                ? Conflict(new { error = missing + " " + UiText.Say("Si scarica dal documento di verifica, con «Verifica».", "It is downloaded from the verification document, with «Verify».") })
+                : Ok(await _verification.ReportAsync(Path.GetFullPath(request.ProjectPath), path, ct)));
+
+        [HttpPost("doubt")]
+        public Task<IActionResult> Doubt([FromBody] DoubtRequest request, CancellationToken ct) => Answer(request.ProjectPath, request.Path, async path =>
+            await _verification.DoubtAsync(Path.GetFullPath(request.ProjectPath), path, request.Diagram, request.Line, request.Kind, ct) is { } wrong ? BadRequest(new { error = wrong }) : Ok(new { noted = true }));
 
         [HttpPost("confirm")]
         public Task<IActionResult> Confirm([FromBody] ConfirmRequest request, CancellationToken ct) => Answer(request.ProjectPath, request.Path, async path =>
-            await _verification.ConfirmAsync(request.ProjectPath, path, request.Confirmation, request.Confirmed, ct) is { } page
+            await _verification.ConfirmAsync(Path.GetFullPath(request.ProjectPath), path, request.Confirmation, request.Confirmed, ct) is { } page
                 ? Ok(page)
                 : Conflict(new { error = UiText.Say("La regola è cambiata nel frattempo: ricaricare il documento e rileggerla.", "The rule has changed in the meantime: reload the document and read it again.") }));
 

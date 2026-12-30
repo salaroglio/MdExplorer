@@ -25,7 +25,7 @@ namespace MdExplorer.Features.Commands
 
         public virtual string TransformInNewMDFromMD(string markdown, RequestInfo requestInfo)
         {
-            var document = VerificationDocument.Parse(markdown);
+            var document = VerificationDocument.Parse(markdown, VerificationDocument.Reader(requestInfo));
             requestInfo.Verification = document;
             // Gli esiti stanno in un file accanto: se arriva da un collega con git, la pagina si ridisegna.
             if (document.Sections.Count > 0) requestInfo.IncludedFiles.Add(VerificationRecord.PathFor(requestInfo.AbsolutePathFile));
@@ -64,7 +64,7 @@ namespace MdExplorer.Features.Commands.pdf
     {
         public override string TransformInNewMDFromMD(string markdown, RequestInfo requestInfo)
         {
-            var document = VerificationDocument.Parse(markdown);
+            var document = VerificationDocument.Parse(markdown, VerificationDocument.Reader(requestInfo));
             if (document.Sections.Count == 0) return markdown;
             var view = new VerificationView(requestInfo.AbsolutePathFile, buttons: false);
             var lines = markdown.Replace("\r\n", "\n").Split('\n').ToList();

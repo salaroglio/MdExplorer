@@ -6,6 +6,8 @@ using System.Text;
 using System.Text.RegularExpressions;
 using Markdig;
 using Markdig.Syntax;
+using MdExplorer.Abstractions.Models;
+using MdExplorer.Features.Commands;
 using MdExplorer.Features.Services;
 
 namespace MdExplorer.Features.Diagrams.States.Verification
@@ -22,9 +24,14 @@ namespace MdExplorer.Features.Diagrams.States.Verification
 
     /// <summary>Un diagramma con le regole che lo seguono nel documento.</summary>
     /// <param name="Model">null se il diagramma non si legge (<paramref name="Errors"/>).</param>
-    /// <param name="Errors">Del diagramma, con la riga del documento.</param>
-    public sealed record VerificationSection(int Index, string Diagram, int Line, ProcessModel Model, IReadOnlyList<StateDiagramError> Errors, IReadOnlyList<RuleBlock> Blocks)
+    /// <param name="Line">La riga in cui comincia il diagramma, nel file in cui sta.</param>
+    /// <param name="Errors">Del diagramma, con la riga del file in cui sta.</param>
+    /// <param name="Source">Il nome della specifica, se il diagramma sta lì (<see cref="SpecificationDiagram"/>); null = in questo documento.</param>
+    public sealed record VerificationSection(int Index, string Diagram, int Line, ProcessModel Model, IReadOnlyList<StateDiagramError> Errors, IReadOnlyList<RuleBlock> Blocks, string Source = null)
     {
+        /// <summary>Un messaggio con il posto a cui si riferisce.</summary>
+        public string At(int line, string message) => Source == null ? UiText.Say($"riga {line}: {message}", $"line {line}: {message}") : UiText.Say($"{Source}, riga {line}: {message}", $"{Source}, line {line}: {message}");
+
         /// <summary>Di che cosa parla l'esito sul processo: il diagramma e la versione delle nostre regole di lettura.</summary>
         public string DiagramPrint => VerificationDocument.Hash(ProcessToLean.Library(), Diagram);
         /// <summary>L'esito di una regola dipende anche dalle ipotesi scritte.</summary>
@@ -39,12 +46,22 @@ namespace MdExplorer.Features.Diagrams.States.Verification
 
         public IEnumerable<RuleBlock> Blocks => Sections.SelectMany(s => s.Blocks);
 
-        public static VerificationDocument Parse(string markdown)
+        /// <summary>Legge i file del progetto indicati da un documento, come gli altri blocchi che includono un file.</summary>
+        public static Func<string, (string Text, string Error)> Reader(RequestInfo request) => path =>
+        {
+            var text = ExternalFileResolver.ReadInsideProject(path, request, 512_000, out _, out var error);
+            return (text, error);
+        };
+
+        private sealed record Diagram(string Code, int Line, string Source = null, string Error = null);
+
+        /// <param name="read">Il testo di una specifica, o perché non si legge (<see cref="Reader"/>).</param>
+        public static VerificationDocument Parse(string markdown, Func<string, (string Text, string Error)> read = null)
         {
             var sections = new List<VerificationSection>();
             if (markdown == null || !markdown.Contains("```" + Fence, StringComparison.Ordinal) && !markdown.Contains("~~~" + Fence, StringComparison.Ordinal)) return new VerificationDocument(sections);
 
-            (string Code, int Line)? diagram = null;
+            Diagram diagram = null;
             var blocks = new List<(string Text, int Line)>();
             var index = 0;
             void Close()
@@ -54,20 +71,31 @@ namespace MdExplorer.Features.Diagrams.States.Verification
             }
             foreach (var fence in Markdown.Parse(markdown, Pipeline).Descendants<FencedCodeBlock>())
             {
-                var text = string.Join("\n", fence.Lines.Lines.Take(fence.Lines.Count).Select(l => l.ToString()));
-                if (fence.Info == "plantuml") { Close(); diagram = (text, fence.Line + 2); }
+                var text = SpecificationDiagram.TextOf(fence);
+                if (fence.Info == "plantuml") { Close(); diagram = new(text, fence.Line + 2); }
+                else if (SpecificationDiagram.PathOf(fence) is { } path) { Close(); diagram = Included(path, text, fence.Line + 1, read); }
                 else if (fence.Info == Fence) blocks.Add((text, fence.Line + 1));
             }
             Close();
             return new VerificationDocument(sections);
         }
 
-        private static VerificationSection Section(int number, (string Code, int Line)? diagram, List<(string Text, int Line)> texts, ref int index)
+        private static Diagram Included(string path, string heading, int line, Func<string, (string Text, string Error)> read)
+        {
+            var (text, error) = read == null ? (null, UiText.Say("la specifica non si può leggere da qui", "the specification cannot be read from here")) : read(path);
+            if (text == null) return new("", line, null, error);
+            var found = SpecificationDiagram.In(text, heading);
+            return found.Error != null ? new("", line, null, found.Error) : new(found.Code, found.Line, path.Split('/', '\\').Last());
+        }
+
+        private static VerificationSection Section(int number, Diagram diagram, List<(string Text, int Line)> texts, ref int index)
         {
             var blocks = new List<RuleBlock>();
             foreach (var (text, line) in texts) blocks.Add(Read(index++, line, text));
             if (diagram is not { } d)
                 return new VerificationSection(number, "", texts[0].Line, null, new[] { new StateDiagramError(texts[0].Line, UiText.Say("prima delle regole serve il diagramma di stato, in un blocco plantuml", "the state diagram must come before the rules, in a plantuml block")) }, blocks);
+
+            if (d.Error != null) return new VerificationSection(number, "", d.Line, null, new[] { new StateDiagramError(d.Line, d.Error) }, blocks);
 
             var parse = StateDiagramParser.Parse(d.Code);
             ProcessModelBuild build = null;
@@ -82,7 +110,7 @@ namespace MdExplorer.Features.Diagrams.States.Verification
                 if (build.Errors.Any(e => e.InRules)) build = Build(parse.Diagram, blocks);
             }
             var errors = (build?.Errors ?? parse.Errors).Select(e => e with { Line = e.Line + d.Line - 1 }).ToList();
-            return new VerificationSection(number, d.Code, d.Line, build?.Model, errors, blocks);
+            return new VerificationSection(number, d.Code, d.Line, build?.Model, errors, blocks, d.Source);
         }
 
         private static ProcessModelBuild Build(StateDiagram diagram, IEnumerable<RuleBlock> blocks)

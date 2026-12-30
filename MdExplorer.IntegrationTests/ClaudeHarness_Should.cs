@@ -108,6 +108,7 @@ namespace MdExplorer.IntegrationTests
                     ".claude/skills/mde-slide/contenuto.md",
                     ".claude/skills/mde-slide/struttura-ed-esportazione.md",
                     ".claude/skills/mde-template/SKILL.md",
+                    ".claude/skills/mde-verifica-specifica-lean/SKILL.md",
                     ".claude/skills/mde-workflow/SKILL.md",
                 },
                 ProducedFiles(_root),
