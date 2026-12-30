@@ -3,7 +3,6 @@ using MdExplorer.Features.Services.CodeGraph.Grammars;
 using Microsoft.Extensions.Logging;
 using System;
 using System.IO;
-using System.IO.Compression;
 using System.Linq;
 using System.Net.Http;
 using System.Runtime.InteropServices;
@@ -127,21 +126,7 @@ namespace MdExplorer.Features.Services.CodeGraph.Clang
                     $"L'add-on del compilatore è della versione {version}, questo MdExplorer vuole la {ClangToolchain.Version}: non installato.",
                     $"The compiler add-on is version {version}, this MdExplorer needs {ClangToolchain.Version}: not installed."));
             var home = DownloadHome;
-            if (Directory.Exists(home)) Directory.Delete(home, recursive: true);
-            Directory.CreateDirectory(home);
-            var full = Path.GetFullPath(home) + Path.DirectorySeparatorChar;
-            using (var zip = ZipFile.OpenRead(zipPath))
-            {
-                foreach (var entry in zip.Entries)
-                {
-                    if (entry.FullName.EndsWith("/", StringComparison.Ordinal)) continue;
-                    var target = Path.GetFullPath(Path.Combine(home, entry.FullName.Replace('/', Path.DirectorySeparatorChar)));
-                    if (!target.StartsWith(full, StringComparison.Ordinal))
-                        throw new InvalidOperationException(UiText.Say($"Lo zip del compilatore ha un percorso che esce dalla cartella: {entry.FullName}", $"The compiler zip has a path leaving the folder: {entry.FullName}"));
-                    Directory.CreateDirectory(Path.GetDirectoryName(target));
-                    entry.ExtractToFile(target, overwrite: true);
-                }
-            }
+            AddonArchive.Extract(zipPath, home);
             var expected = new[] { ClangToolchain.LibClangFile(Rid), ClangToolchain.LibClangSharpFile(Rid), $"{ClangToolchain.IncludeFolder}/{ClangToolchain.ProbeHeader}" };
             var missing = expected.Where(f => !File.Exists(Path.Combine(home, f.Replace('/', Path.DirectorySeparatorChar)))).ToList();
             if (missing.Count > 0)

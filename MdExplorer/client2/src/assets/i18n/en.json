@@ -2897,6 +2897,13 @@
     "START": "Start"
   },
   "WORKFLOW_SETTINGS": {
+    "ROUNDS": "Test of the possible rounds",
+    "ROUNDS_HINT": "Tries every button and every skipped step, and finds where a round would stop. It starts no agent.",
+    "ROUNDS_TRY": "Test the rounds",
+    "ROUNDS_OK": "In no possible round does a step stay stuck.",
+    "ROUNDS_NOT_DONE": "Test not done: {{reason}}.",
+    "ROUNDS_DOWNLOAD": "Download Lean (about {{mb}} MB)",
+    "ROUNDS_REMOVE": "Remove Lean",
     "BRANCH": "Round branch",
     "BRANCH_HINT": "A round's branch is named workflow/<workflow name>/ followed by the pieces below, joined by «-». Without pieces, the start date. Whoever starts can always rewrite the name.",
     "BRANCH_DATE": "date",

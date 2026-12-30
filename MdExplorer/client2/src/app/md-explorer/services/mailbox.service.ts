@@ -162,6 +162,16 @@ export interface WorkflowSettingsVariable {
   uses?: WorkflowVariableUse[];
 }
 
+/** La prova dei giri possibili di un workflow; `checked` falso = non fatta, e `reason` dice perché. */
+export interface WorkflowRounds {
+  checked: boolean;
+  reason?: string | null;
+  issues: { severity: string; path?: string; message: string; fix?: string }[];
+}
+
+/** Lean su questo computer. */
+export interface WorkflowRoundTool { installed: boolean; missing?: string | null; version: string; removable: boolean; approxDownloadMb: number; }
+
 export interface WorkflowSettingsView {
   document: string;
   jsonPath: string;
@@ -489,6 +499,16 @@ export class MailboxService {
     const params = new HttpParams().set('projectPath', projectPath).set('document', document);
     return this.http.get<WorkflowSettingsView>('/api/A2A/workflow/settings', { params });
   }
+
+  /** Il controllo completo di un workflow, con la prova di tutti i giri possibili (se su questo computer c'è Lean). */
+  checkWorkflow(projectPath: string, path: string): Observable<{ rounds: WorkflowRounds }> {
+    return this.http.get<{ rounds: WorkflowRounds }>('/api/A2A/workflow/check', { params: new HttpParams().set('projectPath', projectPath).set('path', path) });
+  }
+
+  roundTool(): Observable<WorkflowRoundTool> { return this.http.get<WorkflowRoundTool>('/api/A2A/workflow/round-tool'); }
+  /** Scarica Lean da mdexplorer.net: può durare minuti. */
+  downloadRoundTool(): Observable<WorkflowRoundTool> { return this.http.post<WorkflowRoundTool>('/api/A2A/workflow/round-tool/download', {}); }
+  removeRoundTool(): Observable<WorkflowRoundTool> { return this.http.delete<WorkflowRoundTool>('/api/A2A/workflow/round-tool'); }
 
   /** Lega un parametro di un passo; torna il workflow aggiornato. */
   setWorkflowInput(projectPath: string, document: string, step: string, input: string, kind: string, value: string, label: string): Observable<WorkflowSettingsView> {

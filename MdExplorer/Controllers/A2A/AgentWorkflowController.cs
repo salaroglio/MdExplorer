@@ -11,6 +11,8 @@ using MdExplorer.Features.Agents.Workflow;
 using MdExplorer.Services.AgentRegistry;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.SignalR;
+using Microsoft.Extensions.DependencyInjection;
+using MdExplorer.Features.Services.Lean;
 using MdExplorer.Features.Services;
 
 namespace MdExplorer.Controllers.A2A
@@ -738,7 +740,7 @@ namespace MdExplorer.Controllers.A2A
         /// <param name="projectPath">La cartella del progetto.</param>
         /// <param name="path">Il file, dalla radice del progetto (per esempio <c>citta-degli-agenti/gara/gara.workflow.json</c>).</param>
         [HttpGet("check")]
-        public IActionResult Check([FromQuery] string? projectPath, [FromQuery] string? path)
+        public async Task<IActionResult> Check([FromQuery] string? projectPath, [FromQuery] string? path, System.Threading.CancellationToken ct)
         {
             if (string.IsNullOrWhiteSpace(projectPath))
                 return BadRequest(new { error = UiText.Say("projectPath è obbligatorio.", "projectPath is required.") });
@@ -750,21 +752,54 @@ namespace MdExplorer.Controllers.A2A
             catch (FileNotFoundException ex) { return NotFound(new { error = ex.Message }); }
             catch (ArgumentException ex) { return BadRequest(new { error = ex.Message }); }
 
+            // I giri possibili, se su questo computer c'è Lean: i suoi avvisi stanno con gli altri, e «rounds» dice se è stato fatto.
+            var rounds = await HttpContext.RequestServices.GetRequiredService<WorkflowRoundCheck>().CheckAsync(result, ct);
+            result.Issues.AddRange(rounds.Issues);
+
+            object Shown(WorkflowIssue i) => new
+            {
+                severity = i.Severity switch { WorkflowSeverity.Error => "error", WorkflowSeverity.Warning => "warning", _ => "info" },
+                path = i.Path,
+                message = i.Message,
+                fix = i.Fix,
+            };
             return Ok(new
             {
                 valid = result.IsValid,
                 errors = result.Issues.Count(i => i.Severity == WorkflowSeverity.Error),
                 warnings = result.Issues.Count(i => i.Severity == WorkflowSeverity.Warning),
                 infos = result.Issues.Count(i => i.Severity == WorkflowSeverity.Info),
-                issues = result.Issues.Select(i => new
-                {
-                    severity = i.Severity switch { WorkflowSeverity.Error => "error", WorkflowSeverity.Warning => "warning", _ => "info" },
-                    path = i.Path,
-                    message = i.Message,
-                    fix = i.Fix,
-                }),
+                issues = result.Issues.Select(Shown),
+                rounds = new { @checked = rounds.Checked, reason = rounds.Reason, issues = rounds.Issues.Select(Shown) },
                 steps = result.Descriptor?.Steps.Count ?? 0,
             });
         }
+
+        /// <summary>Lean su questo computer: serve a provare i giri possibili di un workflow (<see cref="Check"/>).</summary>
+        [HttpGet("round-tool")]
+        public IActionResult RoundTool() => Ok(Tool(HttpContext.RequestServices.GetRequiredService<LeanToolchainStore>()));
+
+        /// <summary>Lo scarica da mdexplorer.net: può durare minuti.</summary>
+        [HttpPost("round-tool/download")]
+        public async Task<IActionResult> DownloadRoundTool(System.Threading.CancellationToken ct)
+        {
+            try { await HttpContext.RequestServices.GetRequiredService<LeanToolchainDownloader>().DownloadAsync(ct); }
+            catch (InvalidOperationException ex) { return BadRequest(new { error = ex.Message }); }
+            catch (System.Net.Http.HttpRequestException ex) { return BadRequest(new { error = UiText.Say($"Rete: {ex.Message}", $"Network: {ex.Message}") }); }
+            return RoundTool();
+        }
+
+        [HttpDelete("round-tool")]
+        public IActionResult RemoveRoundTool()
+        {
+            HttpContext.RequestServices.GetRequiredService<LeanToolchainStore>().Remove();
+            return RoundTool();
+        }
+
+        private static object Tool(LeanToolchainStore store) => new
+        {
+            installed = store.IsInstalled, missing = store.Missing(), version = LeanToolchain.Version,
+            removable = store.IsInstalled && !store.FromVariable, approxDownloadMb = LeanToolchain.ApproxDownloadMb,
+        };
     }
 }

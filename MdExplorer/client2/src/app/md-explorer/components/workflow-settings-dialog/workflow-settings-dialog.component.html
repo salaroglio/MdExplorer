@@ -226,6 +226,37 @@
         </div>
       </div>
     </section>
+
+    <!-- La prova di tutti i giri possibili: la fa Lean, uno strumento che si scarica solo se serve. -->
+    <section class="wf-card" [class.wf-card--ok]="rounds?.checked && !rounds?.issues?.length">
+      <header class="wf-card__head">
+        <mat-icon>{{ rounds?.checked && !rounds?.issues?.length ? 'task_alt' : 'route' }}</mat-icon>
+        {{ 'WORKFLOW_SETTINGS.ROUNDS' | translate }}
+      </header>
+      <p class="wf-hint">{{ 'WORKFLOW_SETTINGS.ROUNDS_HINT' | translate }}</p>
+      <mat-progress-bar *ngIf="roundsBusy" mode="indeterminate"></mat-progress-bar>
+      <div class="wf-error" *ngIf="roundsError"><mat-icon>error_outline</mat-icon> {{ roundsError }}</div>
+      <ng-container *ngIf="rounds as r">
+        <p class="wf-hint" *ngIf="!r.checked">{{ 'WORKFLOW_SETTINGS.ROUNDS_NOT_DONE' | translate: { reason: r.reason } }}</p>
+        <p class="wf-hint" *ngIf="r.checked && !r.issues.length">{{ 'WORKFLOW_SETTINGS.ROUNDS_OK' | translate }}</p>
+        <div class="wf-issue" *ngFor="let i of r.issues">
+          <mat-icon>warning</mat-icon>
+          <div>
+            <div>{{ i.message }}</div>
+            <div class="wf-fix" *ngIf="i.fix">{{ 'WORKFLOW_SETTINGS.FIX' | translate }} {{ i.fix }}</div>
+          </div>
+        </div>
+      </ng-container>
+      <div class="wf-impact__actions" *ngIf="roundTool as t">
+        <button mat-stroked-button color="primary" *ngIf="t.installed" (click)="tryRounds()" [disabled]="roundsBusy">
+          <mat-icon>play_arrow</mat-icon> {{ 'WORKFLOW_SETTINGS.ROUNDS_TRY' | translate }}
+        </button>
+        <button mat-stroked-button color="primary" *ngIf="!t.installed" (click)="downloadRoundTool()" [disabled]="roundsBusy">
+          <mat-icon>download</mat-icon> {{ 'WORKFLOW_SETTINGS.ROUNDS_DOWNLOAD' | translate: { mb: t.approxDownloadMb } }}
+        </button>
+        <button mat-button *ngIf="t.removable" (click)="removeRoundTool()" [disabled]="roundsBusy">{{ 'WORKFLOW_SETTINGS.ROUNDS_REMOVE' | translate }}</button>
+      </div>
+    </section>
   </ng-container>
 </mat-dialog-content>
 
