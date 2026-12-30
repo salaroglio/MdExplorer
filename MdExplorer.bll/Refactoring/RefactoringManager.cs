@@ -246,18 +246,31 @@ namespace MdExplorer.Features.Refactoring
 
         private static bool TryRelinkMoves(string document, string documentOldPath, string projectRoot, Func<string, string> map)
         {
-            var text = ReadText(document, out var bom);
+            var text = ReadText(document, out var encoding);
             var updated = MarkdownLinks.RelinkForMoves(text, document, documentOldPath, projectRoot, map, out var count);
             if (count == 0 || updated == text) return false;
-            File.WriteAllText(document, updated, new System.Text.UTF8Encoding(bom));
+            // Di nuovo in un testo che non è UTF-8 ci sono solo i percorsi: le lettere che la sua codifica non ha si scrivono come negli URL.
+            if (encoding.Equals(System.Text.Encoding.Latin1))
+                updated = System.Text.RegularExpressions.Regex.Replace(updated, "[^\\u0000-\\u00ff]+", m => Uri.EscapeDataString(m.Value));
+            File.WriteAllText(document, updated, encoding);
             return true;
         }
 
-        private static string ReadText(string path, out bool bom)
+        /// <summary>
+        /// Un file che non è UTF-8 (Windows-1252, DOS…) si legge un byte per carattere e si riscrive allo stesso modo: ciò che
+        /// non si cambia resta identico, byte per byte.
+        /// </summary>
+        private static string ReadText(string path, out System.Text.Encoding encoding)
         {
             var bytes = File.ReadAllBytes(path);
-            bom = bytes.Length >= 3 && bytes[0] == 0xEF && bytes[1] == 0xBB && bytes[2] == 0xBF;
-            return new System.Text.UTF8Encoding(false).GetString(bytes, bom ? 3 : 0, bytes.Length - (bom ? 3 : 0));
+            var bom = bytes.Length >= 3 && bytes[0] == 0xEF && bytes[1] == 0xBB && bytes[2] == 0xBF;
+            encoding = new System.Text.UTF8Encoding(bom);
+            try { return new System.Text.UTF8Encoding(false, throwOnInvalidBytes: true).GetString(bytes, bom ? 3 : 0, bytes.Length - (bom ? 3 : 0)); }
+            catch (System.Text.DecoderFallbackException)
+            {
+                encoding = System.Text.Encoding.Latin1;
+                return encoding.GetString(bytes);
+            }
         }
 
         /// <summary>
@@ -301,6 +314,9 @@ namespace MdExplorer.Features.Refactoring
         /// </summary>
         public static string LinkIndexPath(string projectRoot, string documentPath, string linkPath)
         {
+            // «C#/a.md»: il cancelletto può far parte del nome; se quel file c'è, è lui.
+            var whole = MarkdownLinks.ResolveTarget(projectRoot, documentPath, linkPath ?? string.Empty, anchors: false);
+            if (whole != null && linkPath.IndexOfAny(new[] { '#', '?' }) >= 0 && File.Exists(whole)) return whole;
             var resolved = MarkdownLinks.ResolveTarget(projectRoot, documentPath, linkPath ?? string.Empty);
             return resolved ?? Path.Combine(Path.GetDirectoryName(documentPath) ?? string.Empty, linkPath ?? string.Empty);
         }

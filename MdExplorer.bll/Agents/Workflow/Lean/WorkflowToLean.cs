@@ -72,9 +72,7 @@ namespace MdExplorer.Features.Agents.Workflow.Lean
                 yield return $"({Text(name)}, .files {List(input.From.Select(f => Text(f.Substring(0, f.IndexOf('.')))))})";
 
             // Gli argomenti di uno step programma sono testi come gli altri: senza un loro valore lo step non parte.
-            var used = WorkflowVariableSources.Used(step)
-                .Concat(step.Args.SelectMany(a => WorkflowParser.Placeholder.Matches(a ?? "").Select(m => m.Groups[1].Value)));
-            foreach (var name in used.Distinct(StringComparer.Ordinal))
+            foreach (var name in WorkflowVariableSources.Used(step).Distinct(StringComparer.Ordinal))
             {
                 wf.Origins.TryGetValue(name, out var origin);
                 if (origin?.Kind == WorkflowVariableOriginKind.Launch) continue;   // la dà chi avvia: c'è sempre

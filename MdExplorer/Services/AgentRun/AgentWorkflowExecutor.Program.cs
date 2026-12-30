@@ -127,6 +127,8 @@ namespace MdExplorer.Services.AgentRun
                 if (added.Code != 0)
                     throw new InvalidOperationException(Say($"la copia di lavoro non si crea: {added.Err.Trim()}", $"the working copy cannot be created: {added.Err.Trim()}"));
 
+                var gitDir = Git(copy, "rev-parse", "--absolute-git-dir").Out.Trim();   // prima che il programma tocchi la copia
+
                 var program = ProgramFile(copy, step);
                 var launch = ProgramInterpreters.Resolve(program, shells, Environment.GetEnvironmentVariable("PATH"),
                     Environment.GetEnvironmentVariable(MdExplorer.Features.E2e.E2eEnvironment.ElectronVariable),
@@ -146,7 +148,7 @@ namespace MdExplorer.Services.AgentRun
                 if (turn.Stopped) failure = Say("fermato con «Ferma»", "stopped with «Stop»");
                 else if (result.TimedOut) failure = Say($"superato il tempo massimo di {ProgramTimeout.TotalMinutes:0} minuti", $"exceeded the time limit of {ProgramTimeout.TotalMinutes:0} minutes");
                 else if (result.ExitCode != 0) failure = Say($"codice di uscita {result.ExitCode}", $"exit code {result.ExitCode}");
-                else (files, commit) = DeliverProgramFiles(copy, roundId, step, branch, m => diary?.Append(turn.Activity.Id, "note", m));
+                else (files, commit) = DeliverProgramFiles(gitDir, copy, roundId, step, branch, m => diary?.Append(turn.Activity.Id, "note", m));
             }
             catch (Exception ex)
             {
@@ -230,10 +232,17 @@ namespace MdExplorer.Services.AgentRun
         /// copia e spariscono con lei (D10). Commit nella copia e push sul ramo del giro; se nel frattempo il ramo è andato
         /// avanti, il commit si rimette sopra (fino a tre volte). Torna i file e il commit.
         /// </summary>
-        private (List<string> Files, string Commit) DeliverProgramFiles(string copy, string roundId, WorkflowStep step, string branch, Action<string> note)
+        private (List<string> Files, string Commit) DeliverProgramFiles(string gitDir, string copy, string roundId, WorkflowStep step, string branch, Action<string> note)
         {
             if (step.Outputs.Count == 0) return (null, null);
-            var changed = Git(copy, "status", "--porcelain=v1", "--untracked-files=all").Out
+            // Il programma può aver riscritto tutto nella copia, il file «.git» e gli script dei suoi hook compresi, e questi
+            // comandi girano fuori dall'isolamento: il repository si indica, e niente di ciò che sta nella copia si esegue.
+            (int Code, string Out, string Err) InCopy(params string[] args) => Git(copy, new[]
+            {
+                "--git-dir=" + gitDir, "--work-tree=" + copy, "-c", "core.fsmonitor=false", "-c", "core.hooksPath=" + Path.Combine(gitDir, "mde-no-hooks"),
+                "-c", "diff.ignoreSubmodules=all", "-c", "submodule.recurse=false",
+            }.Concat(args).ToArray());
+            var changed = InCopy("status", "--ignore-submodules=all", "--porcelain=v1", "--untracked-files=all").Out
                 .Split('\n', StringSplitOptions.RemoveEmptyEntries)
                 .Select(l => l.Length > 3 ? MdExplorer.Services.Git.GitPaths.Unquote(l.Substring(3)) : "")
                 .Select(p => p.Contains(" -> ") ? p.Substring(p.IndexOf(" -> ", StringComparison.Ordinal) + 4) : p)
@@ -250,27 +259,30 @@ namespace MdExplorer.Services.AgentRun
             var left = changed.Except(files).ToList();
             if (left.Count > 0) note(Say($"Fuori da produces, non entrano: {string.Join(", ", left)}", $"Outside produces, not delivered: {string.Join(", ", left)}"));
 
-            var add = Git(copy, new[] { "add", "--" }.Concat(files).ToArray());
+            var add = InCopy(new[] { "add", "--" }.Concat(files).ToArray());
             if (add.Code != 0) throw new InvalidOperationException(Say($"i file non entrano nel commit: {add.Err.Trim()}", $"the files cannot be committed: {add.Err.Trim()}"));
-            var made = Git(copy, "commit", "--quiet", "-m", $"giro {roundId}: «{step.Label}» ({step.Run})");
+            var made = InCopy("commit", "--quiet", "-m", $"giro {roundId}: «{step.Label}» ({step.Run})");
             if (made.Code != 0) throw new InvalidOperationException(Say($"il commit non riesce: {(made.Err + made.Out).Trim()}", $"the commit fails: {(made.Err + made.Out).Trim()}"));
             for (var attempt = 1; ; attempt++)
             {
-                var push = Git(copy, "push", "--quiet", "origin", "HEAD:refs/heads/" + branch);
+                var push = InCopy("push", "--quiet", "origin", "HEAD:refs/heads/" + branch);
                 if (push.Code == 0) break;
                 if (attempt == 3)
                     throw new InvalidOperationException(Say($"i file non si pubblicano sul ramo {branch}: {push.Err.Trim()}", $"the files cannot be published on branch {branch}: {push.Err.Trim()}"));
                 // Il ramo è andato avanti nel frattempo: il commit si rimette sopra quello nuovo.
-                var fetched = Git(copy, "fetch", "--quiet", "origin", branch);
-                var rebased = fetched.Code == 0 ? Git(copy, "rebase", "--quiet", "FETCH_HEAD") : fetched;
+                // Il resto che il programma ha cambiato non entra (D10), e git non rimette niente sopra finché c'è.
+                InCopy("reset", "--hard", "--quiet");
+                InCopy("clean", "-ffdxq");
+                var fetched = InCopy("fetch", "--quiet", "origin", branch);
+                var rebased = fetched.Code == 0 ? InCopy("rebase", "--quiet", "FETCH_HEAD") : fetched;
                 if (rebased.Code != 0)
                 {
-                    Git(copy, "rebase", "--abort");
+                    InCopy("rebase", "--abort");
                     throw new InvalidOperationException(Say($"il ramo {branch} è cambiato e i file del programma non si rimettono sopra: {rebased.Err.Trim()}",
                                                             $"branch {branch} changed and the program's files cannot be put on top: {rebased.Err.Trim()}"));
                 }
             }
-            return (files, Git(copy, "rev-parse", "HEAD").Out.Trim());
+            return (files, InCopy("rev-parse", "HEAD").Out.Trim());
         }
 
         /// <summary>La copia si butta (D10): con <c>git worktree remove</c>, o a mano se git non ci riesce.</summary>

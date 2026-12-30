@@ -349,6 +349,19 @@ namespace MdExplorer.Features.Agents.Workflow.Scheduler
             foreach (var step in wf.Steps.Where(s => s.Id != null && s.Trigger != null && isMine(s)))
             {
                 var view = views[step.Id];
+                // «Rifai o tieni» (D17) vale per ogni passo già fatto: di un agente, di una persona, di un programma.
+                if (view.Status == StepStatus.Recheck)
+                {
+                    var back = round.LastReturnFor(step.Id);
+                    // La domanda si fa una volta per ritorno: il suo evento la ricorda su ogni computer.
+                    if (!round.EventsOf(step.Id).Any(e => e.Type == RoundEventType.Rechecked && e.Note == back.Id))
+                        actions.Add(new SchedulerAction
+                        {
+                            Kind = SchedulerActionKind.Recheck, Step = step, Round = view.Round, Attempt = back.Affected[step.Id],
+                            Return = back, ChangedBy = ChangedFor(wf, round, step),
+                        });
+                    continue;
+                }
                 // Il passo di una persona non si avvia: le tocca, e lo chiude lei con un esito (workflow v3, F4).
                 if (step.IsPerson)
                 {
@@ -380,17 +393,6 @@ namespace MdExplorer.Features.Agents.Workflow.Scheduler
                     case StepStatus.RoundApproved:
                         // «For»: il giro successivo, avviato come il passo dice (da solo o dal responsabile).
                         actions.Add(Begin(wf, step, views, variables, view.Round + 1, attempt: round.FloorOf(step.Id), reworkNote: null));
-                        break;
-
-                    case StepStatus.Recheck:
-                        var back = round.LastReturnFor(step.Id);
-                        // La domanda si fa una volta per ritorno: il suo evento la ricorda su ogni computer.
-                        if (round.EventsOf(step.Id).Any(e => e.Type == RoundEventType.Rechecked && e.Note == back.Id)) break;
-                        actions.Add(new SchedulerAction
-                        {
-                            Kind = SchedulerActionKind.Recheck, Step = step, Round = view.Round, Attempt = back.Affected[step.Id],
-                            Return = back, ChangedBy = ChangedFor(wf, round, step),
-                        });
                         break;
 
                     case StepStatus.Rejected:

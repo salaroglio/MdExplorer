@@ -81,6 +81,7 @@ namespace MdExplorer.Services.Execution
             var interpreter = InstallFolder(request.Executable);
             if (interpreter != null && interpreter != "/" && !SystemFolders.Any(f => Under(interpreter, f)) && !Under(interpreter, copy))
                 a.AddRange(new[] { "--ro-bind", interpreter, interpreter });
+            AddLink(a, request.Executable, interpreter, copy);
             a.AddRange(new[] { "--bind", copy, copy, "--chdir", copy, "--clearenv" });
             foreach (var name in PassedVariables)
                 if (Environment.GetEnvironmentVariable(name) is string value) a.AddRange(new[] { "--setenv", name, value });
@@ -99,6 +100,20 @@ namespace MdExplorer.Services.Execution
             if (!info.Exists && info.LinkTarget == null) return;
             if (info.LinkTarget != null) a.AddRange(new[] { "--symlink", info.LinkTarget, folder });
             else a.AddRange(new[] { "--ro-bind", folder, folder });
+        }
+
+        /// <summary>
+        /// L'interprete chiamato con un collegamento fuori dal sistema: di un venv serve tutta la cartella (i suoi pacchetti);
+        /// altrimenti solo il collegamento, non la cartella che lo contiene (per <c>~/bin</c> sarebbe la home).
+        /// </summary>
+        private static void AddLink(List<string> a, string executable, string interpreter, string copy)
+        {
+            if (string.IsNullOrEmpty(executable) || !Path.IsPathRooted(executable)) return;
+            var path = Path.GetFullPath(executable);
+            if (SystemFolders.Any(f => Under(path, f)) || Under(path, copy) || interpreter != null && Under(path, interpreter)) return;
+            var above = Path.GetDirectoryName(Path.GetDirectoryName(path));
+            if (above != null && File.Exists(Path.Combine(above, "pyvenv.cfg"))) a.AddRange(new[] { "--ro-bind", above, above });
+            else if (new FileInfo(path).ResolveLinkTarget(true) is { } real) a.AddRange(new[] { "--symlink", real.FullName, path });
         }
 
         /// <summary>La cartella da rendere leggibile per un interprete: quella sopra <c>bin/</c> (nvm, venv), o la sua.</summary>
