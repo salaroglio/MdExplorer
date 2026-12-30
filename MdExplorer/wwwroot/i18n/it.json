@@ -2897,6 +2897,13 @@
     "START": "Avvia"
   },
   "WORKFLOW_SETTINGS": {
+    "ROUNDS": "Prova dei giri possibili",
+    "ROUNDS_HINT": "Prova ogni pulsante e ogni step scartato, e trova dove un giro si fermerebbe. Non avvia nessun agente.",
+    "ROUNDS_TRY": "Prova i giri",
+    "ROUNDS_OK": "In nessun giro possibile uno step resta fermo.",
+    "ROUNDS_NOT_DONE": "Prova non fatta: {{reason}}.",
+    "ROUNDS_DOWNLOAD": "Scarica Lean (circa {{mb}} MB)",
+    "ROUNDS_REMOVE": "Rimuovi Lean",
     "BRANCH": "Ramo del giro",
     "BRANCH_HINT": "Il ramo di un giro si chiama workflow/<nome del workflow>/ seguito dai pezzi qui sotto, uniti da «-». Senza pezzi, la data dell'avvio. Chi avvia può sempre riscrivere il nome.",
     "BRANCH_DATE": "data",

@@ -49,6 +49,27 @@ namespace MdExplorer.Features.Services.CodeGraph.Grammars
             return (manifest, zipPath);
         }
 
+        /// <summary>
+        /// Estrae lo zip nella cartella finale, svuotandola prima. Una voce che uscirebbe dalla cartella ferma tutto. Su Linux e
+        /// macOS i file tengono i permessi scritti nello zip.
+        /// </summary>
+        public static void Extract(string zipPath, string home)
+        {
+            if (Directory.Exists(home)) Directory.Delete(home, recursive: true);
+            Directory.CreateDirectory(home);
+            var full = Path.GetFullPath(home) + Path.DirectorySeparatorChar;
+            using var zip = System.IO.Compression.ZipFile.OpenRead(zipPath);
+            foreach (var entry in zip.Entries)
+            {
+                if (entry.FullName.EndsWith("/", StringComparison.Ordinal)) continue;
+                var target = Path.GetFullPath(Path.Combine(home, entry.FullName.Replace('/', Path.DirectorySeparatorChar)));
+                if (!target.StartsWith(full, StringComparison.Ordinal))
+                    throw new InvalidOperationException(UiText.Say($"Lo zip ha un percorso che esce dalla cartella: {entry.FullName}", $"The zip has a path leaving the folder: {entry.FullName}"));
+                Directory.CreateDirectory(Path.GetDirectoryName(target)!);
+                System.IO.Compression.ZipFileExtensions.ExtractToFile(entry, target, overwrite: true);
+            }
+        }
+
         public static string Sha256File(string path)
         {
             using var sha = SHA256.Create();

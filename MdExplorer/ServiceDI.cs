@@ -55,6 +55,10 @@ namespace MdExplorer.Service
             // C / C++ (sprint 2026-12-03): Clang come libreria; librerie native e intestazioni interne sono un add-on scaricato a richiesta
             services.AddSingleton<MdExplorer.Features.Services.CodeGraph.Clang.ClangToolchainStore>(sp =>
                 new MdExplorer.Features.Services.CodeGraph.Clang.ClangToolchainStore(MdExplorer.Utilities.CrossPlatformPath.GetAppDataPath()));
+            // Lean, add-on a richiesta: prova i giri possibili di un workflow (29/12/2026)
+            services.AddSingleton(_ => new MdExplorer.Features.Services.Lean.LeanToolchainStore(MdExplorer.Utilities.CrossPlatformPath.GetAppDataPath()));
+            services.AddSingleton<MdExplorer.Features.Services.Lean.LeanToolchainDownloader>();
+            services.AddSingleton<MdExplorer.Services.AgentRun.WorkflowRoundCheck>();
             services.AddSingleton<MdExplorer.Features.Services.CodeGraph.Clang.IClangToolchainDownloader, MdExplorer.Features.Services.CodeGraph.Clang.ClangToolchainDownloader>();
             services.AddSingleton<MdExplorer.Features.Services.CodeGraph.ICodeExtractor, MdExplorer.Features.Services.CodeGraph.Clang.ClangCppExtractor>();
             // Radici di codice esterne (sprint 2026-10-12): identità nel .development.yml, posizione nello UserDB

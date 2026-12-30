@@ -3,7 +3,7 @@ name: mde-workflow
 description: Plan and change an agents' workflow for MdExplorer's agent city - the `*.workflow.json` that MdExplorer executes as a scheduler (which steps there are, which agent job or which person does each one, what starts it, what it receives, which values the round carries and where each comes from, who approves it, which steps repeat), together with the interfaces of the agent cards it connects (inputs, reads, outputs, computed values, buttons) and the markdown document that draws it. It follows MdExplorer's method - the workflow first, then the agents - and guides the user through it. Use when the user asks to design, describe, review, change or fix how the people and the agents of a project work together, to create the agents of a process, to add, remove or rewire an input, an output or a value of an agent, or when CheckWorkflow reports problems.
 mde:
   origin: mdexplorer
-  version: 24
+  version: 25
   updatePolicy: replace
 ---
 
@@ -453,6 +453,15 @@ time you change the workflow **or a card it uses**.
 - **Tell the user what you corrected and why, in plain words**, not with the paths: «the step "Decide" used the
   technical verdict before anyone computed it: I made it start after "Technical sheet"».
 - `warning` issues: tell the user (a value nobody receives, a variable nobody uses, the conversion from version 3).
+- **`rounds` says whether MdExplorer also tried every possible round** (each button, each skipped optional step): it finds
+  what reading the file cannot show. Its findings are `warning` issues too:
+  - *the round can stop at a step*: on some path an input never arrives (a step that starts from «Stop» and uses a value
+    only «Go on» carries). **Treat it as an error: fix it**, usually by changing the button or the step it starts from.
+  - *called before its input is there*: it waits and then starts. Usually `"wait": "any"` where `all` was meant: ask the user
+    which one they want.
+  - *never starts in any possible round*: fix it, or remove the step.
+  - `"checked": false`: the rounds were **not** tried, and `reason` says why. Never say they are fine. If Lean is not on this
+    computer, tell the user they can add it in the workflow's «Variables and settings» window; the workflow works without it.
 - `info` issues are not problems: they show what MdExplorer links by name. Read them: if two different things have the
   same name, rename one.
 - An HTTP or connection error means the file was **not** checked: do not change it because of that; say so.

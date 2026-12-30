@@ -7,7 +7,7 @@ import { MatLegacySnackBar as MatSnackBar } from '@angular/material/legacy-snack
 import { AiChatService } from '../../../services/ai-chat.service';
 import { MarkAssistantService } from '../../../mark-assistant/mark-assistant.service';
 import { MdServerMessagesService } from '../../../signalR/services/server-messages.service';
-import { MailboxService, WorkflowSettingsParameter, WorkflowSettingsStep, WorkflowSettingsVariable, WorkflowSettingsView, WorkflowVariableUse } from '../../services/mailbox.service';
+import { MailboxService, WorkflowRounds, WorkflowRoundTool, WorkflowSettingsParameter, WorkflowSettingsStep, WorkflowSettingsVariable, WorkflowSettingsView, WorkflowVariableUse } from '../../services/mailbox.service';
 
 export interface WorkflowSettingsDialogData {
   projectPath: string;
@@ -132,6 +132,7 @@ export class WorkflowSettingsDialogComponent implements OnInit, OnDestroy {
     this.serverMessages.markdownFileChanged$.pipe(debounceTime(800), takeUntil(this.destroy$)).subscribe(() => {
       if (this.document && !this.editing) this.reload();
     });
+    this.mailbox.roundTool().subscribe({ next: t => this.roundTool = t, error: err => this.roundsFailed(err) });
     this.mailbox.workflowDocuments(this.data.projectPath).subscribe({
       next: r => {
         this.documents = r.documents || [];
@@ -160,8 +161,44 @@ export class WorkflowSettingsDialogComponent implements OnInit, OnDestroy {
     });
   }
 
+  // ── La prova dei giri possibili ──────────────────────────────────────────────
+
+  roundTool: WorkflowRoundTool | null = null;
+  rounds: WorkflowRounds | null = null;
+  roundsBusy = false;
+  roundsError: string | null = null;
+
+  tryRounds(): void {
+    if (!this.view) return;
+    const asked = this.view;
+    this.startRounds();
+    this.mailbox.checkWorkflow(this.data.projectPath, asked.jsonPath).subscribe({
+      // Il workflow è cambiato nel frattempo: quell'esito non è più il suo.
+      next: r => { this.roundsBusy = false; if (this.view === asked) this.rounds = r.rounds; },
+      error: err => this.roundsFailed(err),
+    });
+  }
+
+  downloadRoundTool(): void {
+    this.startRounds();
+    this.mailbox.downloadRoundTool().subscribe({ next: t => { this.roundTool = t; this.tryRounds(); }, error: err => this.roundsFailed(err) });
+  }
+
+  removeRoundTool(): void {
+    this.startRounds();
+    this.mailbox.removeRoundTool().subscribe({ next: t => { this.roundTool = t; this.roundsBusy = false; }, error: err => this.roundsFailed(err) });
+  }
+
+  private startRounds(): void { this.roundsBusy = true; this.roundsError = null; this.rounds = null; }
+
+  private roundsFailed(err: any): void {
+    this.roundsBusy = false;
+    this.roundsError = err?.error?.error || err?.message || String(err);
+  }
+
   private show(v: WorkflowSettingsView): void {
     this.loading = false;
+    this.rounds = null;   // l'esito di prima parlava del workflow di prima
     this.view = v;
     const rows: { [stepId: string]: ParameterRow[] } = {};
     for (const step of v.steps)

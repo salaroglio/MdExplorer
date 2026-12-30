@@ -332,7 +332,9 @@ public sealed class AgentTools : McpToolsBase
         "documents (with their section) exist, and that every 'person' and 'approval.by' is a role of responsabilita.md. " +
         "'error' means MdExplorer will not apply the workflow nor draw it: fix each one and check again. " +
         "'warning' means the workflow runs but something deserves the user's attention: tell them. Each finding has the JSON path, the reason and, " +
-        "when known, the fix. If the answer is an HTTP or connection error, the file was NOT checked: do not change it " +
+        "when known, the fix. 'rounds' tells whether every possible round was also tried (who can stay stuck forever, who never " +
+        "starts): its findings are among the warnings; with 'checked': false that part was NOT done, and 'reason' says why: tell the " +
+        "user, never say the rounds are fine. If the answer is an HTTP or connection error, the file was NOT checked: do not change it " +
         "because of that, report it.")]
     public async Task<string> CheckWorkflow(
         [Description("The project's folder (absolute path): the folder you work in, or one returned by GetProjects.")] string projectPath,
