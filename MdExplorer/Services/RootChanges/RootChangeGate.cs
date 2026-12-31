@@ -69,13 +69,15 @@ namespace MdExplorer.Services.RootChanges
 
         /// <summary>
         /// L'operazione vera; se è rifiutata (impronta, codifica, file che c'è già…) il file non è cambiato, quindi gli originali
-        /// presi apposta in questa chiamata si tolgono: altrimenti resterebbe da rivedere un file mai toccato.
+        /// presi apposta in questa chiamata si tolgono: altrimenti resterebbe da rivedere un file mai toccato. Se invece non si sa
+        /// (canale caduto, richiesta annullata, errore interno) il file può essere cambiato: l'originale resta, e se il file è
+        /// ancora uguale lo toglie l'elenco delle modifiche da rivedere.
         /// </summary>
         private async Task<RemoteResponse> RealOrForgetAsync(string projectPath, CodeRootState root, RealOperation real, RemoteRequest request,
             params string[] takenNow)
         {
             try { return await real(request); }
-            catch
+            catch (RemoteOperationException ex) when (ex.Code != RemoteErrorCodes.Internal)
             {
                 foreach (var relative in takenNow)
                     if (relative != null) _store.Remove(projectPath, root.Alias, relative);

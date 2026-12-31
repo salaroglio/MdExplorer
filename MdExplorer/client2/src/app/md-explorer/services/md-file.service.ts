@@ -195,15 +195,23 @@ export class MdFileService {
       sourceRelativePath: mdFile.relativePath,
       sourceFileName: mdFile.name,
       destinationPath: pathDestination
-    }).pipe(tap(res => this.noticeWorkflowsMoved(res)));
+    });
   }
 
-  /** Un workflow spostato o rinominato: il servizio ha aggiornato anche l'elenco dei workflow, e lo si dice. */
-  private noticeWorkflowsMoved(res: any) {
+  /**
+   * L'esito di uno spostamento o di una rinomina in un avviso solo (il secondo coprirebbe il primo): il messaggio, l'elenco
+   * dei workflow aggiornato, i file di assets che il sistema non ha lasciato spostare.
+   */
+  noticeMoved(message: string | null, res: any): void {
+    const t = this.injector.get(TranslateService);
     const docs: string[] = res?.workflowDocs ?? [];
-    if (!docs.length) return;
-    const text = this.injector.get(TranslateService).instant('DELETE_MARKDOWN.WORKFLOW_MOVED', { docs: docs.join(', ') });
-    this.injector.get(MatSnackBar).open(text, 'OK', { duration: 8000 });
+    const blocked: string[] = res?.assetsNotMoved ?? [];
+    const notes = [
+      docs.length ? t.instant('DELETE_MARKDOWN.WORKFLOW_MOVED', { docs: docs.join(', ') }) : null,
+      blocked.length ? t.instant('MD_TREE.ASSETS_NOT_MOVED', { files: blocked.join(', ') }) : null,
+    ].filter(x => !!x);
+    const text = [message, ...notes].filter(x => !!x).join(' — ');
+    if (text) this.injector.get(MatSnackBar).open(text, 'OK', { duration: blocked.length ? 15000 : notes.length ? 8000 : 3000 });
   }
 
   /**
@@ -215,7 +223,7 @@ export class MdFileService {
       sourcePath: mdFile.relativePath,
       newName,
       level: mdFile.level ?? 0,
-    }).pipe(tap(res => this.noticeWorkflowsMoved(res)));
+    });
   }
 
   /**
@@ -226,7 +234,7 @@ export class MdFileService {
     return this.http.post<{ message: string; moved: { from: string; to: string }[]; skipped: string[] }>('../api/mdfiles/MoveMdFiles', {
       sourceRelativePaths: mdFiles.map(f => f.relativePath),
       destinationPath: pathDestination,
-    }).pipe(tap(res => this.noticeWorkflowsMoved(res)));
+    });
   }
 
   openInheritingTemplateWord(InheringTemplate: string) {

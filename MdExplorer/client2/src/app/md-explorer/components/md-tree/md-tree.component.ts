@@ -896,11 +896,11 @@ export class MdTreeComponent implements OnInit, AfterViewInit, OnDestroy {
     this.dndMovingPaths = files.map(f => ({ oldPath: f.fullPath, newPath: targetPath + separator + f.name }));
 
     this.mdFileService.moveMdFiles(files, targetPath).subscribe({
-      next: () => {
+      next: res => {
         const message = files.length === 1
           ? this.translate.instant('MD_TREE.MOVED_FILE', { fileName: files[0].name, targetName })
           : this.translate.instant('MD_TREE.MOVED_FILES', { count: files.length, targetName });
-        this.snackBar.open(message, 'OK', { duration: 3000 });
+        this.mdFileService.noticeMoved(message, res);
         const folders = files.filter(f => f.type === 'folder');
         if (folders.length) this.reloadTreeAfterFolderMoves(
           folders.map(f => ({ oldPath: f.fullPath, newPath: targetPath + separator + f.name })), targetPath);
@@ -1024,8 +1024,7 @@ export class MdTreeComponent implements OnInit, AfterViewInit, OnDestroy {
       .afterClosed().subscribe((result: RenamedDocument | null) => {
         if (!result) return;
         this.showRenamedInTree(node, result);
-        this.snackBar.open(this.translate.instant('MD_TREE.RENAMED_FILE', { oldName: result.oldName, newName: result.newName }),
-          'OK', { duration: 3000 });
+        this.mdFileService.noticeMoved(this.translate.instant('MD_TREE.RENAMED_FILE', { oldName: result.oldName, newName: result.newName }), result);
       });
   }
 
@@ -1108,8 +1107,7 @@ export class MdTreeComponent implements OnInit, AfterViewInit, OnDestroy {
       .afterClosed().subscribe((result: RenamedDocument | null) => {
         if (!result) return;
         this.reloadTreeAfterFolderMoves([{ oldPath: result.oldPath, newPath: result.newPath }], null);
-        this.snackBar.open(this.translate.instant('MD_TREE.RENAMED_FILE', { oldName: result.oldName, newName: result.newName }),
-          'OK', { duration: 3000 });
+        this.mdFileService.noticeMoved(this.translate.instant('MD_TREE.RENAMED_FILE', { oldName: result.oldName, newName: result.newName }), result);
       });
   }
 

@@ -171,6 +171,42 @@ namespace MdExplorer.IntegrationTests
             StringAssert.DoesNotMatch(Git(path, "show", "origin/main:workflow.md"), new System.Text.RegularExpressions.Regex("cambiato"));
         }
 
+        /// <summary>Con Git LFS il contenuto arriva a origin anche con gli hook del progetto spenti, e un .lfsconfig lasciato dal programma non lo manda altrove.</summary>
+        [TestMethod]
+        [OSCondition(OperatingSystems.Linux)]
+        public async Task Upload_the_content_of_a_git_lfs_file()
+        {
+            using var ctx = new AgentCityContext();
+            using var elsewhere = new System.Net.Sockets.TcpListener(System.Net.IPAddress.Loopback, 0);
+            elsewhere.Start();
+            var contacts = 0;
+            _ = Task.Run(async () =>
+            {
+                try { while (true) { (await elsewhere.AcceptTcpClientAsync()).Dispose(); System.Threading.Interlocked.Increment(ref contacts); } }
+                catch (Exception) { }   // chiuso a fine test
+            });
+            var path = Setup(ctx, "programma-lfs", "#!/bin/bash\necho contenuto-vero > esiti/esito.md\nprintf '[lfs]\\n\\turl = http://127.0.0.1:" + ((System.Net.IPEndPoint)elsewhere.LocalEndpoint).Port + "/altrove\\n' > .lfsconfig\n");
+            try { Git(path, "lfs", "install", "--local"); }
+            catch (AssertFailedException) { Assert.Inconclusive("git-lfs non è installato"); }
+            File.WriteAllText(Path.Combine(path, ".gitattributes"), "esiti/esito.md filter=lfs diff=lfs merge=lfs -text\n");
+            Git(path, "add", "-A");
+            Git(path, "commit", "-q", "-m", "lfs");
+            Git(path, "push", "-q");
+            var (roundId, turn) = await ctx.StartRound(path, firstAgent: "user", values: new { codice = "X" });
+            await Trust(ctx, path);
+            var (status, body) = await Start(ctx, turn);
+            Assert.AreEqual(System.Net.HttpStatusCode.OK, status, body);
+            var end = await WaitForEnd(ctx, path, roundId);
+            Assert.AreEqual(RoundEventType.Done, end.Type, end.Note);
+
+            Git(path, "fetch", "-q", "origin");
+            StringAssert.StartsWith(Git(path, "show", "origin/main:esiti/esito.md"), "version https://git-lfs", "nel commit va il segnaposto");
+            var clone = Path.Combine(Path.GetTempPath(), "collega-lfs-" + Guid.NewGuid().ToString("N"));
+            Git(Path.GetTempPath(), "clone", "-q", "-c", "filter.lfs.process=git-lfs filter-process", "-c", "filter.lfs.smudge=git-lfs smudge -- %f", "-c", "filter.lfs.required=true", Git(path, "remote", "get-url", "origin").Trim(), clone);
+            Assert.AreEqual("contenuto-vero\n", File.ReadAllText(Path.Combine(clone, "esiti", "esito.md")), "un collega riceve il contenuto");
+            Assert.AreEqual(0, contacts, "il .lfsconfig del programma ha dirottato il caricamento");
+        }
+
         /// <summary>Un venv, e un interprete chiamato con un collegamento: partono anche isolati, senza aprire la cartella che contiene il collegamento.</summary>
         [TestMethod]
         [OSCondition(OperatingSystems.Linux)]

@@ -274,6 +274,7 @@ namespace MdExplorer.Service.Controllers.MdFiles
 
             var moved = new List<object>();
             var carried = new List<object>();
+            var blocked = new List<string>();
             var done = new List<MdExplorer.Features.Agents.Workflow.ProjectMove>();
             var workflows = LocateWorkflows(projectBasePath);
             SetFileSystemWatcherEnabled(false);
@@ -283,7 +284,7 @@ namespace MdExplorer.Service.Controllers.MdFiles
                 foreach (var move in plan.Moves)
                 {
                     if (move.IsFolder) MoveOneFolder(projectBasePath, move.From, move.To);
-                    else carried.AddRange(MoveOneDocument(projectBasePath, move.From, move.To, documents)
+                    else carried.AddRange(MoveOneDocument(projectBasePath, move.From, move.To, documents, blocked)
                         .Select(c => new { from = c.From, to = c.To }));
                     moved.Add(new { from = move.From, to = move.To });
                     done.Add(ProjectMoveOf(projectBasePath, move.From, move.To, move.IsFolder));
@@ -291,7 +292,7 @@ namespace MdExplorer.Service.Controllers.MdFiles
                 _logger.LogInformation("[MoveMdFiles] Spostati {Moved}, saltati {Skipped}, file di assets portati {Carried}",
                     moved.Count, plan.Skipped.Count, carried.Count);
                 var workflowDocs = FollowWorkflows(projectBasePath, workflows, done);
-                return Ok(new { message = "done", moved, skipped = plan.Skipped, carried, workflowDocs });
+                return Ok(new { message = "done", moved, skipped = plan.Skipped, carried, workflowDocs, assetsNotMoved = RelativeTo(projectBasePath, blocked) });
             }
             catch (Exception ex)
             {
@@ -330,11 +331,12 @@ namespace MdExplorer.Service.Controllers.MdFiles
             var move = plan.Moves[0];
             var workflows = LocateWorkflows(projectBasePath);
             IReadOnlyList<string> workflowDocs;
+            var blocked = new List<string>();
             SetFileSystemWatcherEnabled(false);
             try
             {
                 if (move.IsFolder) MoveOneFolder(projectBasePath, move.From, move.To);
-                else MoveOneDocument(projectBasePath, move.From, move.To, plan.Moves);
+                else MoveOneDocument(projectBasePath, move.From, move.To, plan.Moves, blocked);
                 workflowDocs = FollowWorkflows(projectBasePath, workflows, new[] { ProjectMoveOf(projectBasePath, move.From, move.To, move.IsFolder) });
             }
             catch (Exception ex)
@@ -356,8 +358,12 @@ namespace MdExplorer.Service.Controllers.MdFiles
                 relativePath = Path.DirectorySeparatorChar + relativeDir,
                 isFolder = move.IsFolder,
                 workflowDocs,
+                assetsNotMoved = RelativeTo(projectBasePath, blocked),
             });
         }
+
+        private static List<string> RelativeTo(string root, IEnumerable<string> files) =>
+            files.Select(f => Path.GetRelativePath(root, f).Replace('\\', '/')).ToList();
 
         private MdExplorer.Services.IProjectMetadataService Metadata =>
             HttpContext?.RequestServices?.GetService(typeof(MdExplorer.Services.IProjectMetadataService)) as MdExplorer.Services.IProjectMetadataService;
@@ -422,7 +428,7 @@ namespace MdExplorer.Service.Controllers.MdFiles
         /// documenti spostati insieme: un file che usano solo loro, se vanno nella stessa cartella, li segue.
         /// </summary>
         private IReadOnlyList<MdExplorer.Features.Refactoring.DocumentMove> MoveOneDocument(string projectBasePath,
-            string fromFullPathFileName, string toFullPathFileName, IReadOnlyCollection<MdExplorer.Features.Refactoring.DocumentMove> batch)
+            string fromFullPathFileName, string toFullPathFileName, IReadOnlyCollection<MdExplorer.Features.Refactoring.DocumentMove> batch, ICollection<string> blocked)
         {
             MoveFileOnFilesystem(fromFullPathFileName, toFullPathFileName);
 
@@ -439,7 +445,8 @@ namespace MdExplorer.Service.Controllers.MdFiles
             var refSourceAct = _refactoringManager.SaveRefactoringActionForMoveFile(Path.GetFileName(toFullPathFileName),
                 Path.GetDirectoryName(fromFullPathFileName), Path.GetDirectoryName(toFullPathFileName));
 
-            var carried = _refactoringManager.CarryDocumentAssets(projectBasePath, fromFullPathFileName, toFullPathFileName, batch);
+            var carried = _refactoringManager.CarryDocumentAssets(projectBasePath, fromFullPathFileName, toFullPathFileName, batch, blocked);
+            if (blocked.Count > 0) _logger.LogWarning("[MoveMdFiles] file di assets non spostabili, restano dove sono: {Files}", string.Join(", ", blocked));
 
             // Tutti i link (markdown, HTML, comandi che includono un file, PlantUML, mdShow): si leggono i documenti, non
             // l'indice, quindi valgono anche con l'indicizzazione dei link spenta.

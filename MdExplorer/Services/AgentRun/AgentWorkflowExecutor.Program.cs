@@ -263,6 +263,11 @@ namespace MdExplorer.Services.AgentRun
             if (add.Code != 0) throw new InvalidOperationException(Say($"i file non entrano nel commit: {add.Err.Trim()}", $"the files cannot be committed: {add.Err.Trim()}"));
             var made = InCopy("commit", "--quiet", "-m", $"giro {roundId}: «{step.Label}» ({step.Run})");
             if (made.Code != 0) throw new InvalidOperationException(Say($"il commit non riesce: {(made.Err + made.Out).Trim()}", $"the commit fails: {(made.Err + made.Out).Trim()}"));
+            // Il resto che il programma ha cambiato non entra (D10): via prima di pubblicare. Un .lfsconfig suo manderebbe i file
+            // altrove, e git non rimette niente sopra finché c'è. Con Git LFS il contenuto lo carica il suo hook, che git-lfs si
+            // rimette da solo nella cartella degli hook indicata sopra.
+            InCopy("reset", "--hard", "--quiet");
+            InCopy("clean", "-ffdxq");
             for (var attempt = 1; ; attempt++)
             {
                 var push = InCopy("push", "--quiet", "origin", "HEAD:refs/heads/" + branch);
@@ -270,9 +275,6 @@ namespace MdExplorer.Services.AgentRun
                 if (attempt == 3)
                     throw new InvalidOperationException(Say($"i file non si pubblicano sul ramo {branch}: {push.Err.Trim()}", $"the files cannot be published on branch {branch}: {push.Err.Trim()}"));
                 // Il ramo è andato avanti nel frattempo: il commit si rimette sopra quello nuovo.
-                // Il resto che il programma ha cambiato non entra (D10), e git non rimette niente sopra finché c'è.
-                InCopy("reset", "--hard", "--quiet");
-                InCopy("clean", "-ffdxq");
                 var fetched = InCopy("fetch", "--quiet", "origin", branch);
                 var rebased = fetched.Code == 0 ? InCopy("rebase", "--quiet", "FETCH_HEAD") : fetched;
                 if (rebased.Code != 0)

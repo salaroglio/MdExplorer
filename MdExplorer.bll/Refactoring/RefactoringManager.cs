@@ -117,10 +117,12 @@ namespace MdExplorer.Features.Refactoring
         /// altro documento usa (o che usano solo documenti spostati con lui nella stessa cartella, <paramref name="batch"/>);
         /// quelli usati anche da altri restano dove sono e il documento li raggiunge da lì. Il <c>.reference.docx</c> del
         /// documento (<c>assets/&lt;nome&gt;.md.reference.docx</c>) lo segue sempre e prende il nome nuovo. Mai sovrascrivere:
-        /// se all'arrivo c'è già un file con quel nome, quello resta dov'è. Restituisce i file spostati.
+        /// se all'arrivo c'è già un file con quel nome, quello resta dov'è. Un file che il sistema non lascia spostare (aperto in
+        /// Word, sola lettura) resta dov'è e va in <paramref name="blocked"/>: il documento è già spostato, i suoi link si sistemano
+        /// comunque. Restituisce i file spostati.
         /// </summary>
         public IReadOnlyList<DocumentMove> CarryDocumentAssets(string projectRoot, string oldDoc, string newDoc,
-            IReadOnlyCollection<DocumentMove> batch = null)
+            IReadOnlyCollection<DocumentMove> batch = null, ICollection<string> blocked = null)
         {
             oldDoc = Path.GetFullPath(oldDoc);
             newDoc = Path.GetFullPath(newDoc);
@@ -168,9 +170,16 @@ namespace MdExplorer.Features.Refactoring
             foreach (var move in plan)
             {
                 if (File.Exists(move.To) || Directory.Exists(move.To)) continue;
-                Directory.CreateDirectory(Path.GetDirectoryName(move.To));
-                File.Move(move.From, move.To, false);
-                carried.Add(move);
+                try
+                {
+                    Directory.CreateDirectory(Path.GetDirectoryName(move.To));
+                    File.Move(move.From, move.To, false);
+                    carried.Add(move);
+                }
+                catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+                {
+                    blocked?.Add(move.From);
+                }
             }
             // Le cartelle rimaste vuote dentro la vecchia assets (le immagini di un Word convertito, assets stessa).
             foreach (var dir in carried.Select(c => Path.GetDirectoryName(c.From)).Distinct().OrderByDescending(d => d.Length))
