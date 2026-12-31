@@ -3,7 +3,7 @@ name: mde-features
 description: Reference of MdExplorer-specific markdown extensions beyond CommonMark — text() file include, html() preview, runnable code blocks (bash/sh/pwsh/cmd), and PlantUML interactive SVG. Consult this skill when writing or editing any `.md` document in an MDE project to know which rendering features you can leverage. Triggers on "embed a file in markdown", "include source file inline", "show file content in doc", "make a script runnable in docs", "preview HTML in markdown", "draw a diagram in markdown", "add an image / GIF found on the internet".
 mde:
   origin: mdexplorer
-  version: 5
+  version: 6
   updatePolicy: replace
 ---
 
@@ -369,6 +369,12 @@ La configurazione dei servizi, letta direttamente dal file che usa il deploy:
 #highlight "servizi" / "db"
 \`\`\`
 ```
+
+### `plantuml(@md, path)` — the state diagram that lives in another document
+
+Shows the state diagram written in another `.md` of the project, without copying it: used by verification documents
+(`*.verifica.md`, skill `mde-verifica-specifica-lean`). When that document has more than one state diagram, the body of the
+block is the heading of the right one.
 
 ---
 

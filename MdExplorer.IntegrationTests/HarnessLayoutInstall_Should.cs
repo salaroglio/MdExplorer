@@ -79,6 +79,7 @@ namespace MdExplorer.IntegrationTests
                     ".github/skills/mde-slide/contenuto.md",
                     ".github/skills/mde-slide/struttura-ed-esportazione.md",
                     ".github/skills/mde-template/SKILL.md",
+                    ".github/skills/mde-verifica-specifica-lean/SKILL.md",
                     ".github/skills/mde-workflow/SKILL.md",
                 },
                 ProducedFiles(),
@@ -96,7 +97,7 @@ namespace MdExplorer.IntegrationTests
                 CollectionAssert.Contains(produced, $".github/skills/{name}/SKILL.md",
                     $"la skill Fuseki '{name}' deve comparire quando Fuseki è configurato");
             }
-            Assert.AreEqual(35, produced.Length, "17 skill (mde-template dal 18/10, mde-ownership dal 20/10 con la città, mde-code-check dall'11/11) + i file accanto a SKILL.md (28/10: 4 di mde-e2e, 3 di mde-slide, 4 di mde-plantuml) + 1 agent + 6 prompt (mde-code-doc dal 10/10, mde-doc-tidy dal 17/11, mde-doc-tidy-redraw dal 18/11)");
+            Assert.AreEqual(36, produced.Length, "18 skill (mde-template dal 18/10, mde-ownership dal 20/10 con la città, mde-code-check dall'11/11, mde-verifica-specifica-lean dal 30/12) + i file accanto a SKILL.md (28/10: 4 di mde-e2e, 3 di mde-slide, 4 di mde-plantuml) + 1 agent + 6 prompt (mde-code-doc dal 10/10, mde-doc-tidy dal 17/11, mde-doc-tidy-redraw dal 18/11)");
         }
 
         [TestMethod]
@@ -168,6 +169,7 @@ namespace MdExplorer.IntegrationTests
                     ".opencode/skills/mde-slide/contenuto.md",
                     ".opencode/skills/mde-slide/struttura-ed-esportazione.md",
                     ".opencode/skills/mde-template/SKILL.md",
+                    ".opencode/skills/mde-verifica-specifica-lean/SKILL.md",
                     ".opencode/skills/mde-workflow/SKILL.md",
                 },
                 ProducedFiles(),

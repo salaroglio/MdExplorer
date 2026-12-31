@@ -100,8 +100,9 @@ namespace MdExplorer.Features.Agents.Workflow.Lean
         public static string Text(string value)
         {
             var text = new StringBuilder("\"");
-            foreach (var c in value ?? throw new ArgumentNullException(nameof(value)))
-                text.Append(c is '"' or '\\' ? "\\" + c : char.IsControl(c) || char.IsSurrogate(c) ? $"\\u{(char.IsSurrogate(c) ? 0xFFFD : (int)c):x4}" : c.ToString());
+            // Per caratteri interi, non per metà: due emoji diverse devono restare diverse. Una metà da sola diventa U+FFFD.
+            foreach (var c in (value ?? throw new ArgumentNullException(nameof(value))).EnumerateRunes())
+                text.Append(c.Value is '"' or '\\' ? "\\" + c : Rune.IsControl(c) ? $"\\u{c.Value:x4}" : c.ToString());
             return text.Append('"').ToString();
         }
     }

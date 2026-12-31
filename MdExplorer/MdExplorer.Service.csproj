@@ -303,6 +303,7 @@
     <EmbeddedResource Include="skills\mde-ownership\SKILL.md" />
     <EmbeddedResource Include="skills\mde-workflow\SKILL.md" />
     <EmbeddedResource Include="skills\mde-template\SKILL.md" />
+    <EmbeddedResource Include="skills\mde-verifica-specifica-lean\SKILL.md" />
     <EmbeddedResource Include="skills\mde-plantuml\SKILL.md" />
     <EmbeddedResource Include="skills\mde-plantuml\workflow.md" />
     <EmbeddedResource Include="skills\mde-plantuml\sequence.md" />

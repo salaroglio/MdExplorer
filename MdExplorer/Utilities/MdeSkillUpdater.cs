@@ -210,6 +210,7 @@ namespace MdExplorer.Utilities
             new CatalogEntry("mde-ownership", Shared("MdExplorer.Service.skills.mde_ownership.SKILL.md"), requiresAgentCity: true),
             // Per chi scrive un template di progetto (metodo o base): sempre, il repository di un template si apre come un progetto.
             new CatalogEntry("mde-template", Shared("MdExplorer.Service.skills.mde_template.SKILL.md")),
+            new CatalogEntry("mde-verifica-specifica-lean", Shared("MdExplorer.Service.skills.mde_verifica_specifica_lean.SKILL.md")),
             new CatalogEntry("mde-plantuml", Shared("MdExplorer.Service.skills.mde_plantuml.SKILL.md"), companions: new[]
             {
                 ("workflow.md", "MdExplorer.Service.skills.mde_plantuml.workflow.md"),

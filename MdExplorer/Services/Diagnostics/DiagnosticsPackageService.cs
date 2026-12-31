@@ -113,6 +113,7 @@ namespace MdExplorer.Services.Diagnostics
                 var crash = Newest(_logDirectory, "mdexplorer-crash-*.log");
                 if (crash != null && File.GetLastWriteTime(crash) > DateTime.Now.AddDays(-1))
                     Add("servizio/" + Path.GetFileName(crash), crash, ServiceLogTail);
+                Add("servizio/" + Verification.TranslatorDoubts.FileName, Path.Combine(_logDirectory, Verification.TranslatorDoubts.FileName), ServiceLogTail);
             }
             if (_electronUserData != null)
             {

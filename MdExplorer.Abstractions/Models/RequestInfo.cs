@@ -56,5 +56,11 @@ namespace MdExplorer.Abstractions.Models
         /// </summary>
         public HashSet<string> IncludedFiles { get; } = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
 
+        /// <summary>
+        /// The verification document read from the markdown (<c>FromLeanRuleToVerification</c>), kept for the step on the
+        /// HTML: by then the diagrams have already become images.
+        /// </summary>
+        public object Verification { get; set; }
+
     }
 }

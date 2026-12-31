@@ -32,6 +32,7 @@
     <EmbeddedResource Include="Configuration\Schemas\development-schema-*.json" LogicalName="MdExplorer.Features.Configuration.Schemas.%(Filename)%(Extension)" WithCulture="false" />
     <EmbeddedResource Include="Agents\Workflow\Schemas\workflow-*.schema.json" LogicalName="MdExplorer.Features.Agents.Workflow.Schemas.%(Filename)%(Extension)" WithCulture="false" />
     <EmbeddedResource Include="Agents\Workflow\Lean\MdeWorkflow.lean" LogicalName="MdExplorer.Features.Agents.Workflow.Lean.MdeWorkflow.lean" WithCulture="false" />
+    <EmbeddedResource Include="Diagrams\States\MdeProcess.lean" LogicalName="MdExplorer.Features.Diagrams.States.MdeProcess.lean" WithCulture="false" />
   </ItemGroup>
 
   <ItemGroup>

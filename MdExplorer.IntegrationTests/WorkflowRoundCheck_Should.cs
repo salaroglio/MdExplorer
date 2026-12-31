@@ -7,6 +7,7 @@ using MdExplorer.Features.Services.Lean;
 using MdExplorer.Features.Yaml.Models;
 using MdExplorer.Services.AgentRun;
 using MdExplorer.Services.Execution;
+using MdExplorer.Services.Lean;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 
@@ -25,8 +26,8 @@ namespace MdExplorer.IntegrationTests
 
         private static string Home => Environment.GetEnvironmentVariable(LeanToolchain.HomeVariable);
 
-        private WorkflowRoundCheck Checker(string home) => new(new LeanToolchainStore(_root, () => home), ProcessSandbox.ForThisSystem(),
-            new ShellRunner(null, NullLogger<ShellRunner>.Instance), NullLogger<WorkflowRoundCheck>.Instance);
+        private WorkflowRoundCheck Checker(string home) => new(new LeanRunner(new LeanToolchainStore(_root, () => home), ProcessSandbox.ForThisSystem(),
+            new ShellRunner(null, NullLogger<ShellRunner>.Instance), NullLogger<LeanRunner>.Instance), NullLogger<WorkflowRoundCheck>.Instance);
 
         /// <summary>Una persona sceglie «avanti» (che porta un valore) o «ferma»; il report parte da <paramref name="button"/>.</summary>
         private static WorkflowCheckResult Workflow(string button)

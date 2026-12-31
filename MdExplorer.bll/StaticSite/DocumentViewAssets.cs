@@ -36,6 +36,7 @@ namespace MdExplorer.Features.StaticSite
             ["/javascripts/jqueryForFirstPage/diagrams/plantuml-integration.js"] = "presentation and clipboard of a diagram: the service",
             ["/javascripts/jqueryForFirstPage/execution/mde-exec-blocks.css"] = "runs code blocks on this computer",
             ["/javascripts/jqueryForFirstPage/execution/mde-exec-blocks.js"] = "runs code blocks on this computer",
+            ["/javascripts/jqueryForFirstPage/verification/process-verification.js"] = "verifies and confirms: the service",
             ["/ansi_up/ansi_up.js"] = "output of running code only",
             ["/javascripts/jqueryForFirstPage/interactive-svg/mark-diagram-context.css"] = "Ask MarkAgent: the service",
             ["/javascripts/jqueryForFirstPage/interactive-svg/mark-diagram-context.js"] = "Ask MarkAgent: the service",

@@ -209,6 +209,10 @@ if (window.commonJsLoaded) {
         loadScriptOnce('/ansi_up/ansi_up.js');
         loadScriptOnce('/javascripts/jqueryForFirstPage/execution/mde-exec-blocks.js');
 
+        // VERIFICATION: ```lean-regola blocks, the rule on the left and its meaning on the right
+        document.write("<link href='/javascripts/jqueryForFirstPage/verification/process-verification.css' rel='stylesheet' />");
+        loadScriptOnce('/javascripts/jqueryForFirstPage/verification/process-verification.js');
+
         // INTERACTIVE-SVG: Click-to-highlight for PlantUML diagrams
         document.write("<link href='/javascripts/jqueryForFirstPage/interactive-svg/interactive-svg.css' rel='stylesheet' />");
         loadScriptOnce('/javascripts/jqueryForFirstPage/interactive-svg/interactive-svg.js');

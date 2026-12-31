@@ -58,7 +58,11 @@ namespace MdExplorer.Service
             // Lean, add-on a richiesta: prova i giri possibili di un workflow (29/12/2026)
             services.AddSingleton(_ => new MdExplorer.Features.Services.Lean.LeanToolchainStore(MdExplorer.Utilities.CrossPlatformPath.GetAppDataPath()));
             services.AddSingleton<MdExplorer.Features.Services.Lean.LeanToolchainDownloader>();
+            services.AddSingleton<MdExplorer.Services.Lean.LeanRunner>();
             services.AddSingleton<MdExplorer.Services.AgentRun.WorkflowRoundCheck>();
+            services.AddSingleton(sp => new MdExplorer.Services.Verification.ProcessVerificationService(
+                sp.GetRequiredService<MdExplorer.Services.Lean.LeanRunner>(), sp.GetRequiredService<MdExplorer.Features.Commands.PlantumlServer>().GetSvgFromJar,
+                new MdExplorer.Services.Verification.TranslatorDoubts(Program.LogDirectory)));
             services.AddSingleton<MdExplorer.Features.Services.CodeGraph.Clang.IClangToolchainDownloader, MdExplorer.Features.Services.CodeGraph.Clang.ClangToolchainDownloader>();
             services.AddSingleton<MdExplorer.Features.Services.CodeGraph.ICodeExtractor, MdExplorer.Features.Services.CodeGraph.Clang.ClangCppExtractor>();
             // Radici di codice esterne (sprint 2026-10-12): identità nel .development.yml, posizione nello UserDB

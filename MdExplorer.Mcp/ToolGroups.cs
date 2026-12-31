@@ -58,7 +58,7 @@ public static class ToolGroups
             "Scoprire i progetti, cercare nei documenti, leggere le chat, convertire in markdown un pdf o un Word del progetto e verificare la conformità a OKF (okf_check). Sempre acceso: senza, l'AI non sa quali progetti esistono.",
             b => b.WithTools<CoreTools>()),
         new Group(PlantUml, typeof(PlantUmlTools), false,
-            "Verificare un diagramma PlantUML prima di scriverlo in un documento.",
+            "Verificare un diagramma PlantUML prima di scriverlo in un documento, e il processo che descrive (con Lean).",
             b => b.WithTools<PlantUmlTools>()),
         new Group(Jira, typeof(JiraTools), false,
             "Leggere, creare e aggiornare le issue Jira, con commenti, transizioni e allegati.",

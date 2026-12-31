@@ -5,8 +5,8 @@ using ModelContextProtocol.Server;
 namespace MdExplorer.Mcp;
 
 /// <summary>
-/// Gruppo <c>plantuml</c>: la verifica di un diagramma prima di scriverlo in un documento.
-/// Un tool solo, ~268 token, ed è quello su cui si appoggia la verifica dei diagrammi di MarkAgent.
+/// Gruppo <c>plantuml</c>: la verifica di un diagramma prima di scriverlo in un documento (~268 token), e quella del processo
+/// che un diagramma di stato descrive (skill mde-verifica-specifica-lean).
 /// </summary>
 [McpServerToolType]
 public sealed class PlantUmlTools : McpToolsBase
@@ -48,5 +48,40 @@ public sealed class PlantUmlTools : McpToolsBase
         {
             return $"Error connecting to MdExplorer: {ex.Message}. The diagram was NOT checked — do not change it because of this.";
         }
+    }
+
+    [McpServerTool, Description(
+        "Prove with Lean a verification document (<name>.verifica.md: a state diagram plus ```lean-regola blocks, see the " +
+        "mde-verifica-specifica-lean skill). Returns, for each diagram, whether the process can get stuck, the outcome of each rule " +
+        "('true', 'violated' with a concrete case, 'empty', 'assumption', 'not verified') and the Lean that was run. " +
+        "'verified': false means NOTHING was proven: say why, never say the process is fine. Any error answer means the same.")]
+    public Task<string> VerifySpecification(
+        [Description("The project's folder (absolute path).")] string projectPath,
+        [Description("The verification document, from the project's root.")] string path)
+        => Post("report", new { projectPath, path }, "NOTHING was verified.");
+
+    [McpServerTool, Description(
+        "Note that the Lean returned by VerifySpecification does not say what the diagram draws. MdExplorer stores it without names, " +
+        "to correct its translator. Use it only for a difference you can point at, never for a violated rule.")]
+    public Task<string> ReportTranslationDoubt(
+        [Description("The project's folder (absolute path).")] string projectPath,
+        [Description("The verification document, from the project's root.")] string path,
+        [Description("The number of the diagram, as in the answer of VerifySpecification.")] int diagram,
+        [Description("The line of the arrow or state, in the file that holds the diagram.")] int line,
+        [Description("What differs: arrow, condition, otherwise, person, event, composite, start-end.")] string kind)
+        => Post("doubt", new { projectPath, path, diagram, line, kind }, "The doubt was NOT noted.");
+
+    private async Task<string> Post(string action, object body, string otherwise)
+    {
+        try
+        {
+            var client = _httpClientFactory.CreateClient("MdExplorer");
+            client.Timeout = TimeSpan.FromMinutes(3);   // PlantUML e fino a 30 secondi di Lean, per ogni diagramma del documento
+            var response = await client.PostAsync("/api/process-verification/" + action,
+                new StringContent(JsonSerializer.Serialize(body), System.Text.Encoding.UTF8, "application/json"));
+            var text = await response.Content.ReadAsStringAsync();
+            return response.IsSuccessStatusCode ? text : $"Error ({(int)response.StatusCode}): {text} {otherwise}";
+        }
+        catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException) { return $"Error connecting to MdExplorer: {ex.Message}. {otherwise}"; }
     }
 }
