@@ -16929,16 +16929,16 @@ __webpack_require__.r(__webpack_exports__);
 /* harmony export */ __webpack_require__.d(__webpack_exports__, {
 /* harmony export */   "MdFileService": () => (/* binding */ MdFileService)
 /* harmony export */ });
-/* harmony import */ var _angular_common_http__WEBPACK_IMPORTED_MODULE_10__ = __webpack_require__(/*! @angular/common/http */ 8987);
+/* harmony import */ var _angular_common_http__WEBPACK_IMPORTED_MODULE_9__ = __webpack_require__(/*! @angular/common/http */ 8987);
 /* harmony import */ var rxjs__WEBPACK_IMPORTED_MODULE_4__ = __webpack_require__(/*! rxjs */ 228);
 /* harmony import */ var rxjs__WEBPACK_IMPORTED_MODULE_5__ = __webpack_require__(/*! rxjs */ 6317);
 /* harmony import */ var rxjs_operators__WEBPACK_IMPORTED_MODULE_6__ = __webpack_require__(/*! rxjs/operators */ 635);
-/* harmony import */ var rxjs_operators__WEBPACK_IMPORTED_MODULE_7__ = __webpack_require__(/*! rxjs/operators */ 9337);
+/* harmony import */ var rxjs_operators__WEBPACK_IMPORTED_MODULE_10__ = __webpack_require__(/*! rxjs/operators */ 9337);
 /* harmony import */ var rxjs_operators__WEBPACK_IMPORTED_MODULE_11__ = __webpack_require__(/*! rxjs/operators */ 3158);
 /* harmony import */ var _models_md_file__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(/*! ../models/md-file */ 1115);
 /* harmony import */ var _shared_open_perf__WEBPACK_IMPORTED_MODULE_1__ = __webpack_require__(/*! ../../shared/open-perf */ 9782);
-/* harmony import */ var _angular_material_legacy_snack_bar__WEBPACK_IMPORTED_MODULE_9__ = __webpack_require__(/*! @angular/material/legacy-snack-bar */ 7402);
-/* harmony import */ var _ngx_translate_core__WEBPACK_IMPORTED_MODULE_8__ = __webpack_require__(/*! @ngx-translate/core */ 8699);
+/* harmony import */ var _angular_material_legacy_snack_bar__WEBPACK_IMPORTED_MODULE_8__ = __webpack_require__(/*! @angular/material/legacy-snack-bar */ 7402);
+/* harmony import */ var _ngx_translate_core__WEBPACK_IMPORTED_MODULE_7__ = __webpack_require__(/*! @ngx-translate/core */ 8699);
 /* harmony import */ var _angular_core__WEBPACK_IMPORTED_MODULE_12__ = __webpack_require__(/*! @angular/core */ 2560);
 /* harmony import */ var _signalR_services_server_messages_service__WEBPACK_IMPORTED_MODULE_2__ = __webpack_require__(/*! ../../signalR/services/server-messages.service */ 8635);
 /* harmony import */ var _app_store_service__WEBPACK_IMPORTED_MODULE_3__ = __webpack_require__(/*! ./app-store.service */ 451);
@@ -17095,17 +17095,24 @@ class MdFileService {
       sourceRelativePath: mdFile.relativePath,
       sourceFileName: mdFile.name,
       destinationPath: pathDestination
-    }).pipe((0,rxjs_operators__WEBPACK_IMPORTED_MODULE_7__.tap)(res => this.noticeWorkflowsMoved(res)));
-  }
-  /** Un workflow spostato o rinominato: il servizio ha aggiornato anche l'elenco dei workflow, e lo si dice. */
-  noticeWorkflowsMoved(res) {
-    const docs = res?.workflowDocs ?? [];
-    if (!docs.length) return;
-    const text = this.injector.get(_ngx_translate_core__WEBPACK_IMPORTED_MODULE_8__.TranslateService).instant('DELETE_MARKDOWN.WORKFLOW_MOVED', {
-      docs: docs.join(', ')
     });
-    this.injector.get(_angular_material_legacy_snack_bar__WEBPACK_IMPORTED_MODULE_9__.MatLegacySnackBar).open(text, 'OK', {
-      duration: 8000
+  }
+  /**
+   * L'esito di uno spostamento o di una rinomina in un avviso solo (il secondo coprirebbe il primo): il messaggio, l'elenco
+   * dei workflow aggiornato, i file di assets che il sistema non ha lasciato spostare.
+   */
+  noticeMoved(message, res) {
+    const t = this.injector.get(_ngx_translate_core__WEBPACK_IMPORTED_MODULE_7__.TranslateService);
+    const docs = res?.workflowDocs ?? [];
+    const blocked = res?.assetsNotMoved ?? [];
+    const notes = [docs.length ? t.instant('DELETE_MARKDOWN.WORKFLOW_MOVED', {
+      docs: docs.join(', ')
+    }) : null, blocked.length ? t.instant('MD_TREE.ASSETS_NOT_MOVED', {
+      files: blocked.join(', ')
+    }) : null].filter(x => !!x);
+    const text = [message, ...notes].filter(x => !!x).join(' — ');
+    if (text) this.injector.get(_angular_material_legacy_snack_bar__WEBPACK_IMPORTED_MODULE_8__.MatLegacySnackBar).open(text, 'OK', {
+      duration: blocked.length ? 15000 : notes.length ? 8000 : 3000
     });
   }
   /**
@@ -17117,7 +17124,7 @@ class MdFileService {
       sourcePath: mdFile.relativePath,
       newName,
       level: mdFile.level ?? 0
-    }).pipe((0,rxjs_operators__WEBPACK_IMPORTED_MODULE_7__.tap)(res => this.noticeWorkflowsMoved(res)));
+    });
   }
   /**
    * Più documenti scelti nell'albero (Ctrl/Shift) portati insieme in una cartella: il servizio controlla tutto
@@ -17127,7 +17134,7 @@ class MdFileService {
     return this.http.post('../api/mdfiles/MoveMdFiles', {
       sourceRelativePaths: mdFiles.map(f => f.relativePath),
       destinationPath: pathDestination
-    }).pipe((0,rxjs_operators__WEBPACK_IMPORTED_MODULE_7__.tap)(res => this.noticeWorkflowsMoved(res)));
+    });
   }
   openInheritingTemplateWord(InheringTemplate) {
     const url = '../api/mdFiles/openinheritingtemplateWord';
@@ -17148,7 +17155,7 @@ class MdFileService {
   }
   getDocumentSettings(mdFile) {
     const url = '../api/mdFiles/getdocumentsettings';
-    var params = new _angular_common_http__WEBPACK_IMPORTED_MODULE_10__.HttpParams().set('fullPath', mdFile.fullPath);
+    var params = new _angular_common_http__WEBPACK_IMPORTED_MODULE_9__.HttpParams().set('fullPath', mdFile.fullPath);
     return this.http.get(url, {
       params
     });
@@ -17517,7 +17524,7 @@ class MdFileService {
    * @param parentFullPath fullPath ASSOLUTO della cartella (per le compact folder: l'ultimo segmento).
    */
   revealFolderExtras(parentFullPath) {
-    return this.loadFolderExtraContent(parentFullPath).pipe((0,rxjs_operators__WEBPACK_IMPORTED_MODULE_7__.tap)(children => {
+    return this.loadFolderExtraContent(parentFullPath).pipe((0,rxjs_operators__WEBPACK_IMPORTED_MODULE_10__.tap)(children => {
       const kids = children || [];
       kids.forEach(child => {
         child.isExtra = true;
@@ -17576,7 +17583,7 @@ class MdFileService {
    * non vedeva i file scritti dopo (screenshot e script di un lancio e2e).
    */
   refreshFolderExtras(parentFullPath) {
-    return this.loadFolderExtraContent(parentFullPath).pipe((0,rxjs_operators__WEBPACK_IMPORTED_MODULE_7__.tap)(children => {
+    return this.loadFolderExtraContent(parentFullPath).pipe((0,rxjs_operators__WEBPACK_IMPORTED_MODULE_10__.tap)(children => {
       const kids = children || [];
       const present = new Set(kids.map(c => (c.fullPath || '').toLowerCase()));
       const keep = c => !c.isExtra || present.has((c.fullPath || '').toLowerCase());
@@ -18007,7 +18014,7 @@ class MdFileService {
   }
   loadDynFolders(path, level) {
     const url = '../api/mdfiles/GetDynFoldersDocument';
-    var params = new _angular_common_http__WEBPACK_IMPORTED_MODULE_10__.HttpParams().set('path', path).set('level', String(level));
+    var params = new _angular_common_http__WEBPACK_IMPORTED_MODULE_9__.HttpParams().set('path', path).set('level', String(level));
     return this.http.get(url, {
       params
     }).subscribe(data => {
@@ -18028,14 +18035,14 @@ class MdFileService {
       url = '../api/mdfiles/GetDynFoldersAndFilesDocument';
     }
     console.log(url);
-    var params = new _angular_common_http__WEBPACK_IMPORTED_MODULE_10__.HttpParams().set('path', path).set('level', String(level));
+    var params = new _angular_common_http__WEBPACK_IMPORTED_MODULE_9__.HttpParams().set('path', path).set('level', String(level));
     return this.http.get(url, {
       params
     });
   }
   loadPublishNodes(path, level) {
     const url = '../api/mdPublishNodes';
-    var params = new _angular_common_http__WEBPACK_IMPORTED_MODULE_10__.HttpParams().set('path', path).set('level', String(level));
+    var params = new _angular_common_http__WEBPACK_IMPORTED_MODULE_9__.HttpParams().set('path', path).set('level', String(level));
     return this.http.get(url, {
       params
     });
@@ -18138,7 +18145,7 @@ class MdFileService {
     console.log('[MdFileService] file.fullPath:', file.fullPath);
     const url = '../api/mdfiles/OpenFolderOnFileExplorer';
     console.log('[MdFileService] POST to:', url);
-    return this.http.post(url, file).pipe((0,rxjs_operators__WEBPACK_IMPORTED_MODULE_7__.tap)(response => {
+    return this.http.post(url, file).pipe((0,rxjs_operators__WEBPACK_IMPORTED_MODULE_10__.tap)(response => {
       console.log('[MdFileService] Response received:', response);
     }), (0,rxjs_operators__WEBPACK_IMPORTED_MODULE_11__.catchError)(error => {
       console.error('[MdFileService] Error in openFolderOnFileExplorer:', error);
@@ -18352,7 +18359,7 @@ class MdFileService {
   }
   static {
     this.ɵfac = function MdFileService_Factory(t) {
-      return new (t || MdFileService)(_angular_core__WEBPACK_IMPORTED_MODULE_12__["ɵɵinject"](_angular_common_http__WEBPACK_IMPORTED_MODULE_10__.HttpClient), _angular_core__WEBPACK_IMPORTED_MODULE_12__["ɵɵinject"](_signalR_services_server_messages_service__WEBPACK_IMPORTED_MODULE_2__.MdServerMessagesService), _angular_core__WEBPACK_IMPORTED_MODULE_12__["ɵɵinject"](_angular_core__WEBPACK_IMPORTED_MODULE_12__.Injector), _angular_core__WEBPACK_IMPORTED_MODULE_12__["ɵɵinject"](_app_store_service__WEBPACK_IMPORTED_MODULE_3__.AppStoreService));
+      return new (t || MdFileService)(_angular_core__WEBPACK_IMPORTED_MODULE_12__["ɵɵinject"](_angular_common_http__WEBPACK_IMPORTED_MODULE_9__.HttpClient), _angular_core__WEBPACK_IMPORTED_MODULE_12__["ɵɵinject"](_signalR_services_server_messages_service__WEBPACK_IMPORTED_MODULE_2__.MdServerMessagesService), _angular_core__WEBPACK_IMPORTED_MODULE_12__["ɵɵinject"](_angular_core__WEBPACK_IMPORTED_MODULE_12__.Injector), _angular_core__WEBPACK_IMPORTED_MODULE_12__["ɵɵinject"](_app_store_service__WEBPACK_IMPORTED_MODULE_3__.AppStoreService));
     };
   }
   static {
@@ -25200,8 +25207,8 @@ __webpack_require__.r(__webpack_exports__);
 // Questo file è generato automaticamente dallo script update-version.js
 // Non modificarlo manualmente.
 const versionInfo = {
-  version: '2026.12.29.9',
-  buildTime: '2026.12.29 19:03:09'
+  version: '2026.12.31.1',
+  buildTime: '2026.12.31 13:48:42'
 };
 
 /***/ }),
@@ -25235,4 +25242,4 @@ _angular_platform_browser__WEBPACK_IMPORTED_MODULE_3__.platformBrowser().bootstr
 /******/ var __webpack_exports__ = __webpack_require__.O();
 /******/ }
 ]);
-//# sourceMappingURL=main.6bb3dea94c832997.js.map
+//# sourceMappingURL=main.67db4f3402dd3bb0.js.map

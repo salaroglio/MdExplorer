@@ -59,13 +59,14 @@ export class MoveMdFileComponent implements OnInit {
 
     this.mdFileService.moveMdFile(this.dataMdFile, this.directoryDestination)
       .subscribe({
-        next: (_) => {
+        next: res => {
           // Incremental update: remove from old parent, add to new parent
           this.mdFileService.recursiveDeleteFileFromDataStore(this.dataMdFile);
           const newFullPath = this.directoryDestination +
             oldFullPath.substring(oldFullPath.lastIndexOf(oldFullPath.includes('\\') ? '\\' : '/'));
           const movedFile = { ...this.dataMdFile, fullPath: newFullPath };
           this.mdFileService.addFileToParent(movedFile, this.directoryDestination);
+          this.mdFileService.noticeMoved(null, res);
           this.dialogRef.close();
         },
         error: (error) => {

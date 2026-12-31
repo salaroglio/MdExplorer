@@ -1012,6 +1012,7 @@
     "NAV_ERROR": "Errore di navigazione",
     "ALREADY_IN_FOLDER": "Il file è già in questa cartella",
     "MOVED_FILE": "Spostato \"{{fileName}}\" in \"{{targetName}}\"",
+    "ASSETS_NOT_MOVED": "Restano dove sono, perché in uso o in sola lettura: {{files}}",
     "MOVED_FILES": "Spostati {{count}} documenti in {{targetName}}",
     "RENAME_DOCUMENT": "Rinomina",
     "RENAMED_FILE": "Rinominato \"{{oldName}}\" in \"{{newName}}\"",

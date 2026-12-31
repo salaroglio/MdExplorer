@@ -36591,7 +36591,7 @@ class MoveMdFileComponent {
     const oldFullPath = this.dataMdFile.fullPath;
     const oldParentPath = oldFullPath.substring(0, Math.max(oldFullPath.lastIndexOf('\\'), oldFullPath.lastIndexOf('/')));
     this.mdFileService.moveMdFile(this.dataMdFile, this.directoryDestination).subscribe({
-      next: _ => {
+      next: res => {
         // Incremental update: remove from old parent, add to new parent
         this.mdFileService.recursiveDeleteFileFromDataStore(this.dataMdFile);
         const newFullPath = this.directoryDestination + oldFullPath.substring(oldFullPath.lastIndexOf(oldFullPath.includes('\\') ? '\\' : '/'));
@@ -36600,6 +36600,7 @@ class MoveMdFileComponent {
           fullPath: newFullPath
         };
         this.mdFileService.addFileToParent(movedFile, this.directoryDestination);
+        this.mdFileService.noticeMoved(null, res);
         this.dialogRef.close();
       },
       error: error => {
@@ -50365,7 +50366,7 @@ class MdTreeComponent {
       newPath: targetPath + separator + f.name
     }));
     this.mdFileService.moveMdFiles(files, targetPath).subscribe({
-      next: () => {
+      next: res => {
         const message = files.length === 1 ? this.translate.instant('MD_TREE.MOVED_FILE', {
           fileName: files[0].name,
           targetName
@@ -50373,9 +50374,7 @@ class MdTreeComponent {
           count: files.length,
           targetName
         });
-        this.snackBar.open(message, 'OK', {
-          duration: 3000
-        });
+        this.mdFileService.noticeMoved(message, res);
         const folders = files.filter(f => f.type === 'folder');
         if (folders.length) this.reloadTreeAfterFolderMoves(folders.map(f => ({
           oldPath: f.fullPath,
@@ -50504,12 +50503,10 @@ class MdTreeComponent {
     }).afterClosed().subscribe(result => {
       if (!result) return;
       this.showRenamedInTree(node, result);
-      this.snackBar.open(this.translate.instant('MD_TREE.RENAMED_FILE', {
+      this.mdFileService.noticeMoved(this.translate.instant('MD_TREE.RENAMED_FILE', {
         oldName: result.oldName,
         newName: result.newName
-      }), 'OK', {
-        duration: 3000
-      });
+      }), result);
     });
   }
   /** F2 sul documento selezionato nell'albero, come in ogni esploratore di file; mai mentre si scrive altrove. */
@@ -50596,12 +50593,10 @@ class MdTreeComponent {
         oldPath: result.oldPath,
         newPath: result.newPath
       }], null);
-      this.snackBar.open(this.translate.instant('MD_TREE.RENAMED_FILE', {
+      this.mdFileService.noticeMoved(this.translate.instant('MD_TREE.RENAMED_FILE', {
         oldName: result.oldName,
         newName: result.newName
-      }), 'OK', {
-        duration: 3000
-      });
+      }), result);
     });
   }
   openFolderOn(node) {
@@ -75030,4 +75025,4 @@ DragDropModule.ɵinj = /* @__PURE__ */_angular_core__WEBPACK_IMPORTED_MODULE_10_
 /***/ })
 
 }]);
-//# sourceMappingURL=src_app_md-explorer_md-explorer_module_ts.0cd287218a4de58b.js.map
+//# sourceMappingURL=src_app_md-explorer_md-explorer_module_ts.981b5991f7b30094.js.map

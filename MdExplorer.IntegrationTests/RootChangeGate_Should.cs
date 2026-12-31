@@ -6,7 +6,11 @@ using System.Text;
 using System.Text.Json;
 using System.Threading.Tasks;
 using MdExplorer.Features.Services.RootChanges;
+using MdExplorer.Features.Services.CodeGraph;
 using MdExplorer.IntegrationTests.Infrastructure;
+using MdExplorer.RemoteProtocol;
+using MdExplorer.Services.RemoteFolders;
+using MdExplorer.Services.RootChanges;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 
@@ -87,6 +91,25 @@ namespace MdExplorer.IntegrationTests
             var now = await Ok(new { projectPath = _project, op = "read", path = "@app/src/ordini.cs", review = true });
             await Ok(new { projectPath = _project, op = "write", path = "@app/src/ordini.cs", text = Original, stamp = Str(now, "stamp"), review = true });
             Assert.AreEqual(0, Store.List(_project).Count);
+        }
+
+        /// <summary>La risposta non arriva ma il file è cambiato: l'originale resta. Un rifiuto vero invece lo toglie.</summary>
+        [TestMethod]
+        public async Task Keep_the_original_when_nobody_knows_whether_the_write_happened()
+        {
+            var gate = new RootChangeGate(Store);
+            var root = new CodeRootState { Alias = "app" };
+            RootChangeGate.RealOperation Real(Exception onWrite) => r => r.Op == RemoteOps.Write
+                ? Task.FromException<RemoteResponse>(onWrite) : Task.FromResult(new RemoteResponse { Ok = true, Text = Original, Stamp = "s" });
+            async Task<int> KeptAfter(Exception ex)
+            {
+                try { await gate.OperateAsync(_project, root, new RemoteRequest { Op = RemoteOps.Write, Path = "src/ordini.cs", Text = "nuovo" }, Real(ex)); }
+                catch (Exception e) when (e == ex) { }
+                return Store.List(_project).Count;
+            }
+            Assert.AreEqual(0, await KeptAfter(new RemoteOperationException(RemoteErrorCodes.Changed, "cambiato")));
+            Assert.AreEqual(1, await KeptAfter(new OperationCanceledException()));
+            Assert.AreEqual(Original, Store.List(_project).Single().OriginalText);
         }
 
         [TestMethod]

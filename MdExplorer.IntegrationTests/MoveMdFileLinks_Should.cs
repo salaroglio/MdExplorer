@@ -81,6 +81,25 @@ namespace MdExplorer.IntegrationTests
             Assert.AreEqual("Vedi la [radice](/index.md).\n", p.Read("docs/sub/a.md"), "dalla radice il bersaglio è lo stesso ovunque sia il file");
         }
 
+        /// <summary>Un file di assets che il sistema non lascia spostare (aperto in Word; qui una cartella in sola lettura) resta dov'è, e i link reggono.</summary>
+        [TestMethod]
+        [OSCondition(OperatingSystems.Linux)]
+        public async Task Move_the_document_and_its_links_when_an_asset_is_blocked()
+        {
+            using var p = await Project.Open("mv-bloccato", ("docs/a.md", "# A\n\n![f](assets/f.png)\n"), ("docs/assets/f.png", "PNG"),
+                ("docs/assets/a.md.reference.docx", "W"), ("index.md", "[a](docs/a.md)\n"), ("sub/README.md", "# S\n"));
+            var assets = Path.Combine(p.Root, "docs", "assets");
+            var mode = File.GetUnixFileMode(assets);
+            File.SetUnixFileMode(assets, UnixFileMode.UserRead | UnixFileMode.UserExecute);
+            string body;
+            try { body = await p.Move("docs/a.md", "sub"); }
+            finally { File.SetUnixFileMode(assets, mode); }
+            Assert.AreEqual("# A\n\n![f](../docs/assets/f.png)\n", p.Read("sub/a.md"));
+            Assert.AreEqual("[a](sub/a.md)\n", p.Read("index.md"));
+            CollectionAssert.AreEquivalent(new[] { "docs/assets/f.png", "docs/assets/a.md.reference.docx" },
+                JsonDocument.Parse(body).RootElement.GetProperty("assetsNotMoved").EnumerateArray().Select(x => x.GetString()).ToArray());
+        }
+
         // ---- i link degli ALTRI file verso il file spostato ----
 
         [TestMethod]
@@ -503,7 +522,7 @@ namespace MdExplorer.IntegrationTests
             }
 
             /// <summary>Come il trascinamento nell'albero: il percorso relativo del file e la cartella di arrivo, assoluta.</summary>
-            public async Task Move(string relativeFile, string relativeFolder)
+            public async Task<string> Move(string relativeFile, string relativeFolder)
             {
                 var json = JsonSerializer.Serialize(new
                 {
@@ -514,6 +533,7 @@ namespace MdExplorer.IntegrationTests
                 var (status, body) = await _ctx.PostJson("/api/mdfiles/MoveMdFile?ConnectionId=" + _conn, json);
                 Assert.AreEqual(System.Net.HttpStatusCode.OK, status, body);
                 Assert.IsTrue(File.Exists(Path.Combine(Root, relativeFolder, Path.GetFileName(relativeFile))), "il file è arrivato");
+                return body;
             }
 
             /// <summary>Più documenti scelti nell'albero e trascinati insieme; restituisce la risposta senza pretendere che sia riuscita.</summary>
