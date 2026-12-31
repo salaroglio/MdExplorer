@@ -216,11 +216,12 @@ namespace MdExplorer.Features.Refactoring
         /// Il file a cui porta un link: dalla radice del progetto se comincia con <c>/</c>, altrimenti dalla cartella del
         /// documento. Percorso completo con il separatore del sistema; null per i link che non portano a un file.
         /// </summary>
-        public static string ResolveTarget(string projectRoot, string documentPath, string target)
+        /// <param name="anchors">false se il percorso è già senza ancora e decodificato: un <c>#</c> rimasto fa parte del nome.</param>
+        public static string ResolveTarget(string projectRoot, string documentPath, string target, bool anchors = true)
         {
             if (IsExternal(target)) return null;
             var t = target.Replace('\\', '/');
-            var cut = t.IndexOfAny(new[] { '#', '?' });
+            var cut = anchors ? t.IndexOfAny(new[] { '#', '?' }) : -1;
             if (cut >= 0) t = t[..cut];
             if (t.Length == 0) return null;
             var rel = t.TrimStart('/').Replace('/', Path.DirectorySeparatorChar);
@@ -234,7 +235,7 @@ namespace MdExplorer.Features.Refactoring
         /// </summary>
         public static string ResolveTarget(string projectRoot, string documentPath, MarkdownLinkSpan link)
         {
-            if (link.Kind != MarkdownLinkKind.PlantumlImage) return ResolveTarget(projectRoot, documentPath, link.Target);
+            if (link.Kind != MarkdownLinkKind.PlantumlImage) return ResolveTarget(projectRoot, documentPath, link.Target, anchors: false);
             if (IsExternal(link.Target) && !Path.IsPathRooted(link.Target)) return null;
             var t = link.Target.Trim();
             if (t.Length == 0) return null;
@@ -254,6 +255,13 @@ namespace MdExplorer.Features.Refactoring
             return fromRoot ? "/" + rel : rel;
         }
 
+        /// <summary>I caratteri del percorso che nel link vorrebbero dire altro: un'ancora, una codifica, la fine del link.</summary>
+        private static string Encode(string path, MarkdownLinkKind kind, bool pointy)
+        {
+            var special = "%#?" + (pointy ? "<>" : kind switch { MarkdownLinkKind.Markdown => " ()<", MarkdownLinkKind.Html => " \"'", _ => " []{}" });
+            return string.Concat(path.Select(c => special.Contains(c) ? "%" + ((int)c).ToString("X2") : c.ToString()));
+        }
+
         /// <summary>
         /// Riscrive le destinazioni dei link per posizione: <paramref name="newTarget"/> riceve ogni link e dà il nuovo
         /// percorso (senza ancora: quella resta) o null per lasciarlo com'è. Il testo visibile, il titolo, le parentesi
@@ -270,7 +278,7 @@ namespace MdExplorer.Features.Refactoring
                 if (path == null) continue;
                 var pointy = link.Kind == MarkdownLinkKind.Markdown && link.Raw.StartsWith('<') && link.Raw.EndsWith('>');
                 var encoded = link.Kind is MarkdownLinkKind.Markdown or MarkdownLinkKind.Html or MarkdownLinkKind.PlantumlLink;
-                var written = pointy || !encoded ? path : path.Replace(" ", "%20");
+                var written = encoded ? Encode(path, link.Kind, pointy) : path;
                 var replacement = pointy ? "<" + written + link.Suffix + ">" : written + link.Suffix;
                 if (replacement == link.Raw) continue;
                 sb.Remove(link.Start, link.Length).Insert(link.Start, replacement);

@@ -344,6 +344,7 @@ public sealed class AgentTools : McpToolsBase
         if (string.IsNullOrWhiteSpace(path)) return "Error: path is required.";
 
         var client = _httpClientFactory.CreateClient("MdExplorer");
+        client.Timeout = TimeSpan.FromMinutes(2);   // la prova dei giri con Lean arriva da sola a 30 secondi
         try
         {
             var url = "/api/A2A/workflow/check?projectPath=" + Uri.EscapeDataString(projectPath.Trim()) +
@@ -354,7 +355,7 @@ public sealed class AgentTools : McpToolsBase
                 return $"Error ({(int)resp.StatusCode}): {body} The workflow was NOT checked.";
             return body;
         }
-        catch (HttpRequestException ex)
+        catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException)
         {
             return $"Error connecting to MdExplorer: {ex.Message}. The workflow was NOT checked.";
         }

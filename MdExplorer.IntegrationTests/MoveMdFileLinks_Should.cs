@@ -84,6 +84,28 @@ namespace MdExplorer.IntegrationTests
         // ---- i link degli ALTRI file verso il file spostato ----
 
         [TestMethod]
+        public async Task Keep_the_bytes_of_a_document_that_is_not_utf8()
+        {
+            using var p = await Project.Open("mv-1252", ("a.md", "# A\n"), ("note.md", "x"), ("sub/README.md", "# Sub\n"));
+            var latin = System.Text.Encoding.Latin1;
+            File.WriteAllBytes(Path.Combine(p.Root, "note.md"), latin.GetBytes("Perché città \u0080: [a](a.md)\n"));
+            await p.Move("a.md", "sub");
+            CollectionAssert.AreEqual(latin.GetBytes("Perché città \u0080: [a](sub/a.md)\n"), File.ReadAllBytes(Path.Combine(p.Root, "note.md")));
+        }
+
+        [TestMethod]
+        [DataRow("C#", "C%23")]
+        [DataRow("100% (bis)", "100%25%20%28bis%29")]
+        public async Task Follow_a_file_into_a_folder_with_special_characters_and_back(string folder, string written)
+        {
+            using var p = await Project.Open("mv-speciali", ("docs/a.md", "# A\n\n[i](../index.md)\n"), ("index.md", "[a](docs/a.md#x) <a href=\"docs/a.md\">a</a> [b](<docs/a.md>)\n"), (folder + "/README.md", "# X\n"));
+            await p.Move("docs/a.md", folder);
+            Assert.AreEqual($"[a]({written}/a.md#x) <a href=\"{written.Replace("%28", "(").Replace("%29", ")")}/a.md\">a</a> [b](<{written.Replace("%28", "(").Replace("%29", ")").Replace("%20", " ")}/a.md>)\n", p.Read("index.md"));
+            await p.Move(folder + "/a.md", "docs");
+            Assert.AreEqual("[a](docs/a.md#x) <a href=\"docs/a.md\">a</a> [b](<docs/a.md>)\n", p.Read("index.md"), "e ritorno");
+        }
+
+        [TestMethod]
         public async Task Follow_the_moved_file_from_the_other_documents()
         {
             using var p = await Project.Open("mv-fuori", ("docs/a.md", "# A\n"), ("docs/sub/README.md", "# Sub\n"),

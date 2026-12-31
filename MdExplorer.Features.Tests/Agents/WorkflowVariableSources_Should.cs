@@ -50,6 +50,14 @@ namespace MdExplorer.Features.Tests.Agents
         }
 
         [TestMethod]
+        public void See_the_variables_in_the_arguments_of_a_program()
+        {
+            var wf = GaraDiProva.Bound(LaunchOnly.Replace(@"""brief"": ""Rischi di {iniziativa} con {metodo}."" }", @"""brief"": ""Rischi."" },
+    { ""id"": ""estrai"", ""run"": ""tools/x.py"", ""args"": [""--metodo={metodo}""], ""owner"": ""Direzione"", ""trigger"": { ""after"": [""rischi""] } }"), Cards());
+            CollectionAssert.AreEqual(new[] { "metodo" }, WorkflowVariableSources.Used(wf.Step("estrai")).ToArray());
+        }
+
+        [TestMethod]
         public void Ask_at_launch_every_variable_no_button_carries_in_the_order_declared()
         {
             var wf = GaraDiProva.Bound(LaunchOnly, Cards());

@@ -143,10 +143,10 @@ namespace MdExplorer.Features.Agents.Workflow
             return gaps;
         }
 
-        /// <summary>I nomi tra graffe nei testi di un passo: compito, brief, ingressi scritti.</summary>
+        /// <summary>I nomi tra graffe nei testi di un passo: compito, brief, ingressi scritti, argomenti di un programma.</summary>
         public static IEnumerable<string> Used(WorkflowStep step)
         {
-            var texts = new[] { step.Task, step.Brief }.Concat(step.Inputs.Values.Where(v => v.Text != null).Select(v => v.Text));
+            var texts = new[] { step.Task, step.Brief }.Concat(step.Inputs.Values.Where(v => v.Text != null).Select(v => v.Text)).Concat(step.Args);
             return texts.Where(t => t != null).SelectMany(t => Placeholder.Matches(t).Select(m => m.Groups[1].Value));
         }
 

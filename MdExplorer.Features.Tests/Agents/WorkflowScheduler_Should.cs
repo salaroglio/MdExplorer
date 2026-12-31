@@ -765,6 +765,40 @@ Giro g1, step «sintesi».".Replace("\r\n", "\n"), MdExplorer.Features.Agents.Ag
             Assert.AreEqual(StepStatus.Finished, WorkflowScheduler.View(wf, round, wf.Step("indice")).Status, "l'indice non dipende dalla revisione");
         }
 
+        /// <summary>D17 vale anche per il passo di una persona e per quello di un programma: senza la domanda il giro restava fermo per sempre.</summary>
+        [TestMethod]
+        public void Ask_redo_or_keep_for_a_person_and_a_program_too()
+        {
+            var wf = Parse(@"{ ""mde_workflow"": 4, ""title"": ""Catena"",
+              ""steps"": [
+                { ""id"": ""bozza"", ""agent"": ""scrittore"", ""trigger"": { ""launch"": true } },
+                { ""id"": ""controllo"", ""person"": ""Direzione"", ""task"": ""Controlla."", ""trigger"": { ""after"": [""bozza""] }, ""outcomes"": [ { ""id"": ""ok"", ""label"": ""Va bene"" } ] },
+                { ""id"": ""estrai"", ""run"": ""tools/x.py"", ""owner"": ""Direzione"", ""trigger"": { ""after"": [""bozza""] } },
+                { ""id"": ""pubblica"", ""agent"": ""editore"", ""trigger"": { ""after"": [""controllo"", ""estrai""] }, ""brief"": ""Pubblica."" } ] }",
+                new WorkflowCardSet().Job("scrittore", "bozza", "doc/b.md").Job("editore", "pubblica", "doc/p.md"));
+            var round = NewRound();
+            Approve(round, "bozza", "scrittore", "doc/b.md");
+            Add(round, "controllo", null, RoundEventType.Asked);
+            Add(round, "controllo", null, RoundEventType.Done);
+            Add(round, "estrai", null, RoundEventType.Asked);
+            Add(round, "estrai", null, RoundEventType.Started);
+            Add(round, "estrai", null, RoundEventType.Done);
+            round.Returns.Add(Back("r1", "pubblica", "bozza", "titolo sbagliato", new() { ["bozza"] = 2, ["pubblica"] = 1 }, new() { ["controllo"] = 1, ["estrai"] = 1 }));
+            Add(round, "bozza", "scrittore", RoundEventType.Started, attempt: 2);
+            Add(round, "bozza", "scrittore", RoundEventType.Delivered, attempt: 2, files: new() { "doc/b.md" });
+            Add(round, "bozza", "scrittore", RoundEventType.Approved, attempt: 2);
+
+            var asked = WorkflowScheduler.Decide(wf, round, Everyone);
+            CollectionAssert.AreEqual(new[] { "controllo", "estrai" }, asked.Where(a => a.Kind == SchedulerActionKind.Recheck).Select(a => a.Step.Id).OrderBy(x => x).ToArray());
+            foreach (var id in new[] { "controllo", "estrai" })
+            {
+                Assert.AreEqual(SchedulerActionKind.Ask, WorkflowScheduler.RedoAfterReturn(wf, round, wf.Step(id)).Kind);
+                Add(round, id, null, RoundEventType.Rechecked, note: "r1");
+                Add(round, id, null, RoundEventType.Kept, note: "r1");
+            }
+            Assert.AreEqual("pubblica", WorkflowScheduler.Decide(wf, round, Everyone).Single().Step.Id, "con «Tieni» il giro prosegue");
+        }
+
         [TestMethod]
         public void Ask_the_owner_of_a_finished_step_only_when_what_it_depends_on_has_been_redone()
         {

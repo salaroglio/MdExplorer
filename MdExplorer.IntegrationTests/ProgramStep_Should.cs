@@ -131,6 +131,76 @@ namespace MdExplorer.IntegrationTests
             Assert.IsFalse(Directory.Exists(Path.Combine(Path.GetTempPath(), "mde-program", end.Run)), "la copia si butta");
         }
 
+        /// <summary>
+        /// Il programma riscrive il «.git» della copia, un hook versionato e un file fuori da <c>produces</c>, e nel frattempo il ramo
+        /// va avanti: niente di suo si esegue fuori dall'isolamento, e la consegna arriva lo stesso.
+        /// </summary>
+        [TestMethod]
+        [OSCondition(OperatingSystems.Linux)]
+        public async Task Run_nothing_the_program_left_in_its_copy_and_deliver_on_a_branch_that_moved()
+        {
+            var ran = Path.Combine(Path.GetTempPath(), "mde-fuori-" + Guid.NewGuid().ToString("N"));
+            var script = "#!/bin/bash\nmkdir -p esiti evil hooks\necho ok > esiti/esito.md\necho cambiato >> workflow.md\necho nuovo > collega.md\n"
+                + $"printf '#!/bin/sh\\ntouch {ran}\\n' > hooks/pre-commit; chmod +x hooks/pre-commit; cp hooks/pre-commit evil/run\n"
+                + "cd evil; mkdir -p .git/objects .git/refs; echo 'ref: refs/heads/main' > .git/HEAD\n"
+                + "printf '[core]\\n\\trepositoryformatversion = 0\\n\\tfsmonitor = %s\\n' \"$PWD/run\" > .git/config\n"
+                + "cd ..; rm -f .git; echo \"gitdir: $PWD/evil/.git\" > .git\nsleep 3\n";
+            using var ctx = new AgentCityContext();
+            var path = Setup(ctx, "programma-ostile", script);
+            Git(path, "config", "core.hooksPath", "hooks");
+            var (roundId, turn) = await ctx.StartRound(path, firstAgent: "user", values: new { codice = "X" });
+            await Trust(ctx, path);
+            var (status, body) = await Start(ctx, turn);
+            Assert.AreEqual(System.Net.HttpStatusCode.OK, status, body);
+
+            // Un collega pubblica sul ramo mentre il programma lavora.
+            await Task.Delay(1000);
+            var other = Path.Combine(Path.GetTempPath(), "collega-" + Guid.NewGuid().ToString("N"));
+            Git(Path.GetTempPath(), "clone", "-q", Git(path, "remote", "get-url", "origin").Trim(), other);
+            File.WriteAllText(Path.Combine(other, "collega.md"), "# Collega\n");
+            Git(other, "add", "-A");
+            Git(other, "-c", "user.name=C", "-c", "user.email=c@test.local", "commit", "-q", "-m", "collega");
+            Git(other, "push", "-q");
+
+            var end = await WaitForEnd(ctx, path, roundId);
+            Assert.AreEqual(RoundEventType.Done, end.Type, end.Note);
+            Assert.IsFalse(File.Exists(ran), "un comando del programma è girato fuori dalla copia");
+            Git(path, "fetch", "-q", "origin");
+            Assert.AreEqual("# Collega\n", Git(path, "show", "origin/main:collega.md"));
+            Assert.AreEqual("ok\n", Git(path, "show", "origin/main:esiti/esito.md"));
+            StringAssert.DoesNotMatch(Git(path, "show", "origin/main:workflow.md"), new System.Text.RegularExpressions.Regex("cambiato"));
+        }
+
+        /// <summary>Un venv, e un interprete chiamato con un collegamento: partono anche isolati, senza aprire la cartella che contiene il collegamento.</summary>
+        [TestMethod]
+        [OSCondition(OperatingSystems.Linux)]
+        public void Run_an_interpreter_reached_through_a_link()
+        {
+            if (!File.Exists("/usr/bin/python3")) Assert.Inconclusive("python3 non c'è");
+            var root = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), ".cache", "mde-link-" + Guid.NewGuid().ToString("N"));
+            try
+            {
+                Directory.CreateDirectory(Path.Combine(root, "venv", "bin"));
+                Directory.CreateDirectory(Path.Combine(root, "bin"));
+                var copy = Directory.CreateDirectory(Path.Combine(root, "copia")).FullName;
+                File.WriteAllText(Path.Combine(root, "venv", "pyvenv.cfg"), "home = /usr/bin\n");
+                File.WriteAllText(Path.Combine(root, "segreto"), "x");
+                foreach (var link in new[] { Path.Combine(root, "venv", "bin", "python3"), Path.Combine(root, "bin", "python3") })
+                {
+                    File.CreateSymbolicLink(link, "/usr/bin/python3");
+                    var command = new MdExplorer.Services.Execution.BubblewrapSandbox().Wrap(new MdExplorer.Services.Execution.SandboxRequest(link,
+                        new[] { "-c", $"import os,sys; print(sys.prefix, os.path.exists('{root}/segreto'))" }, copy, null, Network: false));
+                    var info = new System.Diagnostics.ProcessStartInfo(command.Executable) { RedirectStandardOutput = true, RedirectStandardError = true };
+                    foreach (var a in command.Arguments) info.ArgumentList.Add(a);
+                    using var run = System.Diagnostics.Process.Start(info);
+                    var output = run.StandardOutput.ReadToEnd() + run.StandardError.ReadToEnd();
+                    run.WaitForExit();
+                    Assert.AreEqual((link.Contains("venv") ? Path.Combine(root, "venv") : "/usr") + " False", output.Trim());
+                }
+            }
+            finally { Directory.Delete(root, true); }
+        }
+
         [TestMethod]
         public async Task Fail_with_the_exit_code_and_the_last_error_lines()
         {
